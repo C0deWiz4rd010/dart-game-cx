@@ -95,6 +95,7 @@ export class GameApp {
     }
 
     this.audio.play('ui', this.persisted.settings.soundEnabled);
+    this.scene.beginAim(this.persisted.dartConfig);
     this.pointerSession = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -183,6 +184,7 @@ export class GameApp {
 
   private cancelPointer(): void {
     this.pointerSession = null;
+    this.scene.endAim();
     this.ui.setGestureFeedback({ active: false, x: 0, y: 0, power: 0, releaseQuality: 0, straightness: 0 });
   }
 
@@ -294,6 +296,7 @@ export class GameApp {
 
   private updateDart(config: Partial<DartConfig>): void {
     Object.assign(this.persisted.dartConfig, config);
+    this.scene.syncDartConfig(this.persisted.dartConfig);
     this.persist();
     this.ui.syncDart(this.persisted.dartConfig);
   }

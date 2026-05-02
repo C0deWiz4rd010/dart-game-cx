@@ -13,6 +13,7 @@ interface FlightAnimation {
   start: THREE.Vector3;
   end: THREE.Vector3;
   control: THREE.Vector3;
+  spin: number;
   startedAt: number;
   duration: number;
   completed: boolean;
@@ -38,6 +39,12 @@ export class BoardScene {
   private readonly ambient = new THREE.AmbientLight('#dce9f5', 1.9);
   private readonly keyLight = new THREE.DirectionalLight('#ffe8c3', 2.8);
   private readonly rimLight = new THREE.DirectionalLight('#71a9ff', 1.5);
+  private readonly dartForward = new THREE.Vector3(1, 0, 0);
+  private readonly previewAnchor = new THREE.Vector3(-0.72, -0.78, 3.75);
+  private readonly previewTarget = new THREE.Vector3();
+  private previewDart: THREE.Group | null = null;
+  private previewConfigKey = '';
+  private previewVisible = false;
   private boardRadius = 1.92;
   private cameraKick = 0;
   private options: BoardSceneOptions;
@@ -86,6 +93,31 @@ export class BoardScene {
     this.resize();
   }
 
+  beginAim(config: DartConfig): void {
+    this.ensurePreviewDart(config);
+    if (!this.previewDart) {
+      return;
+    }
+
+    this.previewVisible = true;
+    this.previewDart.visible = true;
+  }
+
+  endAim(): void {
+    this.previewVisible = false;
+    if (this.previewDart) {
+      this.previewDart.visible = false;
+    }
+  }
+
+  syncDartConfig(config: DartConfig): void {
+    if (!this.previewVisible) {
+      this.previewConfigKey = '';
+      return;
+    }
+    this.ensurePreviewDart(config);
+  }
+
   setAim(normalizedX: number, normalizedY: number, power: number, releaseQuality = 0.5): void {
     const x = normalizedX * this.boardRadius;
     const y = normalizedY * this.boardRadius;
@@ -96,6 +128,20 @@ export class BoardScene {
     const hue = 0.02 + releaseQuality * 0.32 - power * 0.04;
     (this.aimMarker.material as THREE.MeshBasicMaterial).color.setHSL(hue, 0.9, 0.65);
     (this.aimMarker.material as THREE.MeshBasicMaterial).opacity = 0.62 + releaseQuality * 0.28;
+
+    if (this.previewDart && this.previewVisible) {
+      const pullLift = 0.08 + power * 0.04;
+      this.previewDart.position.set(
+        this.previewAnchor.x + normalizedX * 0.08,
+        this.previewAnchor.y + normalizedY * 0.04 + pullLift,
+        this.previewAnchor.z - power * 0.24
+      );
+      this.previewTarget.set(x * 0.88, y * 0.88, -0.3);
+      this.previewDart.lookAt(this.previewTarget);
+      this.previewDart.rotateX(-0.16);
+      this.previewDart.rotateY(0.08 + (1 - releaseQuality) * 0.04);
+      this.previewDart.rotateZ(0.18 + normalizedX * -0.05);
+    }
   }
 
   clearBoard(): void {
@@ -112,20 +158,34 @@ export class BoardScene {
 
   throwDart(config: DartConfig, context: ThrowContext, outcome: ThrowOutcome, now: number): void {
     const mesh = createDartGroup(config);
-    mesh.position.set(0, -1.55, 5.8);
-    mesh.rotation.set(0.22, -0.15, -0.2);
+    const start =
+      this.previewDart && this.previewVisible
+        ? this.previewDart.position.clone()
+        : new THREE.Vector3(0, -0.6, 4.8);
+    mesh.position.copy(start);
+
+    if (this.previewDart && this.previewVisible) {
+      mesh.quaternion.copy(this.previewDart.quaternion);
+    } else {
+      mesh.rotation.set(0.1, -0.15, -0.08);
+    }
     this.scene.add(mesh);
 
     const end = new THREE.Vector3(outcome.position.x * this.boardRadius, outcome.position.y * this.boardRadius, 0.12);
-    const control = new THREE.Vector3(end.x * 0.2, end.y * 0.35 + 1.1 - context.power * 0.45, 2.6);
+    const control = new THREE.Vector3(
+      start.x * 0.5 + end.x * 0.4,
+      start.y * 0.45 + end.y * 0.4 + 0.42 - context.power * 0.18,
+      start.z * 0.52 + 1.4 - context.power * 0.35
+    );
 
     this.activeFlights.push({
       mesh,
-      start: mesh.position.clone(),
+      start,
       end,
       control,
+      spin: (1 - context.stability) * 0.14 + (1 - context.releaseQuality) * 0.08,
       startedAt: now,
-      duration: 480 - context.power * 180,
+      duration: 520 - context.power * 160,
       completed: false,
       outcome
     });
@@ -155,6 +215,27 @@ export class BoardScene {
     }
   }
 
+  private ensurePreviewDart(config: DartConfig): void {
+    const key = JSON.stringify(config);
+    if (this.previewDart && this.previewConfigKey === key) {
+      return;
+    }
+
+    if (this.previewDart) {
+      this.scene.remove(this.previewDart);
+    }
+
+    this.previewConfigKey = key;
+    this.previewDart = new THREE.Group();
+    const previewModel = createDartGroup(config);
+    previewModel.scale.setScalar(0.36);
+    previewModel.position.set(-0.42, 0, 0);
+    this.previewDart.add(previewModel);
+    this.previewDart.scale.setScalar(0.72);
+    this.previewDart.visible = this.previewVisible;
+    this.scene.add(this.previewDart);
+  }
+
   update(now: number): void {
     this.board.rotation.y = Math.sin(now * 0.00018) * 0.08;
     this.board.rotation.x = -0.06 + Math.sin(now * 0.00022) * 0.01;
@@ -172,16 +253,20 @@ export class BoardScene {
       const elapsed = now - flight.startedAt;
       const t = Math.min(elapsed / flight.duration, 1);
       const eased = 1 - Math.pow(1 - t, 3);
-      const point = new THREE.QuadraticBezierCurve3(flight.start, flight.control, flight.end).getPoint(eased);
+      const curve = new THREE.QuadraticBezierCurve3(flight.start, flight.control, flight.end);
+      const point = curve.getPoint(eased);
       flight.mesh.position.copy(point);
-      const tangent = new THREE.QuadraticBezierCurve3(flight.start, flight.control, flight.end).getTangent(eased).normalize();
-      flight.mesh.rotation.set(0, Math.atan2(tangent.y, tangent.x), 0);
+      const tangent = curve.getTangent(eased).normalize();
+      const liftDrop = Math.sin(eased * Math.PI) * 0.08;
+      const quat = new THREE.Quaternion().setFromUnitVectors(this.dartForward, tangent);
+      flight.mesh.quaternion.slerp(quat, 0.42);
+      flight.mesh.rotateZ(Math.sin(eased * Math.PI * 2.2) * flight.spin);
+      flight.mesh.rotateY(liftDrop);
 
       if (t >= 1) {
         flight.completed = true;
         this.scene.remove(flight.mesh);
         flight.mesh.position.copy(flight.end);
-        flight.mesh.rotation.set(0, 0, 0);
         flight.mesh.lookAt(flight.end.clone().add(new THREE.Vector3(1, 0, -0.08)));
         this.board.add(flight.mesh);
         this.stuckDarts.push(flight.mesh);
