@@ -1,0 +1,341 @@
+import { BoardScene } from './three/BoardScene';
+import { UIManager } from '../ui/UIManager';
+import { StorageManager } from './systems/storage';
+import { AudioManager } from './systems/audio';
+import { vibrate } from './systems/haptics';
+import { buildThrowContext } from './systems/throw';
+import { calculateThrowOutcome } from './systems/score';
+import { createChallengeState, createInitialModeState } from './state/defaults';
+import type { DartConfig, GameMode, GameSnapshot, Settings, ThrowOutcome } from './state/types';
+
+const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
+export class GameApp {
+  private readonly storage = new StorageManager();
+  private readonly persisted = this.storage.load();
+  private readonly audio = new AudioManager();
+  private readonly ui: UIManager;
+  private readonly scene: BoardScene;
+  private mode: GameMode = 'training';
+  private modeState = createInitialModeState('training');
+  private challenge = createChallengeState();
+  private scoreHistory: GameSnapshot['scoreHistory'] = [];
+  private combo = 0;
+  private lastOutcome: ThrowOutcome | null = null;
+  private activePanel: 'modes' | 'customizer' | 'settings' | 'tutorial' | null = null;
+  private challengeDisplaySecond = -1;
+  private pointerSession:
+    | {
+        pointerId: number;
+        startX: number;
+        startY: number;
+        wobble: number;
+        lastX: number;
+        lastY: number;
+      }
+    | null = null;
+
+  constructor(root: HTMLElement) {
+    this.ui = new UIManager(root, {
+      onModeChange: (mode) => this.setMode(mode),
+      onTogglePanel: (panel) => this.togglePanel(panel),
+      onPanelClosed: () => this.closePanels(),
+      onSettingsChange: (settings) => this.updateSettings(settings),
+      onDartChange: (config) => this.updateDart(config),
+      onResetStorage: () => this.resetStorage(),
+      onSkipTutorial: () => this.completeTutorial()
+    });
+
+    this.scene = new BoardScene(this.ui.stage, {
+      quality: this.persisted.settings.quality,
+      reducedMotion: this.persisted.settings.reducedMotion
+    });
+  }
+
+  mount(): void {
+    this.installListeners();
+    this.ui.syncSettings(this.persisted.settings);
+    this.ui.syncDart(this.persisted.dartConfig);
+    this.ui.showTutorialIfNeeded(!this.persisted.tutorialSeen);
+    this.syncUI();
+    this.loop = this.loop.bind(this);
+    window.requestAnimationFrame(this.loop);
+  }
+
+  private installListeners(): void {
+    window.addEventListener('resize', () => this.scene.resize());
+    this.ui.stage.addEventListener('pointerdown', (event) => this.onPointerDown(event));
+    this.ui.stage.addEventListener('pointermove', (event) => this.onPointerMove(event));
+    this.ui.stage.addEventListener('pointerup', (event) => this.onPointerUp(event));
+    this.ui.stage.addEventListener('pointercancel', () => this.cancelPointer());
+  }
+
+  private loop(now: number): void {
+    this.scene.update(now);
+    if (this.mode === 'challenge') {
+      this.challenge.timeLeft = Math.max(this.challenge.timeLeft - 1 / 60, 0);
+      const nextSecond = Math.ceil(this.challenge.timeLeft);
+      if (nextSecond !== this.challengeDisplaySecond) {
+        this.challengeDisplaySecond = nextSecond;
+        this.syncUI();
+      }
+      if (this.challenge.timeLeft <= 0) {
+        this.ui.showToast(`Challenge vorbei · Streak ${this.challenge.streak}`);
+        this.challenge = createChallengeState();
+        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
+        this.syncUI();
+      }
+    }
+    window.requestAnimationFrame(this.loop);
+  }
+
+  private onPointerDown(event: PointerEvent): void {
+    if (this.activePanel) {
+      return;
+    }
+
+    this.audio.play('ui', this.persisted.settings.soundEnabled);
+    this.pointerSession = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      wobble: 0,
+      lastX: event.clientX,
+      lastY: event.clientY
+    };
+    this.ui.stage.setPointerCapture(event.pointerId);
+  }
+
+  private onPointerMove(event: PointerEvent): void {
+    if (!this.pointerSession || this.pointerSession.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const dx = event.clientX - this.pointerSession.startX;
+    const dy = event.clientY - this.pointerSession.startY;
+    const deltaX = event.clientX - this.pointerSession.lastX;
+    const deltaY = event.clientY - this.pointerSession.lastY;
+    this.pointerSession.wobble += Math.abs(deltaX) + Math.abs(deltaY);
+    this.pointerSession.lastX = event.clientX;
+    this.pointerSession.lastY = event.clientY;
+
+    const preview = buildThrowContext(
+      dx,
+      dy,
+      Math.hypot(dx, dy),
+      this.pointerSession.wobble,
+      performance.now() * 0.004,
+      this.persisted.settings,
+      this.persisted.dartConfig
+    );
+
+    this.ui.setGestureFeedback({
+      active: true,
+      x: dx,
+      y: dy,
+      power: clamp(preview.power, 0, 1),
+      releaseQuality: preview.releaseQuality,
+      straightness: preview.straightness
+    });
+    this.scene.setAim(preview.aimX, preview.aimY, preview.power, preview.releaseQuality);
+    this.ui.updateAimHint(preview);
+  }
+
+  private onPointerUp(event: PointerEvent): void {
+    if (!this.pointerSession || this.pointerSession.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const dx = event.clientX - this.pointerSession.startX;
+    const dy = event.clientY - this.pointerSession.startY;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 18) {
+      this.cancelPointer();
+      return;
+    }
+
+    const context = buildThrowContext(
+      dx,
+      dy,
+      distance,
+      this.pointerSession.wobble,
+      performance.now() * 0.004,
+      this.persisted.settings,
+      this.persisted.dartConfig
+    );
+
+    const spread =
+      (1 - context.stability) * 0.08 +
+      (1 - context.releaseQuality) * 0.07 +
+      (1 - this.persisted.dartConfig.precision / 100) * 0.035;
+    const errorX = (Math.random() - 0.5) * spread;
+    const errorY = (Math.random() - 0.5) * spread;
+    const outcome = calculateThrowOutcome(context.aimX + errorX, context.aimY + errorY);
+
+    this.audio.play('throw', this.persisted.settings.soundEnabled);
+    this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', this.persisted.settings.soundEnabled);
+    vibrate(this.persisted.settings.vibrationEnabled, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
+    this.scene.throwDart(this.persisted.dartConfig, context, outcome, performance.now());
+    this.scene.pulseImpact(outcome);
+    this.applyOutcome(outcome);
+    this.cancelPointer();
+  }
+
+  private cancelPointer(): void {
+    this.pointerSession = null;
+    this.ui.setGestureFeedback({ active: false, x: 0, y: 0, power: 0, releaseQuality: 0, straightness: 0 });
+  }
+
+  private applyOutcome(outcome: ThrowOutcome): void {
+    this.lastOutcome = outcome;
+    this.scoreHistory.unshift({
+      label: outcome.label,
+      value: outcome.score,
+      zone: outcome.zone,
+      quality: outcome.quality
+    });
+
+    if (outcome.score >= 40) {
+      this.combo += 1;
+    } else if (outcome.score === 0) {
+      this.combo = 0;
+    }
+
+    if (this.combo >= 3) {
+      this.audio.play('combo', this.persisted.settings.soundEnabled);
+    }
+
+    if (this.mode === 'training') {
+      this.modeState.currentScore += outcome.score;
+      this.persisted.bestScores.training = Math.max(this.persisted.bestScores.training, outcome.score);
+    }
+
+    if (this.mode === 'score301' || this.mode === 'score501') {
+      const current = this.modeState.scoreLeft ?? 0;
+      const next = current - outcome.score;
+      if (next < 0 && this.persisted.settings.bustEnabled) {
+        this.ui.showToast(`Bust · ${outcome.zone}`);
+      } else {
+        this.modeState.scoreLeft = Math.max(next, 0);
+        this.modeState.currentScore += outcome.score;
+      }
+      this.modeState.throwsLeftInTurn -= 1;
+      if ((this.modeState.scoreLeft ?? 0) === 0) {
+        this.ui.showToast(`${this.mode === 'score301' ? '301' : '501'} geschafft`);
+        this.persisted.bestScores[this.mode] = Math.max(this.persisted.bestScores[this.mode], this.scoreHistory.length);
+        this.modeState = createInitialModeState(this.mode);
+        this.scene.clearBoard();
+      } else if (this.modeState.throwsLeftInTurn <= 0) {
+        this.modeState.throwsLeftInTurn = 3;
+        this.modeState.round += 1;
+      }
+    }
+
+    if (this.mode === 'challenge') {
+      this.challenge.throwsLeft -= 1;
+      const targetHit =
+        outcome.score === this.challenge.targetScore &&
+        (this.challenge.targetSegment === null || outcome.segment === this.challenge.targetSegment);
+
+      if (targetHit) {
+        this.challenge.streak += 1;
+        this.combo += 1;
+        this.challenge = {
+          ...createChallengeState(),
+          streak: this.challenge.streak
+        };
+        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
+        this.ui.showToast(`Target Hit · ${outcome.zone}`);
+      } else if (this.challenge.throwsLeft <= 0) {
+        this.ui.showToast(`Challenge Ende · Best Streak ${this.challenge.streak}`);
+        this.challenge = createChallengeState();
+        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
+      }
+    }
+
+    this.ui.showToast(`${outcome.zone} · ${outcome.score} Punkte`);
+    this.persist();
+    this.syncUI();
+  }
+
+  private setMode(mode: GameMode): void {
+    this.closePanels();
+    this.mode = mode;
+    this.modeState = createInitialModeState(mode);
+    this.challenge = createChallengeState();
+    this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
+    this.scoreHistory = [];
+    this.lastOutcome = null;
+    this.combo = 0;
+    this.scene.clearBoard();
+    this.audio.play('ui', this.persisted.settings.soundEnabled);
+    this.syncUI();
+  }
+
+  private togglePanel(panel: 'modes' | 'customizer' | 'settings' | 'tutorial'): void {
+    this.activePanel = this.activePanel === panel ? null : panel;
+    this.ui.openPanel(this.activePanel);
+  }
+
+  private closePanels(): void {
+    this.activePanel = null;
+    this.ui.openPanel(null);
+  }
+
+  private updateSettings(settings: Partial<Settings>): void {
+    Object.assign(this.persisted.settings, settings);
+    this.scene.updateOptions({
+      quality: this.persisted.settings.quality,
+      reducedMotion: this.persisted.settings.reducedMotion
+    });
+    this.persist();
+    this.ui.syncSettings(this.persisted.settings);
+  }
+
+  private updateDart(config: Partial<DartConfig>): void {
+    Object.assign(this.persisted.dartConfig, config);
+    this.persist();
+    this.ui.syncDart(this.persisted.dartConfig);
+  }
+
+  private resetStorage(): void {
+    const fresh = this.storage.reset();
+    this.persisted.settings = fresh.settings;
+    this.persisted.dartConfig = fresh.dartConfig;
+    this.persisted.tutorialSeen = fresh.tutorialSeen;
+    this.persisted.bestScores = fresh.bestScores;
+    this.ui.syncSettings(this.persisted.settings);
+    this.ui.syncDart(this.persisted.dartConfig);
+    this.setMode('training');
+  }
+
+  private completeTutorial(): void {
+    this.persisted.tutorialSeen = true;
+    this.persist();
+    this.closePanels();
+  }
+
+  private persist(): void {
+    this.storage.save({
+      settings: this.persisted.settings,
+      dartConfig: this.persisted.dartConfig,
+      tutorialSeen: this.persisted.tutorialSeen,
+      bestScores: this.persisted.bestScores
+    });
+  }
+
+  private syncUI(): void {
+    this.ui.update({
+      mode: this.mode,
+      modeState: this.modeState,
+      challenge: this.challenge,
+      scoreHistory: this.scoreHistory,
+      lastOutcome: this.lastOutcome,
+      combo: this.combo,
+      settings: this.persisted.settings,
+      dartConfig: this.persisted.dartConfig,
+      tutorialSeen: this.persisted.tutorialSeen,
+      bestScores: this.persisted.bestScores
+    });
+  }
+}
