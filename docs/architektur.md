@@ -64,6 +64,7 @@ export interface SeatConfig { kind: 'human' | 'bot'; name: string; profile: 'own
 export interface MatchConfig { matchId: string; seed: number; format: MatchFormat; seats: SeatConfig[]; starter: 0 | 1 }
 // MatchState as in the rules design (plain JSON, v: 1), plus stuck: PointMm[] and pending: SettledThrow | null.
 // FlowDeps.planBotDart(state: MatchState, key: DartKey): SettledThrow
+// The UI sends { t: 'continue', phase } with the phase on screen, stale ones are ignored. start/restore emit clearDarts first. planBotDart lives in ai/botPlanner.ts.
 // FlowEvent / FlowEffect as in the rules design; codes only, no text. FlightSystem.land sends { t: 'landed', throwId }.
 
 // characters/types.ts [E]

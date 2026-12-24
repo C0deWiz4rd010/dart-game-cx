@@ -1,21 +1,34 @@
 import { Vector3 } from 'three';
-import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { KeyRouter } from '../ui/a11y/keys';
+import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
+import type { HistoryEntry } from '../ui/hud/Hud';
+import { hudModel, matchTitle, messageFor } from '../ui/hud/matchView';
+import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
-import { de, fieldName } from '../ui/strings.de';
+import type { MatchRequest } from '../ui/screens/setup';
+import { de } from '../ui/strings.de';
 import { UIManager, type PanelId } from '../ui/UIManager';
+import { planBotDart } from './ai/botPlanner';
+import { AudioBus } from './audio/AudioBus';
+import { impactSounds, isStrong } from './audio/impact';
 import { GameClock } from './flow/GameClock';
-import type { PointMm } from './rules/board';
-import { newMatchSeed, streamFor, type DartKey } from './rules/rng';
+import { dartKey, type FlowEffect, type MatchState, type Phase } from './flow/matchFlow';
+import { MatchRunner } from './flow/matchRunner';
+import { PRACTICE_FORMAT, bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
+import type { ModeId } from './flow/modeEngine';
+import type { ChallengeState } from './flow/modes/challengeMode';
+import type { X01State } from './flow/modes/x01Mode';
+import { threeDartAverage } from './rules/average';
+import { BOARD_MM, wireDistance, type PointMm } from './rules/board';
+import { newMatchSeed, streamFor } from './rules/rng';
+import { MatchSnapshot } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
-import type { SaveV2 } from './save/schema';
-import { createChallengeState, createInitialModeState, dartLook } from './state/defaults';
-import type { GameMode, GameSnapshot, ThrowOutcome } from './state/types';
-import { AudioManager } from './systems/audio';
-import { vibrate } from './systems/haptics';
-import { outcomeOf } from './systems/score';
+import type { DartLoadout, PlayerProfile, SaveV2 } from './save/schema';
+import { DEFAULT_LOADOUT } from './save/schema';
+import { dartLook } from './state/defaults';
+import { buzz } from './systems/haptics';
 import { BoardScene } from './three/BoardScene';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
@@ -26,46 +39,64 @@ import { settleLanding, type SettledThrow } from './throw/settleLanding';
 import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
 import { Calibration, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
 
-/** So lange stecken die drei Darts sichtbar, bevor sie abgezogen werden. */
-const PULL_DARTS_MS = 900;
+/** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
+const PACE_MS = { botAim: 900, botFirst: 1500, landed: 300, botLanded: 450, visitEnd: 1100, unitEnd: 1800, result: 1400 };
+/** Hier verlässt der Dart eines Gegners seine Hand, solange noch keine Figur am Abwurf steht. */
+const RIVAL_HAND = { x: 0.38, y: 1.78, z: 1.35 };
+const OCHE_M = 2.37;
+const PULL_GAP_MS = 110;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
+
+interface Launched {
+  throwId: number;
+  settled: SettledThrow;
+}
 
 export class GameApp {
   private readonly store = new SaveStore(browserStorage());
   private readonly saveStatus = this.store.load();
-  private readonly audio = new AudioManager();
+  private readonly snapshot = new MatchSnapshot(browserStorage());
+  private readonly audio = new AudioBus();
   private readonly ui: UIManager;
   private readonly scene: BoardScene;
   private readonly debug: DebugOverlay | null;
   private readonly clock = new GameClock();
-  private readonly flights = new FlightSystem<SettledThrow>({
+  private readonly flights = new FlightSystem<Launched>({
     land: (flight) => this.onLand(flight),
     cancel: (flight) => this.scene.cancelFlight(flight.id)
   });
-  private visitDarts: string[] = [];
-  private cancelPull: (() => void) | null = null;
-  private mode: GameMode = 'training';
-  private modeState = createInitialModeState('training');
-  private challenge = createChallengeState();
-  private scoreHistory: GameSnapshot['scoreHistory'] = [];
-  private activePanel: PanelId | null = null;
-  private challengeDisplaySecond = -1;
+  private readonly messages = new MessageQueue();
   private readonly keys = new KeyRouter();
   private readonly input: ThrowInput;
   private readonly cloud: HitCloud | null;
-  private stuck: PointMm[] = [];
-  private matchSeed = newMatchSeed();
-  private visitNo = 0;
+  private runner: MatchRunner | null = null;
+  /** Setzt die laufende Phase nach einer Weile fort. */
+  private cancelPace: (() => void) | null = null;
+  private history: HistoryEntry[] = [];
+  private shownSecond = -1;
+  /** Doppel, Triple und Bull in Folge. */
+  private strongStreak = 0;
+  private activePanel: PanelId | null = null;
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
   private lastFrame = 0;
 
   constructor(root: HTMLElement) {
     this.ui = new UIManager(root, {
-      onModeChange: (mode) => this.setMode(mode),
+      names: () => ({ owner: this.save.owner.name, guest: this.save.guest.name }),
+      onNames: ({ owner, guest }) =>
+        this.change((save) => {
+          save.owner.name = owner;
+          save.guest.name = guest;
+        }),
+      onPlay: (request) => this.play(request),
+      onSkip: () => this.skip(),
       onTogglePanel: (panel) => this.togglePanel(panel),
       onPanelClosed: () => this.closePanels(),
-      onSettingsChange: (settings) => this.change((save) => Object.assign(save.settings, settings)),
+      onSettingsChange: (settings) => {
+        this.change((save) => Object.assign(save.settings, settings));
+        this.audio.unlock();
+      },
       onProfileChange: (profile) => this.change((save) => Object.assign(save.owner, profile)),
       onDartChange: (loadout, colors) =>
         this.change((save) => {
@@ -82,13 +113,13 @@ export class GameApp {
       handedness: this.save.owner.handedness
     });
     this.input = new ThrowInput(this.ui.stage, this.keys, {
-      canAim: () => !this.clock.paused,
+      canAim: () => !this.clock.paused && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
       boardAt: (x, y) => this.scene.boardAt(x, y),
       pressToThrow: () => this.save.settings.pressToThrow,
       onGesture: () => this.audio.unlock(),
       onThrow: (aim, holdMs, kind) => this.throwDart(aim, holdMs, kind),
-      onAbort: (reason) => this.ui.showToast(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
+      onAbort: (reason) => this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
     });
     this.keys.push({
       onKeyDown: (event) => {
@@ -106,16 +137,22 @@ export class GameApp {
     return this.store.data;
   }
 
+  private get match(): MatchState | null {
+    return this.runner?.state ?? null;
+  }
+
   private get canHold(): boolean {
-    return !this.clock.paused && this.flights.active.length === 0 && this.cancelPull === null;
+    return !this.clock.paused && this.match?.phase === 'aiming';
+  }
+
+  /** Wer gerade wirft, bringt eigene Hilfe, Hand und Darts mit. */
+  private get thrower(): PlayerProfile {
+    const { match } = this;
+    return match?.seats[match.seat].profile === 'guest' ? this.save.guest : this.save.owner;
   }
 
   private get assist(): Assist {
-    return ASSISTS[this.save.owner.assist];
-  }
-
-  private get dartKey(): DartKey {
-    return { matchSeed: this.matchSeed, leg: 0, visit: this.visitNo, seat: 0, dart: Math.min(this.visitDarts.length, 2) as 0 | 1 | 2 };
+    return ASSISTS[this.thrower.assist];
   }
 
   mount(): void {
@@ -124,16 +161,19 @@ export class GameApp {
       if (document.hidden) {
         this.input.cancel();
         this.clock.pause('tab');
+        this.audio.suspend();
       } else {
         this.clock.resume('tab');
+        this.audio.resume();
       }
     });
     this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
     this.applySave();
-    this.scene.beginAim(dartLook(this.save.owner.dart));
+    const open = this.snapshot.load();
+    this.startPractice();
+    if (open && open.format.mode !== 'practice') this.offerResume(open);
     if (this.save.tutorialVersion < 2) this.togglePanel('tutorial');
-    if (this.saveStatus !== 'ok') this.ui.showToast(de.msg[this.saveStatus]);
-    this.syncUI();
+    if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
     this.loop = this.loop.bind(this);
     window.requestAnimationFrame(this.loop);
   }
@@ -159,21 +199,24 @@ export class GameApp {
 
   /** Zeigt Ziel, Schwanken und Ring. Genau dieses Schwanken zählt beim Loslassen. */
   private showAim(now: number): void {
+    const { match } = this;
+    if (!match) return;
     const { machine } = this.input;
     const holding = machine.state === 'holding';
     const holdMs = machine.holdMs(now);
-    const params = throwParams(barrelById(this.save.owner.dart.barrelId).stats);
+    const params = throwParams(barrelById(this.thrower.dart.barrelId).stats);
     const { assist } = this;
     if (holding) {
-      const key = this.dartKey;
+      const key = dartKey(match);
       const id = JSON.stringify(key);
       if (this.sway?.key !== id) this.sway = { key: id, phases: swayPhases(streamFor(key, 'sway')) };
       this.swayShown = swayAt(holdMs, params.swayMm * assist.sway, this.sway.phases);
     } else {
       this.swayShown = NO_SWAY;
     }
+    const human = match.seats[match.seat].kind === 'human';
     // Der Zoom bleibt bis zum Einschlag stehen.
-    this.scene.focus(holding || this.flights.active.length > 0 ? machine.aim : null);
+    this.scene.focus(holding || (human && this.flights.active.length > 0) ? machine.aim : null);
     // Der Ring zeigt die echte Zeit. Die Kalibrierung gleicht erst beim Wurf aus, sonst höbe sie sich selbst auf.
     const inWindow = holding && assist.showRing && evaluateTiming(holdMs, 0, params.windowMs, assist).effectiveMs === 0;
     this.scene.setAim(
@@ -188,53 +231,291 @@ export class GameApp {
   }
 
   private calibrationMs(kind: InputKind): number {
-    return new Calibration(this.save.owner.timingErrorsMs[kind]).offsetMs;
+    return new Calibration(this.thrower.timingErrorsMs[kind]).offsetMs;
   }
 
   private step(dtMs: number, nowMs: number): void {
     this.flights.step(nowMs);
     this.scene.animate(dtMs);
-    if (this.mode !== 'challenge') {
-      return;
-    }
-    this.challenge.timeLeft = Math.max(this.challenge.timeLeft - dtMs / 1000, 0);
-    const nextSecond = Math.ceil(this.challenge.timeLeft);
-    if (nextSecond !== this.challengeDisplaySecond) {
-      this.challengeDisplaySecond = nextSecond;
-      this.syncUI();
-    }
-    // Ein Dart, der schon fliegt, zählt noch.
-    if (this.challenge.timeLeft <= 0 && this.flights.active.length === 0) {
-      this.ui.showToast(de.msg.challengeOver(this.challenge.streak));
-      this.challenge = createChallengeState();
-      this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
-      this.syncUI();
+    this.ui.hud.setMessage(this.messages.tick(nowMs));
+    if (this.match?.format.mode !== 'challenge') return;
+    const second = Math.ceil(this.match.clockMs / 1000);
+    if (second !== this.shownSecond) {
+      this.shownSecond = second;
+      this.syncHud();
     }
   }
 
-  private throwDart(aim: PointMm, holdMs: number, kind: InputKind): void {
-    const { owner, settings } = this.save;
-    const { assist, dartKey } = this;
-    const raw = resolveThrow(
-      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: barrelById(owner.dart.barrelId).stats, assist },
-      streamFor(dartKey, 'skill')
+  private notice(text: string, sub = ''): void {
+    this.messages.push({ kind: 'dart', text, sub }, this.clock.nowMs);
+  }
+
+  // --- Match ---------------------------------------------------------------
+
+  private startPractice(): void {
+    this.play({ format: PRACTICE_FORMAT, seats: [humanSeat(this.save.owner.name, 'owner')] });
+  }
+
+  private play({ format, seats }: MatchRequest): void {
+    this.closePanels();
+    this.ui.hud.hideCard();
+    this.open(format.mode, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
+  }
+
+  /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
+  private open(mode: ModeId, begin: (runner: MatchRunner) => void): void {
+    this.runner?.dispose();
+    this.input.cancel();
+    this.flights.cancelAll('match');
+    this.pace(null);
+    this.strongStreak = 0;
+    this.messages.clear();
+    this.history = [];
+    this.ui.hud.setHistory(this.history);
+    this.runner = new MatchRunner(
+      { engine: engineFor(mode), planBotDart },
+      this.clock,
+      (effect, state) => this.onFlow(effect, state),
+      // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
+      (state) => {
+        if (mode !== 'practice') this.snapshot.save(state);
+      }
     );
-    const settled = settleLanding(raw.point, this.stuck, { bounce: assist.bounce }, streamFor(dartKey, 'settle'));
+    begin(this.runner);
+  }
+
+  private offerResume(state: MatchState): void {
+    this.ui.hud.showCard('resume', {
+      title: de.setup.resume,
+      lines: [de.setup.resumeText(matchTitle(state))],
+      actions: [
+        {
+          label: de.setup.resume,
+          primary: true,
+          run: () => {
+            this.ui.hud.hideCard();
+            this.open(state.format.mode, (runner) => {
+              runner.restore({ ...state, paused: false, holding: false });
+              this.showStuck();
+            });
+          }
+        },
+        {
+          label: de.setup.discard,
+          run: () => {
+            this.snapshot.save(null);
+            this.ui.hud.hideCard();
+          }
+        }
+      ]
+    });
+  }
+
+  /** Ersetzt den bisherigen Zeitgeber. Die Spieluhr steht in jeder Pause, damit auch dieser. */
+  private pace(ms: number | null, run: () => void = () => this.next()): void {
+    this.cancelPace?.();
+    this.cancelPace = ms === null ? null : this.clock.after(ms, run);
+  }
+
+  /** Beendet die Phase, die gerade zu sehen ist. */
+  private next(phase: Phase | undefined = this.match?.phase): void {
+    this.runner?.send({ t: 'continue', phase });
+  }
+
+  private skip(): void {
+    this.flights.cancelAll('vorspulen');
+    this.pace(null);
+    this.runner?.skip();
+    this.showStuck();
+  }
+
+  /** Übersprungene und gespeicherte Darts sind nie geflogen, stecken aber trotzdem in der Scheibe. */
+  private showStuck(): void {
+    const { match } = this;
+    if (!match || match.stuck.length === 0) return;
+    const bot = match.seats[match.seat].kind === 'bot';
+    this.scene.placeStuck(match.stuck, dartLook(bot ? RIVAL_DART : this.thrower.dart));
+  }
+
+  /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
+  private onFlow(effect: FlowEffect, state: MatchState): void {
+    const now = this.clock.nowMs;
+    const bot = state.seats[state.seat].kind === 'bot';
+    let note = '';
+    switch (effect.t) {
+      case 'phase':
+        this.onPhase(state, bot);
+        break;
+      case 'fly':
+        this.launch(effect.throwId, effect.settled, effect.bot);
+        break;
+      case 'dartScored':
+        if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
+        break;
+      case 'visitClosed':
+        this.history = [
+          {
+            name: state.seats[effect.seat].name,
+            score: effect.bust ? '×' : String(effect.score),
+            rest: state.format.mode === 'x01' ? String((state.mode as X01State).rests[effect.seat]) : ''
+          },
+          ...this.history
+        ];
+        this.ui.hud.setHistory(this.history);
+        break;
+      case 'clearDarts': {
+        const count = this.scene.clearBoard();
+        for (let i = 0; i < count; i += 1) this.clock.after(i * PULL_GAP_MS, () => this.audio.play('pull'));
+        break;
+      }
+      case 'cancelHold':
+        this.input.cancel();
+        break;
+      case 'matchWon':
+        this.recordBest(effect.seat, state);
+        break;
+      default:
+        break;
+    }
+    const message = messageFor(effect, state, note);
+    if (message) {
+      this.messages.push(message, now);
+      this.celebrate(message.kind, !bot);
+    }
+    this.syncHud();
+  }
+
+  private celebrate(kind: MessageKind, own: boolean): void {
+    const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
+    if (!id) return;
+    this.audio.play(id);
+    if (!own) return;
+    buzz(id, this.save.settings.vibration);
+    this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
+  }
+
+  private onPhase(state: MatchState, bot: boolean): void {
+    const { hud } = this.ui;
+    this.pace(null);
+    hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
+    if (state.phase !== 'aiming') this.input.cancel();
+    if (bot) this.scene.lowerArm();
+    if (!['handover', 'result'].includes(state.phase)) hud.hideCard();
+    switch (state.phase) {
+      case 'intro':
+        this.runner?.send({ t: 'start' });
+        break;
+      case 'handover': {
+        const { name } = state.seats[state.seat];
+        this.scene.lowerArm();
+        hud.showCard(`wechsel-${state.unitNo}-${state.visitNo}`, {
+          title: de.card.ready(name),
+          lines: [de.card.readyText],
+          actions: [{ label: de.card.go, primary: true, run: () => this.next('handover') }]
+        });
+        break;
+      }
+      case 'aiming':
+        this.applyThrower();
+        this.scene.beginAim(dartLook(this.thrower.dart));
+        break;
+      case 'botAiming':
+        this.pace(state.dartInVisit === 0 ? PACE_MS.botFirst : PACE_MS.botAim);
+        break;
+      case 'landed':
+        this.pace(bot ? PACE_MS.botLanded : PACE_MS.landed);
+        break;
+      case 'visitEnd':
+        this.pace(PACE_MS.visitEnd);
+        break;
+      case 'unitEnd':
+        this.pace(PACE_MS.unitEnd);
+        break;
+      case 'result':
+        this.pace(PACE_MS.result, () => this.showResult(state));
+        break;
+      default:
+        break;
+    }
+  }
+
+  private showResult(state: MatchState): void {
+    const { winner, seats, stats, format } = state;
+    const best = winner !== null && seats[winner].profile === 'owner' && this.isBest;
+    const duel = seats.length > 1;
+    // Die Karte sagt dasselbe noch einmal, die Meldung kann weg.
+    this.messages.clear();
+    this.ui.hud.setMessage(null);
+    this.scene.lowerArm();
+    const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
+    this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
+      title:
+        winner === null
+          ? de.card.over
+          : duel
+            ? de.msg.matchWon(seats[winner].name)
+            : de.msg.legDone(format.start ?? 0),
+      lines: [
+        ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
+        ...(best ? [de.card.best] : [])
+      ],
+      table: {
+        head: values((i) => (duel ? seats[i].name : '')),
+        rows: [
+          ...(state.unitsToWin > 1 ? [[de.card.rows.legs, ...values((i) => String(state.unitsWon[i]))]] : []),
+          [de.card.rows.average, ...values((i) => de.number(threeDartAverage([{ points: stats[i].points, dartsThrown: stats[i].darts }])))],
+          [de.card.rows.darts, ...values((i) => String(stats[i].darts))],
+          ...(format.mode === 'x01' ? [[de.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
+        ]
+      },
+      actions: [
+        {
+          label: duel ? de.card.rematch : de.card.again,
+          primary: true,
+          run: () => {
+            this.ui.hud.hideCard();
+            this.open(format.mode, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
+          }
+        },
+        { label: de.card.modes, run: () => this.togglePanel('modes') }
+      ]
+    });
+  }
+
+  private isBest = false;
+
+  private recordBest(seat: number, state: MatchState): void {
+    this.isBest = false;
+    const key = bestKey(state.format);
+    if (key === null || state.seats[seat].profile !== 'owner') return;
+    const darts = state.unitDarts[seat];
+    const old = this.save.bests[key];
+    this.isBest = old === undefined || old === null || darts < old;
+    if (this.isBest) this.store.update((save) => void (save.bests[key] = fewerDarts(save.bests[key], darts)));
+  }
+
+  // --- Wurf ----------------------------------------------------------------
+
+  private throwDart(aim: PointMm, holdMs: number, kind: InputKind): void {
+    const { match, runner, thrower, assist } = this;
+    if (!match || !runner || !this.canHold) return;
+    const key = dartKey(match);
+    const raw = resolveThrow(
+      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: barrelById(thrower.dart.barrelId).stats, assist },
+      streamFor(key, 'skill')
+    );
+    const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce }, streamFor(key, 'settle'));
     if (assist.timing > 0) {
       const { rawMs } = raw.breakdown.timing;
+      const profile = thrower === this.save.guest ? 'guest' : 'owner';
       this.store.update((save) => {
-        const calibration = new Calibration(save.owner.timingErrorsMs[kind]);
+        const calibration = new Calibration(save[profile].timingErrorsMs[kind]);
         calibration.add(rawMs);
-        save.owner.timingErrorsMs[kind] = calibration.toJSON();
+        save[profile].timingErrorsMs[kind] = calibration.toJSON();
       });
     }
-
-    this.audio.play('throw', settings.sound);
-    const to = boardToWorld(settled.point, new Vector3());
-    const { from, delayMs } = this.scene.release();
-    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: raw.flightMs };
-    const flight = this.flights.launch(path, { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown }, this.clock.nowMs);
-    this.scene.showFlight(flight.id, dartLook(owner.dart));
+    runner.send({ t: 'holdStart' });
+    runner.send({ t: 'release', settled: { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown } });
     if (this.debug && this.cloud) {
       const b = raw.breakdown;
       this.debug.set('Wolke', this.cloud.add({ x: raw.point.x - aim.x, y: raw.point.y - aim.y }));
@@ -242,108 +523,45 @@ export class GameApp {
     }
   }
 
-  /** Erst beim Einschlag gibt es Ton, Vibration, Funken und Punkte. */
-  private onLand(flight: Flight<SettledThrow>): void {
-    const { settled, breakdown } = flight.payload;
-    const outcome = outcomeOf(settled);
-    const { sound, vibration } = this.save.settings;
-    if (settled.kind === 'stuck') {
-      this.scene.stick(flight.id, flight.path);
-      this.stuck = [...this.stuck, settled.point];
-    } else {
-      this.scene.drop(flight.id, flight.path);
-    }
-    this.scene.pulseImpact(outcome);
-    this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', sound);
-    vibrate(vibration, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
-    this.visitDarts = [...this.visitDarts, outcome.label];
-    if (this.visitDarts.length >= 3) this.endVisit();
-    const text =
-      settled.kind === 'bounce' ? de.msg.bounce : settled.kind === 'off' ? de.msg.off : de.msg.points(fieldName(settled.field), settled.score);
-    this.ui.showToast(text, breakdown ? noteFor(breakdown) : '');
-    this.applyOutcome(outcome);
-    if (this.canHold) this.scene.beginAim(dartLook(this.save.owner.dart));
+  private launch(throwId: number, settled: SettledThrow, bot: boolean): void {
+    this.audio.play('whoosh');
+    const to = boardToWorld(settled.settled.point, new Vector3());
+    const { from, delayMs } = bot ? { from: RIVAL_HAND, delayMs: 0 } : this.scene.release();
+    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: settled.flightMs };
+    const flight = this.flights.launch(path, { throwId, settled }, this.clock.nowMs);
+    this.scene.showFlight(flight.id, dartLook(bot ? RIVAL_DART : this.thrower.dart));
   }
 
-  private endVisit(): void {
-    this.cancelPull ??= this.clock.after(PULL_DARTS_MS, () => {
-      this.resetBoard('aufnahme');
-      this.syncUI();
+  /** Erst beim Einschlag gibt es Punkte. */
+  private onLand({ id, path, payload: { throwId, settled } }: Flight<Launched>): void {
+    if (settled.settled.kind === 'stuck') this.scene.stick(id, path);
+    else this.scene.drop(id, path);
+    this.scene.pulseImpact(settled.settled);
+    this.soundImpact(settled);
+    this.runner?.send({ t: 'landed', throwId });
+  }
+
+  /** Läuft vor der Wertung, solange der neue Dart noch nicht zu den steckenden zählt. */
+  private soundImpact({ settled, flightMs }: SettledThrow): void {
+    const { match } = this;
+    if (!match) return;
+    const { x, y } = settled.point;
+    const bot = match.seats[match.seat].kind === 'bot';
+    this.strongStreak = isStrong(settled) ? this.strongStreak + 1 : 0;
+    const sounds = impactSounds({
+      settled,
+      wireDistanceMm: wireDistance(settled.point),
+      nearestStuckMm: Math.min(...match.stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
+      speedMs: (OCHE_M / flightMs) * 1000,
+      weightG: barrelById(bot ? RIVAL_DART.barrelId : this.thrower.dart.barrelId).stats.weightG,
+      strongStreak: this.strongStreak
     });
+    for (const { id, gain, rate } of sounds) this.audio.play(id, { gain, rate, pan: (0.3 * x) / BOARD_MM.edge });
+    const touched = sounds[0].id === 'wire' || sounds[0].id === 'bounce';
+    if (!bot) buzz(isStrong(settled) ? 'strong' : touched ? 'wire' : 'land', this.save.settings.vibration);
   }
 
-  private resetBoard(reason: string): void {
-    this.flights.cancelAll(reason);
-    this.cancelPull?.();
-    this.cancelPull = null;
-    this.visitDarts = [];
-    this.stuck = [];
-    this.visitNo += 1;
-    this.scene.clearBoard();
-    this.scene.beginAim(dartLook(this.save.owner.dart));
-  }
-
-  private applyOutcome(outcome: ThrowOutcome): void {
-    this.scoreHistory.unshift({ label: outcome.label, value: outcome.score, zone: outcome.zone, quality: outcome.quality });
-    if (this.mode === 'training') this.modeState.currentScore += outcome.score;
-
-    if (this.mode === 'score301' || this.mode === 'score501') {
-      const current = this.modeState.scoreLeft ?? 0;
-      const next = current - outcome.score;
-      if (next < 0) {
-        this.ui.showToast(de.msg.bust);
-      } else {
-        this.modeState.scoreLeft = Math.max(next, 0);
-        this.modeState.currentScore += outcome.score;
-      }
-      this.modeState.throwsLeftInTurn -= 1;
-      if ((this.modeState.scoreLeft ?? 0) === 0) {
-        this.ui.showToast(de.msg.legDone(this.mode === 'score301' ? 301 : 501));
-        this.modeState = createInitialModeState(this.mode);
-        this.endVisit();
-      } else if (this.modeState.throwsLeftInTurn <= 0) {
-        this.modeState.throwsLeftInTurn = 3;
-        this.modeState.round += 1;
-      }
-    }
-
-    if (this.mode === 'challenge') {
-      this.challenge.throwsLeft -= 1;
-      const targetHit =
-        outcome.score === this.challenge.targetScore &&
-        (this.challenge.targetSegment === null || outcome.segment === this.challenge.targetSegment);
-
-      if (targetHit) {
-        this.challenge.streak += 1;
-        this.challenge = {
-          ...createChallengeState(),
-          streak: this.challenge.streak
-        };
-        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
-        this.ui.showToast(de.msg.challengeHit(outcome.zone));
-      } else if (this.challenge.throwsLeft <= 0) {
-        this.ui.showToast(de.msg.challengeOver(this.challenge.streak));
-        this.challenge = createChallengeState();
-        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
-      }
-    }
-
-    this.syncUI();
-  }
-
-  private setMode(mode: GameMode): void {
-    this.closePanels();
-    this.mode = mode;
-    this.modeState = createInitialModeState(mode);
-    this.challenge = createChallengeState();
-    this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
-    this.scoreHistory = [];
-    this.matchSeed = newMatchSeed();
-    this.input.cancel();
-    this.resetBoard('modus');
-    this.audio.play('ui', this.save.settings.sound);
-    this.syncUI();
-  }
+  // --- Menüs und Einstellungen ----------------------------------------------
 
   private togglePanel(panel: PanelId): void {
     this.input.cancel();
@@ -375,33 +593,43 @@ export class GameApp {
 
   /** Überträgt Einstellungen und Ausrüstung in Ansicht und Eingabe. */
   private applySave(): void {
-    const { settings, owner } = this.save;
-    const reducedMotion = prefersReducedMotion(settings.reducedMotion);
-    applyMotion(reducedMotion);
+    const { settings } = this.save;
+    applyMotion(prefersReducedMotion(settings.reducedMotion));
+    this.audio.setEnabled(settings.sound);
     this.input.machine.gain = settings.aimGain;
-    this.scene.updateOptions({ quality: settings.quality, reducedMotion, handedness: owner.handedness });
     this.scene.setPalette(settings.palette);
-    this.scene.syncDartConfig(dartLook(owner.dart));
+    this.applyThrower();
+    this.scene.syncDartConfig(dartLook(this.thrower.dart));
     this.ui.syncSave(this.save);
+  }
+
+  private applyThrower(): void {
+    const { settings } = this.save;
+    this.scene.updateOptions({
+      quality: settings.quality,
+      reducedMotion: prefersReducedMotion(settings.reducedMotion),
+      handedness: this.thrower.handedness
+    });
   }
 
   private resetStorage(): void {
     this.store.reset();
     this.applySave();
-    this.setMode('training');
+    this.startPractice();
     this.togglePanel('tutorial');
   }
 
-  private syncUI(): void {
-    this.ui.update({
-      mode: this.mode,
-      modeState: this.modeState,
-      challenge: this.challenge,
-      scoreHistory: this.scoreHistory,
-      visitDarts: this.visitDarts
-    });
+  private syncHud(): void {
+    if (this.match) this.ui.hud.render(hudModel(this.match));
   }
 }
+
+/** Ein schlichter Dart für alle Gegner, bis sie in Schritt P eigene bekommen. */
+const RIVAL_DART: DartLoadout = {
+  ...DEFAULT_LOADOUT,
+  flightPattern: 'solid',
+  colors: { tip: '#c9ced2', barrel: '#8b9196', shaft: '#2a2c30', flight: '#d9483b' }
+};
 
 const noteFor = (breakdown: ThrowBreakdown): string => {
   const note = explainThrow(breakdown);

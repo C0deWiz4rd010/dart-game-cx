@@ -2,26 +2,52 @@ import type { Field } from '../game/rules/board';
 
 // Alle sichtbaren Texte. Regeln und Ablauf liefern nur Kennungen.
 
+const one = (n: number, single: string, many: string): string => `${n} ${n === 1 ? single : many}`;
+const decimal = (n: number): string => n.toFixed(1).replace('.', ',');
+
 export const de = {
+  /** Eine Nachkommastelle mit Komma. */
+  number: decimal,
   hud: {
     mode: 'Modus',
     darts: 'Darts',
     visit: (n: number) => `Aufnahme ${n}`,
-    history: 'Letzte Würfe',
+    history: 'Aufnahmen',
+    sum: 'Summe der Aufnahme',
+    miss: '–',
+    bounced: 'ab',
+    skip: 'Vorspulen',
+    average: (value: number) => `Ø ${decimal(value)}`,
+    leg: (won: number[], toWin: number) => `Legs ${won.join(' : ')} · bis ${toWin}`,
+    legs: (n: number) => one(n, 'Leg', 'Legs'),
+    setup: (field: string) => `Stellen: ${field}`,
+    challenge: (field: string, seconds: number, darts: number) => `${field} · ${seconds} s · ${one(darts, 'Dart', 'Darts')}`,
+    out: { single: 'Einfach-Out', double: 'Doppel-Out' },
     board: 'Dartscheibe. Pfeiltasten zielen, Leertaste halten und loslassen wirft, Escape bricht ab.'
   },
+  modeNames: {
+    x01: 'X01', practice: 'Training', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket'
+  } as Record<string, string>,
   nav: { modes: 'Modi', customizer: 'Dart', settings: 'Optionen', tutorial: 'Hilfe' },
   msg: {
     ready: 'Zielen, halten, loslassen',
     points: (field: string, points: number) => `${field} · ${points} Punkte`,
     bounce: 'Abpraller · 0 Punkte',
     off: 'Neben der Scheibe',
+    miss: 'Kein Punktefeld',
     bust: 'Überworfen!',
+    bustReason: { over: 'Zu viele Punkte', restOne: 'Rest 1 ist nicht zu beenden', noDouble: 'Zum Schluss zählt nur ein Doppel' },
+    rest: (n: number) => `Rest ${n}`,
+    visit: (points: number) => one(points, 'Punkt', 'Punkte'),
+    finishChance: (rest: number) => `${rest} zum Sieg`,
+    legWon: (name: string) => `Leg für ${name === 'Du' ? 'dich' : name}`,
+    matchWon: (name: string) => (name === 'Du' ? 'Du gewinnst!' : `Sieg für ${name}!`),
+    inDarts: (n: number) => `mit ${one(n, 'Dart', 'Darts')}`,
+    timeUp: 'Zeit abgelaufen',
+    targetHit: 'Ziel getroffen',
     legDone: (start: number) => `${start} geschafft!`,
     early: 'Zu kurz gehalten',
     released: 'Wurf abgebrochen',
-    challengeHit: (field: string) => `Ziel getroffen: ${field}`,
-    challengeOver: (streak: number) => `Challenge vorbei · Serie ${streak}`,
     memoryOnly: 'Fortschritt kann hier nicht gespeichert werden',
     restoredBackup: 'Spielstand aus der Sicherung geladen',
     newerVersion: 'Der Spielstand stammt aus einer neueren Version und bleibt unverändert'
@@ -94,6 +120,36 @@ export const de = {
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.']
     ] as const,
     done: 'Los geht’s'
+  },
+  card: {
+    ready: (name: string) => (name === 'Du' ? 'Du bist dran' : `${name} ist dran`),
+    readyText: 'Gib das Gerät weiter.',
+    go: 'Bereit',
+    next: 'Nächstes Leg',
+    rematch: 'Revanche',
+    again: 'Noch einmal',
+    modes: 'Anderes Spiel',
+    over: 'Vorbei',
+    streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
+    best: 'Neuer Bestwert',
+    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen' }
+  },
+  setup: {
+    title: 'Neues Spiel',
+    opponent: 'Gegen',
+    opponents: { solo: 'Allein', guest: 'Zu zweit am Gerät' } as Record<string, string>,
+    guestName: 'Name von Spieler 2',
+    ownName: 'Dein Name',
+    start: 'Punkte',
+    out: 'Schluss',
+    legs: 'Legs zum Sieg',
+    strength: 'Gegner',
+    strengths: { '0': 'Wie im Leben', '15': 'Stärker', '30': 'Viel stärker' } as Record<string, string>,
+    play: 'Spiel starten',
+    other: 'Ohne Gegner',
+    resume: 'Weiterspielen',
+    resumeText: (title: string) => `Dein letztes Spiel (${title}) ist noch offen.`,
+    discard: 'Verwerfen'
   },
   a11y: { close: 'Schließen' }
 } as const;

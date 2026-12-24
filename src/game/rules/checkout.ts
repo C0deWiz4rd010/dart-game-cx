@@ -1,0 +1,101 @@
+import { ALL_FIELDS, fieldById, type Field, type FieldId } from './board';
+import type { OutRule } from './x01';
+
+export interface CheckoutRoute {
+  darts: readonly FieldId[];
+  /** Nur zum Vergleich von Wegen: weniger Darts sind immer billiger, danach zählt die Bequemlichkeit. */
+  cost: number;
+}
+
+const DART_COST = 10_000;
+/** Ein knapp verfehltes Triple oder Doppel landet meist im Einfachfeld. Lässt das kein Finish mehr zu, ist der Weg riskant. */
+const NO_FALLBACK_COST = 100;
+const MAX_VISIT = 180;
+
+/** Beliebte Schlussdoppel zuerst. Gut ist, was sich nach einem Treffer ins Einfachfeld weiter halbieren lässt. */
+const DOUBLE_TIERS: readonly (readonly number[])[] = [
+  [20, 16],
+  [8],
+  [12, 18],
+  [10],
+  [4],
+  [14, 6, 2],
+  [19, 17, 15, 13, 11],
+  [9, 7, 5, 3],
+  [1]
+];
+
+/** Reihenfolge entscheidet bei gleichen Kosten: erst die hohen Triples, dann Einfachfelder, Doppel nur als Notlösung. */
+const TARGETS: readonly Field[] = (['triple', 'single', 'outerBull', 'double', 'bull'] as const).flatMap((ring) =>
+  ALL_FIELDS.filter((f) => f.ring === ring).sort((a, b) => b.score - a.score)
+);
+
+/** Hohe Zahlen sind bevorzugt, weil dort auch ein Treffer daneben noch Punkte bringt. */
+const aimCost = (field: Field, finishes: boolean): number => {
+  const segment = field.segment ?? 0;
+  if (finishes && field.ring === 'double') return 20 * DOUBLE_TIERS.findIndex((tier) => tier.includes(segment));
+  switch (field.ring) {
+    case 'single':
+      return 20 - segment;
+    case 'triple':
+      return 60 + 8 * (20 - segment);
+    case 'double':
+      return 300 + 8 * (20 - segment);
+    case 'outerBull':
+      return 160;
+    default:
+      return 340;
+  }
+};
+
+const routes = new Map<string, CheckoutRoute | null>();
+
+const search = (rest: number, dartsLeft: number, out: OutRule): CheckoutRoute | null => {
+  let best: CheckoutRoute | null = null;
+  for (const field of TARGETS) {
+    const after = rest - field.score;
+    const finishes = after === 0 && (out === 'single' || field.isDouble);
+    const next = finishes ? null : bestRoute(after, dartsLeft - 1, out);
+    if (!finishes && !next) continue;
+
+    let cost = DART_COST + aimCost(field, finishes) + (next?.cost ?? 0);
+    const single = field.ring === 'single' || field.ring === 'outerBull' ? null : fieldById(`S${field.segment}`);
+    if (single && !canFinish(rest - single.score, dartsLeft - 1, out)) cost += NO_FALLBACK_COST;
+    if (!best || cost < best.cost) best = { darts: [field.id, ...(next?.darts ?? [])], cost };
+  }
+  return best;
+};
+
+/** Bester Weg auf null mit höchstens `dartsLeft` Darts, sonst `null`. */
+export const bestRoute = (rest: number, dartsLeft: number, out: OutRule): CheckoutRoute | null => {
+  if (rest < 1 || rest > MAX_VISIT || dartsLeft < 1) return null;
+  const key = `${out}:${dartsLeft}:${rest}`;
+  let route = routes.get(key);
+  if (route === undefined) {
+    route = search(rest, dartsLeft, out);
+    routes.set(key, route);
+  }
+  return route;
+};
+
+export const canFinish = (rest: number, dartsLeft: number, out: OutRule): boolean => bestRoute(rest, dartsLeft, out) !== null;
+
+/** Ein einziger Dart kann beenden. Grundlage für die Finish-Quote. */
+export const isFinishDart = (rest: number, out: OutRule): boolean => canFinish(rest, 1, out);
+
+/**
+ * Einfachfeld, das für den nächsten Dart das bequemste Finish stehen lässt, sonst `null`.
+ * Über 60 bliebe beim Einfach-Out nur ein Triple oder Doppel, da bringen Punkte mehr als ein Wurf auf die 1.
+ */
+export const setupTarget = (rest: number, out: OutRule): FieldId | null => {
+  if (out === 'single' && rest > 60) return null;
+  let best: { id: FieldId; cost: number } | null = null;
+  for (const field of TARGETS) {
+    if (field.ring !== 'single' && field.ring !== 'outerBull') continue;
+    const next = bestRoute(rest - field.score, 1, out);
+    if (!next) continue;
+    const cost = aimCost(field, false) + next.cost;
+    if (!best || cost < best.cost) best = { id: field.id, cost };
+  }
+  return best?.id ?? null;
+};
