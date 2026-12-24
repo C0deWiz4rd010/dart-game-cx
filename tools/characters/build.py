@@ -16,7 +16,7 @@ from mathutils import Vector
 from bake import bake, unwrap
 from common import args, beauty, camera, reset, save_image, say, srgb, studio, use_gpu
 from clips import CLIPS, HANDS, Solver, aim_pose, sample, to_quat
-from figure import SLOTS, build_parts
+from figure import SLOTS, Body, build_logos, build_parts
 from glb import Glb, rot_gl
 from rig import ROOT, Rig, skin
 from sdf import Field, cone, euler, to_mesh
@@ -34,7 +34,15 @@ def limit_weights(names, weights, count):
     return order, top / top.sum(1, keepdims=True)
 
 
-def drop_hidden(items, depth=0.009):
+def shape_parts(spec, rig, scale):
+    items = []
+    for part in build_parts(spec, rig):
+        co, tri, normal = to_mesh(part.name, part.field, part.voxel, max(int(part.triangles * scale), 20))
+        items.append(dict(part=part, co=co, faces=tri, normal=normal))
+    return items
+
+
+def drop_hidden(items, casters=(), depth=0.009):
     """Entfernt Flächen, die tief in einem anderen Teil stecken. Sie kosten sonst Dreiecke und Platz auf der Karte."""
     before = sum(len(i["faces"]) for i in items)
     for item in items:
@@ -42,7 +50,7 @@ def drop_hidden(items, depth=0.009):
             continue
         co = item["co"]
         inside = np.zeros(len(co), bool)
-        for other in items:
+        for other in (*items, *casters):
             f = other["part"].field
             if other is item or other["part"].triangles < 200:
                 continue
@@ -59,27 +67,26 @@ def drop_hidden(items, depth=0.009):
     say(f"Verdeckt entfernt: {before - sum(len(i['faces']) for i in items)} von {before} Dreiecken")
 
 
-def build_figure(spec, scale, size):
-    """Formt alle Teile, wickelt sie gemeinsam ab und backt die Karten."""
+def build_figure(spec, scale, size, form=False):
+    """Formt alle Teile, wickelt sie gemeinsam ab und backt die Karten. `form` lässt das Backen weg, um Formen schnell zu beurteilen."""
     rig = Rig(spec.get("legScale", 1), spec.get("armScale", 1), spec.get("handScale", 1))
     names = rig.deform
-    items = []
-    for part in build_parts(spec, rig):
-        co, tri, normal = to_mesh(part.name, part.field, part.voxel, max(int(part.triangles * scale), 20))
-        items.append(dict(part=part, co=co, faces=tri, normal=normal))
-    drop_hidden(items)
+    items = shape_parts(spec, rig, scale)
+    casters = [item for other in spec.get("casters", []) for item in shape_parts(other, Rig(1, 1, spec.get("handScale", 1)), 0.5)]
+    drop_hidden(items, casters)
     for item in items:
         part, co = item["part"], item["co"]
         item["joints"], item["weights"] = limit_weights(names, part.field.bone_weights(co, part.soft), len(co))
     starts = np.cumsum([0] + [len(i["co"]) for i in items])
     all_faces = np.concatenate([i["faces"] + s for i, s in zip(items, starts)])
     density = np.concatenate([np.full(len(i["faces"]), i["part"].density) for i in items])
-    uv = unwrap(np.concatenate([i["co"] for i in items]), all_faces, density)
+    uv = np.zeros((len(all_faces), 3, 2)) if form else unwrap(np.concatenate([i["co"] for i in items]), all_faces, density)
     offset = 0
     for item in items:
         item["uv"] = uv[offset:offset + len(item["faces"])]
         offset += len(item["faces"])
-    normal_map, colour_map = bake(bpy.context.scene, items, size)
+    flat = np.ones((4, 4, 3))
+    normal_map, colour_map = (flat * (0.5, 0.5, 1), flat) if form else bake(bpy.context.scene, items, size, casters)
 
     m = {k: [] for k in ("co", "normal", "slot", "joints", "weights", "uv", "faces")}
     start = 0
@@ -101,6 +108,10 @@ def build_figure(spec, scale, size):
     m = {k: np.concatenate(v) for k, v in m.items()}
     m["face"] = face
     m["maps"] = (normal_map, colour_map)
+    logos = build_logos(spec, rig) if spec.get("only") == "outfit" else None
+    if logos:
+        logos["joints"], logos["weights"] = limit_weights(names, logos.pop("weights_by_bone"), len(logos["co"]))
+    m["logo"] = logos
     return rig, m
 
 
@@ -188,6 +199,9 @@ def export(name, rig, m, base):
     f = m["face"]
     if f:
         glb.mesh("geo_face", f["co"], f["normal"], f["uv"], None, f["joints"], f["weights"], f["faces"], "mat_face")
+    logo = m.get("logo")
+    if logo:
+        glb.mesh("geo_logo", logo["co"], logo["normal"], logo["uv"], None, logo["joints"], logo["weights"], logo["faces"], "mat_logo")
     path = os.path.join(ROOT, "public/assets/characters", f"{name}.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     say(f"{name}.glb", f"{len(m['faces']) + (len(f['faces']) if f else 0)} Dreiecke", f"{glb.save(path) / 1024:.0f} KB")
@@ -288,27 +302,106 @@ def portrait(scene, name, spec, rig, m):
     beauty(scene, os.path.join(ROOT, "public/assets/portraits", f"{name}.webp"), 256, 256, 64)
 
 
+def merged(base, extra):
+    out = {**base}
+    for key, value in extra.items():
+        out[key] = {**out[key], **value} if isinstance(value, dict) and isinstance(out.get(key), dict) else value
+    return out
+
+
+def read_json(*path):
+    return json.load(open(os.path.join(ROOT, "src/game/characters", *path), encoding="utf-8"))
+
+
+def avatar_spec(name):
+    """Bausteine heißen avatar-kopf-0, avatar-haar-3, avatar-haar-3-kappe, avatar-outfit-1, avatar-zubehoer-2."""
+    data = read_json("avatar.json")
+    _, group, number, *rest = name.split("-")
+    k = int(number)
+    base = {**data["base"], "palette": data["preview"]}
+
+    def head(i):
+        return merged(base, {**data["heads"][i], "only": "head"})
+
+    # Alle Köpfe bekommen dieselben Augenhöhlen wie der erste.
+    probe = Body(head(0), Rig(1, 1, base["handScale"]))
+    probe.eye(1)
+    front = {"features": {"front": float(probe._front)}}
+    if group == "kopf":
+        return {**merged(head(k), front), "id": name, "casters": [merged(head(0), {"only": "outfit", "outfit": "trikot"})]}
+    # Haare und Brille richten sich nach dem breitesten Kiefer, damit sie auf jeden Kopf passen.
+    wide = merged(head(1), front)
+    casters = [merged(head(2), front)]
+    if group == "haar":
+        return {**wide, "id": name, "only": "hair", "hair": data["hairs"][k], "cap": rest == ["kappe"], "casters": casters}
+    if group == "outfit":
+        return {**wide, "id": name, "only": "outfit", "outfit": data["outfits"][k], "casters": casters}
+    return {**wide, "id": name, "only": "accessory", "accessory": data["accessories"][k], "casters": casters if data["accessories"][k] != "schal" else []}
+
+
+def load_spec(name):
+    if name.startswith("avatar-"):
+        return avatar_spec(name)
+    if name.startswith("arm-"):
+        return {**read_json("arm.json"), "id": name, "sleeveStyle": name[4:], "palette": read_json("avatar.json")["preview"]}
+    return read_json("arm.json") if name == "arm" else read_json("figures", name + ".json")
+
+
+def map_size(name):
+    return read_json("avatar.json")["maps"][name.split("-")[1]] if name.startswith("avatar-") else 1024
+
+
+def avatar_sheet(scene, combos, path, angles=(20,), head=False, pose=("idle", 30)):
+    """Setzt fertige Bausteine zusammen, wie das Spiel es tut. Kombination: Kopf Frisur Outfit Zubehör, z. B. 0-2-1-1 oder 0-2-1-n."""
+    x, step = 0.0, 0.62 if head else 0.95
+    top = 1.72
+    for combo in combos:
+        head_, hair, outfit, extra = combo.split("-")
+        names = [f"avatar-kopf-{head_}", f"avatar-haar-{hair}" + ("-kappe" if extra == "1" else ""), f"avatar-outfit-{outfit}"] + ([] if extra == "n" else [f"avatar-zubehoer-{extra}"])
+        loaded = [(name, *pickle.load(open(os.path.join(BUILD, name + ".pickle"), "rb"))) for name in names]
+        rig = loaded[0][2]
+        g, shift = sample(Solver(rig, Solver().pinch_pose), CLIPS[pose[0]])[pose[1]]
+        open_eyes(g)
+        rot, pos = rig.solve(g, shift)
+        for angle in angles:
+            for name, m, _ in loaded:
+                ob = preview_object(name, m, skin(m["co"], m["joints"], m["weights"], rig, rot, pos), {"id": name, "palette": read_json("avatar.json")["preview"]}, m["normal"])
+                ob.rotation_euler.z = np.radians(angle)
+                ob.location.x = x
+            x += step
+    width = x - step
+    studio(scene, (width / 2, 0, 1.0), 1.6, 2.2)
+    if head:
+        camera(scene, (width / 2, -9, top - 0.14), (width / 2, 0, top - 0.2), ortho=width + step)
+        beauty(scene, path, 1800, int(1800 * 0.72 / (width + step)), 40)
+    else:
+        camera(scene, (width / 2, -9, 1.0), (width / 2, 0, 0.88), ortho=width + 1.1)
+        beauty(scene, path, 1800, int(1800 * 1.95 / (width + 1.1)), 28)
+
+
 def main():
-    a = args(("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}))
+    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}))
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
         write_grips(build_clips())
+    if a.sheet:
+        return avatar_sheet(scene, a.sheet.split(","), os.path.join(BUILD, a.out + ".png"), [int(v) for v in a.angles.split(",")], a.head)
     solver = Solver()
     row = []
     for name in filter(None, a.id.split(",")):
         started = time.time()
-        spec = json.load(open(os.path.join(ROOT, "src/game/characters", "" if name == "arm" else "figures", name + ".json"), encoding="utf-8"))
+        spec = load_spec(name)
         suffix = "-hoch" if a.fine else ""
         cache = os.path.join(BUILD, name + suffix + ".pickle")
         if a.draft and os.path.exists(cache):
             m, rig = pickle.load(open(cache, "rb"))
         else:
-            rig, m = build_figure(spec, 2.6 if a.fine else 0.82, 2048 if a.fine else 1024)
+            rig, m = build_figure(spec, 2.6 if a.fine else 0.82, 2048 if a.fine else map_size(name), a.form)
             os.makedirs(BUILD, exist_ok=True)
             pickle.dump((m, rig), open(cache, "wb"))
         say(name, f"{len(m['faces'])} Dreiecke, Höhe {m['co'][:, 2].max():.2f} m, {time.time() - started:.1f} s")
-        if not a.portrait:
+        if not a.portrait and not a.form:
             export(name + suffix, rig, m, solver)
             write_maps(name + suffix, m)
         row.append((name, spec, rig, m))

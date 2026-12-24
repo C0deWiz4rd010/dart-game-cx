@@ -4,7 +4,7 @@ from dataclasses import dataclass, field as dc_field
 import numpy as np
 
 from detail import EMBLEMS, bumps, groove, inside_polygon, limit, ring, stitches, total
-from sdf import BIG, Field, ball, cone, euler, plane, unit, vec
+from sdf import BIG, Field, Prim, ball, cone, euler, plane, unit, vec
 
 SLOTS = ["skin", "shirt", "vest", "trousers", "shoes", "hair", "trim", "accent", "metal", "glass", "white", "dark", "iris"]
 
@@ -140,6 +140,9 @@ class Body:
         self.parts.append(Part(*args, **kw))
 
     def build(self):
+        only = self.s.get("only")
+        if only:
+            return self.build_piece(only)
         if self.s["outfit"] == "arm":
             self.outfit_arm()
             return self.parts
@@ -152,12 +155,30 @@ class Body:
             getattr(self, "acc_" + name)()
         return self.parts
 
+    def build_piece(self, only):
+        """Ein einzelner Baustein des Avatars. Alle teilen Skelett und Schädel, deshalb passen sie zueinander."""
+        if only == "head":
+            self.build_head()
+        elif only == "hair":
+            getattr(self, "hair_" + self.s["hair"])()
+            if self.s.get("cap"):
+                for part in self.parts:
+                    part.field.clips.append(self.under_cap())
+        elif only == "outfit":
+            getattr(self, "outfit_" + self.s["outfit"])()
+        else:
+            getattr(self, "acc_" + self.s["accessory"])()
+        return self.parts
+
     # -- Augen ------------------------------------------------------------
     def eye(self, sx):
         """Mitte und Radius des Augapfels. Er sitzt so tief, dass gut ein Drittel vorsteht."""
         f = self.s["features"]
         r = f["eye"][0] * 1.24
         x, z = sx * f.get("eyeX", 0.049), self.hc[2] - 0.012
+        if "front" in f:
+            # Beim Avatar sitzen die Augen aller Köpfe gleich, sonst passt die Brille nicht.
+            self._front = f["front"]
         if not hasattr(self, "_front"):
             shell = Field(self.skull())
             y = np.linspace(-0.4, 0, 1600)
@@ -346,7 +367,7 @@ class Body:
                 out *= 1 - scalp * zone[:, None] * np.array([0.4, 0.36, 0.3])
             return np.clip(out, 0, 1)
 
-        self.add("head", "skin", Field(prims), 0.0035, 1500, 0.02, tint, {"face": True}, kind="skin", fine=total(*folds), density=1.55)
+        self.add("head", "skin", Field(prims), 0.0035, 1850 if self.s.get("only") else 1500, 0.02, tint, {"face": True}, kind="skin", fine=total(*folds), density=1.55)
         self.build_eyes()
 
     def mouth(self):
@@ -403,9 +424,12 @@ class Body:
         rx, ry, rz = self.s["head"]["r"]
         cap = [ball(c + (0, -ry * 0.55, rz * 0.72), (0.085, 0.05, 0.03), "head", 0.03, rot=euler(0, 14, 0))]
         self.add("hair", "hair", self.skull_shell(0.017, [plane(c + (0, -0.055, 0.02), (0, -1, -0.62), 0.016), plane(c + (0, 0, -0.095), (0, -0.5, -1), 0.014)],
-                 self.strands(0.0028, 22, 0.4), cap), 0.0045, 640, kind="hair", fine=self.hairs(0.0018, 100))
-        root = c + (0, ry * 0.62, rz * 0.86)
-        path = [root, root + (0, 0.085, 0.055), root + (0, 0.165, -0.01), root + (0, 0.185, -0.13), root + (0, 0.15, -0.25), root + (0.0, 0.165, -0.33)]
+                 self.strands(0.0028, 22, 0.4), cap + self.ear_gaps()), 0.0045, 640, kind="hair", fine=self.hairs(0.0018, 100))
+        # Unter der Kappe sitzt der Zopf tief im Nacken.
+        low = self.s.get("cap")
+        root = c + ((0, ry * 0.93, -0.012) if low else (0, ry * 0.62, rz * 0.86))
+        rise = 0.3 if low else 1.0
+        path = [root, root + (0, 0.085 * (0.6 if low else 1), 0.055 * rise * (0.2 if low else 1)), root + (0, 0.165 * (0.55 if low else 1), -0.01 - (0.05 if low else 0)), root + (0, 0.185 * (0.52 if low else 1), -0.13), root + (0, 0.15 * (0.5 if low else 1), -0.25), root + (0.0, 0.165 * (0.55 if low else 1), -0.33)]
         radii = [0.026, 0.05, 0.066, 0.06, 0.036, 0.008]
         tail = [cone(path[i], path[i + 1], radii[i], radii[i + 1], "head", 0.03) for i in range(5)]
 
@@ -413,23 +437,104 @@ class Body:
             q = p - path[2]
             return 0.004 * np.sin(q[..., 0] * 260 + 3 * np.sin(q[..., 2] * 22))
 
-        self.add("tail", "hair", Field(tail, detail=waves), 0.0045, 480, kind="hair", fine=lambda p: 0.0022 * (np.abs(np.sin(p[..., 0] * 620 + 3 * np.sin(p[..., 2] * 30) + p[..., 1] * 120)) - 0.5))
-        self.add("band", "accent", Field([cone(root + (0, 0.012, 0.01), root + (0, 0.032, 0.022), 0.033, 0.033, "head", 0.01)]), 0.004, 110, kind="knit")
+        self.add("tail", "hair", Field(tail, detail=waves), 0.0045, 760 if self.s.get("only") else 480, kind="hair", fine=lambda p: 0.0022 * (np.abs(np.sin(p[..., 0] * 620 + 3 * np.sin(p[..., 2] * 30) + p[..., 1] * 120)) - 0.5))
+        self.add("band", "accent", Field([cone(root + (0, 0.012, 0.01), root + (0, 0.032, 0.0 if low else 0.022), 0.033, 0.033, "head", 0.01)]), 0.004, 110, kind="knit")
 
     def hair_glatze(self):
         """Kahl. Stoppeln sind nur Schattierung."""
 
-    def hair_kurz(self):
+    def scalp(self, turn, up, out=0.0):
+        """Punkt auf dem Schädel. turn: Grad von vorn zur linken Seite der Figur, up: Grad über der Mitte."""
+        a, e = np.radians(turn), np.radians(up)
+        d = vec(np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e))
+        r = np.asarray(self.s["head"]["r"])
+        return self.hc + d * r + unit(d / r) * out
+
+    def wisp(self, points, radii, k=0.01):
+        """Haarsträhne als weicher Zug, `points` sind (Drehung, Höhe, Abstand)."""
+        pts = [self.scalp(*q) for q in points]
+        return [cone(pts[i], pts[i + 1], radii[i], radii[i + 1], "head", k) for i in range(len(pts) - 1)]
+
+    def hairline(self, k=0.012):
+        """Haaransatz: Stirn frei, Schläfen, hinter dem Ohr hinab in den Nacken."""
         c = self.hc
-        self.add("hair", "hair", self.skull_shell(0.013, [plane(c + (0, -0.06, 0.03), (0, -1, -0.45), 0.012), plane(c + (0, 0, -0.07), (0, -0.55, -1), 0.012)],
-                 self.strands(0.002, 34)), 0.0045, 560, kind="hair", fine=self.hairs())
+        return [plane(c + (0, -0.055, 0.035), (0, -1, -0.62), k), plane(c + (0, 0, -0.078), (0, -0.62, -1), k)]
+
+    def ear_gaps(self):
+        """Hält das Haar von den Ohren frei. Nur beim Avatar, die Stammgäste tragen ihr Haar darüber."""
+        if not self.s.get("only"):
+            return []
+        rx = self.s["head"]["r"][0]
+        return [ball(self.hc + (sx * rx * 1.02, 0.006, -0.043), (0.045, 0.042, 0.058), "head", 0.012, "cut") for sx in (-1, 1)]
+
+    def hair_kurz(self):
+        """Kurzer Schnitt mit Strähnen, die vom Wirbel nach vorn und zur Seite fallen."""
+        wisps = []
+        for i, turn in enumerate((-58, -40, -23, -7, 9, 25, 41, 57)):
+            lift = (0, 4, 2, 5, 1, 4, 2, 0)[i]
+            wisps += self.wisp([(turn * 1.25 + 22, 76, 0.014), (turn * 1.05 + 9, 58, 0.027), (turn - 3, 35 + lift, 0.013)], (0.022, 0.0225, 0.005), 0.0055)
+        for i, turn in enumerate((-105, -75, -48, -20, 12, 44, 78, 110)):
+            wisps += self.wisp([(turn + 60, 86, 0.012), (turn + 24, 68, 0.027), (turn, 46 - 5 * (i % 2), 0.013)], (0.024, 0.024, 0.008), 0.006)
+        for turn in (140, 165, 195, 220):
+            wisps += self.wisp([(turn, 72, 0.01), (turn - 8, 44, 0.013), (turn - 12, 14, 0.007)], (0.022, 0.022, 0.009), 0.008)
+        self.add("hair", "hair", self.skull_shell(0.0095, self.hairline(), self.strands(0.0014, 34), self.ear_gaps()), 0.0042, 620, kind="hair", fine=self.hairs(0.0017, 100))
+        self.add("wisps", "hair", Field(wisps), 0.0036, 1150, kind="hair", fine=self.hairs(0.0015, 80, 5))
+
+    def hair_locken(self):
+        """Dichte Locken: viele Kugeln auf dem Schädel, jede mit eigener Windung."""
+        rng = np.random.default_rng(7)
+        curls, centres = [], []
+        n = 84
+        for i in range(n):
+            up = np.degrees(np.arcsin(1 - 1.55 * (i + 0.5) / n))
+            turn = (i * 137.508) % 360
+            front = 0.5 + 0.5 * np.cos(np.radians(turn))
+            back = 1 - front
+            # Vorn beginnt das Haar über der Stirn, hinten reicht es in den Nacken.
+            if up < 35 * front ** 1.4 - 30 * back + 6:
+                continue
+            r = 0.026 + 0.008 * rng.random()
+            spot = self.scalp(turn, up, 0.02 + 0.014 * rng.random() + 0.014 * max(np.sin(np.radians(up)), 0))
+            curls.append(ball(spot, (r, r, r * 0.94), "head", 0.003))
+            centres.append((spot, unit(spot - self.hc), rng.random() * 6.28))
+        spots = np.array([q[0] for q in centres])
+
+        def spirals(p):
+            """Jede Locke dreht sich um die Richtung vom Kopf weg."""
+            which = np.argmin(((p[:, None] - spots[None]) ** 2).sum(-1), axis=1) if len(p) < 4000 else np.concatenate([np.argmin(((q[:, None] - spots[None]) ** 2).sum(-1), axis=1) for q in np.array_split(p, len(p) // 4000 + 1)])
+            axis = np.array([q[1] for q in centres])[which]
+            phase = np.array([q[2] for q in centres])[which]
+            q = p - spots[which]
+            along = (q * axis).sum(-1)
+            u = np.cross(axis, (0.31, 0.2, 0.93))
+            u /= np.linalg.norm(u, axis=1, keepdims=True)
+            angle = np.arctan2((q * np.cross(axis, u)).sum(-1), (q * u).sum(-1))
+            off = np.linalg.norm(q - along[:, None] * axis, axis=-1)
+            return 0.0032 * np.sin(angle + phase + off * 420)
+
+        def fine(p):
+            flat = p.reshape(-1, 3)
+            return spirals(flat).reshape(p.shape[:-1])
+
+        self.add("hair", "hair", self.skull_shell(0.008, self.hairline(), None, self.ear_gaps() + curls), 0.004, 1900, kind="hair", fine=fine)
+
+    # -- Kappe ------------------------------------------------------------
+    CAP_TILT = (0.0, 0.16, 1.0)
+    CAP_BAND = 0.044
+
+    def under_cap(self):
+        """Drückt Haare unter die Kappe. Unterhalb des Bunds bleiben sie, wie sie sind."""
+        skull, o, n = Field(self.skull()), self.hc + (0, 0, self.CAP_BAND), unit(self.CAP_TILT)
+        clip = plane(o, n, 0.004)
+        clip.fn = lambda p: skull(p) - 0.0125 - 0.04 * smooth(0.0, -0.06, (p - o) @ n) - 0.3 * smooth(-0.05, -0.11, (p - o) @ n)
+        return clip
 
     def hair_bob(self):
         c = self.hc
         rx, ry, rz = self.s["head"]["r"]
         sides = [ball(c + (sx * rx * 0.9, 0.016, -0.07), (0.042, 0.088, 0.13), "head", 0.035, power=2.2) for sx in (-1, 1)]
         back = [ball(c + (0, ry * 0.68, -0.065), (rx * 0.98, 0.06, 0.13), "head", 0.045, power=2.2)]
-        face = [ball(c + (0, -ry * 1.05, -0.075), (rx * 0.86, 0.125, 0.135), "head", 0.014, "cut", power=2.3)]
+        face = [ball(c + (0, -ry * 1.05, -0.075), (rx * self.s.get("bobFace", 0.86), 0.125, 0.135), "head", 0.014, "cut", power=2.3)]
         # Von unten ausgehöhlt: Das Haar hängt als Vorhang um den Hals und nicht als Block.
         inside = [ball(c + (0, 0.004, -0.2), (rx * 0.99, ry * 0.93, 0.125), "head", 0.012, "cut")]
         # Die Spitzen enden verschieden lang und hinten etwas höher.
@@ -465,7 +570,7 @@ class Body:
             q = p - c
             return 0.0036 * np.sin(q[..., 0] * 150 + 14 * q[..., 1] + 1.4 * np.sin(q[..., 2] * 30))
 
-        self.add("hair", "hair", self.skull_shell(0.015, [plane(c + (0, -0.05, 0.02), (0, -1, -0.75), 0.014), plane(c + (0, 0, -0.095), (0, -0.4, -1), 0.012)], comb), 0.0045, 440, kind="hair", fine=self.hairs(0.0014, 110))
+        self.add("hair", "hair", self.skull_shell(0.015, [plane(c + (0, -0.05, 0.02), (0, -1, -0.75), 0.014), plane(c + (0, 0, -0.095), (0, -0.4, -1), 0.012)], comb, self.ear_gaps()), 0.0045, 440, kind="hair", fine=self.hairs(0.0014, 110))
         self.add("quiff", "hair", Field(roll + burns, detail=comb), 0.0045, 600, kind="hair", fine=lambda p: 0.0016 * (np.abs(np.sin(p[..., 0] * 520 + 30 * p[..., 1] + 2 * np.sin(p[..., 2] * 60))) - 0.5))
 
     # -- Gesicht ----------------------------------------------------------
@@ -793,14 +898,14 @@ class Body:
             fine = lambda p: 0.0016 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 44)
         self.add("collar", slot, Field(self.neck_ring(18, r, open_front, high)), 0.0045, 320, 0.03, kind=kind or self.kind(slot), fine=fine)
 
-    def pointed_collar(self, slot, drop=0.055, size=0.03):
-        """Hemdkragen mit zwei Spitzen."""
+    def pointed_collar(self, slot, drop=0.055, size=0.03, up=0.0, out=0.022):
+        """Hemdkragen mit zwei Spitzen. `up` stellt ihn höher, `out` ist der Abstand der Spitzen vom Körper."""
         nr = self.s["torso"]["neck"] * 1.16 + 0.006
-        prims = [q for q in self.neck_ring(18, 0.0115, 0.012)]
-        shell = Field(self.torso(), 0.022)
+        prims = [q for q in self.neck_ring(18, 0.0115, 0.012 - up * 0.5, up)]
+        shell = Field(self.torso(), out)
         for sx in (-1, 1):
-            root = self.at(sx * nr * 0.75, -nr * 0.62, 1.29)
-            inner = self.at(sx * 0.008, -nr * 1.06, 1.268)
+            root = self.at(sx * nr * 0.75, -nr * 0.62, 1.29 + up)
+            inner = self.at(sx * 0.008, -nr * 1.06, 1.268 + up)
             tip = self.on_front(shell, sx * size * 1.6, 1.29 - drop) + (0, -0.004, 0)
             n = unit(np.cross(inner - root, tip - root))
             for k in np.linspace(0, 1, 6):
@@ -902,8 +1007,15 @@ class Body:
             prims.append(cone(p0, p1, 0.013, 0.013, "chest", 0.012))
         self.add("lapels", slot, Field(prims), 0.004, 420, 0.05, kind=kind)
 
+    def logo(self, x, z, size, grow, back=False):
+        """Fläche für das Logo, das erst das Spiel zeichnet. Sie wird nicht gebacken."""
+        self.logos = getattr(self, "logos", []) + [dict(x=x, z=z, size=size, grow=grow, back=back)]
+
     def outfit_arm(self):
         """Der eigene Arm: nur rechts, mit Pulloverärmel. Man sieht ihn aus nächster Nähe."""
+        style = self.s.get("sleeveStyle")
+        if style:
+            return getattr(self, "arm_" + style)()
         end, axis, extra = self.sleeve_end("R", 1.7)
         a, e = self.j("upperArm_R"), self.j("foreArm_R")
         prims = self.upper_arm("R") + extra
@@ -914,7 +1026,132 @@ class Body:
         self.cuffs("trim", 1.68, 0.0165, 0.15, sides="R", tris=300)
         self.bare_arms(1.6, 1900, sides="R")
 
+    def sweatband(self, side, slot="trim"):
+        a, b = self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
+        axis = unit(b - a)
+        s, e = a + (b - a) * 0.7, a + (b - a) * 0.93
+        r = self.s["limbs"]["fore"][1] + 0.0095
+        u = unit(np.cross(axis, (0, 1, 0)))
+        v = np.cross(axis, u)
+        terry = lambda p: 0.0008 * np.sin((p - a) @ axis * 900) * np.sin(np.arctan2((p - a) @ v, (p - a) @ u) * 60)
+        self.add(f"band_{side}", slot, Field([cone(s, e, r * 1.08, r, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.006), plane(e, axis, 0.006)]), 0.0032, 200, 0.03, kind="knit",
+                 fine=total(terry, ring(s, axis, 0.006, kind="groove", width=0.003, depth=0.0016), ring(e, axis, -0.006, kind="groove", width=0.003, depth=0.0016)))
+
+    def arm_trikot(self):
+        """Kurzer Ärmel, also bloßer Unterarm mit Schweißband."""
+        self.trikot_sleeves("R")
+        self.sweatband("R")
+        self.bare_arms(0.5, 2100, sides="R")
+
+    def arm_college(self):
+        """Lederärmel mit gestreiftem Strickbund."""
+        self.leather_sleeves("R", 1500)
+        self.striped_cuffs("R", 300)
+        self.bare_arms(1.6, 1900, sides="R")
+
     # -- Outfits --------------------------------------------------------------
+    def trikot_sleeves(self, sides="RL"):
+        """Ärmelende des Trikots mit abgesetztem Bund."""
+        for side in sides:
+            a, b = self.j(f"upperArm_{side}"), self.j(f"foreArm_{side}")
+            axis = unit(b - a)
+            grow = 0.0165
+            if sides != "RL":
+                s, e = a, a + (b - a) * 0.72
+                self.add(f"sleeve_{side}", "shirt", Field(self.upper_arm(side, 0.8), 0.015, [plane(s, -axis, 0.006), plane(e, axis, 0.006)]), 0.0045, 400, 0.03)
+            s, e = a + (b - a) * 0.63, a + (b - a) * 0.78
+            fine = total(ring(e, axis, -0.006, count=60), ring(s, axis, 0.005, count=60))
+            self.add(f"hem_{side}", "trim", Field(self.upper_arm(side, 0.9), grow, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.004, 150, 0.03, fine=fine)
+
+    def outfit_trikot(self):
+        """Dart-Trikot: Polokragen, Knopfleiste, farbige Seitenteile und Schulterstreifen."""
+        self.trousers(under=0.835)
+        self.shoes()
+        spots = [(self.at(sx * 0.1, -0.09, 0.91), (0.45 * sx, 0, 1), 0.0026, 15, 0.1) for sx in (-1, 1)]
+        spots += [(self.at(sx * 0.09, 0.09, 0.91), (0.35 * sx, 0, 1), 0.0026, 15, 0.1) for sx in (-1, 1)]
+        grow = 0.0135
+        placket = lambda p: 0.0018 * smooth(0.0145, 0.0125, np.abs(p[..., 0])) * (p[..., 1] < 0) * (p[..., 2] - self.lift > 1.165)
+        self.shirt("shirt", grow, 0.72, 0.835, neck=0.04, detail=spots, tris=1250, fine=placket)
+        self.pointed_collar("trim", 0.056, 0.034, 0.016, 0.0265)
+        self.buttons(grow + 0.0018, (1.232, 1.19), 0.0, "white", 0.0062)
+        lift = self.lift
+
+        def side(p):
+            """Seitenteil: schmal unter dem Arm, breit am Saum."""
+            z = p[..., 2] - lift
+            half = 0.03 + 0.045 * smooth(1.12, 0.84, z)
+            return np.abs(p[..., 1] - 0.004) - half
+
+        panel = plane((0, 0, 0), (0, 0, 1), 0.002)
+        panel.fn = side
+        away = plane((0, 0, 0), (0, 0, 1), 0.002)
+        away.fn = lambda p: 0.075 - np.abs(p[..., 0])
+        rim = lambda p: 0.0013 * np.exp(-((side(p) + 0.004) / 0.0016) ** 2) * np.clip(np.sin(p[..., 2] * 740) * 3 + 1, 0, 1)
+        body = Field(self.torso() + self.skirt(), grow + 0.0022, [plane(self.at(0, 0, 0.836), (0, 0, -1), 0.006), plane(self.at(0, 0, 1.115), (0, 0, 1), 0.006), panel, away], self.folds(self.sleeve_folds() + spots))
+        self.add("sides", "trim", body, 0.0045, 380, 0.03, fine=rim)
+        self.trikot_sleeves()
+        self.sweatband("R")
+        self.logo(0, 1.075, 0.06, grow)
+        self.logo(0, 1.1, 0.09, grow, back=True)
+        self.bare_arms(0.5, 900)
+
+    def leather_sleeves(self, sides="RL", tris=540):
+        spots = self.sleeve_folds()
+        for side in sides:
+            a = self.j(f"upperArm_{side}")
+            sx = -1 if side == "R" else 1
+            prims = self.upper_arm(side) + self.fore_arm(side, 0.0, 0.8)
+            axis = unit(self.j(f"foreArm_{side}") - a)
+            seam = groove([a + axis * 0.02 + (0, 0.066, 0), self.j(f"foreArm_{side}") + (0, 0.062, 0), self.j(f"hand_{side}") + (0, 0.05, 0)], 0.0045, 0.0024)
+            end, along, _ = self.sleeve_end(side, 1.76)
+            cut = [plane(end, along, 0.006)] if sides != "RL" else [plane(end, along, 0.006), plane(a + axis * 0.034, unit((-sx, 0, 0.35)), 0.004)]
+            self.add(f"sleeve_{side}", "white", Field(prims, 0.0265, cut, limit(self.folds(spots), lambda p: smooth(0.05, 0.12, np.linalg.norm(p - a, axis=-1)))), 0.0045, tris, 0.025, kind="leather", fine=total(self.creases(1.5), seam))
+
+    def striped_cuffs(self, sides="RL", tris=130):
+        self.cuffs("trim", 1.74, 0.0185, 0.15, sides=sides, tris=tris)
+        for side in sides:
+            a, b = self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
+            axis = unit(b - a)
+            s, e = a + (b - a) * 0.795, a + (b - a) * 0.83
+            r = self.s["limbs"]["fore"][1] + 0.0205
+            self.add(f"stripe_{side}", "white", Field([cone(s, e, r, r * 0.99, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.002), plane(e, axis, 0.002)]), 0.003, 80 if sides == "RL" else 160, 0.03, kind="knit")
+
+    def outfit_college(self):
+        """College-Jacke: Lederärmel, Strickbund mit Streifen, Druckknöpfe, darunter ein helles Shirt."""
+        self.trousers(under=0.85)
+        self.shoes()
+        self.shirt("vest", 0.0075, 0.5, 0.86, neck=0.004, tris=380, tucked=True)
+        self.collar("vest", 0.0085, rib=True)
+        grow, gap, flare = 0.022, 0.022, 0.12
+        shell = self.jacket("shirt", 0.872, 0.3, grow=grow, gap=gap, flare=flare, kind="wool", tris=1080, crease=0.8)
+        self.leather_sleeves()
+        self.striped_cuffs()
+        lift = self.lift
+        away = lambda p: np.where(p[..., 1] < 0, gap + flare * np.clip(p[..., 2] - lift - 0.9, 0, 0.4) - np.abs(p[..., 0]), -9.0)
+
+        def band(name, slot, low, high, out, tris):
+            cut = plane((0, 0, 0), (0, 0, 1), 0.005)
+            cut.fn = away
+            rib = lambda p: 0.0015 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 74)
+            self.add(name, slot, Field(self.torso() + self.skirt(), out, [plane(self.at(0, 0, low), (0, 0, -1), 0.005), plane(self.at(0, 0, high), (0, 0, 1), 0.005), cut]), 0.0045, tris, 0.04, kind="knit", fine=rib)
+
+        band("waistband", "trim", 0.842, 0.896, grow - 0.001, 280)
+        band("waiststripe", "white", 0.864, 0.874, grow + 0.0028, 150)
+        # Strickkragen, vorn offen
+        nr = self.s["torso"]["neck"] * 1.42
+        ringed = []
+        n = 18
+        for i in range(n):
+            a0, a1 = (np.radians(-52 + 284 * k / n) for k in (i, i + 1))
+            p0, p1 = (self.at(nr * np.cos(a), nr * np.sin(a) * 1.02 + 0.008, 1.272 + 0.02 * np.sin(a) - 0.012 * (np.sin(a) < 0) * np.sin(a) ** 2) for a in (a0, a1))
+            ringed.append(cone(p0, p1, 0.0155, 0.0155, "chest", 0.01))
+        self.add("collarband", "trim", Field(ringed), 0.0042, 300, 0.04, kind="knit", fine=lambda p: 0.0014 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 58))
+        snaps = [self.on_front(shell, gap + flare * max(z - 0.9, 0) + 0.014, z) for z in (1.14, 1.05, 0.96, 0.88)]
+        self.add("snaps", "metal", Field([ball(q, (0.0085, 0.005, 0.0085), self.torso_weights, 0.001) for q in snaps]), 0.0024, 130, 0.05, kind="metal")
+        self.logo(0.098, 1.12, 0.036, grow)
+        self.logo(0, 1.09, 0.098, grow, back=True)
+        self.bare_arms(1.7, 760)
+
     def outfit_weste(self):
         """Kneipenwirt: Hemd, Weste, Fliege, Uhrkette, hochgekrempelte Ärmel."""
         self.trousers(under=0.87)
@@ -1005,7 +1242,11 @@ class Body:
                 plane(self.at(0.085, 0, 0.95), (1, 0, 0.45), 0.006), plane(self.at(-0.085, 0, 0.95), (-1, 0, 0.45), 0.006)]
         rim = lambda p: 0.0014 * np.exp(-((np.max([e.fn(p) for e in edge], axis=0) + 0.007) / 0.0016) ** 2) * np.clip(np.sin((p[..., 0] + p[..., 2]) * 740) * 3 + 1, 0, 1)
         self.add("pocket", "shirt", Field(self.torso(), 0.028, edge), 0.005, 190, 0.05, fine=rim)
-        self.emblem("blitz", 0, 1.075, 0.052, "trim", 0.0245)
+        if self.s.get("only"):
+            self.logo(0, 1.085, 0.062, 0.021)
+            self.logo(0, 1.1, 0.085, 0.021, back=True)
+        else:
+            self.emblem("blitz", 0, 1.075, 0.052, "trim", 0.0245)
         self.cuffs("trim", 1.84)
         self.bare_arms(1.75, 760)
 
@@ -1123,9 +1364,12 @@ class Body:
             o = eye + (0, -r * 1.42, 0.0)
             w, h = r * 1.42, r * 1.22
             n = 18
+            # Über 2 wird das Glas eckiger.
+            power = 2 / self.s.get("lensPower", 2.0)
+            bend = lambda t: np.sign(t) * np.abs(t) ** power
             for i in range(n):
                 a0, a1 = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n
-                p0, p1 = (o + (w * np.cos(a), sx * np.cos(a) * 0.006, h * np.sin(a)) for a in (a0, a1))
+                p0, p1 = (o + (w * bend(np.cos(a)), sx * np.cos(a) * 0.006, h * bend(np.sin(a))) for a in (a0, a1))
                 rim.append(cone(p0, p1, thick, thick, "head", 0.002))
             hinge = o + (sx * w, 0.004, 0.006)
             rim.append(cone(hinge, c + (sx * (rx + 0.006), 0.0, -0.008), thick, thick * 0.85, "head", 0.002))
@@ -1163,6 +1407,61 @@ class Body:
         self.add("chain", "metal", Field([cone(pts[i], pts[i + 1], 0.0058, 0.0058, "chest", 0.003) for i in range(10)]), 0.0028, 230, 0.05, kind="metal",
                  fine=lambda p: 0.0022 * np.sin((p[..., 0] - p[..., 2]) * 520) * np.sign(p[..., 0]))
 
+    def acc_kappe(self):
+        """Baseballkappe mit gebogenem Schirm."""
+        c = self.hc
+        rx, ry, rz = self.s["head"]["r"]
+        o, n = c + (0, 0, self.CAP_BAND), unit(self.CAP_TILT)
+        crown = [ball(c + (0, -0.02, rz * 0.4), (rx * 0.98, ry * 0.97, rz * 0.74), "head", 0.03, power=2.2)]
+        seams = [ring(c, (np.cos(a), np.sin(a), 0), kind="groove", width=0.0038, depth=0.0026) for a in np.arange(3) * np.pi / 3]
+        seams += [ring(c, (np.cos(a), np.sin(a), 0), off, count=110) for a in np.arange(3) * np.pi / 3 for off in (-0.007, 0.007)]
+        seams.append(ring(o, n, 0.02, kind="groove", width=0.0035, depth=0.002))
+        eyelets = bumps([self.scalp(turn, 62, 0.024) for turn in (30, 90, 150, 210, 270, 330)], 0.0036, -0.004)
+        self.add("cap", "accent", Field(self.skull() + crown + [ball(c + (0, -0.008, rz * 1.14), (0.012, 0.012, 0.007), "head", 0.003)], 0.0175, [plane(o, -n, 0.005)]), 0.0042, 760, kind="cotton", fine=total(*seams, eyelets))
+        front = o + (0, -ry * 0.8, 0.03)
+
+        def brim(p):
+            q = p - front
+            ahead = -q[..., 1]
+            sheet = np.abs(q[..., 2] + 3.1 * q[..., 0] ** 2 + 0.1 * ahead + 0.7 * np.maximum(ahead, 0) ** 2) - 0.0042
+            edge = ((np.abs(q[..., 0] / 0.104) ** 2.4 + np.abs(ahead / 0.162) ** 2.4) ** (1 / 2.4) - 1) * 0.09
+            return np.maximum(sheet * 0.8, edge)
+
+        shade = Prim(brim, front + (-0.12, -0.18, -0.08), front + (0.12, 0.1, 0.03), "head", 0.004)
+        lines = lambda p: -0.0011 * np.exp(-((((np.sqrt(((p - front)[..., 0] / 0.104) ** 2 + ((p - front)[..., 1] / 0.162) ** 2)) * 6.0) % 1 - 0.5) / 0.13) ** 2)
+        skull = Field(self.skull())
+        hollow = plane(c, (0, 0, 1), 0.003)
+        hollow.fn = lambda p: 0.006 - skull(p)
+        self.add("brim", "accent", Field([shade], 0, [hollow]), 0.0034, 420, kind="cotton", fine=lines)
+
+    def acc_schal(self):
+        """Fanschal: zweimal um den Hals, ein Ende hängt vorn."""
+        neck = self.s["torso"]["neck"]
+        wraps = []
+        for turn, (r, z, tube) in enumerate(((neck + 0.034, 1.302, 0.0245), (neck + 0.045, 1.268, 0.027))):
+            n = 22
+            for i in range(n):
+                def at(k):
+                    a = 2 * np.pi * k / n
+                    sag = 0.5 - 0.5 * np.sin(a)
+                    return self.at(r * np.cos(a), r * 1.02 * np.sin(a) + 0.004, z + 0.012 * np.sin(a + turn) - 0.022 * sag ** 2)
+                wraps.append(cone(at(i), at(i + 1), tube, tube, {"chest": 0.75, "neck": 0.25} if turn == 0 else "chest", 0.007))
+        knit = lambda p: 0.0016 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 6 + p[..., 2] * 520)
+        stripes = lambda p: 1 - 0.55 * smooth(0.1, 0.35, np.sin(np.arctan2(p[..., 0], p[..., 1]) * 9))[..., None] * np.array([1, 1, 1])
+        ruck = self.folds([(self.at(sx * 0.05, -0.08, 1.27), (1, 0, 0.6 * sx), 0.0032, 34, 0.06) for sx in (-1, 1)])
+        self.add("scarf", "accent", Field(wraps, detail=ruck), 0.0042, 820, 0.04, kind="knit", fine=knit, tint=stripes)
+        shell = Field(self.torso(), 0.03)
+        line = [self.on_front(shell, x, z) for x, z in ((-0.045, 1.26), (-0.07, 1.2), (-0.08, 1.12), (-0.083, 1.05))]
+        tail = [cone(line[i], line[i + 1], 0.03, 0.032, self.torso_weights, 0.01, flat=((0, 1, 0), 0.32)) for i in range(3)]
+        low = line[-1][2] - 0.012
+        bars = lambda p: 1 - 0.55 * smooth(0.1, 0.35, np.sin(p[..., 2] * 190))[..., None] * np.array([1, 1, 1])
+        self.add("scarftail", "accent", Field(tail, 0, [plane((0, 0, low), (0, 0, -1), 0.004)]), 0.0038, 300, 0.05, kind="knit", tint=bars, fine=lambda p: 0.0015 * np.sin(p[..., 0] * 620))
+        fringe = []
+        for x in np.linspace(-0.026, 0.026, 7):
+            top = line[-1] + (x, 0.001, -0.006)
+            fringe.append(cone(top, top + (x * 0.12, 0.003, -0.036), 0.0042, 0.0034, self.torso_weights, 0.001))
+        self.add("fringe", "white", Field(fringe), 0.0024, 180, 0.05, kind="knit")
+
     def acc_stirnband(self):
         c = self.hc
         self.add("headband", "accent", self.skull_shell(0.0195, [plane(c + (0, 0, 0.07), (0, 0.2, 1), 0.004), plane(c + (0, 0, 0.042), (0, -0.2, -1), 0.004)]), 0.004, 260, kind="knit")
@@ -1170,3 +1469,34 @@ class Body:
 
 def build_parts(spec, rig):
     return Body(spec, rig).build()
+
+
+def build_logos(spec, rig):
+    """Logoflächen als feines Gitter auf dem Stoff. Die Karte dazu ist ein eigenes Quadrat."""
+    body = Body(spec, rig)
+    body.build()
+    out, start = {k: [] for k in ("co", "normal", "uv", "faces")}, 0
+    n = 10
+    for item in getattr(body, "logos", []):
+        shell = Field(body.torso(), item["grow"])
+        flip = 1 if item["back"] else -1
+        u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n))
+        x, z = item["x"] + u.ravel() * item["size"], item["z"] + v.ravel() * item["size"] + body.lift
+        y = np.linspace(-0.4, 0, 800)[None] * -flip
+        p = np.stack([np.repeat(x[:, None], 800, 1), np.repeat(y, len(x), 0), np.repeat(z[:, None], 800, 1)], -1)
+        co = p[np.arange(len(x)), np.argmax(shell(p) < 0, axis=1)]
+        normal = shell.gradient(co)
+        out["co"].append(co + normal * 0.0034)
+        out["normal"].append(normal)
+        # Auf dem Rücken liest man von der anderen Seite.
+        out["uv"].append(np.stack([0.5 - 0.5 * u.ravel() * flip, 0.5 + 0.5 * v.ravel()], -1))
+        grid = np.arange(n * n).reshape(n, n)
+        a, b, c, d = grid[:-1, :-1].ravel(), grid[:-1, 1:].ravel(), grid[1:, 1:].ravel(), grid[1:, :-1].ravel()
+        faces = np.concatenate([np.stack([a, b, c], -1), np.stack([a, c, d], -1)])
+        out["faces"].append((faces[:, ::-1] if item["back"] else faces) + start)
+        start += n * n
+    if not out["co"]:
+        return None
+    m = {k: np.concatenate(v) for k, v in out.items()}
+    w = body.torso_weights(m["co"])
+    return {**m, "weights_by_bone": w}

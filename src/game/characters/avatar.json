@@ -1,0 +1,104 @@
+{
+  "base": {
+    "id": "avatar",
+    "name": "Avatar",
+    "legScale": 1,
+    "armScale": 1,
+    "handScale": 1.12,
+    "footScale": 1.12,
+    "torso": {
+      "chest": [0.15, 0.112],
+      "waist": [0.124, 0.098],
+      "hips": [0.134, 0.112],
+      "neck": 0.053,
+      "shoulder": 0.06
+    },
+    "limbs": {
+      "upper": [0.05, 0.042],
+      "fore": [0.042, 0.03],
+      "thigh": [0.075, 0.053],
+      "shin": [0.052, 0.04]
+    },
+    "waistline": 0.9,
+    "height": 1.74,
+    "throwClip": "throwCalm",
+    "armSpread": 3,
+    "kinds": { "trousers": "denim", "shoes": "cotton" },
+    "shoe": "sneaker",
+    "glasses": 0.0036,
+    "lensPower": 2.9,
+    "bobFace": 0.94
+  },
+  "heads": [
+    {
+      "blush": 0.65,
+      "head": {
+        "r": [0.126, 0.138, 0.14],
+        "jaw": [0.107, 0.1, 0.082],
+        "nose": { "len": 0.021, "r": 0.0185, "drop": 0.002 },
+        "cheeks": [0.036, 0.03, 0.03],
+        "ears": 0.95,
+        "chin": [0.034, 0.03, 0.022],
+        "brow": 0.013
+      },
+      "features": {
+        "eye": [0.0255, 0.027],
+        "iris": "#4f7f5c",
+        "brow": { "w": 0.048, "thick": 0.0118, "y": 0.055, "color": "#4a3020", "dark": 0.8 },
+        "mouthY": -0.068,
+        "mouthW": 0.05,
+        "eyeX": 0.051
+      }
+    },
+    {
+      "blush": 0.5,
+      "head": {
+        "r": [0.126, 0.138, 0.14],
+        "jaw": [0.117, 0.105, 0.09],
+        "nose": { "len": 0.027, "r": 0.0215, "drop": -0.001 },
+        "ears": 1,
+        "chin": [0.05, 0.036, 0.03],
+        "brow": 0.018
+      },
+      "features": {
+        "eye": [0.0255, 0.024],
+        "iris": "#3f6b96",
+        "brow": { "w": 0.054, "thick": 0.0158, "y": 0.05, "color": "#4a3020", "dark": 0.75 },
+        "mouthY": -0.069,
+        "mouthW": 0.056,
+        "stubble": 0.42,
+        "eyeX": 0.051
+      }
+    },
+    {
+      "blush": 0.6,
+      "head": {
+        "r": [0.126, 0.138, 0.14],
+        "jaw": [0.092, 0.092, 0.08],
+        "nose": { "len": 0.017, "r": 0.0148, "drop": 0.005 },
+        "cheeks": [0.034, 0.028, 0.028],
+        "ears": 0.82,
+        "chin": [0.026, 0.028, 0.022],
+        "brow": 0.0105
+      },
+      "features": {
+        "eye": [0.0255, 0.029],
+        "iris": "#6a4526",
+        "brow": { "w": 0.045, "thick": 0.0088, "y": 0.057, "color": "#4a3020", "dark": 0.8 },
+        "lashes": true,
+        "lip": "#a8443c",
+        "mouthY": -0.064,
+        "mouthW": 0.042,
+        "eyeX": 0.051
+      }
+    }
+  ],
+  "hairs": ["kurz", "locken", "bob", "zopf", "tolle"],
+  "outfits": ["trikot", "hoodie", "college"],
+  "accessories": ["brille", "kappe", "schal"],
+  "maps": { "kopf": 512, "haar": 512, "outfit": 768, "zubehoer": 256 },
+  "preview": {
+    "skin": "#d9a07a", "hair": "#4a3020", "shirt": "#2f7f79", "vest": "#ece6d8", "trousers": "#33405c", "shoes": "#e6e0d2",
+    "trim": "#e0a03a", "accent": "#e0a03a", "metal": "#c8ccd2", "dark": "#26221f", "white": "#f1ebdd", "iris": "#4f7f5c"
+  }
+}
