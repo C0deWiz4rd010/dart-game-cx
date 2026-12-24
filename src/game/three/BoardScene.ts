@@ -55,6 +55,8 @@ export class BoardScene {
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
   portraitWanted = false;
+  /** Noch kein Gesicht gezeichnet, seit der Gegner gewechselt hat. */
+  private portraitEmpty = true;
   private readonly portraitInk = this.portrait.getContext('2d');
   private readonly footShadow = createFootShadow();
   private frames = 0;
@@ -209,7 +211,7 @@ export class BoardScene {
   /** Bis das neue Gesicht da ist, bleibt das Feld leer. */
   clearPortrait(): void {
     this.portraitInk?.clearRect(0, 0, this.portrait.width, this.portrait.height);
-    this.frames = -1;
+    this.portraitEmpty = true;
   }
 
   setPalette(id: keyof typeof PALETTES): void {
@@ -346,10 +348,12 @@ export class BoardScene {
   private drawPortrait(): void {
     this.frames += 1;
     // Beim Halten zählt jedes Bild, und in seinen eigenen Einstellungen ist der Gegner ohnehin groß zu sehen.
-    if (!this.portraitWanted || this.zoomAnchor || (this.shot && this.shot.kind !== 'impact')) return;
+    if (!this.portraitWanted) return;
+    if (!this.portraitEmpty && (this.zoomAnchor || (this.shot && this.shot.kind !== 'impact'))) return;
     const every = PORTRAIT_EVERY[resolveQuality(this.options.quality)];
-    const camera = this.portraitInk && this.frames % every === 0 ? this.rival.aimPortrait() : null;
+    const camera = this.portraitInk && (this.portraitEmpty || this.frames % every === 0) ? this.rival.aimPortrait() : null;
     if (!camera || !this.portraitInk) return;
+    this.portraitEmpty = false;
     const { domElement } = this.renderer;
     const px = Math.floor(PORTRAIT_PX * this.renderer.getPixelRatio());
     if (this.portrait.width !== px) this.portrait.width = this.portrait.height = px;
