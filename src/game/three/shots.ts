@@ -8,7 +8,11 @@ export type Shot =
   /** Nah an der Scheibe. `from` ist das Ziel, `to` der Einschlag, beide sollen im Bild sein. */
   | { kind: 'impact'; from: Vec3; to: Vec3 }
   /** Gesicht und Oberkörper, `wide` für große Gesten. */
-  | { kind: 'reaction'; wide: boolean };
+  | { kind: 'reaction'; wide: boolean }
+  /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
+  | { kind: 'board' }
+  /** Der Gegner mit viel Kneipe drumherum, hinter Menüs. */
+  | { kind: 'lounge' };
 
 export interface Subject {
   heightM: number;
@@ -37,6 +41,12 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     const target = { x: (shot.from.x + shot.to.x) / 2, y: (shot.from.y + shot.to.y) / 2, z: 0 };
     const half = 0.15 + Math.max(Math.abs(shot.from.x - shot.to.x), Math.abs(shot.from.y - shot.to.y)) / 2;
     return view({ x: target.x * 0.6 - side * 0.32, y: BULL_WORLD.y + 0.12, z: 1.05 - 0.05 * drift }, target, half, half);
+  }
+  if (shot.kind === 'board') {
+    return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);
+  }
+  if (shot.kind === 'lounge') {
+    return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);
   }
   if (shot.kind === 'reaction' && !shot.wide) {
     const target = { x: 0, y: h * 0.84, z: RIVAL_Z - 0.05 };

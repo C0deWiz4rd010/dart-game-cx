@@ -87,3 +87,15 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 // Keys: dart-strike-save, dart-strike-save.bak, dart-strike-save-corrupt, dart-strike-match (resume snapshot). dart-strike-state-v1 is never changed.
 // average.ts: threeDartAverage = 3 * points / darts thrown, pooled; 'Staerke' always means the 501 double-out average.
 ```
+
+## Oberfläche
+
+- `src/ui/Shell.ts` baut einmal beim Start Szene, Match-Anzeige und alle Bildschirme auf. Sie bleiben im Dokument und werden nur ein- und ausgeblendet (`hidden` und `inert`).
+- `src/ui/router.ts` wechselt zwischen ihnen. Die Zurück-Taste des Geräts geht genau einen Schritt zurück, ein Neuladen beginnt auf der Startseite.
+- Bildschirme (`src/ui/screens/*`) kennen das Spiel nur über `AppPort` aus `src/ui/port.ts`. `GameApp` erfüllt ihn. Ein neuer Bildschirm braucht eine Kennung in `ScreenId` und einen Eintrag in `Shell.ts`.
+- Optionen und Hilfe über einem Match halten nur die Uhr an. Jeder andere Bildschirm schließt das Match. „Weiterspielen“ öffnet es aus dem gesicherten Stand, der nach jedem Dart geschrieben wird.
+
+## Raum
+
+- `tools/blender/room.py` baut die Kneipe, backt das Cycles-Licht in zwei Bilder (`wand` um die Scheibe, `raum` für den Rest) und schreibt `public/assets/room/`. Neu backen: `node tools/blender/build.mjs room --samples=96`.
+- `src/game/three/room.ts` lädt ihn unbeleuchtet, also mit zwei Zeichenaufrufen. Fehlt eine Datei, erscheint ein einfacher Raum aus Code.

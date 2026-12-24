@@ -1,0 +1,63 @@
+import { button, h } from './dom';
+import { Hud } from './hud/Hud';
+import type { AppPort } from './port';
+import { Router, browserHistory, type ScreenId } from './router';
+import type { FramedScreen } from './screens/frame';
+import { createHelp } from './screens/help';
+import { createHome } from './screens/home';
+import { createModes } from './screens/modes';
+import { createOpponents } from './screens/opponents';
+import { createSettings } from './screens/settings';
+import { DEFAULT_CHOICE } from './screens/setup';
+import { createWorkshop } from './screens/workshop';
+import { de } from './strings.de';
+
+export interface ShellEvents {
+  onSkip(): void;
+  /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
+  onScreen(id: ScreenId, view: HTMLElement): void;
+  hasMatch(): boolean;
+}
+
+/** Rahmen der Oberfläche: Leinwand, Anzeige im Match und alle Menüs. */
+export class Shell {
+  readonly root = h('div', { class: 'shell' });
+  readonly canvasHost = h('div', { class: 'canvas-host' });
+  readonly hud: Hud;
+  readonly router: Router;
+
+  constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
+    this.hud = new Hud(() => events.onSkip());
+    const views = new Map<ScreenId, HTMLElement>([['match', this.hud.stage]]);
+    this.router = new Router(
+      browserHistory(),
+      (id) => (id === 'match' && !events.hasMatch() ? 'home' : id),
+      (id) => events.onScreen(id, views.get(id) as HTMLElement)
+    );
+    const { router } = this;
+    const choice = { ...DEFAULT_CHOICE };
+    const screens: [ScreenId, FramedScreen][] = [
+      ['home', createHome(router, app, choice)],
+      ['opponents', createOpponents(router, app, choice)],
+      ['modes', createModes(router, app)],
+      ['workshop', createWorkshop(router, app)],
+      ['settings', createSettings(router, app)],
+      ['help', createHelp(router, app)]
+    ];
+    this.hud.root.append(
+      h('nav', { class: 'foot' }, button(de.nav.menu, () => router.home()), button(de.nav.settings, () => router.go('settings')), button(de.nav.help, () => router.go('help')))
+    );
+    this.root.append(this.canvasHost, this.hud.root);
+    router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });
+    for (const [id, screen] of screens) {
+      views.set(id, screen.view);
+      this.root.append(screen.el);
+      router.register(id, screen);
+    }
+    host.append(this.root);
+  }
+
+  setHand(hand: 'left' | 'right'): void {
+    this.root.dataset.handedness = hand;
+  }
+}

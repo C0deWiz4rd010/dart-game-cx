@@ -14,7 +14,7 @@ export class MatchRunner {
   private disposed = false;
   private readonly stopTicks: () => void;
 
-  /** `snapshot` bekommt den Stand an jeder Aufnahmegrenze und beim Pausieren, nach dem Ende `null`. */
+  /** `snapshot` bekommt den Stand nach jedem Dart, an jeder Aufnahmegrenze und beim Pausieren, nach dem Ende `null`. */
   constructor(
     private readonly deps: FlowDeps,
     private readonly clock: GameClock,
@@ -85,7 +85,7 @@ export class MatchRunner {
 
     const entered = effects.some((effect) => effect.t === 'phase');
     // Vorspulen läuft über Aufnahmegrenzen hinweg und endet erst dahinter.
-    const boundary = effects.some((effect) => effect.t === 'visitClosed') || (entered && ['intro', 'visitEnd', 'unitEnd'].includes(state.phase));
+    const boundary = effects.some((effect) => effect.t === 'dartScored' || effect.t === 'visitClosed') || (entered && ['intro', 'visitEnd', 'unitEnd'].includes(state.phase));
     if (entered && (state.phase === 'result' || state.phase === 'aborted')) this.guard(() => this.snapshot(null));
     else if (pausedNow || boundary) this.guard(() => this.snapshot(state));
     for (const effect of effects) {

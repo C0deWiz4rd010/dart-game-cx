@@ -44,7 +44,7 @@ describe('Dart', () => {
     }
   });
 
-  it('teilt gleiche Modelle und gibt sie genau einmal frei', () => {
+  it('teilt gleiche Modelle und behält nur die letzten unbenutzten', () => {
     const cache = new DartModelCache();
     const first = cache.acquire(DEFAULT_DART);
     const second = cache.acquire({ ...DEFAULT_DART });
@@ -58,9 +58,11 @@ describe('Dart', () => {
     first.release();
     expect(disposed).toBe(0);
     second.release();
-    expect(disposed).toBe(1);
     other.release();
-    expect(cache.size).toBe(0);
+    expect(disposed).toBe(0);
+    for (let i = 1; i <= 4; i += 1) cache.acquire({ ...DEFAULT_DART, barrelColor: `#00000${i}` }).release();
+    expect(disposed).toBe(1);
+    expect(cache.size).toBe(4);
   });
 });
 

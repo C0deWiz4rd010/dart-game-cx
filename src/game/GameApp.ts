@@ -4,20 +4,22 @@ import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/mo
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { HistoryEntry } from '../ui/hud/Hud';
-import { hudModel, matchTitle, messageFor } from '../ui/hud/matchView';
+import { hudModel, messageFor } from '../ui/hud/matchView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
-import { UIManager, type PanelId } from '../ui/UIManager';
+import type { AppPort } from '../ui/port';
+import type { ScreenId } from '../ui/router';
+import { Shell } from '../ui/Shell';
 import { planBotDart } from './ai/botPlanner';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { GameClock } from './flow/GameClock';
-import { dartKey, type FlowEffect, type MatchState, type Phase } from './flow/matchFlow';
+import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { PRACTICE_FORMAT, bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
+import { bestKey, engineFor, fewerDarts, matchConfig, rematchConfig } from './flow/matchSetup';
 import type { ModeId } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
@@ -47,6 +49,8 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
+/** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
+const HIT_PAUSE_MS = 60;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -65,7 +69,7 @@ export class GameApp {
   private readonly saveStatus = this.store.load();
   private readonly snapshot = new MatchSnapshot(browserStorage());
   private readonly audio = new AudioBus();
-  private readonly ui: UIManager;
+  private readonly ui: Shell;
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
   private readonly debug: DebugOverlay | null;
@@ -85,44 +89,48 @@ export class GameApp {
   private shownSecond = -1;
   /** Doppel, Triple und Bull in Folge. */
   private strongStreak = 0;
-  private activePanel: PanelId | null = null;
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
   private lastFrame = 0;
 
   constructor(root: HTMLElement) {
-    this.ui = new UIManager(root, {
-      names: () => ({ owner: this.save.owner.name, guest: this.save.guest.name }),
-      onNames: ({ owner, guest }) =>
-        this.change((save) => {
-          save.owner.name = owner;
-          save.guest.name = guest;
-        }),
-      onPlay: (request) => this.play(request),
-      onSkip: () => this.skip(),
-      onTogglePanel: (panel) => this.togglePanel(panel),
-      onPanelClosed: () => this.closePanels(),
-      onSettingsChange: (settings) => {
-        this.change((save) => Object.assign(save.settings, settings));
-        this.audio.unlock();
+    const app = this;
+    const port: AppPort = {
+      get save() {
+        return app.save;
       },
-      onProfileChange: (profile) => this.change((save) => Object.assign(save.owner, profile)),
-      onDartChange: (loadout, colors) =>
-        this.change((save) => {
-          Object.assign(save.owner.dart, loadout);
-          Object.assign(save.owner.dart.colors, colors);
-        }),
-      onResetStorage: () => this.resetStorage(),
-      onTutorialDone: () => this.closePanels()
+      change: (edit) => this.change(edit),
+      play: (request) => this.play(request),
+      openMatch: () => this.snapshot.load(),
+      resume: () => this.resume(),
+      discard: () => this.snapshot.save(null),
+      reset: () => {
+        this.store.reset();
+        this.snapshot.save(null);
+        this.applySave();
+        this.ui.router.home();
+      },
+      get turn() {
+        const { match } = app;
+        return match?.seats[match.seat].profile === 'guest' ? 'guest' : 'owner';
+      },
+      preview: (rivalId) => {
+        if (!this.runner) void this.show.present(rivalId);
+      }
+    };
+    this.ui = new Shell(root, port, {
+      onSkip: () => this.skip(),
+      onScreen: (id, view) => this.onScreen(id, view),
+      hasMatch: () => this.runner !== null
     });
 
-    this.scene = new BoardScene(this.ui.canvasHost, this.ui.stage, {
+    this.scene = new BoardScene(this.ui.canvasHost, this.ui.hud.stage, {
       quality: this.save.settings.quality,
       reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion),
       handedness: this.save.owner.handedness
     });
     this.show = new RivalShow(this.scene, this.clock);
-    this.input = new ThrowInput(this.ui.stage, this.keys, {
+    this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
       boardAt: (x, y) => this.scene.boardAt(x, y),
@@ -133,8 +141,9 @@ export class GameApp {
     });
     this.keys.push({
       onKeyDown: (event) => {
-        if (event.key !== 'Escape' || !this.activePanel) return false;
-        this.closePanels();
+        // Im Match bricht Escape nur den Wurf ab, dort führt der Knopf ins Menü.
+        if (event.key !== 'Escape' || ['home', 'match'].includes(this.ui.router.current)) return false;
+        this.ui.router.back();
         return true;
       }
     });
@@ -179,10 +188,7 @@ export class GameApp {
     });
     this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
     this.applySave();
-    const open = this.snapshot.load();
-    this.startPractice();
-    if (open && open.format.mode !== 'practice') this.offerResume(open);
-    if (this.save.tutorialVersion < 2) this.togglePanel('tutorial');
+    this.ui.router.start();
     if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
     this.loop = this.loop.bind(this);
     window.requestAnimationFrame(this.loop);
@@ -262,27 +268,56 @@ export class GameApp {
 
   // --- Match ---------------------------------------------------------------
 
-  private startPractice(): void {
-    this.play({ format: PRACTICE_FORMAT, seats: [humanSeat(this.save.owner.name, 'owner')] });
+  /** Menüs über einem laufenden Match halten es an, alle anderen beenden es. Gesichert ist es nach jedem Dart. */
+  private onScreen(id: ScreenId, view: HTMLElement): void {
+    this.input.cancel();
+    if (id === 'match') {
+      this.clock.resume('menu');
+    } else if (this.runner && (id === 'settings' || id === 'help')) {
+      this.clock.pause('menu');
+    } else {
+      this.closeMatch();
+      this.clock.resume('menu');
+    }
+    this.scene.setFreeArea(view);
+  }
+
+  private resume(): void {
+    const state = this.snapshot.load();
+    if (!state) return;
+    this.open(state.format.mode, state.seats, (runner) => {
+      runner.restore({ ...state, paused: false, holding: false });
+      this.showStuck();
+    });
   }
 
   private play({ format, seats }: MatchRequest): void {
-    this.closePanels();
-    this.ui.hud.hideCard();
-    this.open(format.mode, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
+    this.open(format.mode, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
   }
 
-  /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
-  private open(mode: ModeId, begin: (runner: MatchRunner) => void): void {
+  private closeMatch(): void {
     this.runner?.dispose();
-    this.show.cancel();
+    this.runner = null;
+    this.isBest = false;
+    this.show.watch();
     this.input.cancel();
     this.flights.cancelAll('match');
     this.pace(null);
     this.strongStreak = 0;
     this.messages.clear();
+    this.ui.hud.setMessage(null);
+    this.ui.hud.hideCard();
+    this.ui.hud.setSkippable(false);
     this.history = [];
     this.ui.hud.setHistory(this.history);
+    this.scene.portraitWanted = false;
+    this.scene.lowerArm();
+    this.scene.clearBoard();
+  }
+
+  /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
+  private open(mode: ModeId, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void): void {
+    this.closeMatch();
     this.runner = new MatchRunner(
       { engine: engineFor(mode), planBotDart },
       this.clock,
@@ -292,37 +327,15 @@ export class GameApp {
         if (mode !== 'practice') this.snapshot.save(state);
       }
     );
+    // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
+    const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null);
+    void this.show.load(seats[rivalSeat]?.rivalId ?? null);
+    this.scene.portraitWanted = rivalSeat >= 0;
+    this.scene.clearPortrait();
     begin(this.runner);
-    const rivalSeat = this.match?.seats.findIndex((seat) => seat.rivalId !== null) ?? -1;
-    this.show.load(this.match?.seats[rivalSeat]?.rivalId ?? null);
     [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : null));
-  }
-
-  private offerResume(state: MatchState): void {
-    this.ui.hud.showCard('resume', {
-      title: de.setup.resume,
-      lines: [de.setup.resumeText(matchTitle(state))],
-      actions: [
-        {
-          label: de.setup.resume,
-          primary: true,
-          run: () => {
-            this.ui.hud.hideCard();
-            this.open(state.format.mode, (runner) => {
-              runner.restore({ ...state, paused: false, holding: false });
-              this.showStuck();
-            });
-          }
-        },
-        {
-          label: de.setup.discard,
-          run: () => {
-            this.snapshot.save(null);
-            this.ui.hud.hideCard();
-          }
-        }
-      ]
-    });
+    this.syncHud();
+    this.ui.router.go('match');
   }
 
   /** Ersetzt den bisherigen Zeitgeber. Die Spieluhr steht in jeder Pause, damit auch dieser. */
@@ -337,6 +350,7 @@ export class GameApp {
   }
 
   private skip(): void {
+    if (this.match?.phase === 'intro') return void this.begin();
     this.flights.cancelAll('vorspulen');
     this.pace(null);
     this.show.watch();
@@ -355,7 +369,8 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     const now = this.clock.nowMs;
-    const bot = state.seats[state.seat].kind === 'bot';
+    // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
+    const bot = state.seats['seat' in effect ? effect.seat : state.seat].kind === 'bot';
     let note = '';
     switch (effect.t) {
       case 'phase':
@@ -386,8 +401,8 @@ export class GameApp {
       case 'cancelHold':
         this.input.cancel();
         break;
-      case 'matchWon':
-        this.recordBest(effect.seat, state);
+      case 'unitWon':
+        this.recordBest(effect.seat, effect.darts, state);
         break;
       default:
         break;
@@ -404,6 +419,7 @@ export class GameApp {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
     this.audio.play(id);
+    if (kind === 'oneEighty' || kind === 'matchWin') this.audio.play('applause', { gain: own ? 1 : 0.6 });
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -413,12 +429,13 @@ export class GameApp {
     const { hud } = this.ui;
     this.pace(null);
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
-    if (state.phase !== 'aiming') this.input.cancel();
+    // Während der eigene Dart fliegt, darf man schon weiterzielen.
+    if (bot || !['aiming', 'flight', 'landed'].includes(state.phase)) this.input.cancel(true);
     if (bot) this.scene.lowerArm();
     if (!['handover', 'result'].includes(state.phase)) hud.hideCard();
     switch (state.phase) {
       case 'intro':
-        this.runner?.send({ t: 'start' });
+        this.playIntro(state);
         break;
       case 'handover': {
         const { name } = state.seats[state.seat];
@@ -460,6 +477,21 @@ export class GameApp {
       default:
         break;
     }
+  }
+
+  /** Der Gegner tritt auf, sofern seine Figur schon geladen ist. Ein Tipp auf „Vorspulen“ beginnt sofort. */
+  private playIntro({ seats }: MatchState): void {
+    const rival = seats.find(({ rivalId }) => rivalId !== null);
+    const ms = rival ? this.show.intro(prefersReducedMotion(this.save.settings.reducedMotion)) : 0;
+    if (ms === 0) return this.begin();
+    this.ui.hud.setSkippable(true);
+    this.notice(rival?.name ?? '', de.rivals[rival?.rivalId ?? '']?.title);
+    this.pace(ms, () => this.begin());
+  }
+
+  private begin(): void {
+    this.pace(null);
+    this.runner?.send({ t: 'start' });
   }
 
   private styleInput(state: MatchState): StyleInput {
@@ -506,24 +538,23 @@ export class GameApp {
           primary: true,
           run: () => {
             this.ui.hud.hideCard();
-            this.open(format.mode, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
+            this.open(format.mode, seats, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
           }
         },
-        { label: de.card.modes, run: () => this.togglePanel('modes') }
+        { label: de.card.modes, run: () => this.ui.router.home() }
       ]
     });
   }
 
   private isBest = false;
 
-  private recordBest(seat: number, state: MatchState): void {
-    this.isBest = false;
+  private recordBest(seat: number, darts: number, state: MatchState): void {
     const key = bestKey(state.format);
     if (key === null || state.seats[seat].profile !== 'owner') return;
-    const darts = state.unitDarts[seat];
     const old = this.save.bests[key];
-    this.isBest = old === undefined || old === null || darts < old;
-    if (this.isBest) this.store.update((save) => void (save.bests[key] = fewerDarts(save.bests[key], darts)));
+    if (typeof old === 'number' && darts >= old) return;
+    this.isBest = true;
+    this.store.update((save) => void (save.bests[key] = fewerDarts(save.bests[key], darts)));
   }
 
   // --- Wurf ----------------------------------------------------------------
@@ -570,7 +601,13 @@ export class GameApp {
     else this.scene.drop(id, path);
     this.scene.pulseImpact(settled.settled);
     this.soundImpact(settled);
+    const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
+    if (own || this.show.isFull) this.hitPause();
+  }
+
+  private hitPause(): void {
+    if (!prefersReducedMotion(this.save.settings.reducedMotion)) this.clock.holdMs(HIT_PAUSE_MS);
   }
 
   /** Läuft vor der Wertung, solange der neue Dart noch nicht zu den steckenden zählt. */
@@ -595,29 +632,6 @@ export class GameApp {
 
   // --- Menüs und Einstellungen ----------------------------------------------
 
-  private togglePanel(panel: PanelId): void {
-    this.input.cancel();
-    this.activePanel = this.activePanel === panel ? null : panel;
-    this.ui.openPanel(this.activePanel);
-    this.syncPause();
-  }
-
-  private closePanels(): void {
-    if (this.activePanel === 'tutorial' && this.save.tutorialVersion < 2) {
-      this.change((save) => {
-        save.tutorialVersion = 2;
-      });
-    }
-    this.activePanel = null;
-    this.ui.openPanel(null);
-    this.syncPause();
-  }
-
-  private syncPause(): void {
-    if (this.activePanel) this.clock.pause('panel');
-    else this.clock.resume('panel');
-  }
-
   private change(edit: (save: SaveV2) => void): void {
     this.store.update(edit);
     this.applySave();
@@ -628,11 +642,13 @@ export class GameApp {
     const { settings } = this.save;
     applyMotion(prefersReducedMotion(settings.reducedMotion));
     this.audio.setEnabled(settings.sound);
+    // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
+    this.audio.setSpace(resolveQuality(settings.quality) === 'low' ? 'dry' : 'pub');
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
     this.applyThrower();
     this.scene.syncDartConfig(dartLook(this.thrower.dart));
-    this.ui.syncSave(this.save);
+    this.ui.setHand(this.save.owner.handedness);
   }
 
   private applyThrower(): void {
@@ -642,13 +658,6 @@ export class GameApp {
       reducedMotion: prefersReducedMotion(settings.reducedMotion),
       handedness: this.thrower.handedness
     });
-  }
-
-  private resetStorage(): void {
-    this.store.reset();
-    this.applySave();
-    this.startPractice();
-    this.togglePanel('tutorial');
   }
 
   private syncHud(): void {

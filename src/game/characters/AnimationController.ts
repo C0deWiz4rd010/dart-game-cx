@@ -25,7 +25,9 @@ export class AnimationController {
       action.clampWhenFinished = true;
       this.actions.set(id, action);
     }
-    this.mixer.addEventListener('finished', () => {
+    this.mixer.addEventListener('finished', ({ action }) => {
+      // Ein gerade ausgeblendeter Wurf endet oft erst mitten in der Reaktion danach.
+      if (action !== this.active) return;
       const rest = this.current && REST[this.current];
       if (rest) this.play(rest, { fadeMs: 260 });
     });

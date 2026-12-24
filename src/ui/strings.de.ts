@@ -28,7 +28,31 @@ export const de = {
   modeNames: {
     x01: 'X01', practice: 'Training', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket'
   } as Record<string, string>,
-  nav: { modes: 'Modi', customizer: 'Dart', settings: 'Optionen', tutorial: 'Hilfe' },
+  nav: { menu: 'Menü', settings: 'Optionen', help: 'Hilfe' },
+  home: {
+    title: 'Dart Strike',
+    resume: 'Weiterspielen',
+    discard: 'Verwerfen',
+    quick: (name: string) => `Gegen ${name}`,
+    quickText: (start: number, out: string) => `${start}, ${out} · sofort los`,
+    opponents: 'Gegner wählen',
+    opponentsText: 'Sechs Stammgäste warten',
+    modes: 'Training',
+    modesText: 'Üben ohne Gegner',
+    duo: 'Zu zweit',
+    duoText: 'Abwechselnd an einem Gerät',
+    workshop: 'Deine Darts',
+    workshopText: 'Form, Griff und Farben',
+    more: 'Weiteres'
+  },
+  rivals: {
+    heinz: { title: 'Der Rentner mit der ruhigen Hand', text: 'Spielt seit fünfzig Jahren, trifft seit zehn nicht mehr so gut. Lässt sich Zeit und nichts anmerken.' },
+    mia: { title: 'Volle Kraft, volles Risiko', text: 'Wirft schnell und hart. Mal fällt alles, mal gar nichts.' },
+    kalle: { title: 'Der Wirt persönlich', text: 'Zielt immer auf die Triple 20, auch wenn etwas anderes klüger wäre.' },
+    bruno: { title: 'Schmied mit Nervenflattern', text: 'Stark im Punkten. Auf das letzte Doppel zittert ihm die Hand.' },
+    selma: { title: 'Rechnet jeden Wurf aus', text: 'Kühl, genau, immer gleich gut. Fehler macht sie selten, Pausen nie.' },
+    rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' }
+  } as Record<string, { title: string; text: string }>,
   msg: {
     ready: 'Zielen, halten, loslassen',
     points: (field: string, points: number) => `${field} · ${points} Punkte`,
@@ -60,14 +84,13 @@ export const de = {
     spread: 'Leichte Streuung'
   },
   modes: {
-    title: 'Spielmodi',
     training: { name: 'Training', text: 'Beliebig viele Würfe ohne Druck' },
-    score301: { name: '301', text: 'Kurzes Spiel mit drei Darts je Aufnahme' },
-    score501: { name: '501', text: 'Das klassische Turnierformat' },
     challenge: { name: 'Challenge', text: 'Triff das angesagte Feld gegen die Uhr' }
   },
   settings: {
     title: 'Optionen',
+    throwing: (name: string) => (name === 'Du' ? 'Werfen' : `Werfen: ${name}`),
+    senses: 'Ton und Bild',
     assist: 'Wurfhilfe',
     assists: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig (ohne Timing)' },
     sound: 'Ton',
@@ -91,7 +114,7 @@ export const de = {
     cancel: 'Behalten'
   },
   dart: {
-    title: 'Dart',
+    title: 'Deine Darts',
     name: 'Name',
     barrel: 'Barrel',
     barrels: {
@@ -135,23 +158,22 @@ export const de = {
     rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen' }
   },
   setup: {
-    title: 'Neues Spiel',
-    opponent: 'Gegen',
-    opponents: { solo: 'Allein', guest: 'Zu zweit am Gerät' } as Record<string, string>,
+    title: 'Gegner wählen',
+    opponent: 'Gegner',
+    guest: 'Zu zweit',
+    guestNote: 'am Gerät',
+    solo: 'Allein',
+    soloNote: 'ohne Druck',
     guestName: 'Name von Spieler 2',
     ownName: 'Dein Name',
     start: 'Punkte',
     out: 'Schluss',
     legs: 'Legs zum Sieg',
-    strength: 'Gegner',
+    strength: 'Stärke',
     strengths: { '0': 'Wie im Leben', '15': 'Stärker', '30': 'Viel stärker' } as Record<string, string>,
-    play: 'Spiel starten',
-    other: 'Ohne Gegner',
-    resume: 'Weiterspielen',
-    resumeText: (title: string) => `Dein letztes Spiel (${title}) ist noch offen.`,
-    discard: 'Verwerfen'
+    play: 'Spiel starten'
   },
-  a11y: { close: 'Schließen' }
+  a11y: { back: 'Zurück' }
 } as const;
 
 export const fieldName = (field: Field): string => {

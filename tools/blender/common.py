@@ -192,7 +192,7 @@ def beauty(scene, path, width, height, samples=96):
     say(os.path.basename(path), f"{width}x{height}")
 
 
-def export_glb(path, objects):
+def export_glb(path, objects, normals=True):
     """Exportiert ruhende Modelle. Blender Z oben wird zu glTF Y oben."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
@@ -201,6 +201,6 @@ def export_glb(path, objects):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_animations=False,
-        export_yup=True, export_image_format="NONE", export_materials="EXPORT")
+        export_yup=True, export_normals=normals, export_image_format="NONE", export_materials="EXPORT")
     tris = sum(len(p.vertices) - 2 for ob in objects for p in ob.data.polygons)
     say(os.path.basename(path), f"{tris} Dreiecke", f"{os.path.getsize(path) / 1024:.0f} KB")
