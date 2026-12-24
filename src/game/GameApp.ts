@@ -113,6 +113,8 @@ export class GameApp {
       resume: () => this.resume(),
       discard: () => this.snapshot.save(null),
       reset: () => {
+        // Sonst bucht das Schließen des Matches die offene Aufnahme in den frischen Stand.
+        this.recorder = null;
         this.store.reset();
         this.snapshot.save(null);
         this.applySave();
