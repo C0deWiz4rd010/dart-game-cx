@@ -1,3 +1,5 @@
+import { DART_SETS } from '../darts/catalogue';
+import { parseSetStats, type SetStats } from '../darts/setStats';
 import { ASSIST_IDS, type AssistId } from '../throw/assist';
 import { BARREL_TYPES } from '../throw/dartStats';
 import type { InputKind } from '../throw/timing';
@@ -8,6 +10,7 @@ export type MotionSetting = 'system' | 'on' | 'off';
 
 export interface DartLoadout {
   name: string;
+  /** Set aus `darts/catalogue.ts` oder ein früherer Barrel-Typ, beides versteht `dartSetById`. */
   barrelId: string;
   tipShape: 'classic' | 'needle' | 'grip';
   flightShape: 'kite' | 'slim' | 'delta';
@@ -102,6 +105,8 @@ export interface SaveV2 {
   /** Wenigste Darts je Format, z. B. `x01:501:double`. */
   bests: Record<string, number | null>;
   stats: LifetimeStats;
+  /** Je Dart-Set, Schlüssel ist dessen Kennung. Fehlt in älteren Ständen. */
+  setStats?: Record<string, SetStats>;
   career: CareerState;
   wallet: { coins: number; unlocked: string[] };
   daily: { day: string; goalId: string; progress: number; done: boolean } | null;
@@ -187,7 +192,7 @@ export const parseLoadout = (value: unknown): DartLoadout => {
   const base = DEFAULT_LOADOUT;
   return {
     name: asText(raw.name, 18, base.name),
-    barrelId: asOneOf(raw.barrelId, BARREL_TYPES.map((type) => type.id), base.barrelId),
+    barrelId: asOneOf(raw.barrelId, [...BARREL_TYPES, ...DART_SETS].map((type) => type.id), base.barrelId),
     tipShape: asOneOf(raw.tipShape, ['classic', 'needle', 'grip'], base.tipShape),
     flightShape: asOneOf(raw.flightShape, ['kite', 'slim', 'delta'], base.flightShape),
     gripPattern: asOneOf(raw.gripPattern, ['ring', 'spiral', 'knurl'], base.gripPattern),
@@ -299,6 +304,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       bounces: asCount(stats.bounces),
       perMode: asMap(stats.perMode, (v) => ({ played: asCount(asRecord(v).played), won: asCount(asRecord(v).won) }))
     },
+    ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),
       beaten: asMap(career.beaten, asCount),

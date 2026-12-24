@@ -7,12 +7,12 @@ const files = (dir) => readdirSync(root + dir, { recursive: true }).map(String).
 const code = (file) => readFileSync(root + file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 
 describe('Quelltext', () => {
-  it('Regeln, Ablauf, KI und Wurf kennen weder DOM noch Three.js noch echten Zufall', () => {
+  it('Regeln, Ablauf, KI, Wurf, Karriere und Dart-Sets kennen weder DOM noch Three.js noch echten Zufall', () => {
     const present = readdirSync(root + 'game');
-    const pure = ['rules', 'flow', 'ai', 'throw'].filter((dir) => present.includes(dir)).flatMap((dir) => files(`game/${dir}`));
+    const pure = ['rules', 'flow', 'ai', 'throw', 'career', 'darts'].filter((dir) => present.includes(dir)).flatMap((dir) => files(`game/${dir}`));
     expect(pure.length).toBeGreaterThan(10);
     for (const file of pure) {
-      expect(code(file), file).not.toMatch(/Math\.random|Date\.now|performance\.|(?<![.\w])(document|window)\.|from 'three/);
+      expect(code(file), file).not.toMatch(/Math\.random|Date\.now|new Date|performance\.|(?<![.\w])(document|window)\.|from 'three/);
     }
   });
 

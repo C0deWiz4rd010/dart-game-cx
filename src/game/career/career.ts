@@ -1,0 +1,192 @@
+import { dartSetById } from '../darts/catalogue';
+import { emptySetStats, mergeSetStats } from '../darts/setStats';
+import { botSeat, matchConfig } from '../flow/matchSetup';
+import type { MatchConfig, SeatConfig } from '../flow/matchFlow';
+import type { MatchFormat } from '../flow/modeEngine';
+import type { CareerState, SaveV2 } from '../save/schema';
+import { rivalById } from '../ai/roster';
+import { newAchievements } from './achievements';
+import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
+import { addProgress, dailyFor } from './dailyGoal';
+import { TIERS, TIER_IDS, ladderRivals, opponentOf, tierAfter, tierReached, type Opponent, type TierId } from './ladder';
+import { addStats, type Recorder } from './stats';
+
+export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
+const LOG_LENGTH = 50;
+
+// --- Matches ---------------------------------------------------------------
+
+export interface CareerMatch {
+  /** Wird zur `matchId`. So findet auch ein später fortgesetztes Match zurück zur Karriere. */
+  id: string;
+  kind: 'ladder' | 'cup';
+  opponent: Opponent;
+  format: MatchFormat;
+}
+
+const cupMatch = (career: CareerState): CareerMatch | null => {
+  const next = career.cup && nextPlayerMatch(career.cup);
+  if (!career.cup || !next) return null;
+  return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', opponent: opponentOf(career, next.opponent), format: next.format };
+};
+
+/** Alles, was gerade gespielt werden kann. Das Turnier steht vorn. */
+export const openMatches = (career: CareerState): CareerMatch[] => {
+  const cup = cupMatch(career);
+  const ladder = ladderRivals(career).map((id): CareerMatch => ({
+    id: `ladder:${id}:${career.beaten[id] ?? 0}`,
+    kind: 'ladder',
+    opponent: opponentOf(career, id),
+    format: TIERS[career.tier].format
+  }));
+  return cup ? [cup, ...ladder] : ladder;
+};
+
+/** Der Spieler sitzt immer auf Platz 0. */
+export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number): MatchConfig => {
+  const { name, baseId, strength } = match.opponent;
+  const rival = botSeat(name, baseId, strength - rivalById(baseId).strength);
+  return { ...matchConfig(match.format, [owner, rival], seed), matchId: match.id };
+};
+
+export const canStartCup = (career: CareerState): boolean => tierReached(career, 'stadt') && cupMatch(career) === null;
+
+export const startCup = (career: CareerState): CareerState =>
+  canStartCup(career)
+    ? { ...career, cup: createCup(career.seedCounter), seedCounter: career.seedCounter + 1 }
+    : career;
+
+const withResult = (career: CareerState, match: CareerMatch, legs: Legs): CareerState => {
+  const { id } = match.opponent;
+  const won = legs[0] > legs[1];
+  // Ein zweiter Tab kann das Turnier schon weitergespielt haben, dann zählt das Match dort nicht noch einmal.
+  const current = match.kind === 'cup' && cupMatch(career)?.id === match.id;
+  const cup = current && career.cup ? resolveRound(career.cup, legs, (entrant) => opponentOf(career, entrant).strength) : career.cup;
+  const next: CareerState = {
+    ...career,
+    met: { ...career.met, [id]: (career.met[id] ?? 0) + 1 },
+    beaten: won ? { ...career.beaten, [id]: (career.beaten[id] ?? 0) + 1 } : career.beaten,
+    cup,
+    cupsWon: career.cupsWon + (current && cup?.status === 'won' ? 1 : 0)
+  };
+  return { ...next, tier: tierAfter(next) };
+};
+
+// --- Freischaltungen -------------------------------------------------------
+
+export interface Unlock {
+  /** `set:` Dart-Set, `flight:` Flight-Bild, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners. */
+  id: string;
+  /** 0 = Belohnung, kommt von selbst dazu. */
+  price: number;
+  /** Stufe, geschlagener Gegner oder `cup` für ein gewonnenes Turnier. */
+  needs: string;
+}
+
+/** Was hier fehlt, ist von Anfang an frei. */
+export const UNLOCKS: readonly Unlock[] = [
+  { id: 'set:waldlaeufer', price: 120, needs: 'kneipe' },
+  { id: 'set:mitternacht', price: 0, needs: 'verein' },
+  { id: 'set:drachenglut', price: 180, needs: 'verein' },
+  { id: 'set:neonregen', price: 220, needs: 'verein' },
+  { id: 'set:haifischbecken', price: 260, needs: 'verein' },
+  { id: 'set:nordlicht', price: 0, needs: 'stadt' },
+  { id: 'set:bergkristall', price: 320, needs: 'stadt' },
+  { id: 'set:federleicht', price: 360, needs: 'stadt' },
+  { id: 'set:dampfhammer', price: 400, needs: 'stadt' },
+  { id: 'set:thronfolger', price: 0, needs: 'cup' },
+  { id: 'flight:leaves', price: 40, needs: 'kneipe' },
+  { id: 'flight:stars', price: 60, needs: 'kneipe' },
+  { id: 'flight:scales', price: 80, needs: 'verein' },
+  { id: 'flight:flames', price: 80, needs: 'verein' },
+  { id: 'flight:circuit', price: 100, needs: 'verein' },
+  { id: 'flight:feather', price: 120, needs: 'stadt' },
+  { id: 'flight:crown', price: 150, needs: 'cup' },
+  { id: 'outfit:1', price: 100, needs: 'kneipe' },
+  { id: 'outfit:2', price: 200, needs: 'verein' },
+  { id: 'geste:heinz', price: 50, needs: 'heinz' },
+  { id: 'geste:mia', price: 60, needs: 'mia' },
+  { id: 'geste:kalle', price: 70, needs: 'kalle' },
+  { id: 'geste:bruno', price: 100, needs: 'bruno' },
+  { id: 'geste:selma', price: 120, needs: 'selma' },
+  { id: 'geste:rex', price: 200, needs: 'cup' }
+];
+
+export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
+  if (needs === 'cup') return career.cupsWon > 0;
+  const tier = TIER_IDS.find((id) => id === needs);
+  return tier ? tierReached(career, tier) : (career.beaten[needs] ?? 0) > 0;
+};
+
+export const isUnlocked = (wallet: SaveV2['wallet'], id: string): boolean =>
+  wallet.unlocked.includes(id) || !UNLOCKS.some((unlock) => unlock.id === id);
+
+/** Kauf im Laden. `null`, wenn er nicht möglich ist. */
+export const buy = ({ career, wallet }: SaveV2, id: string): SaveV2['wallet'] | null => {
+  const unlock = UNLOCKS.find((entry) => entry.id === id);
+  if (!unlock || isUnlocked(wallet, id) || !isAvailable(career, unlock) || wallet.coins < unlock.price) return null;
+  return { coins: wallet.coins - unlock.price, unlocked: [...wallet.unlocked, id] };
+};
+
+// --- Buchen ----------------------------------------------------------------
+
+const withAchievements = (save: SaveV2, day: string): { save: SaveV2; achievements: string[] } => {
+  const achievements = newAchievements(save);
+  const dated = Object.fromEntries(achievements.map((id) => [id, day]));
+  return { save: { ...save, achievements: { ...save.achievements, ...dated } }, achievements };
+};
+
+export interface Booking {
+  save: SaveV2;
+  coins: number;
+  dailyDone: boolean;
+  achievements: string[];
+}
+
+/** Überträgt alles seit dem letzten Buchen in den Spielstand, sobald `isDue` es meldet. Danach mit `emptied(rec)` weitermachen. */
+export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
+  const { stats, legs, set, goalSteps } = rec.tally;
+  const setId = dartSetById(save.owner.dart.barrelId).id;
+  const old = save.daily;
+  const daily = old && old.day === rec.day && old.goalId === rec.goalId ? addProgress(old, goalSteps) : old;
+  const dailyDone = daily !== null && daily.done && !old?.done;
+  const coins = rec.tally.coins + (dailyDone ? COINS.daily : 0);
+  const booked: SaveV2 = {
+    ...save,
+    stats: addStats(save.stats, stats),
+    setStats: { ...save.setStats, [setId]: mergeSetStats(save.setStats?.[setId] ?? emptySetStats(), set) },
+    tuningLog: [...save.tuningLog, ...legs].slice(-LOG_LENGTH),
+    wallet: { ...save.wallet, coins: save.wallet.coins + coins },
+    daily
+  };
+  return { ...withAchievements(booked, rec.day), coins, dailyDone };
+};
+
+export interface CareerBooking {
+  save: SaveV2;
+  won: boolean;
+  coins: number;
+  /** Belohnungen, die ohne Kauf dazukommen. */
+  unlocked: string[];
+  tierUp: TierId | null;
+  cupWon: boolean;
+  achievements: string[];
+}
+
+/** Nach einem zu Ende gespielten Karriere-Match, `legs` mit den eigenen zuerst. Eine Niederlage nimmt nie etwas weg. */
+export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
+  const career = withResult(save.career, match, legs);
+  const won = legs[0] > legs[1];
+  const cupWon = career.cupsWon > save.career.cupsWon;
+  const coins = (won ? COINS.winBase + match.opponent.strength : COINS.loss) + (cupWon ? COINS.cupWin : 0);
+  const unlocked = UNLOCKS.filter((entry) => entry.price === 0 && isAvailable(career, entry) && !save.wallet.unlocked.includes(entry.id)).map(({ id }) => id);
+  const booked: SaveV2 = {
+    ...save,
+    career,
+    wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] }
+  };
+  return { ...withAchievements(booked, day), won, coins, unlocked, tierUp: career.tier === save.career.tier ? null : career.tier, cupWon };
+};
+
+/** Vor jedem Match und beim Öffnen des Menüs, nie während eines Matches. */
+export const withDaily = (save: SaveV2, day: string): SaveV2 => ({ ...save, daily: dailyFor(save.daily, day) });
