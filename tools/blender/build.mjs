@@ -1,6 +1,7 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview]
 import { spawn } from 'node:child_process';
+import { availableParallelism, constants, setPriority } from 'node:os';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,12 +21,17 @@ export async function writeJson() {
   return file;
 }
 
+/** Höchstens zwei Läufe zugleich, zusammen mit der halben Kernzahl. */
+const THREADS = Math.max(2, Math.floor(availableParallelism() / 4));
+
 export function runBlender(script, args = []) {
   return new Promise((done, fail) => {
     const started = Date.now();
     const child = spawn(blenderPath(), [
-      '--background', '--factory-startup', '--python-exit-code', '1', '--python', join(here, script), '--', ...args
+      '--background', '--threads', String(THREADS), '--factory-startup', '--python-exit-code', '1', '--python', join(here, script), '--', ...args
     ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // Der Rechner soll beim Bauen bedienbar bleiben.
+    if (child.pid) setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
     let log = '';
     child.stdout.on('data', (d) => { log += d; });
     child.stderr.on('data', (d) => { log += d; });
@@ -43,7 +49,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const targets = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
   const json = await writeJson();
-  // Zwei Läufe gleichzeitig: mehr bringt auf einer Grafikeinheit nichts.
   const queue = [...targets];
   await Promise.all([0, 1].map(async () => {
     while (queue.length > 0) await runBlender(`${queue.shift()}.py`, ['--json', json, '--root', ROOT, ...flags]);

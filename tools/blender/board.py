@@ -22,7 +22,7 @@ mm, rings, segments = spec["mm"], spec["rings"], spec["segments"]
 EDGE = mm["edge"]
 rng = np.random.default_rng(20)
 scene = c.reset()
-c.say("Rechner:", c.use_gpu(scene, opt.cpu))
+c.say("Rechner:", c.use_gpu(scene, opt.gpu))
 
 
 def field_colours(x, y):

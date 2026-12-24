@@ -23,6 +23,8 @@ export async function openBrowser() {
   const child = spawn(exe, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
     '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--enable-unsafe-swiftshader',
+    // CHROME_CPU=1 zeichnet ohne Grafikeinheit, z. B. während Blender rechnet.
+    ...(process.env.CHROME_CPU ? ['--disable-gpu', '--use-angle=swiftshader'] : []),
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
 

@@ -77,6 +77,7 @@ Dart Strike ist ein technischer Prototyp (Three.js, TypeScript, Vite, ca. 1.800 
 2. Proportionen: 5 Köpfe hoch, Kopf +35 %, Hände +25 %, klare Grundform pro Figur, Gesichter gezeichnet statt modelliert.
 3. Gemeinsames Skelett `DS_Rig`: 46 Knochen (Finger inklusive) und 3 Haltepunkte (Dart links/rechts, Kopf).
 4. Graue Figur plus eine Wurfanimation per Blender-Skript, Export als GLB, Laden im Spiel.
+5. **Bessere Modelle** (Wunsch vom 24.12.2026, gilt für E, I, M, N, U): Jede Figur hat ein Feinmodell mit Falten, Nähten, Stoff-, Haut- und Haarstruktur. Blender backt daraus Normalen- und Farbkarten für das Spielmodell. Augen, Lider und Brauen sind echte 3D-Teile und bewegen sich.
 - *Test:* Der Dart verlässt die Finger ohne sichtbaren Sprung; Ellbogen und Finger knicken sauber.
 
 **F. Deine Hand und dein Arm**
@@ -155,6 +156,7 @@ Dart Strike ist ein technischer Prototyp (Three.js, TypeScript, Vite, ca. 1.800 
 **P. Darts mit echten Abwägungen**
 1. Barrel-Typen mit festem Budget von 260 Punkten statt frei maximierbarer Regler. Gewicht wirkt endlich.
 2. Griff- und Flight-Muster sichtbar machen; Dart-Werkstatt mit drehbarem Live-Modell und Vergleich.
+3. **Dart-Designs und Dart-Werte** (Wunsch vom 24.12.2026): mindestens zwölf eigene Dart-Sets, in Blender modelliert (Barrel-Formen, Griffe, Flight-Bilder, Schäfte, Materialien). Jedes Set zeigt Gewicht und vier Werte mit echter Wirkung beim Wurf. Dazu eine Statistik je Set: Würfe, Schnitt pro Dart, Trefferquoten, bestes Leg. Neue Sets werden freigespielt, keines ist immer das beste.
 - *Test:* Kein Aufbau ist in der Simulation immer der beste.
 
 ## Meilenstein 4: Karriere

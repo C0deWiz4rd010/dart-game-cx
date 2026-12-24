@@ -35,6 +35,11 @@ export class DartLayer {
     root.lookAt(this.ahead.set(position.x + velocity.x, position.y + velocity.y, position.z + velocity.z));
   }
 
+  setVisible(id: number, visible: boolean): void {
+    const root = this.flying.get(id)?.root;
+    if (root) root.visible = visible;
+  }
+
   /** Der Dart bleibt stecken. Seine Achse geht weiter genau durch den Trefferpunkt. */
   stick(id: number): void {
     const view = this.flying.get(id);

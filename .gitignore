@@ -58,3 +58,4 @@ $RECYCLE.BIN/
 ### Dart Strike
 # Zwischenstände der Blender-Werkstatt, jederzeit neu erzeugbar
 assets-src/.build/
+__pycache__/

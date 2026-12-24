@@ -1,0 +1,77 @@
+{
+  "id": "selma",
+  "name": "Dr. Selma Frost",
+  "legScale": 1.12,
+  "armScale": 1.06,
+  "handScale": 1.05,
+  "footScale": 0.98,
+  "torso": {
+    "chest": [0.128, 0.098],
+    "waist": [0.095, 0.08],
+    "hips": [0.135, 0.112],
+    "neck": 0.042,
+    "shoulder": 0.05
+  },
+  "limbs": {
+    "upper": [0.041, 0.034],
+    "fore": [0.034, 0.024],
+    "thigh": [0.07, 0.047],
+    "shin": [0.046, 0.034]
+  },
+  "head": {
+    "r": [0.118, 0.132, 0.142],
+    "jaw": [0.084, 0.088, 0.082],
+    "nose": {
+      "len": 0.022,
+      "r": 0.0145,
+      "drop": 0.002
+    },
+    "ears": 0.8,
+    "chin": [0.026, 0.028, 0.024],
+    "brow": 0.011
+  },
+  "waistline": 0.915,
+  "blush": 0.4,
+  "hair": "bob",
+  "face": [],
+  "outfit": "rollkragen",
+  "accessories": ["brille"],
+  "palette": {
+    "skin": "#f0c9b0",
+    "shirt": "#2f5d73",
+    "vest": "#e4e9ec",
+    "trousers": "#23262e",
+    "shoes": "#17181c",
+    "hair": "#d9dde2",
+    "trim": "#d2a550",
+    "accent": "#c0392b",
+    "metal": "#c8ced6",
+    "dark": "#1d2a33",
+    "white": "#f4efe4",
+    "iris": "#4b97cf"
+  },
+  "height": 1.81,
+  "hand": "left",
+  "throwClip": "throwCalm",
+  "armSpread": 0,
+  "features": {
+    "eye": [0.0245, 0.024],
+    "iris": "#4f86b5",
+    "brow": {
+      "w": 0.044,
+      "thick": 0.0085,
+      "y": 0.049,
+      "color": "#8f98a3"
+    },
+    "lashes": true,
+    "mouthY": -0.064,
+    "mouthW": 0.036,
+    "lip": "#a13a4c",
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather",
+  "glasses": 0.0028
+}

@@ -3,11 +3,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, type PointMm } from '../rules/board';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartConfig, ThrowOutcome } from '../state/types';
+import { loadArm } from '../characters/CharacterLibrary';
+import { OWN_ARM } from '../characters/figures';
+import { FirstPersonArm } from '../characters/FirstPersonArm';
+import type { ArmGesture } from '../characters/armPose';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { createBoard } from './boardFactory';
 import { PALETTES } from './boardGeometry';
-import { DartModelCache, type DartView } from './dartFactory';
+import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { ImpactParticles } from './ImpactParticles';
@@ -20,9 +24,8 @@ interface BoardSceneOptions {
   handedness: Handedness;
 }
 
-/** Sichtbarer Start vor der Kamera, bis Schritt F die Hand dort zeigt. */
-const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.35 };
-export const flightStart = (hand: Handedness): Vec3 => ({ ...FLIGHT_START, x: hand === 'left' ? -FLIGHT_START.x : FLIGHT_START.x });
+/** Start des Flugs, solange der Arm noch lädt. */
+const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.1 };
 const AIM_EYE: Vec3 = { x: 0, y: 1.7, z: 1.75 };
 const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
@@ -39,7 +42,9 @@ export class BoardScene {
   private readonly reticle = new Reticle();
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
-  private preview: DartView | null = null;
+  private arm: FirstPersonArm | null = null;
+  /** Dart, der in der Hand liegen soll. */
+  private held: DartConfig | null = null;
   private readonly position = new THREE.Vector3();
   private readonly velocity = new THREE.Vector3();
   private readonly observer = new ResizeObserver(() => this.layout());
@@ -84,6 +89,13 @@ export class BoardScene {
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
+    void loadArm(OWN_ARM).then((parts) => {
+      this.arm = new FirstPersonArm(parts);
+      this.arm.scene.environment = this.scene.environment;
+      this.arm.scene.environmentIntensity = 0.6;
+      this.layout();
+      if (this.held) this.arm.pick(this.darts.acquire(this.held));
+    });
   }
 
   get info(): THREE.WebGLInfo {
@@ -105,6 +117,8 @@ export class BoardScene {
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
     if (this.zoomAnchor) this.zoomAnchorPx = this.pixel(this.zoomAnchor, this.baseFit);
+    const boardPxPerM = height / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFit.fovDeg) / 2) * AIM_EYE.z);
+    this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
     this.render();
   }
@@ -167,30 +181,39 @@ export class BoardScene {
   }
 
   beginAim(config: DartConfig): void {
-    this.preview?.release();
-    this.preview = this.darts.acquire(config);
-    this.scene.add(this.preview.root);
+    this.held = config;
+    this.arm?.pick(this.darts.acquire(config));
   }
 
-  endAim(): void {
-    this.preview?.release();
-    this.preview = null;
+  /** Abwurf: Der Arm schnellt vor. Liefert, wo und wann der Dart die Hand verlässt. */
+  release(): { from: Vec3; delayMs: number } {
+    this.held = null;
+    if (!this.arm) return { from: { ...FLIGHT_START, x: this.options.handedness === 'left' ? -FLIGHT_START.x : FLIGHT_START.x }, delayMs: 0 };
+    const { x, y, z } = this.arm.releasePose(this.camera).tip;
+    this.arm.throw();
+    return { from: { x, y, z }, delayMs: this.arm.releaseDelayMs };
+  }
+
+  /** Hand herunternehmen, z. B. solange der Gegner wirft. */
+  lowerArm(): void {
+    this.held = null;
+    this.arm?.hide();
+  }
+
+  armGesture(kind: ArmGesture): void {
+    this.arm?.gesture(kind);
   }
 
   syncDartConfig(config: DartConfig): void {
-    if (this.preview) {
-      this.beginAim(config);
-    }
+    if (!this.held) return;
+    this.held = config;
+    this.arm?.swap(this.darts.acquire(config));
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
   setAim(state: ReticleState, pull: number): void {
     this.reticle.set(state);
-    if (this.preview) {
-      const root = this.preview.root;
-      root.position.set(flightStart(this.options.handedness).x, FLIGHT_START.y, FLIGHT_START.z - 0.2 + pull * 0.09);
-      root.lookAt(boardToWorld(state.aim, new THREE.Vector3()));
-    }
+    this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull);
   }
 
   showFlight(id: number, config: DartConfig): void {
@@ -198,6 +221,8 @@ export class BoardScene {
   }
 
   updateFlight(id: number, path: FlightPath, elapsedMs: number): void {
+    // Bis zum Loslassen steckt der Dart noch in der Hand.
+    this.layer.setVisible(id, elapsedMs >= path.startDelayMs);
     this.layer.updateFlight(id, positionAt(path, elapsedMs, this.position), velocityAt(path, elapsedMs, this.velocity));
   }
 
@@ -232,6 +257,7 @@ export class BoardScene {
   animate(dtMs: number): void {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);
+    this.arm?.update(dtMs);
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
     const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
     const step = dtMs / ZOOM_MS;
@@ -242,5 +268,6 @@ export class BoardScene {
     this.useFit(this.currentFit());
     this.placeCamera(this.kick * (this.kickMs / KICK_MS) ** 2);
     this.renderer.render(this.scene, this.camera);
+    this.arm?.render(this.renderer);
   }
 }

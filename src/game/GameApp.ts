@@ -16,7 +16,7 @@ import type { GameMode, GameSnapshot, ThrowOutcome } from './state/types';
 import { AudioManager } from './systems/audio';
 import { vibrate } from './systems/haptics';
 import { outcomeOf } from './systems/score';
-import { BoardScene, flightStart } from './three/BoardScene';
+import { BoardScene } from './three/BoardScene';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
 import { barrelById, throwParams } from './throw/dartStats';
@@ -231,11 +231,10 @@ export class GameApp {
 
     this.audio.play('throw', settings.sound);
     const to = boardToWorld(settled.point, new Vector3());
-    const from = flightStart(owner.handedness);
-    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: 0, durationMs: raw.flightMs };
+    const { from, delayMs } = this.scene.release();
+    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: raw.flightMs };
     const flight = this.flights.launch(path, { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown }, this.clock.nowMs);
     this.scene.showFlight(flight.id, dartLook(owner.dart));
-    this.scene.endAim();
     if (this.debug && this.cloud) {
       const b = raw.breakdown;
       this.debug.set('Wolke', this.cloud.add({ x: raw.point.x - aim.x, y: raw.point.y - aim.y }));
