@@ -55,3 +55,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+### Dart Strike
+# Zwischenstände der Blender-Werkstatt, jederzeit neu erzeugbar
+assets-src/.build/

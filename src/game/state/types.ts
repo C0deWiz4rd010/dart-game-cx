@@ -1,3 +1,5 @@
+import type { PointMm, Ring } from '../rules/board';
+
 export type GameMode = 'training' | 'score301' | 'score501' | 'challenge';
 export type Quality = 'low' | 'medium' | 'high';
 export type Handedness = 'right' | 'left';
@@ -56,13 +58,13 @@ export interface ThrowContext {
 }
 
 export interface ThrowOutcome {
-  position: { x: number; y: number };
+  /** Trefferpunkt in mm. */
+  position: PointMm;
   score: number;
   zone: string;
   label: string;
   quality: 'perfect' | 'great' | 'good' | 'miss';
-  radialError: number;
-  ring: 'single' | 'double' | 'triple' | 'outerBull' | 'bullseye' | 'miss';
+  ring: Ring;
   segment: number | null;
 }
 

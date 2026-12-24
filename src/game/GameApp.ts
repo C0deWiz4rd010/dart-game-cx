@@ -1,12 +1,16 @@
 import { BoardScene } from './three/BoardScene';
 import { UIManager } from '../ui/UIManager';
+import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { StorageManager } from './systems/storage';
 import { AudioManager } from './systems/audio';
 import { vibrate } from './systems/haptics';
 import { buildThrowContext } from './systems/throw';
-import { calculateThrowOutcome } from './systems/score';
+import { outcomeAt } from './systems/score';
 import { createChallengeState, createInitialModeState } from './state/defaults';
 import type { DartConfig, GameMode, GameSnapshot, Settings, ThrowOutcome } from './state/types';
+
+/** Übergang bis Schritt D: Die alte Geste liefert −0,95 bis 0,95, die Regeln rechnen in mm. */
+const AIM_TO_MM = 170;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -16,6 +20,7 @@ export class GameApp {
   private readonly audio = new AudioManager();
   private readonly ui: UIManager;
   private readonly scene: BoardScene;
+  private readonly debug: DebugOverlay | null;
   private mode: GameMode = 'training';
   private modeState = createInitialModeState('training');
   private challenge = createChallengeState();
@@ -50,6 +55,7 @@ export class GameApp {
       quality: this.persisted.settings.quality,
       reducedMotion: this.persisted.settings.reducedMotion
     });
+    this.debug = debugEnabled() ? new DebugOverlay(this.scene.info) : null;
   }
 
   mount(): void {
@@ -71,7 +77,9 @@ export class GameApp {
   }
 
   private loop(now: number): void {
+    this.debug?.begin();
     this.scene.update(now);
+    this.debug?.end(now);
     if (this.mode === 'challenge') {
       this.challenge.timeLeft = Math.max(this.challenge.timeLeft - 1 / 60, 0);
       const nextSecond = Math.ceil(this.challenge.timeLeft);
@@ -138,7 +146,7 @@ export class GameApp {
       releaseQuality: preview.releaseQuality,
       straightness: preview.straightness
     });
-    this.scene.setAim(preview.aimX, preview.aimY, preview.power, preview.releaseQuality);
+    this.scene.setAim({ x: preview.aimX * AIM_TO_MM, y: preview.aimY * AIM_TO_MM }, preview.power, preview.releaseQuality);
     this.ui.updateAimHint(preview);
   }
 
@@ -171,12 +179,12 @@ export class GameApp {
       (1 - this.persisted.dartConfig.precision / 100) * 0.035;
     const errorX = (Math.random() - 0.5) * spread;
     const errorY = (Math.random() - 0.5) * spread;
-    const outcome = calculateThrowOutcome(context.aimX + errorX, context.aimY + errorY);
+    const outcome = outcomeAt({ x: (context.aimX + errorX) * AIM_TO_MM, y: (context.aimY + errorY) * AIM_TO_MM });
 
     this.audio.play('throw', this.persisted.settings.soundEnabled);
     this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', this.persisted.settings.soundEnabled);
     vibrate(this.persisted.settings.vibrationEnabled, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
-    this.scene.throwDart(this.persisted.dartConfig, context, outcome, performance.now());
+    this.scene.throwDart(this.persisted.dartConfig, context.power, outcome, performance.now());
     this.scene.pulseImpact(outcome);
     this.applyOutcome(outcome);
     this.cancelPointer();

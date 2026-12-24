@@ -1,0 +1,150 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+export type StageLight = 'studio' | 'warm' | 'streif';
+
+/** Kleine Drehbühne für ein einzelnes Modell. Vitrine, Dart-Werkstatt und Avatar-Editor nutzen sie gemeinsam. */
+export class ModelStage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(28, 1, 0.01, 30);
+  private readonly pivot = new THREE.Group();
+  private readonly key = new THREE.DirectionalLight('#ffffff', 2.4);
+  private readonly rim = new THREE.DirectionalLight('#9cc4ff', 1.4);
+  private readonly observer: ResizeObserver;
+  private readonly environment: THREE.Texture;
+  private frame = 0;
+  private last = 0;
+  private dragging: number | null = null;
+  private pointerX = 0;
+  private pointerY = 0;
+  private yaw = 0.5;
+  private pitch = 0.15;
+  private radius = 0.3;
+  private zoom = 1;
+  /** Umdrehungen pro Sekunde, wenn niemand zieht. */
+  spin = 0.06;
+  onFrame: ((dtMs: number) => void) | null = null;
+
+  constructor(private readonly host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    this.scene.environment = this.environment;
+    this.scene.add(this.pivot, this.key, this.rim);
+    this.setLight('studio');
+
+    const canvas = this.renderer.domElement;
+    canvas.style.touchAction = 'none';
+    canvas.style.display = 'block';
+    host.appendChild(canvas);
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    canvas.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('pointercancel', this.onUp);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(host);
+    this.resize();
+    this.frame = requestAnimationFrame(this.loop);
+  }
+
+  /** Zeigt ein Modell und rückt es in die Mitte. Der Aufrufer behält das Modell und gibt es selbst frei. */
+  show(object: THREE.Object3D, margin = 0.95): void {
+    this.pivot.clear();
+    object.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(object);
+    const centre = box.getCenter(new THREE.Vector3());
+    this.radius = (box.getSize(new THREE.Vector3()).length() / 2) * margin;
+    const holder = new THREE.Group();
+    holder.position.copy(centre).negate();
+    holder.add(object);
+    this.pivot.add(holder);
+    this.zoom = 1;
+  }
+
+  look(yaw: number, pitch: number): void {
+    this.yaw = yaw;
+    this.pitch = pitch;
+  }
+
+  setLight(light: StageLight): void {
+    const setup = {
+      studio: { env: 0.5, key: ['#ffffff', 1.3, [1, 1.6, 1.8]], rim: ['#9cc4ff', 0.9, [-1.4, 0.8, -1.2]] },
+      warm: { env: 0.25, key: ['#ffc98a', 2.1, [0.3, 2, 1.2]], rim: ['#ff9a5a', 0.8, [-1.5, 0.4, -0.8]] },
+      streif: { env: 0.12, key: ['#ffffff', 2.4, [2, 0.25, 0.35]], rim: ['#7fb0ff', 0.5, [-1.6, 0.2, 0.2]] }
+    }[light] as { env: number; key: [string, number, [number, number, number]]; rim: [string, number, [number, number, number]] };
+    this.scene.environmentIntensity = setup.env;
+    this.key.color.set(setup.key[0]);
+    this.key.intensity = setup.key[1];
+    this.key.position.set(...setup.key[2]);
+    this.rim.color.set(setup.rim[0]);
+    this.rim.intensity = setup.rim[1];
+    this.rim.position.set(...setup.rim[2]);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame);
+    this.observer.disconnect();
+    this.pivot.clear();
+    this.environment.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+
+  private readonly loop = (now: number): void => {
+    const dt = Math.min(now - (this.last || now), 100);
+    this.last = now;
+    if (this.dragging === null) {
+      this.yaw += (dt / 1000) * this.spin * Math.PI * 2;
+    }
+    this.onFrame?.(dt);
+    const distance = (this.radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.min(1, this.camera.aspect)) * this.zoom;
+    this.camera.position.set(
+      Math.sin(this.yaw) * Math.cos(this.pitch) * distance,
+      Math.sin(this.pitch) * distance,
+      Math.cos(this.yaw) * Math.cos(this.pitch) * distance
+    );
+    this.camera.lookAt(0, 0, 0);
+    this.renderer.render(this.scene, this.camera);
+    this.frame = requestAnimationFrame(this.loop);
+  };
+
+  private resize(): void {
+    const width = Math.max(this.host.clientWidth, 1);
+    const height = Math.max(this.host.clientHeight, 1);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+
+  private readonly onDown = (event: PointerEvent): void => {
+    this.dragging = event.pointerId;
+    this.pointerX = event.clientX;
+    this.pointerY = event.clientY;
+    this.renderer.domElement.setPointerCapture(event.pointerId);
+  };
+
+  private readonly onMove = (event: PointerEvent): void => {
+    if (this.dragging !== event.pointerId) return;
+    this.yaw -= (event.clientX - this.pointerX) * 0.01;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + (event.clientY - this.pointerY) * 0.008, -1.3, 1.3);
+    this.pointerX = event.clientX;
+    this.pointerY = event.clientY;
+  };
+
+  private readonly onUp = (): void => {
+    this.dragging = null;
+  };
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    this.zoom = THREE.MathUtils.clamp(this.zoom * Math.exp(event.deltaY * 0.001), 0.25, 1.6);
+  };
+}

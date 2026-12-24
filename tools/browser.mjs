@@ -70,7 +70,9 @@ export async function openBrowser() {
           errors.push(d.exception?.description ?? d.text);
         }
         if (message.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(message.params.type)) {
-          errors.push(`${message.params.type}: ${message.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+          const text = message.params.args.map((a) => a.value ?? a.description).join(' ');
+          // Reine Rundungshinweise des Direct3D-Übersetzers sind keine Fehler des Spiels.
+          if (!/Program Info Log/.test(text) || /error/i.test(text)) errors.push(`${message.params.type}: ${text}`);
         }
         if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
           errors.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
