@@ -1,0 +1,75 @@
+{
+  "id": "rex",
+  "name": "Rex Royal",
+  "legScale": 1.06,
+  "armScale": 1.05,
+  "handScale": 1.2,
+  "footScale": 1.05,
+  "torso": {
+    "chest": [0.2, 0.135],
+    "waist": [0.118, 0.1],
+    "hips": [0.125, 0.108],
+    "neck": 0.058,
+    "shoulder": 0.08
+  },
+  "limbs": {
+    "upper": [0.06, 0.047],
+    "fore": [0.046, 0.032],
+    "thigh": [0.074, 0.054],
+    "shin": [0.05, 0.04]
+  },
+  "head": {
+    "r": [0.122, 0.134, 0.136],
+    "jaw": [0.108, 0.102, 0.092],
+    "nose": {
+      "len": 0.025,
+      "r": 0.0185,
+      "drop": 0.002
+    },
+    "ears": 0.9,
+    "chin": [0.044, 0.036, 0.03],
+    "brow": 0.017
+  },
+  "waistline": 0.905,
+  "blush": 0.5,
+  "hair": "tolle",
+  "face": [],
+  "outfit": "goldjacke",
+  "accessories": ["kette"],
+  "palette": {
+    "skin": "#b9764e",
+    "shirt": "#fbf7ee",
+    "vest": "#d9a021",
+    "trousers": "#5a1230",
+    "shoes": "#f4efe4",
+    "hair": "#1f1a1c",
+    "trim": "#5a1230",
+    "accent": "#d2a550",
+    "metal": "#f2cf6b",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "iris": "#4d2c18"
+  },
+  "height": 1.82,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 5,
+  "features": {
+    "eye": [0.0245, 0.024],
+    "iris": "#3b2314",
+    "brow": {
+      "w": 0.052,
+      "thick": 0.0145,
+      "y": 0.051000000000000004,
+      "color": "#17110f"
+    },
+    "mouthY": -0.066,
+    "mouthW": 0.056,
+    "stubble": 0.45,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "cotton"
+  },
+  "shoe": "leather"
+}

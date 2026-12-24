@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "clips": {
+    "idle": {"frames": 120, "loop": true},
+    "watch": {"frames": 120, "loop": true},
+    "walk": {"frames": 30, "loop": true},
+    "stance": {"frames": 90, "loop": true},
+    "aim": {"frames": 60, "loop": true},
+    "throwCalm": {"frames": 36, "loop": false, "release": 14},
+    "throwHard": {"frames": 26, "loop": false, "release": 9},
+    "throwLob": {"frames": 44, "loop": false, "release": 18},
+    "reload": {"frames": 30, "loop": false},
+    "good": {"frames": 45, "loop": false},
+    "c180": {"frames": 75, "loop": false},
+    "miss": {"frames": 50, "loop": false},
+    "bust": {"frames": 60, "loop": false},
+    "win": {"frames": 90, "loop": false},
+    "lose": {"frames": 75, "loop": false},
+    "intro": {"frames": 75, "loop": false}
+  }
+}

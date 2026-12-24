@@ -1,0 +1,78 @@
+{
+  "id": "mia",
+  "name": "Mia Volt",
+  "legScale": 0.9,
+  "armScale": 0.9,
+  "handScale": 1.08,
+  "footScale": 1.12,
+  "torso": {
+    "chest": [0.128, 0.1],
+    "waist": [0.115, 0.092],
+    "hips": [0.135, 0.115],
+    "neck": 0.044,
+    "shoulder": 0.052
+  },
+  "limbs": {
+    "upper": [0.045, 0.038],
+    "fore": [0.038, 0.027],
+    "thigh": [0.074, 0.052],
+    "shin": [0.05, 0.038]
+  },
+  "head": {
+    "r": [0.136, 0.142, 0.142],
+    "jaw": [0.104, 0.1, 0.078],
+    "nose": {
+      "len": 0.017,
+      "r": 0.0155,
+      "drop": 0.006
+    },
+    "cheeks": [0.036, 0.03, 0.03],
+    "ears": 0.85,
+    "chin": [0.028, 0.028, 0.02],
+    "brow": 0.011
+  },
+  "waistline": 0.9,
+  "blush": 0.7,
+  "hair": "zopf",
+  "face": [],
+  "outfit": "hoodie",
+  "accessories": [],
+  "palette": {
+    "skin": "#c98a62",
+    "shirt": "#f0b429",
+    "vest": "#444444",
+    "trousers": "#2c3e63",
+    "shoes": "#e8543f",
+    "hair": "#5a2a6b",
+    "trim": "#1f9d92",
+    "accent": "#2ac7b8",
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "iris": "#1fa393"
+  },
+  "height": 1.71,
+  "hand": "right",
+  "throwClip": "throwHard",
+  "armSpread": 2,
+  "features": {
+    "eye": [0.029, 0.034],
+    "iris": "#2a9d8f",
+    "brow": {
+      "w": 0.046,
+      "thick": 0.0095,
+      "y": 0.062,
+      "color": "#4a2358"
+    },
+    "lashes": true,
+    "mouthY": -0.062,
+    "mouthW": 0.044,
+    "lip": "#a8443c",
+    "eyeX": 0.054
+  },
+  "kinds": {
+    "trousers": "denim",
+    "shoes": "cotton"
+  },
+  "shoe": "sneaker"
+}

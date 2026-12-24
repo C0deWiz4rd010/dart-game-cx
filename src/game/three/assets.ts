@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
 /** Adresse einer Datei aus public/assets, auch wenn das Spiel in einem Unterordner liegt. */
 export const assetUrl = (path: string): string => `${import.meta.env.BASE_URL}assets/${path}`;
@@ -30,11 +30,18 @@ export const loadTexture = async (path: string, options: TextureOptions = {}): P
   }
 };
 
-export const loadModel = async (path: string): Promise<THREE.Group | null> => {
+/** Lädt ein Modell samt Animationen. Fehler oder Zeitüberschreitung ergeben null, nie eine Ausnahme. */
+export const loadGltf = async (path: string, timeoutMs: number): Promise<GLTF | null> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return (await models.loadAsync(assetUrl(path))).scene;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Zeit überschritten')), timeoutMs);
+    });
+    return await Promise.race([models.loadAsync(assetUrl(path)), timeout]);
   } catch {
     console.info(`Modell fehlt, Ersatz wird genutzt: ${path}`);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 };

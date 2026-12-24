@@ -95,7 +95,7 @@ def surface(kind, nu, nv, wrap_radius=None):
 W, H = 1024, 256
 for index, kind in enumerate(("ring", "spiral", "knurl")):
     scene = c.reset()
-    device = c.use_gpu(scene, opt.cpu)
+    device = c.use_gpu(scene, opt.gpu)
     if index == 0:
         c.say("Rechner:", device)
     ob = surface(kind, 2400, 800)
@@ -125,7 +125,7 @@ for index, kind in enumerate(("ring", "spiral", "knurl")):
 
 if opt.preview:
     scene = c.reset()
-    c.use_gpu(scene, opt.cpu)
+    c.use_gpu(scene, opt.gpu)
 
     def lathe(name, profile, mat, steps=96):
         pts = np.array(profile)
