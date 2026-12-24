@@ -409,10 +409,6 @@ export class UIManager {
     }
   }
 
-  showTutorialIfNeeded(show: boolean): void {
-    this.openPanel(show ? 'tutorial' : null);
-  }
-
   updateAimHint(context: ThrowContext): void {
     const qualityLabel =
       context.releaseQuality >= 0.82 ? 'Sweet spot' : context.releaseQuality >= 0.62 ? 'Ruhiger Pull' : 'Zu viel Drift';

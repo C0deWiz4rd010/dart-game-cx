@@ -3,10 +3,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PointMm } from '../rules/board';
 import type { DartConfig, Quality, ThrowOutcome } from '../state/types';
 import { getPixelRatio } from '../systems/responsive';
-import { positionAt, velocityAt, type FlightPath } from '../throw/flightPath';
+import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { createBoard } from './boardFactory';
 import { DartModelCache, type DartView } from './dartFactory';
-import { DART_PENETRATION } from './dartShape';
+import { DartLayer } from './DartLayer';
+import { ImpactParticles } from './ImpactParticles';
 import { BULL_WORLD, MM, boardToWorld } from './units';
 
 interface BoardSceneOptions {
@@ -14,14 +15,10 @@ interface BoardSceneOptions {
   reducedMotion: boolean;
 }
 
-interface Flight {
-  dart: DartView;
-  path: FlightPath;
-  startedAt: number;
-}
-
-const FLIGHT_START = { x: 0.12, y: 1.55, z: 1.35 };
+/** Sichtbarer Start vor der Kamera, bis Schritt F die Hand dort zeigt. */
+export const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.35 };
 const CAMERA_DISTANCE = 1.75;
+const KICK_MS = 260;
 /** Halbe Scheibe samt Rand, gesehen vom Zielpunkt der Kamera. */
 const BOARD_TANGENT = 0.1291 * 1.06;
 
@@ -39,11 +36,13 @@ export class BoardScene {
     new THREE.CircleGeometry(2 * MM, 20),
     new THREE.MeshBasicMaterial({ color: '#fefefe', transparent: true, opacity: 0.92, depthTest: false })
   );
-  private readonly particles = new THREE.Group();
-  private flights: Flight[] = [];
-  private stuck: DartView[] = [];
+  private readonly particles = new ImpactParticles();
+  private readonly layer = new DartLayer(this.scene, this.darts);
   private preview: DartView | null = null;
-  private cameraKick = 0;
+  private readonly position = new THREE.Vector3();
+  private readonly velocity = new THREE.Vector3();
+  private kick = 0;
+  private kickMs = 0;
 
   constructor(
     private readonly host: HTMLElement,
@@ -67,7 +66,7 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles, this.aimMarker, this.aimDot);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.aimMarker, this.aimDot);
 
     this.aimMarker.renderOrder = 10;
     this.aimDot.renderOrder = 11;
@@ -123,72 +122,46 @@ export class BoardScene {
     }
   }
 
-  clearBoard(): void {
-    [...this.stuck, ...this.flights.map((flight) => flight.dart)].forEach((dart) => dart.release());
-    this.stuck = [];
-    this.flights = [];
+  showFlight(id: number, config: DartConfig): void {
+    this.layer.showFlight(id, config);
   }
 
-  throwDart(config: DartConfig, power: number, outcome: ThrowOutcome, now: number): void {
-    const dart = this.darts.acquire(config);
-    this.scene.add(dart.root);
-    const to = boardToWorld(outcome.position, new THREE.Vector3());
-    this.flights.push({
-      dart,
-      startedAt: now,
-      path: { from: FLIGHT_START, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: 0, durationMs: 390 - power * 110 }
-    });
+  updateFlight(id: number, path: FlightPath, elapsedMs: number): void {
+    this.layer.updateFlight(id, positionAt(path, elapsedMs, this.position), velocityAt(path, elapsedMs, this.velocity));
+  }
+
+  stick(id: number, path: FlightPath): void {
+    this.updateFlight(id, path, Infinity);
+    this.layer.stick(id);
+  }
+
+  cancelFlight(id: number): void {
+    this.layer.removeFlight(id);
+  }
+
+  clearBoard(): void {
+    this.layer.clear();
   }
 
   pulseImpact(outcome: ThrowOutcome): void {
-    this.cameraKick = outcome.quality === 'perfect' ? 0.04 : outcome.quality === 'great' ? 0.022 : 0.012;
-    const count = this.options.quality === 'low' ? 5 : outcome.quality === 'perfect' ? 14 : 8;
-    const color = outcome.quality === 'perfect' ? '#ffe178' : outcome.quality === 'great' ? '#54ffc2' : '#cfe3ff';
-    for (let i = 0; i < count; i += 1) {
-      const spark = new THREE.Mesh(
-        new THREE.SphereGeometry(1.6 * MM, 6, 6),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
-      );
-      boardToWorld(outcome.position, spark.position, 0.012);
-      spark.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.016, (Math.random() - 0.5) * 0.016, 0.002 + Math.random() * 0.007);
-      spark.userData.life = 0.45 + Math.random() * 0.22;
-      this.particles.add(spark);
-    }
+    const strength = outcome.quality === 'perfect' ? 3 : outcome.quality === 'great' ? 2 : 1;
+    this.kickMs = this.options.reducedMotion ? 0 : KICK_MS;
+    this.kick = strength * 0.012;
+    const count = outcome.quality === 'miss' ? 0 : strength * (this.options.quality === 'low' ? 3 : 6);
+    const color = ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
+    this.particles.burst(boardToWorld(outcome.position, this.position), count, color);
   }
 
-  update(now: number): void {
-    this.cameraKick *= this.options.reducedMotion ? 0 : 0.84;
-    this.camera.position.set(0, 1.7, CAMERA_DISTANCE - this.cameraKick);
+  /** Bewegte Zusätze ohne Einfluss auf das Spiel. */
+  animate(dtMs: number): void {
+    this.particles.update(dtMs);
+    this.kickMs = Math.max(this.kickMs - dtMs, 0);
+  }
+
+  render(): void {
+    const push = this.kick * (this.kickMs / KICK_MS) ** 2;
+    this.camera.position.set(0, 1.7, CAMERA_DISTANCE - push);
     this.camera.lookAt(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
-
-    const position = new THREE.Vector3();
-    const velocity = new THREE.Vector3();
-    this.flights = this.flights.filter((flight) => {
-      const elapsed = now - flight.startedAt;
-      const { root } = flight.dart;
-      positionAt(flight.path, elapsed, position);
-      velocityAt(flight.path, elapsed, velocity);
-      root.position.copy(position);
-      root.lookAt(position.add(velocity));
-      if (elapsed < flight.path.durationMs) {
-        return true;
-      }
-      root.translateZ(DART_PENETRATION);
-      this.stuck.push(flight.dart);
-      return false;
-    });
-
-    for (const child of [...this.particles.children] as Array<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>) {
-      child.position.add(child.userData.velocity as THREE.Vector3);
-      child.userData.life -= 0.016;
-      child.material.opacity = Math.max(child.userData.life * 1.6, 0);
-      if (child.userData.life <= 0) {
-        this.particles.remove(child);
-        child.geometry.dispose();
-        child.material.dispose();
-      }
-    }
-
     this.renderer.render(this.scene, this.camera);
   }
 

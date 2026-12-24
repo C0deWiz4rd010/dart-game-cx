@@ -1,9 +1,13 @@
-import { BoardScene } from './three/BoardScene';
+import { GameClock } from './flow/GameClock';
+import { BoardScene, FLIGHT_START } from './three/BoardScene';
+import { boardToWorld } from './three/units';
+import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { UIManager } from '../ui/UIManager';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { StorageManager } from './systems/storage';
 import { AudioManager } from './systems/audio';
 import { vibrate } from './systems/haptics';
+import { Vector3 } from 'three';
 import { buildThrowContext } from './systems/throw';
 import { outcomeAt } from './systems/score';
 import { createChallengeState, createInitialModeState } from './state/defaults';
@@ -14,6 +18,13 @@ const AIM_TO_MM = 170;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
+/** So lange stecken die drei Darts sichtbar, bevor sie abgezogen werden. */
+const PULL_DARTS_MS = 900;
+
+interface ThrowPayload {
+  outcome: ThrowOutcome;
+}
+
 export class GameApp {
   private readonly storage = new StorageManager();
   private readonly persisted = this.storage.load();
@@ -21,6 +32,13 @@ export class GameApp {
   private readonly ui: UIManager;
   private readonly scene: BoardScene;
   private readonly debug: DebugOverlay | null;
+  private readonly clock = new GameClock();
+  private readonly flights = new FlightSystem<ThrowPayload>({
+    land: (flight) => this.onLand(flight),
+    cancel: (flight) => this.scene.cancelFlight(flight.id)
+  });
+  private dartsInVisit = 0;
+  private cancelPull: (() => void) | null = null;
   private mode: GameMode = 'training';
   private modeState = createInitialModeState('training');
   private challenge = createChallengeState();
@@ -56,13 +74,16 @@ export class GameApp {
       reducedMotion: this.persisted.settings.reducedMotion
     });
     this.debug = debugEnabled() ? new DebugOverlay(this.scene.info) : null;
+    if (this.debug) Object.assign(window, { dartStrike: this });
   }
 
   mount(): void {
     this.installListeners();
     this.ui.syncSettings(this.persisted.settings);
     this.ui.syncDart(this.persisted.dartConfig);
-    this.ui.showTutorialIfNeeded(!this.persisted.tutorialSeen);
+    if (!this.persisted.tutorialSeen) {
+      this.togglePanel('tutorial');
+    }
     this.syncUI();
     this.loop = this.loop.bind(this);
     window.requestAnimationFrame(this.loop);
@@ -74,31 +95,57 @@ export class GameApp {
     this.ui.stage.addEventListener('pointermove', (event) => this.onPointerMove(event));
     this.ui.stage.addEventListener('pointerup', (event) => this.onPointerUp(event));
     this.ui.stage.addEventListener('pointercancel', () => this.cancelPointer());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.cancelPointer();
+        this.clock.pause('tab');
+      } else {
+        this.clock.resume('tab');
+      }
+    });
+    this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
   }
 
   private loop(now: number): void {
-    this.debug?.begin();
-    this.scene.update(now);
-    this.debug?.end(now);
-    if (this.mode === 'challenge') {
-      this.challenge.timeLeft = Math.max(this.challenge.timeLeft - 1 / 60, 0);
-      const nextSecond = Math.ceil(this.challenge.timeLeft);
-      if (nextSecond !== this.challengeDisplaySecond) {
-        this.challengeDisplaySecond = nextSecond;
-        this.syncUI();
-      }
-      if (this.challenge.timeLeft <= 0) {
-        this.ui.showToast(`Challenge vorbei · Streak ${this.challenge.streak}`);
-        this.challenge = createChallengeState();
-        this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
-        this.syncUI();
-      }
-    }
+    this.tick(now);
     window.requestAnimationFrame(this.loop);
   }
 
+  /** Ein Bild. Prüfskripte rufen das unter ?debug im Zeitraffer direkt auf. */
+  tick(now: number): void {
+    this.debug?.begin();
+    this.clock.frame(now);
+    for (const flight of this.flights.active) {
+      this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
+    }
+    this.scene.render();
+    this.debug?.end(now);
+  }
+
+  private step(dtMs: number, nowMs: number): void {
+    this.flights.step(nowMs);
+    this.scene.animate(dtMs);
+    if (this.mode !== 'challenge') {
+      return;
+    }
+    this.challenge.timeLeft = Math.max(this.challenge.timeLeft - dtMs / 1000, 0);
+    const nextSecond = Math.ceil(this.challenge.timeLeft);
+    if (nextSecond !== this.challengeDisplaySecond) {
+      this.challengeDisplaySecond = nextSecond;
+      this.syncUI();
+    }
+    // Ein Dart, der schon fliegt, zählt noch.
+    if (this.challenge.timeLeft <= 0 && this.flights.active.length === 0) {
+      this.ui.showToast(`Challenge vorbei · Streak ${this.challenge.streak}`);
+      this.challenge = createChallengeState();
+      this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
+      this.syncUI();
+    }
+  }
+
   private onPointerDown(event: PointerEvent): void {
-    if (this.activePanel) {
+    const busy = this.clock.paused || this.flights.active.length > 0 || this.cancelPull !== null;
+    if (this.activePanel || this.pointerSession || busy) {
       return;
     }
 
@@ -182,12 +229,35 @@ export class GameApp {
     const outcome = outcomeAt({ x: (context.aimX + errorX) * AIM_TO_MM, y: (context.aimY + errorY) * AIM_TO_MM });
 
     this.audio.play('throw', this.persisted.settings.soundEnabled);
-    this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', this.persisted.settings.soundEnabled);
-    vibrate(this.persisted.settings.vibrationEnabled, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
-    this.scene.throwDart(this.persisted.dartConfig, context.power, outcome, performance.now());
-    this.scene.pulseImpact(outcome);
-    this.applyOutcome(outcome);
+    const to = boardToWorld(outcome.position, new Vector3());
+    const path = { from: FLIGHT_START, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: 0, durationMs: 390 - context.power * 110 };
+    const flight = this.flights.launch(path, { outcome }, this.clock.nowMs);
+    this.scene.showFlight(flight.id, this.persisted.dartConfig);
     this.cancelPointer();
+  }
+
+  /** Erst beim Einschlag gibt es Ton, Vibration, Funken und Punkte. */
+  private onLand(flight: Flight<ThrowPayload>): void {
+    const { outcome } = flight.payload;
+    const { soundEnabled, vibrationEnabled } = this.persisted.settings;
+    this.scene.stick(flight.id, flight.path);
+    this.scene.pulseImpact(outcome);
+    this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', soundEnabled);
+    vibrate(vibrationEnabled, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
+    this.dartsInVisit += 1;
+    if (this.dartsInVisit >= 3) {
+      this.cancelPull = this.clock.after(PULL_DARTS_MS, () => this.resetBoard('aufnahme'));
+    }
+    this.applyOutcome(outcome);
+  }
+
+  private resetBoard(reason: string): void {
+    this.cancelPointer();
+    this.flights.cancelAll(reason);
+    this.cancelPull?.();
+    this.cancelPull = null;
+    this.dartsInVisit = 0;
+    this.scene.clearBoard();
   }
 
   private cancelPointer(): void {
@@ -234,7 +304,7 @@ export class GameApp {
         this.ui.showToast(`${this.mode === 'score301' ? '301' : '501'} geschafft`);
         this.persisted.bestScores[this.mode] = Math.max(this.persisted.bestScores[this.mode], this.scoreHistory.length);
         this.modeState = createInitialModeState(this.mode);
-        this.scene.clearBoard();
+        this.cancelPull ??= this.clock.after(PULL_DARTS_MS, () => this.resetBoard('leg'));
       } else if (this.modeState.throwsLeftInTurn <= 0) {
         this.modeState.throwsLeftInTurn = 3;
         this.modeState.round += 1;
@@ -277,19 +347,27 @@ export class GameApp {
     this.scoreHistory = [];
     this.lastOutcome = null;
     this.combo = 0;
-    this.scene.clearBoard();
+    this.resetBoard('modus');
     this.audio.play('ui', this.persisted.settings.soundEnabled);
     this.syncUI();
   }
 
   private togglePanel(panel: 'modes' | 'customizer' | 'settings' | 'tutorial'): void {
+    this.cancelPointer();
     this.activePanel = this.activePanel === panel ? null : panel;
     this.ui.openPanel(this.activePanel);
+    this.syncPause();
   }
 
   private closePanels(): void {
     this.activePanel = null;
     this.ui.openPanel(null);
+    this.syncPause();
+  }
+
+  private syncPause(): void {
+    if (this.activePanel) this.clock.pause('panel');
+    else this.clock.resume('panel');
   }
 
   private updateSettings(settings: Partial<Settings>): void {
