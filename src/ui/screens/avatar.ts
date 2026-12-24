@@ -49,6 +49,8 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   let who: Who = 'owner';
   let tab: Tab = 'head';
   let draft: AvatarConfig = avatarOf('owner', null);
+  /** Zeichnet die Auswahl des offenen Reiters neu. */
+  let fill = (): void => undefined;
 
   const owned = (outfit: number): boolean => isUnlocked(app.save.wallet, `outfit:${outfit}`);
   const saved = (): AvatarConfig => avatarOf(who, app.save[who].avatar);
@@ -153,7 +155,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         colors: () => (Object.keys(t.colors) as ColourKey[]).map(colour),
         logo: () => [logos()]
       };
-      const fill = (): void => box.replaceChildren(...parts[tab]());
+      fill = () => box.replaceChildren(...parts[tab]());
 
       const tabs = chips('teil', t.parts, Object.entries(t.tabs) as [Tab, string][], tab, (id) => {
         tab = id;
@@ -162,18 +164,21 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         fill();
       });
       tabs.classList.add('tabs');
-      const { owner, guest } = app.save;
-      const people = chips('figur', t.who, [['owner', owner.name], ['guest', guest.name]], who, (id) => {
-        who = id;
-        load();
-        show();
-        fill();
-      });
-      people.classList.add('tabs');
       fill();
-      return [people, tabs, box];
+      return [tabs, box];
     },
     {
+      headEnd: () => {
+        const { owner, guest } = app.save;
+        const people = chips('figur', t.who, [['owner', owner.name], ['guest', guest.name]], who, (id) => {
+          who = id;
+          load();
+          show();
+          fill();
+        });
+        people.classList.add('tabs', 'tabs--end');
+        return people;
+      },
       onEnter: () => {
         app.preview(null);
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
