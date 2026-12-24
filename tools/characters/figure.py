@@ -427,10 +427,29 @@ class Body:
     def hair_bob(self):
         c = self.hc
         rx, ry, rz = self.s["head"]["r"]
-        sides = [ball(c + (sx * rx * 0.93, 0.018, -0.075), (0.038, 0.085, 0.125), "head", 0.03, power=2.6) for sx in (-1, 1)]
-        back = [ball(c + (0, ry * 0.72, -0.07), (rx * 0.95, 0.055, 0.125), "head", 0.04, power=2.6)]
-        face = [ball(c + (0, -ry * 1.05, -0.075), (rx * 0.88, 0.125, 0.135), "head", 0.012, "cut", power=2.5)]
-        self.add("hair", "hair", self.skull_shell(0.018, [plane(c + (0, 0, -0.165), (0, -0.28, -1), 0.007)], self.strands(0.0022, 40), sides + back + face), 0.0045, 880, kind="hair", fine=self.hairs(0.0016, 120))
+        sides = [ball(c + (sx * rx * 0.9, 0.016, -0.07), (0.042, 0.088, 0.13), "head", 0.035, power=2.2) for sx in (-1, 1)]
+        back = [ball(c + (0, ry * 0.68, -0.065), (rx * 0.98, 0.06, 0.13), "head", 0.045, power=2.2)]
+        face = [ball(c + (0, -ry * 1.05, -0.075), (rx * 0.86, 0.125, 0.135), "head", 0.014, "cut", power=2.3)]
+        # Von unten ausgehöhlt: Das Haar hängt als Vorhang um den Hals und nicht als Block.
+        inside = [ball(c + (0, 0.004, -0.2), (rx * 0.99, ry * 0.93, 0.125), "head", 0.012, "cut")]
+        # Die Spitzen enden verschieden lang und hinten etwas höher.
+        hem = plane(c + (0, 0, -0.165), (0, -0.28, -1), 0.007)
+        level = hem.fn
+
+        def tips(p):
+            q = p - c
+            a = np.arctan2(q[..., 0], q[..., 1])
+            return level(p) + 0.0055 * np.sin(a * 13 + 0.6) + 0.0035 * np.sin(a * 31 + 2.0)
+
+        hem.fn = tips
+
+        def locks(p):
+            q = p - c
+            a = np.arctan2(q[..., 0], q[..., 1])
+            fall = smooth(0.12, -0.02, q[..., 2])
+            return fall * (0.0042 * np.sin(a * 15 + 0.9 * np.sin(q[..., 2] * 24)) + 0.0018 * np.sin(a * 37 + 5 * q[..., 2]))
+
+        self.add("hair", "hair", self.skull_shell(0.018, [hem], locks, sides + back + face + inside), 0.0042, 1050, kind="hair", fine=self.hairs(0.0016, 120))
 
     def hair_tolle(self):
         c = self.hc
@@ -579,10 +598,11 @@ class Body:
         self.add("trousers", slot, Field(prims, grow, [plane(self.at(0, 0, top), (0, 0.06, 1)), plane((0, 0, ankle - 0.03), (0, 0, -1), 0.008)], total(self.folds(spots), tuck)), 0.0055, tris, 0.025,
                  kind=self.kind(slot, "denim"), fine=total(self.folds(tiny), *seams))
 
-    def belt(self, slot="dark", grow=0.019, buckle="metal"):
+    def belt(self, slot="dark", grow=0.019, buckle="metal", front_only=False):
+        """`front_only` lässt den Gürtel unter einem Mantel enden, sonst drückt er sich im Rücken durch."""
         z = self.waist - 0.014
         shape = self.trunk()
-        field = Field(shape, grow, [plane(self.at(0, 0, z + 0.017), (0, 0.06, 1), 0.003), plane(self.at(0, 0, z - 0.017), (0, -0.06, -1), 0.003)])
+        field = Field(shape, grow, ([plane(self.at(0, -0.03, z), (0, 1, 0), 0.002)] if front_only else []) + [plane(self.at(0, 0, z + 0.017), (0, 0.06, 1), 0.003), plane(self.at(0, 0, z - 0.017), (0, -0.06, -1), 0.003)])
         self.add("belt", slot, field, 0.0045, 250, 0.05, kind="leather", fine=total(ring(self.at(0, 0, z), (0, 0.06, 1), 0.012, count=90), ring(self.at(0, 0, z), (0, 0.06, 1), -0.012, count=90)))
         solid = Field(shape, grow)
         w, h = (0.027, 0.021)
@@ -840,7 +860,7 @@ class Body:
             rib = lambda p, a=a, u=u, v=v: 0.0014 * np.sin(np.arctan2((p - a) @ v, (p - a) @ u) * 30)
             self.add(f"cuff_{side}", slot, Field([cone(s, e, r, r * 0.96, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.0045, tris, 0.03, kind=kind or self.kind(slot, "knit"), fine=rib)
 
-    def jacket(self, slot, hem, sleeve, grow=0.022, gap=0.035, flare=0.11, pads=False, long=False, kind="wool", tris=1500):
+    def jacket(self, slot, hem, sleeve, grow=0.022, gap=0.035, flare=0.11, pads=False, long=False, kind="wool", tris=1500, crease=1.2):
         """Offene Jacke. `long` reicht als Mantel über die Oberschenkel."""
         prims = self.torso(1.0) + self.skirt(0.018 if long else 0.0)
         clips = [plane(self.at(0, 0, hem), (0, 0, -1), 0.012), self.hole(self.at(0, 0.0, 1.28), self.s["torso"]["neck"] * 1.4, 0.1)]
@@ -865,7 +885,7 @@ class Body:
             seams.append(groove(line, 0.006, 0.0035))
             seams.append(groove([q + (0, 0, -0.018) for q in line], 0.004, 0.002))
         seams.append(groove([self.at(0, t, z) for t, z in ((self.s["torso"]["chest"][1] + grow, 1.24), (self.s["torso"]["waist"][1] + grow, 0.98), (self.s["torso"]["hips"][1] + grow, 0.86))], 0.004, 0.002))
-        self.add("jacket", slot, Field(prims, grow, clips, self.folds(self.sleeve_folds())), 0.005, tris, 0.022, kind=kind, fine=total(self.creases(1.2), edge, *seams))
+        self.add("jacket", slot, Field(prims, grow, clips, self.folds(self.sleeve_folds())), 0.005, tris, 0.022, kind=kind, fine=total(self.creases(crease), edge, *seams))
         return shell
 
     def lapels(self, slot, grow, spots, kind="wool"):
@@ -1061,11 +1081,11 @@ class Body:
         """Dr. Frost: Rollkragen, langer heller Mantel, Anhänger."""
         self.trousers(grow=0.012)
         self.shoes()
-        self.belt(grow=0.017)
+        self.belt(grow=0.017, front_only=True)
         rib = lambda p: 0.0011 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 60)
         self.shirt("shirt", 0.0075, 0.5, 0.86, neck=0.0, tris=560, tucked=True, fine=rib)
         self.collar("shirt", 0.012, 0, 0.045, rib=True)
-        shell = self.jacket("vest", 0.56, 1.9, grow=0.018, gap=0.05, flare=0.05, long=True, kind="cotton", tris=1500)
+        shell = self.jacket("vest", 0.56, 1.9, grow=0.018, gap=0.05, flare=0.05, long=True, kind="cotton", tris=1500, crease=0.45)
         self.lapels("vest", 0.02, ((0.066, 1.255), (0.088, 1.17), (0.066, 1.03)), "cotton")
         chest = Field(self.torso(), 0.0085)
         c = self.on_front(chest, 0, 1.12) + (0, -0.004, 0)
