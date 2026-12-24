@@ -12,6 +12,7 @@ export interface DartLoadout {
   name: string;
   /** Set aus `darts/catalogue.ts` oder ein früherer Barrel-Typ, beides versteht `dartSetById`. */
   barrelId: string;
+  /** Ab hier: Baukasten vor den Sets. Das Aussehen kommt jetzt ganz vom Set, alte Angaben bleiben nur erhalten. */
   tipShape: 'classic' | 'needle' | 'grip';
   flightShape: 'kite' | 'slim' | 'delta';
   gripPattern: 'ring' | 'spiral' | 'knurl';

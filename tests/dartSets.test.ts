@@ -3,7 +3,7 @@ import { BARREL_OUTLINES, DART_SETS, FLIGHT_SHAPES, SHAFT_SHAPES, dartSetById, t
 import { addDart, addLeg, addVisit, emptySetStats, mergeSetStats, parseSetStats, setQuotes, type SetStats } from '../src/game/darts/setStats';
 import { aimPoint, fieldAt, type FieldId } from '../src/game/rules/board';
 import { defaultSave, parseSave } from '../src/game/save/schema';
-import { FLIGHT_LENGTH, FLIGHT_WIDTH, METAL_LENGTH } from '../src/game/three/dartShape';
+import { FLIGHT_LENGTH, FLIGHT_WIDTH } from '../src/game/three/dartShape';
 import { BARREL_TYPES, STAT_BUDGET, throwParams, type DartStats } from '../src/game/throw/dartStats';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
 import { BALANCED_ASSISTS, MAX_BAND, PLAYERS, measureColumn, measureSet, rankOf, type Column } from '../tools/balance/measureSets';
@@ -37,7 +37,7 @@ describe('Katalog der Dart-Sets', () => {
     for (const [id, outline] of Object.entries(BARREL_OUTLINES)) {
       expect(rising(outline), id).toBe(true);
       expect(outline[0][0], id).toBe(0.031);
-      expect(outline[outline.length - 1][0], id).toBeLessThanOrEqual(METAL_LENGTH);
+      expect(outline[outline.length - 1][0], id).toBeLessThanOrEqual(0.084);
       for (const [, r] of outline) expect(r > 0.001 && r < 0.006, id).toBe(true);
     }
     for (const [id, shape] of Object.entries(SHAFT_SHAPES)) {

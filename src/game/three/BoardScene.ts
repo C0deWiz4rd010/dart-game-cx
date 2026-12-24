@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, type PointMm } from '../rules/board';
 import type { Handedness, QualitySetting } from '../save/schema';
-import type { DartConfig } from '../state/types';
+import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { loadArm } from '../characters/CharacterLibrary';
 import { OWN_ARM } from '../characters/figures';
@@ -66,7 +66,7 @@ export class BoardScene {
   private shotMs = 0;
   private arm: FirstPersonArm | null = null;
   /** Dart, der in der Hand liegen soll. */
-  private held: DartConfig | null = null;
+  private held: DartSet | null = null;
   private readonly position = new THREE.Vector3();
   private readonly velocity = new THREE.Vector3();
   private readonly observer = new ResizeObserver(() => this.layout());
@@ -225,9 +225,9 @@ export class BoardScene {
     this.layout();
   }
 
-  beginAim(config: DartConfig): void {
-    this.held = config;
-    this.arm?.pick(this.darts.acquire(config, 'hand'));
+  beginAim(set: DartSet): void {
+    this.held = set;
+    this.arm?.pick(this.darts.acquire(set, 'hand'));
   }
 
   /** Abwurf: Der Arm schnellt vor. Liefert, wo und wann der Dart die Hand verlässt. */
@@ -261,9 +261,9 @@ export class BoardScene {
   }
 
   /** Legt dem Gegner einen Dart in die Hand oder nimmt ihn weg. */
-  rivalDart(config: DartConfig | null): void {
+  rivalDart(set: DartSet | null): void {
     this.updatePoses();
-    this.rival.hold(config && this.darts.acquire(config));
+    this.rival.hold(set && this.darts.acquire(set));
   }
 
   /** Hand herunternehmen, z. B. solange der Gegner wirft. */
@@ -276,10 +276,10 @@ export class BoardScene {
     this.arm?.gesture(kind);
   }
 
-  syncDartConfig(config: DartConfig): void {
+  syncDart(set: DartSet): void {
     if (!this.held) return;
-    this.held = config;
-    this.arm?.swap(this.darts.acquire(config, 'hand'));
+    this.held = set;
+    this.arm?.swap(this.darts.acquire(set, 'hand'));
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
@@ -288,8 +288,8 @@ export class BoardScene {
     this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull);
   }
 
-  showFlight(id: number, config: DartConfig): void {
-    this.layer.showFlight(id, config);
+  showFlight(id: number, set: DartSet): void {
+    this.layer.showFlight(id, set);
   }
 
   updateFlight(id: number, path: FlightPath, elapsedMs: number): void {
@@ -317,9 +317,9 @@ export class BoardScene {
     return this.layer.clear();
   }
 
-  placeStuck(points: readonly PointMm[], config: DartConfig): void {
+  placeStuck(points: readonly PointMm[], set: DartSet): void {
     this.layer.clear();
-    for (const point of points) this.layer.place(boardToWorld(point, this.position), config);
+    for (const point of points) this.layer.place(boardToWorld(point, this.position), set);
   }
 
   pulseImpact({ kind, field, point }: Settled): void {

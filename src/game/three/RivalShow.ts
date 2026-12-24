@@ -3,7 +3,7 @@ import { releaseMs } from '../characters/timing';
 import type { GameClock } from '../flow/GameClock';
 import { PACE, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
-import type { DartConfig } from '../state/types';
+import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
 import { boardToWorld } from './units';
@@ -62,13 +62,13 @@ export class RivalShow {
   }
 
   /** Der Gegner legt an. Liefert die Zeit bis zum Loslassen. */
-  aim(dart: number, input: StyleInput, config: DartConfig): number {
+  aim(dart: number, input: StyleInput, set: DartSet): number {
     this.cancel();
     const { view } = this.scene.rival;
     if (dart === 0) this.style = view ? turnStyle(input) : 'compact';
     const pace = dart === 0 ? PACE[this.style].firstMs : PACE[this.style].nextMs;
     this.scene.setShot(this.style === 'full' ? { kind: 'rival' } : null);
-    this.scene.rivalDart(config);
+    this.scene.rivalDart(set);
     if (!view) return pace;
     const clip = view.spec.throwClip;
     const cue = throwCue(pace, releaseMs(clip));

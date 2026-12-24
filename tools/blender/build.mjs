@@ -1,10 +1,11 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
-// Aufruf: node tools/blender/build.mjs board dart [--preview]
+// Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runnerImport } from 'vite';
 import { blenderPath } from './path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,11 +15,16 @@ export const BUILD = join(ROOT, 'assets-src/.build');
 /** Schreibt die Maße aus dem Spielcode als JSON, damit Blender nie eigene Zahlen braucht. */
 export async function writeJson() {
   const { BOARD_MM, RING_RADII, SEGMENTS } = await import('../../src/game/rules/board.ts');
-  const dart = await import('../../src/game/three/dartShape.ts');
+  // Vite löst die Importe ohne Dateiendung auf, die Node allein nicht findet.
+  const load = async (file) => (await runnerImport(join(ROOT, 'src/game', file), { configFile: false, logLevel: 'error' })).module;
+  const { DART_SETS } = await load('darts/catalogue.ts');
+  const { dartForm, BODY_U } = await load('darts/form.ts');
+  const { BARREL_RADIUS } = await load('three/dartShape.ts');
+  const dart = { BODY_U, BARREL_RADIUS, sets: DART_SETS.map((set) => ({ ...set, form: dartForm(set) })) };
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, dart: { ...dart } }, null, 1));
-  return file;
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, dart }, null, 1));
+  return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 
 /** Höchstens zwei Läufe zugleich, zusammen mit der halben Kernzahl. */
@@ -48,9 +54,15 @@ export function runBlender(script, args = []) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const targets = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
-  const json = await writeJson();
-  const queue = [...targets];
+  const { file: json, sets } = await writeJson();
+  // Die Dart-Sets teilen sich auf beide Läufe auf, sofern keine einzelnen verlangt sind.
+  const halves = [0, 1].map((half) => ['dart', `--sets=${sets.filter((_, i) => i % 2 === half).join()}`]);
+  const queue = targets.flatMap((name) => (name === 'dart' && !flags.some((flag) => flag.startsWith('--sets')) ? halves : [[name]]));
   await Promise.all([0, 1].map(async () => {
-    while (queue.length > 0) await runBlender(`${queue.shift()}.py`, ['--json', json, '--root', ROOT, ...flags]);
+    while (queue.length > 0) {
+      const [name, ...extra] = queue.shift();
+      await runBlender(`${name}.py`, ['--json', json, '--root', ROOT, ...flags, ...extra]);
+    }
   }));
+  if (targets.includes('dart')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
 }

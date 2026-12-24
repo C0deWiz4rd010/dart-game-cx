@@ -1,133 +1,135 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { DartConfig, FlightShape } from '../state/types';
+import type { DartSet } from '../darts/catalogue';
+import { bodyU, dartForm, type DartForm } from '../darts/form';
 import { loadTexture } from './assets';
-import {
-  BARREL_PROFILES,
-  FLIGHT_LENGTH,
-  FLIGHT_OUTLINES,
-  FLIGHT_START,
-  FLIGHT_WIDTH,
-  GRIP_Z,
-  METAL_LENGTH,
-  SHAFT_PROFILE,
-  TIP_PROFILES,
-  type Profile
-} from './dartShape';
+import { FLIGHT_LENGTH, FLIGHT_WIDTH, GRIP_Z } from './dartShape';
 
 // Spitze im Ursprung, vorne = +Z, Körper entlang −Z.
 
 const RADIAL = 20;
 
-/** Drehkörper entlang −Z. u läuft über die Länge des Metallteils, v einmal um den Umfang. */
-const revolve = (profile: Profile, colour: THREE.Color): THREE.BufferGeometry => {
-  const geometry = new THREE.LatheGeometry(profile.map(([d, r]) => new THREE.Vector2(r, d)), RADIAL);
-  geometry.rotateX(-Math.PI / 2);
-  const position = geometry.getAttribute('position');
-  const uv = geometry.getAttribute('uv');
-  const colours = new Float32Array(position.count * 3);
-  for (let i = 0; i < position.count; i += 1) {
-    const around = uv.getX(i);
-    uv.setXY(i, -position.getZ(i) / METAL_LENGTH, around);
-    colour.toArray(colours, i * 3);
-  }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+/** Spitze, Barrel und Schaft in einem Stück. u läuft über die Länge, v einmal um den Umfang. */
+const bodyGeometry = ({ body, stops }: DartForm, set: DartSet): THREE.BufferGeometry => {
+  const colours = [set.tip.surface.color, set.barrel.surface.color, set.shaft.color].map((hex) => new THREE.Color(hex));
+  const position: number[] = [];
+  const normal: number[] = [];
+  const tangent: number[] = [];
+  const uv: number[] = [];
+  const colour: number[] = [];
+  const index: number[] = [];
+  body.forEach(({ d, r, slope }, row) => {
+    const tint = colours[d < stops[1] ? 0 : d < stops[2] ? 1 : 2];
+    const k = 1 / Math.hypot(1, slope);
+    for (let i = 0; i <= RADIAL; i += 1) {
+      const angle = (i / RADIAL) * Math.PI * 2;
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      position.push(r * c, r * s, -d);
+      normal.push(k * c, k * s, k * slope);
+      // Ohne eigene Tangenten verzerrt die ungleiche Aufteilung der Textur das gebackene Relief.
+      tangent.push(k * slope * c, k * slope * s, -k, 1);
+      uv.push(bodyU(stops, d), i / RADIAL);
+      colour.push(tint.r, tint.g, tint.b);
+      if (row === 0 || i === RADIAL) continue;
+      const here = row * (RADIAL + 1) + i;
+      const front = here - RADIAL - 1;
+      index.push(here, here + 1, front + 1, here, front + 1, front);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geometry.setAttribute('tangent', new THREE.Float32BufferAttribute(tangent, 4));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  geometry.setIndex(index);
   return geometry;
 };
 
-/** Ein Flügel, leicht gewölbt. UV 0..1 über Länge und Breite, damit später Muster darauf passen. */
-const flightWing = (shape: FlightShape, angle: number, colour: THREE.Color): THREE.BufferGeometry => {
-  const outline = FLIGHT_OUTLINES[shape];
-  const flat = new THREE.Shape([new THREE.Vector2(0, 0), ...outline.map(([a, o]) => new THREE.Vector2(a, o))]);
-  const geometry = new THREE.ShapeGeometry(flat);
+/** Ein Flügel, leicht gewölbt. UV 0..1 über Länge und Breite. */
+const wingGeometry = ({ wing, flightStart }: DartForm, angle: number): THREE.BufferGeometry => {
+  const geometry = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), ...wing.map(([a, o]) => new THREE.Vector2(a, o))]));
   const position = geometry.getAttribute('position');
   const uv = geometry.getAttribute('uv');
-  const colours = new Float32Array(position.count * 3);
   for (let i = 0; i < position.count; i += 1) {
     const along = position.getX(i);
     const out = position.getY(i);
     const bend = Math.sin((out / FLIGHT_WIDTH) * Math.PI) * 0.0006;
     uv.setXY(i, along / FLIGHT_LENGTH, out / FLIGHT_WIDTH);
-    position.setXYZ(i, out, bend, -(FLIGHT_START + along));
-    colour.toArray(colours, i * 3);
+    position.setXYZ(i, out, bend, -(flightStart + along));
   }
   geometry.rotateZ(angle);
   geometry.computeVertexNormals();
-  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   return geometry;
 };
 
 export interface DartGeometry {
-  metal: THREE.BufferGeometry;
-  plastic: THREE.BufferGeometry;
+  body: THREE.BufferGeometry;
+  flight: THREE.BufferGeometry;
 }
 
 /** Reine Geometrie ohne DOM, dadurch in Node testbar. */
-export const buildDartGeometry = (config: DartConfig): DartGeometry => {
-  const tip = revolve(TIP_PROFILES[config.tipShape], new THREE.Color(config.tipColor));
-  const barrel = revolve(BARREL_PROFILES[config.barrelShape], new THREE.Color(config.barrelColor));
-  const shaftColour = new THREE.Color(config.shaftColor).lerp(new THREE.Color('#ffffff'), config.shaftTransparency * 0.35);
-  const shaft = revolve(SHAFT_PROFILE, shaftColour);
-  const flightColour = new THREE.Color(config.flightColor);
-  const wings = [0, 1, 2, 3].map((i) => flightWing(config.flightShape, Math.PI / 4 + (i * Math.PI) / 2, flightColour));
-
-  const metal = mergeGeometries([tip, barrel]);
-  const plastic = mergeGeometries([shaft, ...wings]);
-  [tip, barrel, shaft, ...wings].forEach((part) => part.dispose());
-  return { metal, plastic };
+export const buildDartGeometry = (set: DartSet): DartGeometry => {
+  const form = dartForm(set);
+  const wings = [0, 1, 2, 3].map((i) => wingGeometry(form, Math.PI / 4 + (i * Math.PI) / 2));
+  const flight = mergeGeometries(wings);
+  wings.forEach((wing) => wing.dispose());
+  return { body: bodyGeometry(form, set), flight };
 };
 
 export interface DartView {
   readonly root: THREE.Group;
   readonly grip: THREE.Object3D;
+  /** Fertig, sobald die Bilder da sind oder feststeht, dass sie fehlen. */
+  readonly ready: Promise<void>;
   release(): void;
 }
 
 interface CacheEntry {
+  set: DartSet;
   geometry: DartGeometry;
-  metal: THREE.MeshStandardMaterial;
-  plastic: THREE.MeshStandardMaterial;
+  body: THREE.MeshStandardMaterial;
+  flight: THREE.MeshStandardMaterial;
   users: number;
+  ready: Promise<void>;
 }
 
 /** So viele unbenutzte Modelle bleiben liegen. Neu gebaut werden müsste sonst mitten im Wurf. */
 const KEEP_UNUSED = 4;
 
-const cacheKey = (c: DartConfig): string =>
-  [c.tipShape, c.tipColor, c.barrelShape, c.barrelColor, c.gripPattern, c.shaftColor, c.shaftTransparency, c.flightShape, c.flightColor, c.flightPattern].join('|');
+type Pictures = Record<'colour' | 'normal' | 'surface' | 'flight', THREE.Texture | null>;
+
+const loadPictures = async (id: string): Promise<Pictures> => {
+  const [colour, normal, surface, flight] = await Promise.all([
+    loadTexture(`dart/${id}-farbe.webp`, { repeat: true, srgb: true }),
+    loadTexture(`dart/${id}-relief.webp`, { repeat: true }),
+    loadTexture(`dart/${id}-metall.webp`, { repeat: true }),
+    loadTexture(`dart/${id}-flight.webp`, { srgb: true })
+  ]);
+  return { colour, normal, surface, flight };
+};
 
 /** Teilt Geometrie und Material zwischen gleichen Darts und wirft nur die ältesten unbenutzten weg. */
 export class DartModelCache {
   private readonly entries = new Map<string, CacheEntry>();
-  private readonly gripTextures = new Map<string, Promise<[THREE.Texture | null, THREE.Texture | null]>>();
+  private readonly pictures = new Map<string, Promise<Pictures>>();
 
   get size(): number {
     return this.entries.size;
   }
 
   /** Hand und Scheibe liegen in verschiedenen Szenen. Teilten sie ein Material, wechselte es in jedem Bild das Programm. */
-  acquire(config: DartConfig, place: 'hand' | 'board' = 'board'): DartView {
-    const key = `${place}|${cacheKey(config)}`;
-    let entry = this.entries.get(key);
-    if (!entry) {
-      entry = {
-        geometry: buildDartGeometry(config),
-        metal: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.34 }),
-        plastic: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.42, side: THREE.DoubleSide }),
-        users: 0
-      };
-      this.entries.set(key, entry);
-      void this.applyGrip(config.gripPattern, key, entry);
-    }
+  acquire(set: DartSet, place: 'hand' | 'board' = 'board'): DartView {
+    const key = `${place}|${set.id}`;
+    const entry = this.entries.get(key) ?? this.create(set);
     entry.users += 1;
     // Zuletzt benutzte stehen hinten.
     this.entries.delete(key);
     this.entries.set(key, entry);
 
-    const owned = entry;
     const root = new THREE.Group();
     root.name = 'dart';
-    root.add(new THREE.Mesh(owned.geometry.metal, owned.metal), new THREE.Mesh(owned.geometry.plastic, owned.plastic));
+    root.add(new THREE.Mesh(entry.geometry.body, entry.body), new THREE.Mesh(entry.geometry.flight, entry.flight));
     const grip = new THREE.Object3D();
     grip.name = 'grip';
     grip.position.z = GRIP_Z;
@@ -137,14 +139,28 @@ export class DartModelCache {
     return {
       root,
       grip,
+      ready: entry.ready,
       release: () => {
         if (released) return;
         released = true;
         root.removeFromParent();
-        owned.users -= 1;
+        entry.users -= 1;
         this.trim();
       }
     };
+  }
+
+  private create(set: DartSet): CacheEntry {
+    const entry: CacheEntry = {
+      set,
+      geometry: buildDartGeometry(set),
+      body: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.36 }),
+      flight: new THREE.MeshStandardMaterial({ color: set.flight.colors.ground, metalness: 0, roughness: 0.42, side: THREE.DoubleSide }),
+      users: 0,
+      ready: Promise.resolve()
+    };
+    if (typeof document !== 'undefined') entry.ready = this.paint(entry);
+    return entry;
   }
 
   private trim(): void {
@@ -152,37 +168,47 @@ export class DartModelCache {
     for (const [key, entry] of unused.slice(0, Math.max(unused.length - KEEP_UNUSED, 0))) {
       this.entries.delete(key);
       disposeEntry(entry);
+      if (![...this.entries.values()].some(({ set }) => set.id === entry.set.id)) this.dropPictures(entry.set.id);
     }
   }
 
   dispose(): void {
     this.entries.forEach(disposeEntry);
     this.entries.clear();
-    this.gripTextures.forEach((pair) => void pair.then((maps) => maps.forEach((map) => map?.dispose())));
-    this.gripTextures.clear();
+    [...this.pictures.keys()].forEach((id) => this.dropPictures(id));
   }
 
-  private async applyGrip(pattern: DartConfig['gripPattern'], key: string, entry: CacheEntry): Promise<void> {
-    if (typeof document === 'undefined') return;
-    let maps = this.gripTextures.get(pattern);
-    if (!maps) {
-      maps = Promise.all([
-        loadTexture(`dart/grip-${pattern}-normal.webp`, { repeat: true }),
-        loadTexture(`dart/grip-${pattern}-shade.webp`, { repeat: true })
-      ]);
-      this.gripTextures.set(pattern, maps);
+  private dropPictures(id: string): void {
+    void this.pictures.get(id)?.then((maps) => Object.values(maps).forEach((map) => map?.dispose()));
+    this.pictures.delete(id);
+  }
+
+  /** Legt die in Blender gebackenen Bilder auf. Was fehlt, bleibt einfarbig. */
+  private async paint({ set, body, flight }: CacheEntry): Promise<void> {
+    const loading = this.pictures.get(set.id) ?? loadPictures(set.id);
+    this.pictures.set(set.id, loading);
+    const maps = await loading;
+    if (maps.colour) {
+      body.map = maps.colour;
+      body.vertexColors = false;
     }
-    const [normal, shade] = await maps;
-    if (this.entries.get(key) !== entry) return;
-    entry.metal.normalMap = normal;
-    entry.metal.map = shade;
-    entry.metal.needsUpdate = true;
+    body.normalMap = maps.normal;
+    if (maps.surface) {
+      body.roughnessMap = body.metalnessMap = maps.surface;
+      body.roughness = body.metalness = 1;
+    }
+    body.needsUpdate = true;
+    if (maps.flight) {
+      flight.map = maps.flight;
+      flight.color.set('#ffffff');
+      flight.needsUpdate = true;
+    }
   }
 }
 
-const disposeEntry = (entry: CacheEntry): void => {
-  entry.geometry.metal.dispose();
-  entry.geometry.plastic.dispose();
-  entry.metal.dispose();
-  entry.plastic.dispose();
+const disposeEntry = ({ geometry, body, flight }: CacheEntry): void => {
+  geometry.body.dispose();
+  geometry.flight.dispose();
+  body.dispose();
+  flight.dispose();
 };
