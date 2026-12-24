@@ -14,7 +14,8 @@
   grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
 }
 
-.screen--workshop {
+.screen--workshop,
+.screen--avatar {
   grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
 }
 
@@ -300,7 +301,8 @@
   .screen--home,
   .screen--opponents,
   .screen--career,
-  .screen--workshop {
+  .screen--workshop,
+  .screen--avatar {
     grid-template: 'panel view' minmax(0, 1fr) / min(46vw, 440px) minmax(0, 1fr);
   }
 
@@ -344,8 +346,13 @@
   gap: 0.6rem;
 }
 
+.tile--wide {
+  grid-column: 1 / -1;
+}
+
 /* Werkstatt */
-.screen--workshop .screen__view {
+.screen--workshop .screen__view,
+.screen--avatar .screen__view {
   min-width: 0;
   overflow: hidden;
   background: radial-gradient(closest-side, rgba(58, 50, 41, 0.9), rgba(14, 13, 12, 0.86));
@@ -725,4 +732,130 @@
 
 .bracket__you {
   color: var(--brass);
+}
+
+/* Avatar-Editor */
+.screen--avatar {
+  grid-template-rows: minmax(0, 46fr) minmax(0, 54fr);
+}
+
+.screen--avatar .screen__body {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.7rem;
+}
+
+.screen--avatar .tabs {
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0 -1rem;
+  padding: 3px 1rem 0.3rem;
+  gap: 0.3rem;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+/* Die Überschrift bleibt für Vorleseprogramme, die Leisten erklären sich im Bild selbst. */
+.screen--avatar .tabs legend,
+.screen--avatar .avatar > .chips legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.screen--avatar .tabs span {
+  min-width: 0;
+  padding-inline: 0.55rem;
+  font-size: 0.95rem;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.swatches legend {
+  margin-bottom: 0.3rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.swatch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch span {
+  display: block;
+  height: 100%;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.swatch input:checked + span,
+.swatch--on span {
+  box-shadow: 0 0 0 3px var(--brass);
+}
+
+.swatch input:focus-visible + span {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
+}
+
+.swatch--own span {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.swatch--own span::after {
+  content: '+';
+  width: 1.3rem;
+  border-radius: 50%;
+  background: rgba(14, 13, 12, 0.75);
+  color: var(--text);
+  line-height: 1.3rem;
+  text-align: center;
+}
+
+.logos svg {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 0.1rem;
+}
+
+.logos .logo__shape {
+  fill: var(--brass);
+}
+
+.logos .logo__cut {
+  fill: var(--surface);
+}
+
+@media (min-width: 640px) and (orientation: landscape), (min-width: 900px) {
+  .screen--avatar {
+    grid-template-rows: minmax(0, 1fr);
+  }
 }

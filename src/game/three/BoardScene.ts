@@ -4,12 +4,13 @@ import { BOARD_MM, type PointMm } from '../rules/board';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
-import { loadArm } from '../characters/CharacterLibrary';
-import { OWN_ARM } from '../characters/figures';
-import { FirstPersonArm } from '../characters/FirstPersonArm';
+import { CharacterLibrary } from '../characters/CharacterLibrary';
+import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
+import type { FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
+import { ArmRack } from './ArmRack';
 import { createBoard } from './boardFactory';
 import { PALETTES } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
@@ -17,7 +18,7 @@ import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { createFootShadow, loadRoom } from './room';
-import { viewOf, type Shot } from './shots';
+import { DUEL_X, viewOf, type Shot, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -51,7 +52,10 @@ export class BoardScene {
   private readonly reticle = new Reticle();
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
-  readonly rival = new Rival();
+  private readonly library = new CharacterLibrary();
+  readonly rival = new Rival(this.library);
+  /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
+  readonly self = new Rival(this.library, false);
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
   portraitWanted = false;
@@ -59,12 +63,13 @@ export class BoardScene {
   private portraitEmpty = true;
   private readonly portraitInk = this.portrait.getContext('2d');
   private readonly footShadow = createFootShadow();
+  private readonly selfShadow = createFootShadow();
   private frames = 0;
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
   private shot: Shot | null = null;
   private shotMs = 0;
-  private arm: FirstPersonArm | null = null;
+  private readonly rack = new ArmRack((next, before) => this.changeArm(next, before));
   /** Dart, der in der Hand liegen soll. */
   private held: DartSet | null = null;
   private readonly position = new THREE.Vector3();
@@ -104,8 +109,8 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group, this.footShadow);
-    this.footShadow.visible = false;
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow);
+    this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
     this.observer.observe(this.host);
@@ -116,13 +121,28 @@ export class BoardScene {
       this.scene.add(loaded.group);
       this.render();
     });
-    void loadArm(OWN_ARM).then((parts) => {
-      this.arm = new FirstPersonArm(parts);
-      this.arm.scene.environment = this.scene.environment;
-      this.arm.scene.environmentIntensity = 0.6;
-      this.layout();
-      if (this.held) this.arm.pick(this.darts.acquire(this.held, 'hand'));
-    });
+  }
+
+  private get arm(): FirstPersonArm | null {
+    return this.rack.current;
+  }
+
+  /** Arm in Farben und Ärmel des Werfers. */
+  wearArm(spec: FigureSpec): void {
+    void this.rack.wear(spec);
+  }
+
+  /** Lädt den Arm des zweiten Spielers, bevor er dran ist. */
+  prepareArm(spec: FigureSpec): void {
+    void this.rack.load(spec);
+  }
+
+  private changeArm(next: FirstPersonArm, before: FirstPersonArm | null): void {
+    before?.hide();
+    next.scene.environment = this.scene.environment;
+    next.scene.environmentIntensity = 0.6;
+    this.layout();
+    if (this.held) next.pick(this.darts.acquire(this.held, 'hand'));
   }
 
   get info(): THREE.WebGLInfo {
@@ -243,6 +263,12 @@ export class BoardScene {
   /** Einstellung im Zug des Gegners, `null` ist die Ansicht zum Zielen. Wechsel sind harte Schnitte. */
   setShot(shot: Shot | null): void {
     this.shot = shot;
+    const side = shot?.kind === 'duel' ? DUEL_X : 0;
+    // Von der Scheibe aus gesehen steht man selbst links.
+    this.self.placeAt(-side);
+    this.rival.placeAt(side);
+    this.selfShadow.position.x = -side;
+    this.footShadow.position.x = side;
     this.shotMs = 0;
     this.reticle.object.visible = shot === null;
   }
@@ -257,6 +283,7 @@ export class BoardScene {
     if (this.poseMs === 0) return;
     this.arm?.update(this.poseMs);
     this.rival.update(this.poseMs);
+    if (this.isShown('self')) this.self.update(this.poseMs);
     this.poseMs = 0;
   }
 
@@ -336,7 +363,6 @@ export class BoardScene {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);
     this.poseMs += dtMs;
-    this.footShadow.visible = this.rival.view !== null;
     this.shotMs += dtMs;
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
     const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
@@ -368,9 +394,15 @@ export class BoardScene {
     this.portraitInk.drawImage(domElement, 0, domElement.height - px, px, px, 0, 0, px, px);
   }
 
+  private isShown(who: Who): boolean {
+    const { shot } = this;
+    if (!shot || shot.kind === 'impact' || shot.kind === 'board') return false;
+    return shot.kind === 'duel' || who === (shot.kind === 'reaction' ? shot.who ?? 'rival' : 'rival');
+  }
+
   private placeShot(shot: Shot): void {
     const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / DRIFT_MS, 1);
-    const { eye, target, tangents } = viewOf(shot, this.rival.subject, drift);
+    const { eye, target, tangents } = viewOf(shot, (this.isShown('rival') ? this.rival : this.self).subject, drift);
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.lookAt(target.x, target.y, target.z);
@@ -379,9 +411,13 @@ export class BoardScene {
 
   render(): void {
     this.updatePoses();
+    this.self.setShown(false);
     this.rival.setShown(true);
     this.drawPortrait();
-    this.rival.setShown(this.shot !== null && this.shot.kind !== 'impact' && this.shot.kind !== 'board');
+    this.self.setShown(this.isShown('self'));
+    this.rival.setShown(this.isShown('rival'));
+    this.selfShadow.visible = this.self.view !== null && this.isShown('self');
+    this.footShadow.visible = this.rival.view !== null && this.isShown('rival');
     if (this.shot) {
       this.placeShot(this.shot);
     } else {

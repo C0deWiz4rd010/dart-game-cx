@@ -7,6 +7,7 @@ import { matchTitle } from '../hud/matchView';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { avatarDe } from '../texts/avatar.de';
 import { careerDe } from '../texts/career.de';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
@@ -61,7 +62,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
               choice.opponent = 'guest';
               router.go('opponents');
             }),
-            tile(t.workshop, t.workshopText, go('workshop'))
+            tile(t.workshop, t.workshopText, go('workshop')),
+            tile(avatarDe.title, avatarDe.tile, go('avatar'), { class: 'tile tile--wide' })
           ),
           h('nav', { class: 'row', 'aria-label': t.more }, button(de.nav.settings, go('settings'), 'ghost'), button(de.nav.help, go('help'), 'ghost'))
         )

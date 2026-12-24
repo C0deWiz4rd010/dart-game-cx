@@ -1,5 +1,6 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { TierId } from '../../game/career/ladder';
+import { avatarDe } from './avatar.de';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
 
@@ -13,7 +14,7 @@ const rounds: readonly string[] = ['Viertelfinale', 'Halbfinale', 'Finale'];
 
 const rivalNames: Record<string, string> = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', bruno: 'Bruno', selma: 'Dr. Frost', rex: 'Rex' };
 
-const outfitNames: Record<string, string> = { '0': 'Erstes Outfit', '1': 'Zweites Outfit', '2': 'Drittes Outfit' };
+const outfitNames: Record<string, string> = Object.fromEntries(avatarDe.outfits.map((name, i) => [String(i), name]));
 const gestureNames: Record<string, string> = {
   heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung'
 };

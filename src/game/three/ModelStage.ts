@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-export type StageLight = 'studio' | 'warm' | 'streif';
+/** Fester Ausschnitt: Höhe der Mitte und halbe Bildgröße in Metern. */
+export interface StageView {
+  y: number;
+  w: number;
+  h: number;
+}
+
+const VIEW_MS = 180;
+
+export type StageLight = 'studio' | 'warm' | 'streif' | 'portrait';
 
 /** Kleine Drehbühne für ein einzelnes Modell. Vitrine, Dart-Werkstatt und Avatar-Editor nutzen sie gemeinsam. */
 export class ModelStage {
@@ -25,6 +34,8 @@ export class ModelStage {
   /** Halbe Kantenlängen des Modells. */
   private readonly half = new THREE.Vector3();
   private framed: { yaw: number; pitch: number } | null = null;
+  private view: StageView | null = null;
+  private wantedView: StageView | null = null;
   /** Umdrehungen pro Sekunde, wenn niemand zieht. */
   spin = 0.06;
   onFrame: ((dtMs: number) => void) | null = null;
@@ -66,6 +77,7 @@ export class ModelStage {
     box.getSize(this.half).multiplyScalar(0.5);
     this.radius = this.half.length() * margin;
     const holder = new THREE.Group();
+    if (this.view) centre.setY(0).setX(0).setZ(0);
     holder.position.copy(centre).negate();
     holder.add(object);
     this.pivot.add(holder);
@@ -83,8 +95,15 @@ export class ModelStage {
     this.look(yaw, pitch);
   }
 
+  /** Für Figuren, die am Boden stehen: Der Ausschnitt bleibt beim Wechsel des Modells gleich und wandert weich zum nächsten. */
+  aim(view: StageView, now: boolean): void {
+    this.wantedView = view;
+    if (now || !this.view) this.view = { ...view };
+  }
+
   private get distance(): number {
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    if (this.view) return Math.max(this.view.h / tan, this.view.w / (tan * this.camera.aspect));
     if (!this.framed) return this.radius / Math.sin(Math.atan(tan)) / Math.min(1, this.camera.aspect);
     const { x, y, z } = this.half;
     const { yaw, pitch } = this.framed;
@@ -98,6 +117,8 @@ export class ModelStage {
   setLight(light: StageLight): void {
     const setup = {
       studio: { env: 0.5, key: ['#ffffff', 1.3, [1, 1.6, 1.8]], rim: ['#9cc4ff', 0.9, [-1.4, 0.8, -1.2]] },
+      // Weiches Licht von vorn, für Gesichter
+      portrait: { env: 1.15, key: ['#fff1e0', 2.1, [0.7, 0.9, 2.4]], rim: ['#9cc4ff', 1.1, [-1.4, 0.9, -1.2]] },
       warm: { env: 0.25, key: ['#ffc98a', 2.1, [0.3, 2, 1.2]], rim: ['#ff9a5a', 0.8, [-1.5, 0.4, -0.8]] },
       streif: { env: 0.12, key: ['#ffffff', 2.4, [2, 0.25, 0.35]], rim: ['#7fb0ff', 0.5, [-1.6, 0.2, 0.2]] }
     }[light] as { env: number; key: [string, number, [number, number, number]]; rim: [string, number, [number, number, number]] };
@@ -127,13 +148,18 @@ export class ModelStage {
       this.yaw += (dt / 1000) * this.spin * Math.PI * 2;
     }
     this.onFrame?.(dt);
+    if (this.view && this.wantedView) {
+      const k = 1 - Math.exp(-dt / VIEW_MS);
+      for (const key of ['y', 'w', 'h'] as const) this.view[key] += (this.wantedView[key] - this.view[key]) * k;
+    }
+    const height = this.view?.y ?? 0;
     const distance = this.distance * this.zoom;
     this.camera.position.set(
       Math.sin(this.yaw) * Math.cos(this.pitch) * distance,
-      Math.sin(this.pitch) * distance,
+      height + Math.sin(this.pitch) * distance,
       Math.cos(this.yaw) * Math.cos(this.pitch) * distance
     );
-    this.camera.lookAt(0, 0, 0);
+    this.camera.lookAt(0, height, 0);
     this.renderer.render(this.scene, this.camera);
     this.frame = requestAnimationFrame(this.loop);
   };

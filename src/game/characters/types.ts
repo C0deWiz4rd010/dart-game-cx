@@ -31,6 +31,15 @@ export interface FaceFeatures {
   lip?: string;
 }
 
+/** Bausteine des Avatars, Nummern wie im Spielstand. */
+export interface AvatarParts {
+  head: number;
+  hair: number;
+  outfit: number;
+  accessory: number | null;
+  logo: string | null;
+}
+
 export interface FigureSpec {
   id: string;
   name: string;
@@ -44,6 +53,8 @@ export interface FigureSpec {
   armSpread: number;
   palette: Partial<Record<ColourSlot, string>>;
   features: FaceFeatures;
+  /** Nur beim Avatar: Er entsteht aus einzelnen Dateien statt aus einer mit seiner Kennung. */
+  parts?: AvatarParts;
 }
 
 export interface PlayOptions {

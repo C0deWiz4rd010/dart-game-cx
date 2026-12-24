@@ -1,11 +1,13 @@
 import { dressed, type Guise } from '../characters/figures';
+import type { CharacterView, FigureSpec } from '../characters/types';
 import { releaseMs } from '../characters/timing';
 import type { GameClock } from '../flow/GameClock';
-import { PACE, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
+import { MOMENT_MS, PACE, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
+import type { Who } from './shots';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
@@ -14,8 +16,10 @@ const INTRO_MS = 2200;
 /** Kennung aus `ai/roster.ts` oder eine umgefärbte Figur. */
 export type Guest = string | Guise | null;
 
+export const guestSpec = (who: Guest): FigureSpec | null => (who === null ? null : dressed(typeof who === 'string' ? { baseId: who, palette: {} } : who));
+
 /**
- * Regie für den Zug des Gegners. Sie bekommt Anweisungen vom Ablauf und gibt nur zurück, wie lange die
+ * Regie für alle Figuren: den Zug des Gegners und die Auftritte des eigenen Avatars. Sie bekommt Anweisungen vom Ablauf und gibt nur zurück, wie lange die
  * Phase stehen soll. Ob eine Animation fehlt oder hängt, ist für das Match egal.
  */
 export class RivalShow {
@@ -34,13 +38,21 @@ export class RivalShow {
     return this.style === 'full';
   }
 
-  /** Die Figur ist geladen und steht in der Kneipe. */
+  /** Beide Figuren sind geladen und stehen in der Kneipe. */
   get isThere(): boolean {
-    return this.scene.rival.view !== null;
+    return this.view('rival') !== null && this.view('self') !== null;
   }
 
-  load(who: Guest): Promise<void> {
-    return this.scene.rival.load(who === null ? null : dressed(typeof who === 'string' ? { baseId: who, palette: {} } : who));
+  async load(rival: FigureSpec | null, self: FigureSpec): Promise<void> {
+    await Promise.all([this.scene.rival.load(rival), this.loadSelf(self)]);
+  }
+
+  loadSelf(spec: FigureSpec): Promise<void> {
+    return this.scene.self.load(spec);
+  }
+
+  private view(who: Who): CharacterView | null {
+    return this.scene[who].view;
   }
 
   /** Bild hinter den Menüs: der Gegner an der Linie oder ohne Gegner die Scheibe. */
@@ -49,7 +61,7 @@ export class RivalShow {
     this.scene.rivalDart(null);
     this.scene.setShot({ kind: who ? 'lounge' : 'board' });
     const before = this.scene.rival.view;
-    await this.load(who);
+    await this.scene.rival.load(guestSpec(who));
     const { view } = this.scene.rival;
     if (view && view !== before) {
       view.setExpression('smile');
@@ -59,11 +71,10 @@ export class RivalShow {
 
   /** Auftritt vor dem ersten Dart. Liefert, wie lange er dauert. */
   intro(calm: boolean): number {
-    const { view } = this.scene.rival;
-    if (!view || calm) return 0;
-    this.scene.setShot({ kind: 'reaction', wide: true });
-    view.setExpression('smile');
-    view.play('intro');
+    if (!this.view('rival') || calm) return 0;
+    this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true });
+    this.act('rival', { clip: 'intro', expression: 'smile' });
+    this.act('self', { clip: 'intro', expression: 'smile' });
     return INTRO_MS;
   }
 
@@ -109,8 +120,35 @@ export class RivalShow {
     return show ? PACE.full.visitEndMs : PACE.compact.visitEndMs;
   }
 
-  react({ clip, expression }: Mood): void {
-    const { view } = this.scene.rival;
+  react(mood: Mood): void {
+    this.act('rival', mood);
+  }
+
+  /** Bild von einem großen Moment eines Spielers. Liefert, wie lange es steht. */
+  moment(who: Who, mood: Mood): number {
+    this.act(who, mood);
+    this.scene.setShot({ kind: 'reaction', wide: true, who });
+    return MOMENT_MS;
+  }
+
+  /** Wer als Nächstes wirft, solange das Gerät weitergegeben wird. */
+  next(who: Who): void {
+    this.act(who, { clip: 'idle', expression: 'smile' });
+    this.scene.setShot({ kind: 'reaction', wide: false, who });
+  }
+
+  /** Schlussbild. Zu zweit stehen Sieger und Verlierer nebeneinander. */
+  finale(winner: Who): void {
+    const loser: Who = winner === 'self' ? 'rival' : 'self';
+    this.cancel();
+    this.scene.rivalDart(null);
+    this.act(winner, { clip: 'win', expression: 'cheer' });
+    this.act(loser, { clip: 'lose', expression: 'sad' });
+    this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true, who: winner });
+  }
+
+  private act(who: Who, { clip, expression }: Pick<Mood, 'clip' | 'expression'>): void {
+    const view = this.view(who);
     view?.setExpression(expression);
     if (clip) view?.play(clip);
   }
