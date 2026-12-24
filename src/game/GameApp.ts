@@ -16,7 +16,7 @@ import type { GameMode, GameSnapshot, ThrowOutcome } from './state/types';
 import { AudioManager } from './systems/audio';
 import { vibrate } from './systems/haptics';
 import { outcomeOf } from './systems/score';
-import { BoardScene, FLIGHT_START } from './three/BoardScene';
+import { BoardScene, flightStart } from './three/BoardScene';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
 import { barrelById, throwParams } from './throw/dartStats';
@@ -78,7 +78,8 @@ export class GameApp {
 
     this.scene = new BoardScene(this.ui.canvasHost, this.ui.stage, {
       quality: this.save.settings.quality,
-      reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion)
+      reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion),
+      handedness: this.save.owner.handedness
     });
     this.input = new ThrowInput(this.ui.stage, this.keys, {
       canAim: () => !this.clock.paused,
@@ -173,12 +174,12 @@ export class GameApp {
     }
     // Der Zoom bleibt bis zum Einschlag stehen.
     this.scene.focus(holding || this.flights.active.length > 0 ? machine.aim : null);
-    const calibration = this.calibrationMs(machine.kindInUse);
-    const inWindow = holding && assist.showRing && evaluateTiming(holdMs, calibration, params.windowMs, assist).effectiveMs === 0;
+    // Der Ring zeigt die echte Zeit. Die Kalibrierung gleicht erst beim Wurf aus, sonst höbe sie sich selbst auf.
+    const inWindow = holding && assist.showRing && evaluateTiming(holdMs, 0, params.windowMs, assist).effectiveMs === 0;
     this.scene.setAim(
       {
         aim: { x: machine.aim.x + this.swayShown.x, y: machine.aim.y + this.swayShown.y },
-        ring: holding && assist.showRing ? ringProgress(holdMs - calibration) : null,
+        ring: holding && assist.showRing ? ringProgress(holdMs) : null,
         inWindow,
         dimmed: !this.canHold
       },
@@ -230,7 +231,7 @@ export class GameApp {
 
     this.audio.play('throw', settings.sound);
     const to = boardToWorld(settled.point, new Vector3());
-    const from = { ...FLIGHT_START, x: owner.handedness === 'left' ? -FLIGHT_START.x : FLIGHT_START.x };
+    const from = flightStart(owner.handedness);
     const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: 0, durationMs: raw.flightMs };
     const flight = this.flights.launch(path, { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown }, this.clock.nowMs);
     this.scene.showFlight(flight.id, dartLook(owner.dart));
@@ -273,7 +274,6 @@ export class GameApp {
   }
 
   private resetBoard(reason: string): void {
-    this.input.cancel();
     this.flights.cancelAll(reason);
     this.cancelPull?.();
     this.cancelPull = null;
@@ -340,6 +340,7 @@ export class GameApp {
     this.challengeDisplaySecond = Math.ceil(this.challenge.timeLeft);
     this.scoreHistory = [];
     this.matchSeed = newMatchSeed();
+    this.input.cancel();
     this.resetBoard('modus');
     this.audio.play('ui', this.save.settings.sound);
     this.syncUI();
@@ -379,7 +380,7 @@ export class GameApp {
     const reducedMotion = prefersReducedMotion(settings.reducedMotion);
     applyMotion(reducedMotion);
     this.input.machine.gain = settings.aimGain;
-    this.scene.updateOptions({ quality: settings.quality, reducedMotion });
+    this.scene.updateOptions({ quality: settings.quality, reducedMotion, handedness: owner.handedness });
     this.scene.setPalette(settings.palette);
     this.scene.syncDartConfig(dartLook(owner.dart));
     this.ui.syncSave(this.save);

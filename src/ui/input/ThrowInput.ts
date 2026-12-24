@@ -48,7 +48,9 @@ export class ThrowInput {
   frame(now: number, dtMs: number): void {
     if (!this.port.canAim()) return;
     this.keyboard.step(dtMs, now);
-    this.machine.tick(now, this.port.canHold());
+    // Beim Tippen statt Halten darf der Finger beliebig ruhen, erst ein Tipp holt aus.
+    const restHolds = !(this.port.pressToThrow() && this.machine.kindInUse === 'touch');
+    this.machine.tick(now, this.port.canHold() && restHolds);
     // Bewegt sich die Kamera, wandert das Ziel mit dem stillstehenden Mauszeiger mit.
     if (this.hover && this.machine.state === 'idle') {
       const at = this.port.boardAt(this.hover.x, this.hover.y);
@@ -90,6 +92,8 @@ export class ThrowInput {
     } catch {
       // Der Zeiger ist schon wieder weg, dann endet der Griff über pointerup oder pointercancel.
     }
+    const at = mouse ? this.port.boardAt(event.clientX, event.clientY) : null;
+    if (at) this.machine.setAim(at);
     this.machine.down({ x: event.clientX, y: event.clientY }, event.timeStamp, mouse ? 'mouse' : 'touch');
   }
 
@@ -113,6 +117,13 @@ export class ThrowInput {
     this.pointerId = null;
     if (this.port.pressToThrow() && this.machine.state === 'holding') {
       this.latched = true;
+      return;
+    }
+    if (this.port.pressToThrow() && event.pointerType !== 'mouse') {
+      if (this.machine.up(event.timeStamp).type === 'place' && this.port.canHold()) {
+        this.machine.latch(event.timeStamp);
+        this.latched = true;
+      }
       return;
     }
     const at = event.pointerType === 'mouse' ? null : this.port.boardAt(event.clientX, event.clientY);

@@ -144,6 +144,12 @@ export class HoldMachine {
     return { type: 'throw', aim: this.aimMm, holdMs, kind: this.kind };
   }
 
+  /** Holt aus, ohne dass etwas gedrückt bleibt. Der nächste Druck wirft. */
+  latch(t: number): void {
+    this.downAt = -Infinity;
+    this.beginHold(t);
+  }
+
   abort(): void {
     this.current = 'idle';
   }

@@ -88,6 +88,22 @@ describe('Speicher', () => {
     expect(b.data).toMatchObject({ wallet: { coins: 15 }, settings: { sound: false } });
   });
 
+  it('Zurücksetzen gilt auch für einen zweiten Tab, und ein neuerer Stand bleibt unberührt', () => {
+    const kv = memory();
+    const [a, b] = [new SaveStore(kv), new SaveStore(kv)];
+    a.load();
+    b.load();
+    for (let i = 0; i < 5; i += 1) b.update((save) => void (save.wallet.coins += 100));
+    a.reset();
+    b.update((save) => void (save.settings.sound = false));
+    expect(b.data).toMatchObject({ wallet: { coins: 0 }, settings: { sound: false } });
+    const newer = JSON.stringify({ version: 3 });
+    kv.map.set(KEYS.main, newer);
+    expect(b.update((save) => void (save.wallet.coins = 1))).toBe('newerVersion');
+    expect(a.reset()).toBe('newerVersion');
+    expect(kv.map.get(KEYS.main)).toBe(newer);
+  });
+
   it('prüft jedes Feld einzeln', () => {
     const raw = JSON.parse(JSON.stringify(defaultSave()));
     raw.settings.aimGain = 99;

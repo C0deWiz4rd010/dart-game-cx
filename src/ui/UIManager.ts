@@ -114,6 +114,9 @@ export class UIManager {
   private buildPanel(title: string, body: string): HTMLDivElement {
     const panel = document.createElement('div');
     panel.className = 'sheet hidden';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', title);
     panel.innerHTML = `
       <div class="sheet__card">
         <div class="sheet__header">
@@ -283,6 +286,8 @@ export class UIManager {
     };
 
     Object.values(panels).forEach((value) => value.classList.add('hidden'));
+    // Verdeckte Bedienelemente sind auch mit der Tabulatortaste nicht erreichbar.
+    (this.root.querySelector('.hud') as HTMLElement).inert = panel !== null;
     if (panel) {
       panels[panel].classList.remove('hidden');
       panels[panel].querySelector<HTMLElement>('[data-close]')?.focus();

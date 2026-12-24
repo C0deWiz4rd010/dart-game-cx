@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, type PointMm } from '../rules/board';
-import type { QualitySetting } from '../save/schema';
+import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartConfig, ThrowOutcome } from '../state/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
@@ -17,10 +17,12 @@ import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 interface BoardSceneOptions {
   quality: QualitySetting;
   reducedMotion: boolean;
+  handedness: Handedness;
 }
 
 /** Sichtbarer Start vor der Kamera, bis Schritt F die Hand dort zeigt. */
-export const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.35 };
+const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.35 };
+export const flightStart = (hand: Handedness): Vec3 => ({ ...FLIGHT_START, x: hand === 'left' ? -FLIGHT_START.x : FLIGHT_START.x });
 const AIM_EYE: Vec3 = { x: 0, y: 1.7, z: 1.75 };
 const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
@@ -102,16 +104,15 @@ export class BoardScene {
     const free = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
-    if (this.zoomAnchor) this.zoomAnchorPx = this.basePixel(this.zoomAnchor);
+    if (this.zoomAnchor) this.zoomAnchorPx = this.pixel(this.zoomAnchor, this.baseFit);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
     this.render();
   }
 
-  private applyFit(): void {
+  private currentFit(): FitResult {
     const k = this.zoomPhase;
     const zoom = 1 + (HOLD_ZOOM - 1) * k * k * (3 - 2 * k);
-    const fit = (this.fitInput && zoom > 1 && fitCamera({ ...this.fitInput, zoom, anchorPx: this.zoomAnchorPx })) || this.baseFit;
-    this.useFit(fit);
+    return (this.fitInput && zoom > 1 && fitCamera({ ...this.fitInput, zoom, anchorPx: this.zoomAnchorPx })) || this.baseFit;
   }
 
   private useFit(fit: FitResult): void {
@@ -127,10 +128,9 @@ export class BoardScene {
     this.camera.updateMatrixWorld();
   }
 
-  /** Bildpunkt eines Zielpunkts ohne Zoom. */
-  private basePixel(p: PointMm): { x: number; y: number } {
+  private pixel(p: PointMm, fit: FitResult): { x: number; y: number } {
     this.placeCamera();
-    this.useFit(this.baseFit);
+    this.useFit(fit);
     const ndc = boardToWorld(p, new THREE.Vector3()).project(this.camera);
     const size = this.renderer.getSize(new THREE.Vector2());
     return { x: ((ndc.x + 1) / 2) * size.x, y: ((1 - ndc.y) / 2) * size.y };
@@ -147,8 +147,14 @@ export class BoardScene {
 
   /** Zoomt beim Halten auf den Zielpunkt, der dabei auf demselben Bildpunkt bleibt. `null` zoomt zurück. */
   focus(aim: PointMm | null): void {
-    if (aim && this.zoomPhase === 0) this.zoomAnchorPx = this.basePixel(aim);
-    this.zoomAnchor = aim ?? null;
+    if (aim && !this.zoomAnchor) {
+      // Beginnt das Halten, während der Zoom noch zurückläuft, bleibt das Ziel trotzdem auf seinem Bildpunkt.
+      const now = this.pixel(aim, this.currentFit());
+      const base = this.pixel(aim, this.baseFit);
+      const { zoom } = this.currentFit();
+      this.zoomAnchorPx = zoom > 1.001 ? { x: (now.x - zoom * base.x) / (1 - zoom), y: (now.y - zoom * base.y) / (1 - zoom) } : base;
+    }
+    this.zoomAnchor = aim;
   }
 
   setPalette(id: keyof typeof PALETTES): void {
@@ -182,7 +188,7 @@ export class BoardScene {
     this.reticle.set(state);
     if (this.preview) {
       const root = this.preview.root;
-      root.position.set(FLIGHT_START.x, FLIGHT_START.y, FLIGHT_START.z - 0.2 + pull * 0.09);
+      root.position.set(flightStart(this.options.handedness).x, FLIGHT_START.y, FLIGHT_START.z - 0.2 + pull * 0.09);
       root.lookAt(boardToWorld(state.aim, new THREE.Vector3()));
     }
   }
@@ -233,7 +239,7 @@ export class BoardScene {
   }
 
   render(): void {
-    this.applyFit();
+    this.useFit(this.currentFit());
     this.placeCamera(this.kick * (this.kickMs / KICK_MS) ** 2);
     this.renderer.render(this.scene, this.camera);
   }

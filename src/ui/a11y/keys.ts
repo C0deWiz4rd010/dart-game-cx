@@ -21,6 +21,8 @@ export class KeyRouter {
   }
 
   private route(event: KeyboardEvent, send: (layer: KeyLayer, event: KeyboardEvent) => boolean): void {
+    // Ein offener Dialog bekommt seine Tasten vom Browser.
+    if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return;
     for (const layer of [...this.layers].reverse()) {
       if (send(layer, event)) {
         event.preventDefault();

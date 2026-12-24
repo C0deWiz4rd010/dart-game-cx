@@ -66,7 +66,7 @@ export class SaveStore {
 
   /** Ändert den Stand und speichert ihn. Hat ein zweiter Tab inzwischen gespeichert, gilt die Änderung auf dessen Stand. */
   update(change: (save: SaveV2) => void): SaveStatus {
-    const stored = this.writable ? parseSave(parseJson(this.read(KEYS.main))) : null;
+    const stored = this.readStored();
     const next = structuredClone(stored && stored.revision > this.current.revision ? stored : this.current);
     change(next);
     this.current = next;
@@ -76,12 +76,20 @@ export class SaveStore {
 
   /** Schreibt einen frischen Stand. Würde er fehlen, käme beim nächsten Start der alte v1-Stand zurück. */
   reset(): SaveStatus {
-    const revision = this.current.revision;
+    const revision = Math.max(this.current.revision, this.readStored()?.revision ?? 0);
     this.current = { ...defaultSave(), revision };
     if (!this.writable) return 'newerVersion';
     const saved = this.persist();
     if (saved) this.write(KEYS.backup, JSON.stringify(this.current));
     return saved ? 'ok' : 'memoryOnly';
+  }
+
+  /** Liest den Stand vor jedem Schreiben neu, weil ein anderer Tab ihn geändert haben kann. */
+  private readStored(): SaveV2 | null {
+    const raw = parseJson(this.read(KEYS.main));
+    const { version } = asRecord(raw);
+    if (typeof version === 'number' && version > 2) this.writable = false;
+    return this.writable ? parseSave(raw) : null;
   }
 
   private persist(): boolean {

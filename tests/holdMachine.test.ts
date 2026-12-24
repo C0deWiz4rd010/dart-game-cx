@@ -85,6 +85,14 @@ describe('Zielen, Halten, Loslassen', () => {
     expect(m.aim).toEqual({ x: 215, y: 0 });
   });
 
+  it('ausgeholt ohne Druck wirft der nächste Tipp', () => {
+    const m = new HoldMachine();
+    m.down({ x: 5, y: 5 }, 0, 'touch');
+    expect(m.up(80).type).toBe('place');
+    m.latch(80);
+    expect(m.up(1080)).toMatchObject({ type: 'throw', holdMs: 1000 });
+  });
+
   it('Pfeiltasten kommen in etwa einer Sekunde vom Bull zum Triple 20', () => {
     const m = new HoldMachine();
     const keys = new KeyboardAim(m);
