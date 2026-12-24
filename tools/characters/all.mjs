@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { ROOT, runBlender } from '../blender/build.mjs';
 
 const all = readdirSync(join(ROOT, 'src/game/characters/figures')).map((f) => f.replace('.json', ''));
+all.push('arm');
 const args = process.argv.slice(2);
 const names = args.filter((a) => !a.startsWith('--'));
 const flags = args.filter((a) => a.startsWith('--') && a !== '--clips');

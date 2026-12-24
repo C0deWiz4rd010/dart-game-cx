@@ -19,7 +19,7 @@ KINDS = {
 }
 
 
-def material(kind):
+def material(kind, woven):
     """Muster aus Blenders Texturknoten, ausgegeben als Leuchten, damit das Backen kein Licht mischt."""
     k = KINDS[kind]
     mat = bpy.data.materials.get(kind)
@@ -53,7 +53,8 @@ def material(kind):
     fine = node("ShaderNodeTexNoise", Scale=160.0, Detail=4.0, Roughness=0.65)
     link.new(coords, fine.inputs["Vector"])
     height = fine.outputs["Fac"]
-    if "weave" in k:
+    # Auf der kleinen Karte wäre das Gewebe feiner als ein Bildpunkt und ergäbe nur Flimmern.
+    if woven and "weave" in k:
         for direction, scale in (("Z", 1.0), ("DIAGONAL", 0.8)):
             wave = node("ShaderNodeTexWave", Scale=k["weave"] / 20 * 3.1 * scale, Distortion=1.2, Detail=1.0)
             wave.bands_direction = direction
@@ -151,8 +152,6 @@ def bake(scene, parts, size):
     """parts: Liste mit part, co, normal, faces, uv. Liefert Normalen- und Farbkarte, Zeile 0 = oben."""
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.render.threads_mode = "FIXED"
-    scene.render.threads = 12
     images = {}
     for name, fill in (("normal", (0.5, 0.5, 1, 0)), ("farbe", (0, 0, 0, 0)), ("schatten", (0, 0, 0, 0))):
         images[name] = bpy.data.images.new(name, size, size, alpha=True, float_buffer=True, is_data=True)
@@ -179,7 +178,7 @@ def bake(scene, parts, size):
         high = raw_object(f"{part.name}-fein", points, quads, 4)
         tint = part.tint(points) if part.tint else np.ones((len(points), 3))
         high.data.attributes.new("Tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", tint.astype(np.float32).ravel())
-        high.data.materials.append(material(part.kind))
+        high.data.materials.append(material(part.kind, size > 1024))
         for ob in scene.objects:
             ob.select_set(False)
             ob.hide_render = ob not in (low, high)

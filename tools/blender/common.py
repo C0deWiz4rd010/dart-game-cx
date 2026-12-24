@@ -33,7 +33,7 @@ def reset():
 
 
 def use_gpu(scene, wanted=False):
-    """Rechnet auf dem Prozessor. Die Grafikeinheit nur auf Wunsch (--gpu): Unter Dauerlast ist der PC am 24.12.2026 damit abgestürzt."""
+    """Rechnet auf dem Prozessor. Die Grafikeinheit nur auf Wunsch (--gpu): Am 24.12.2026 ist der PC unter Last abgestürzt, die Ursache ist offen."""
     prefs = bpy.context.preferences.addons["cycles"].preferences
     scene.cycles.device = "CPU"
     if not wanted:

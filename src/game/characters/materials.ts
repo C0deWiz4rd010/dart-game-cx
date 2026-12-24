@@ -29,7 +29,7 @@ export interface FigureMaterials {
 export const createFigureMaterials = (
   palette: FigureSpec['palette'],
   maps: FigureMaps,
-  mouth: THREE.Texture,
+  mouth: THREE.Texture | null,
   rich: boolean
 ): FigureMaterials => {
   const colours = { value: Array.from({ length: SLOT_COUNT }, () => new THREE.Vector3(1, 1, 1)) };

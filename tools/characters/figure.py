@@ -140,6 +140,9 @@ class Body:
         self.parts.append(Part(*args, **kw))
 
     def build(self):
+        if self.s["outfit"] == "arm":
+            self.outfit_arm()
+            return self.parts
         self.build_head()
         getattr(self, "hair_" + self.s["hair"])()
         for name in self.s.get("face", []):
@@ -539,7 +542,8 @@ class Body:
             out.append(cone(hip + (0, 0.004, 0), hip + (knee - hip) * 0.55, t0 + reach, (t0 + t1) / 2 + reach, {f"thigh_{side}": 0.7, "hips": 0.3} if reach else f"thigh_{side}", 0.05 if reach else 0.03))
         return out
 
-    def trousers(self, slot="trousers", grow=0.013, wide=0.0, tris=1050):
+    def trousers(self, slot="trousers", grow=0.013, wide=0.0, tris=1050, under=None):
+        """`under`: Höhe eines Saums, der locker darüber fällt. Dort wird die Hose schmaler, sonst zackt der Saum."""
         prims = self.trunk() + self.legs(wide)
         ankle = self.j("foot_R")[2]
         top = self.waist = self.s.get("waistline", 0.905)
@@ -569,7 +573,8 @@ class Body:
         fly = [self.at(0, front * 1.02, top), self.at(0, front, top - 0.05), self.at(0, front * 0.75, top - 0.11)]
         seams += [groove(fly, 0.0045, 0.0026), stitches([q + (0.017, 0, 0) for q in fly[:2]] + [fly[2]])]
         seams.append(ring(self.at(0, 0, top - 0.032), (0, 0.06, 1), kind="groove", width=0.004, depth=0.0022))
-        self.add("trousers", slot, Field(prims, grow, [plane(self.at(0, 0, top), (0, 0.06, 1)), plane((0, 0, ankle - 0.03), (0, 0, -1), 0.008)], self.folds(spots)), 0.0055, tris, 0.025,
+        tuck = None if under is None else lambda p: -0.0085 * smooth(under - 0.04, under + 0.01, p[..., 2] - self.lift)
+        self.add("trousers", slot, Field(prims, grow, [plane(self.at(0, 0, top), (0, 0.06, 1)), plane((0, 0, ankle - 0.03), (0, 0, -1), 0.008)], total(self.folds(spots), tuck)), 0.0055, tris, 0.025,
                  kind=self.kind(slot, "denim"), fine=total(self.folds(tiny), *seams))
 
     def belt(self, slot="dark", grow=0.019, buckle="metal"):
@@ -668,8 +673,8 @@ class Body:
 
         return total(fn, *lines, *tendons)
 
-    def bare_arms(self, start=0.2, tris=950):
-        for side in "RL":
+    def bare_arms(self, start=0.2, tris=950, sides="RL"):
+        for side in sides:
             prims = self.fore_arm(side, 0.0) + self.hand(side)
             if start < 1:
                 prims = self.upper_arm(side) + prims
@@ -822,8 +827,8 @@ class Body:
         holes = bumps([c + (dx, -0.005, dz) for c in spots for dx, dz in ((-0.002, 0.002), (0.002, -0.002))], 0.0012, -0.003)
         self.add("buttons", slot, Field([ball(c, (r, 0.005, r), self.torso_weights, 0.001) for c in spots]), 0.0024, 34 * len(spots), 0.05, kind="metal" if slot == "metal" else "plain", fine=holes)
 
-    def cuffs(self, slot, at, grow=0.016, width=0.12, kind=None):
-        for side in "RL":
+    def cuffs(self, slot, at, grow=0.016, width=0.12, kind=None, sides="RL", tris=110):
+        for side in sides:
             a, b = self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
             axis = unit(b - a)
             s, e = a + (b - a) * (at - 1), a + (b - a) * (at - 1 + width)
@@ -831,7 +836,7 @@ class Body:
             u = unit(np.cross(axis, (0, 1, 0)))
             v = np.cross(axis, u)
             rib = lambda p, a=a, u=u, v=v: 0.0014 * np.sin(np.arctan2((p - a) @ v, (p - a) @ u) * 30)
-            self.add(f"cuff_{side}", slot, Field([cone(s, e, r, r * 0.96, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.0045, 110, 0.03, kind=kind or self.kind(slot, "knit"), fine=rib)
+            self.add(f"cuff_{side}", slot, Field([cone(s, e, r, r * 0.96, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.0045, tris, 0.03, kind=kind or self.kind(slot, "knit"), fine=rib)
 
     def jacket(self, slot, hem, sleeve, grow=0.022, gap=0.035, flare=0.11, pads=False, long=False, kind="wool", tris=1500):
         """Offene Jacke. `long` reicht als Mantel über die Oberschenkel."""
@@ -875,10 +880,22 @@ class Body:
             prims.append(cone(p0, p1, 0.013, 0.013, "chest", 0.012))
         self.add("lapels", slot, Field(prims), 0.004, 420, 0.05, kind=kind)
 
+    def outfit_arm(self):
+        """Der eigene Arm: nur rechts, mit Pulloverärmel. Man sieht ihn aus nächster Nähe."""
+        end, axis, extra = self.sleeve_end("R", 1.7)
+        a, e = self.j("upperArm_R"), self.j("foreArm_R")
+        prims = self.upper_arm("R") + extra
+        spots = [(e, (-1, 0.3, -1), 0.005, 22, 0.08), (e + (end - e) * 0.55, axis, 0.0035, 30, 0.07), (end, axis, 0.004, 34, 0.05)]
+        tiny = [(e + (0, 0.03, 0), (-1, -0.3, -1), 0.0024, 44, 0.07), (e + (end - e) * 0.6, axis + (0.2, 0.3, 0), 0.0022, 52, 0.08), (end, axis + (0, 0.3, 0.1), 0.0024, 56, 0.05)]
+        self.add("sleeve", "shirt", Field(prims, 0.019, [plane(end, axis, 0.008), plane(a, -unit(e - a), 0.01)], self.folds(spots)), 0.004, 900, 0.02,
+                 kind="cotton", fine=self.folds(tiny), density=0.8)
+        self.cuffs("trim", 1.68, 0.0165, 0.15, sides="R", tris=300)
+        self.bare_arms(1.6, 1900, sides="R")
+
     # -- Outfits --------------------------------------------------------------
     def outfit_weste(self):
         """Kneipenwirt: Hemd, Weste, Fliege, Uhrkette, hochgekrempelte Ärmel."""
-        self.trousers()
+        self.trousers(under=0.87)
         self.shoes()
         self.shirt("shirt", 0.012, 0.9, 0.86, tris=900, tucked=True)
         self.pointed_collar("shirt")
@@ -936,7 +953,7 @@ class Body:
         self.bare_arms(0.7)
 
     def outfit_hoodie(self):
-        self.trousers(wide=0.004)
+        self.trousers(wide=0.004, under=0.825)
         self.shoes()
         spots = [(self.at(0, -0.1, 0.9), (0.15, 0, 1), 0.004, 18, 0.13), (self.at(0, 0.1, 0.9), (0.1, 0, 1), 0.004, 18, 0.13)]
         rib = lambda p: 0.0016 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 70) * smooth(0.87, 0.855, p[..., 2] - self.lift)
@@ -991,7 +1008,7 @@ class Body:
 
     def outfit_strickjacke(self):
         """Strickjacke über Hemd mit Krawatte, Ellbogenflicken."""
-        self.trousers()
+        self.trousers(under=0.805)
         self.shoes()
         self.shirt("shirt", 0.007, 0.5, 0.86, tris=380, tucked=True)
         self.pointed_collar("shirt", 0.045, 0.024)

@@ -15,9 +15,9 @@ from mathutils import Vector
 
 from bake import bake, unwrap
 from common import args, beauty, camera, reset, save_image, say, srgb, studio, use_gpu
-from clips import CLIPS, Solver, aim_pose, sample
+from clips import CLIPS, HANDS, Solver, aim_pose, sample, to_quat
 from figure import SLOTS, build_parts
-from glb import Glb
+from glb import Glb, rot_gl
 from rig import ROOT, Rig, skin
 from sdf import Field, cone, euler, to_mesh
 
@@ -186,10 +186,11 @@ def export(name, rig, m, base):
     glb.skin(rig, rig.deform)
     glb.mesh("geo_body", m["co"], m["normal"], m["uv"], m["slot"], m["joints"], m["weights"], m["faces"], "mat_body")
     f = m["face"]
-    glb.mesh("geo_face", f["co"], f["normal"], f["uv"], None, f["joints"], f["weights"], f["faces"], "mat_face")
+    if f:
+        glb.mesh("geo_face", f["co"], f["normal"], f["uv"], None, f["joints"], f["weights"], f["faces"], "mat_face")
     path = os.path.join(ROOT, "public/assets/characters", f"{name}.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    say(f"{name}.glb", f"{len(m['faces']) + len(f['faces'])} Dreiecke", f"{glb.save(path) / 1024:.0f} KB")
+    say(f"{name}.glb", f"{len(m['faces']) + (len(f['faces']) if f else 0)} Dreiecke", f"{glb.save(path) / 1024:.0f} KB")
 
 
 def build_clips():
@@ -208,6 +209,22 @@ def build_clips():
     with open(os.path.join(ROOT, "src/game/characters/clips.json"), "w", encoding="utf-8", newline="\n") as out:
         out.write(text)
     return solver
+
+
+#: Fingerhaltungen für den eigenen Arm, den das Spiel selbst bewegt
+GRIPS = {"pinch": ("relax", 1.0), "open": ("spread", 0.0), "relax": ("relax", 0.0), "fist": ("fist", 0.0)}
+
+
+def write_grips(solver):
+    out = {}
+    for name, (hand, pinch) in GRIPS.items():
+        turns = solver.finger_turns("R", None, curl=HANDS[hand], pinch=pinch)
+        out[name] = {}
+        for bone, g in turns.items():
+            local = turns[solver.rig.parent[bone]].T @ g if solver.rig.parent[bone] in turns else g
+            out[name][bone] = [round(float(c), 5) for c in to_quat(rot_gl(local))]
+    with open(os.path.join(ROOT, "src/game/characters/grips.json"), "w", encoding="utf-8", newline="\n") as file:
+        file.write("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in out.items()) + "\n}\n")
 
 
 def open_eyes(g, up=30, low=26):
@@ -262,12 +279,12 @@ def main():
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
-        build_clips()
+        write_grips(build_clips())
     solver = Solver()
     row = []
     for name in filter(None, a.id.split(",")):
         started = time.time()
-        spec = json.load(open(os.path.join(ROOT, "src/game/characters/figures", name + ".json"), encoding="utf-8"))
+        spec = json.load(open(os.path.join(ROOT, "src/game/characters", "" if name == "arm" else "figures", name + ".json"), encoding="utf-8"))
         suffix = "-hoch" if a.fine else ""
         cache = os.path.join(BUILD, name + suffix + ".pickle")
         if a.draft and os.path.exists(cache):
@@ -283,7 +300,7 @@ def main():
     if a.poses:
         for name, spec, rig, m in row:
             pose_sheet(scene, name, spec, rig, m, SHEET)
-    elif a.preview and row:
+    elif a.preview and row and row[0][0] != "arm":
         views = [(0, 0), (35, 0.9), (90, 1.8), (180, 2.7)] if len(row) == 1 else [(18, 0)]
         x = 0.0
         for name, spec, rig, m in row:

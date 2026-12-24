@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGltf, loadTexture } from '../three/assets';
 import { CharacterActor } from './CharacterActor';
+import type { ArmParts } from './FirstPersonArm';
 import { createFallbackBody, createFallbackClips } from './fallback';
 import { paintFaceAtlas } from './faceAtlas';
 import { createFigureMaterials, type FigureMaps } from './materials';
@@ -28,6 +28,51 @@ const slotOf = (geometry: THREE.BufferGeometry): THREE.BufferAttribute => {
   for (let i = 0; i < source.count; i += 1) slot[i] = source.getX(i);
   geometry.deleteAttribute('_slot');
   return new THREE.BufferAttribute(slot, 1);
+};
+
+/** Liest ein gebautes Modell mit seinen Karten. Fehlt es, ist das Ergebnis null. */
+const readModel = async (name: string): Promise<{ scene: THREE.Object3D; maps: FigureMaps } | null> => {
+  const [gltf, normal, shade] = await Promise.all([
+    loadGltf(`characters/${name}.glb`, TIMEOUT_MS),
+    loadTexture(`characters/${name}-normal.webp`),
+    loadTexture(`characters/${name}-farbe.webp`)
+  ]);
+  if (!gltf) return null;
+  gltf.scene.traverse((child) => {
+    // three.js benennt eigene Attribute klein.
+    if (child instanceof THREE.Mesh && child.geometry.hasAttribute('_slot')) child.geometry.setAttribute('slot', slotOf(child.geometry));
+  });
+  return { scene: gltf.scene, maps: { normal, shade } };
+};
+
+const NO_MAPS: FigureMaps = { normal: null, shade: null };
+
+/** Der eigene Arm. Ohne Modelldatei kommt der Arm der Ersatzfigur, deren Rest hinter der Kamera liegt. */
+export const loadArm = async (spec: FigureSpec, rich = false): Promise<ArmParts> => {
+  const model = await readModel(spec.id);
+  const maps = model?.maps ?? NO_MAPS;
+  const root = model?.scene ?? createFallbackBody(spec);
+  const materials = createFigureMaterials(spec.palette, maps, null, rich);
+  root.traverse((child) => {
+    if (!(child instanceof THREE.SkinnedMesh)) return;
+    child.visible = child.name === 'geo_body';
+    child.material = materials.body;
+    child.frustumCulled = false;
+  });
+  return {
+    root,
+    materials,
+    release: () => {
+      maps.normal?.dispose();
+      maps.shade?.dispose();
+      root.traverse((child) => {
+        if (child instanceof THREE.SkinnedMesh) {
+          child.geometry.dispose();
+          child.skeleton.dispose();
+        }
+      });
+    }
+  };
 };
 
 interface Shared {
@@ -101,30 +146,18 @@ export class CharacterLibrary {
 
   private async read(spec: FigureSpec): Promise<Shared> {
     this.clips ??= loadGltf('characters/clips.glb', TIMEOUT_MS).then((gltf) => gltf?.animations ?? createFallbackClips());
-    const read = async (suffix: string): Promise<[GLTF, FigureMaps] | null> => {
-      const [gltf, normal, shade] = await Promise.all([
-        loadGltf(`characters/${spec.id}${suffix}.glb`, TIMEOUT_MS),
-        loadTexture(`characters/${spec.id}${suffix}-normal.webp`),
-        loadTexture(`characters/${spec.id}${suffix}-farbe.webp`)
-      ]);
-      return gltf && [gltf, { normal, shade }];
-    };
-    const [model, clips] = await Promise.all([this.rich ? read('-hoch').then((fine) => fine ?? read('')) : read(''), this.clips]);
-    const [gltf, maps] = model ?? [null, { normal: null, shade: null }];
-    gltf?.scene.traverse((child) => {
-      // three.js benennt eigene Attribute klein.
-      if (child instanceof THREE.Mesh && child.geometry.hasAttribute('_slot')) child.geometry.setAttribute('slot', slotOf(child.geometry));
-    });
-    const mouth = new THREE.CanvasTexture(paintFaceAtlas(spec.features, gltf !== null));
+    const plain = (): ReturnType<typeof readModel> => readModel(spec.id);
+    const [model, clips] = await Promise.all([this.rich ? readModel(`${spec.id}-hoch`).then((fine) => fine ?? plain()) : plain(), this.clips]);
+    const mouth = new THREE.CanvasTexture(paintFaceAtlas(spec.features, model !== null));
     mouth.colorSpace = THREE.SRGBColorSpace;
     mouth.flipY = false;
     mouth.anisotropy = 4;
     return {
-      source: gltf?.scene ?? createFallbackBody(spec),
+      source: model?.scene ?? createFallbackBody(spec),
       clips: clips.map((clip) => scaleHips(clip, spec.legScale)),
       mouth,
-      maps,
-      isFallback: gltf === null,
+      maps: model?.maps ?? NO_MAPS,
+      isFallback: model === null,
       users: 0
     };
   }
