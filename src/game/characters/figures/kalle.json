@@ -1,0 +1,81 @@
+{
+  "id": "kalle",
+  "name": "Kalle Kiesel",
+  "legScale": 0.95,
+  "armScale": 0.98,
+  "handScale": 1.22,
+  "footScale": 1.05,
+  "torso": {
+    "chest": [0.17, 0.128],
+    "waist": [0.2, 0.165],
+    "hips": [0.19, 0.155],
+    "belly": {
+      "y": -0.05,
+      "z": 0.955,
+      "r": [0.195, 0.185, 0.165]
+    },
+    "neck": 0.066,
+    "shoulder": 0.07
+  },
+  "limbs": {
+    "upper": [0.062, 0.05],
+    "fore": [0.049, 0.034],
+    "thigh": [0.092, 0.066],
+    "shin": [0.064, 0.052]
+  },
+  "head": {
+    "r": [0.13, 0.14, 0.142],
+    "jaw": [0.118, 0.106, 0.085],
+    "nose": {
+      "len": 0.03,
+      "r": 0.027,
+      "drop": -0.004
+    },
+    "cheeks": [0.036, 0.03, 0.03],
+    "ears": 1.05,
+    "chin": [0.045, 0.035, 0.024]
+  },
+  "waistline": 0.885,
+  "blush": 0.85,
+  "hair": "kranz",
+  "face": ["schnauzer"],
+  "outfit": "weste",
+  "accessories": [],
+  "palette": {
+    "skin": "#e0a07c",
+    "shirt": "#e9dfc8",
+    "vest": "#7a2f2b",
+    "trousers": "#4c4f5b",
+    "shoes": "#5b3a26",
+    "hair": "#8a5a34",
+    "trim": "#d2a550",
+    "accent": "#1f5a4d",
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "iris": "#6b4526"
+  },
+  "height": 1.65,
+  "hand": "right",
+  "throwClip": "throwLob",
+  "armSpread": 9,
+  "features": {
+    "eye": [0.0245, 0.027],
+    "iris": "#5b3b22",
+    "brow": {
+      "w": 0.052,
+      "thick": 0.0165,
+      "y": 0.055999999999999994,
+      "color": "#7a4b2a"
+    },
+    "mouthY": -0.079,
+    "mouthW": 0.05,
+    "stubble": 0.25,
+    "scalp": 0,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather"
+}

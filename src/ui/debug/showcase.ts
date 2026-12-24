@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { CharacterLibrary } from '../../game/characters/CharacterLibrary';
+import { FIGURES } from '../../game/characters/figures';
+import { CLIP_IDS, EXPRESSIONS, type CharacterView, type ClipId, type Expression, type FigureSpec } from '../../game/characters/types';
 import { DEFAULT_DART } from '../../game/state/defaults';
 import type { DartConfig } from '../../game/state/types';
 import { createBoard } from '../../game/three/boardFactory';
@@ -12,7 +15,7 @@ export interface ShowcaseItem {
   fine?: string;
   yaw?: number;
   pitch?: number;
-  load(): Promise<{ object: THREE.Object3D; frame?: (dtMs: number) => void; dispose(): void }>;
+  load(): Promise<{ object: THREE.Object3D; figure?: CharacterView; frame?: (dtMs: number) => void; dispose(): void }>;
 }
 
 const dart = (id: string, title: string, config: Partial<DartConfig>): ShowcaseItem => ({
@@ -28,7 +31,36 @@ const dart = (id: string, title: string, config: Partial<DartConfig>): ShowcaseI
   }
 });
 
+const query = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+
+const figure = (spec: FigureSpec): ShowcaseItem => ({
+  id: spec.id,
+  title: spec.name,
+  yaw: 0.35,
+  pitch: 0.03,
+  async load() {
+    const library = new CharacterLibrary(query.has('hoch'));
+    // `&ersatz` zeigt die Figur, die erscheint, wenn die Modelldatei fehlt.
+    const view = await library.create(query.has('ersatz') ? { ...spec, id: `${spec.id}-fehlt` } : spec);
+    const cache = new DartModelCache();
+    const dartView = cache.acquire(DEFAULT_DART);
+    dartView.root.position.z = 0.058;
+    view.dartSocket.add(dartView.root);
+    return {
+      object: view.root,
+      figure: view,
+      frame: (dtMs) => view.update(dtMs),
+      dispose: () => {
+        view.dispose();
+        cache.dispose();
+        library.dispose();
+      }
+    };
+  }
+});
+
 export const SHOWCASE: ShowcaseItem[] = [
+  ...Object.values(FIGURES).map(figure),
   {
     id: 'scheibe',
     title: 'Scheibe',
@@ -60,6 +92,8 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
         <div role="group" aria-label="Licht">
           <button data-light="studio">Studio</button><button data-light="warm">Kneipe</button><button data-light="streif">Streiflicht</button>
         </div>
+        <select data-clip aria-label="Bewegung">${CLIP_IDS.map((id) => `<option>${id}</option>`).join('')}</select>
+        <select data-face aria-label="Ausdruck">${EXPRESSIONS.map((id) => `<option>${id}</option>`).join('')}</select>
         <button data-wire aria-pressed="false">Drahtgitter</button>
         <output data-stats></output>
       </header>
@@ -69,6 +103,14 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
   const stats = root.querySelector('[data-stats]') as HTMLOutputElement;
   const select = root.querySelector('[data-item]') as HTMLSelectElement;
   const wire = root.querySelector('[data-wire]') as HTMLButtonElement;
+  const clip = root.querySelector('[data-clip]') as HTMLSelectElement;
+  const face = root.querySelector('[data-face]') as HTMLSelectElement;
+  const act = (): void => {
+    current?.figure?.play(clip.value as ClipId);
+    current?.figure?.setExpression(face.value as Expression);
+  };
+  clip.addEventListener('change', act);
+  face.addEventListener('change', act);
   let current: Awaited<ReturnType<ShowcaseItem['load']>> | null = null;
 
   const applyWire = (): void => {
@@ -90,6 +132,8 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
     stage.show(next.object);
     stage.look(item.yaw ?? 0.4, item.pitch ?? 0.1);
     stage.onFrame = next.frame ?? null;
+    clip.hidden = face.hidden = !next.figure;
+    act();
     applyWire();
     let triangles = 0;
     let meshes = 0;
@@ -102,6 +146,7 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
     });
     stats.textContent = `${Math.round(triangles)} Dreiecke · ${meshes} Zeichenaufrufe`;
     root.dataset.ready = item.id;
+    Object.assign(window, { vitrine: { stage, current } });
   };
 
   select.addEventListener('change', () => void show(select.value));
@@ -112,8 +157,10 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
     wire.setAttribute('aria-pressed', String(wire.getAttribute('aria-pressed') !== 'true'));
     applyWire();
   });
-  const wanted = new URLSearchParams(window.location.search).get('vitrine');
+  const wanted = query.get('vitrine');
+  clip.value = query.get('clip') ?? 'idle';
+  face.value = query.get('ausdruck') ?? 'neutral';
   if (wanted && SHOWCASE.some((entry) => entry.id === wanted)) select.value = wanted;
-  if (new URLSearchParams(window.location.search).has('still')) stage.spin = 0;
+  if (query.has('still')) stage.spin = 0;
   await show(select.value);
 };

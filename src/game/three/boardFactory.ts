@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModel, loadTexture } from './assets';
+import { loadGltf, loadTexture } from './assets';
 import {
   PALETTES,
   buildFaceGeometry,
@@ -36,7 +36,7 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
     const [detail, normal, model] = await Promise.all([
       loadTexture('board/face-detail.webp', { srgb: false, anisotropy: 8 }),
       loadTexture('board/face-normal.webp', { anisotropy: 8 }),
-      loadModel('board/board.glb')
+      loadGltf('board/board.glb', 8000)
     ]);
     if (disposed) {
       detail?.dispose();
@@ -50,8 +50,8 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
     }
     faceMaterial.needsUpdate = true;
 
-    const wireSource = model?.getObjectByName('geo_wires') as THREE.Mesh | undefined;
-    const numberSource = model?.getObjectByName('geo_numbers') as THREE.Mesh | undefined;
+    const wireSource = model?.scene.getObjectByName('geo_wires') as THREE.Mesh | undefined;
+    const numberSource = model?.scene.getObjectByName('geo_numbers') as THREE.Mesh | undefined;
     if (wireSource?.isMesh) {
       wires.geometry.dispose();
       wires.geometry = wireSource.geometry;

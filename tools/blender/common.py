@@ -13,7 +13,7 @@ def args(*extra):
     p.add_argument("--json")
     p.add_argument("--root", required=True)
     p.add_argument("--preview", action="store_true")
-    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--gpu", action="store_true")
     for name, options in extra:
         p.add_argument(name, **options)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -32,11 +32,11 @@ def reset():
     return scene
 
 
-def use_gpu(scene, force_cpu=False):
-    """Nutzt die Grafikeinheit, wenn Cycles eine findet. Sonst rechnet der Prozessor."""
+def use_gpu(scene, wanted=False):
+    """Rechnet auf dem Prozessor. Die Grafikeinheit nur auf Wunsch (--gpu): Unter Dauerlast ist der PC am 24.12.2026 damit abgestürzt."""
     prefs = bpy.context.preferences.addons["cycles"].preferences
     scene.cycles.device = "CPU"
-    if force_cpu:
+    if not wanted:
         return "CPU"
     for kind in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
         try:

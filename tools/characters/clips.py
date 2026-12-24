@@ -1,0 +1,470 @@
+"""Bewegungen: Schlüsselposen mit IK für Hände und Füße, dazu Nachschwingen. Ergebnis sind reine Drehungen je Knochen.
+
+Alle Angaben gelten für die Referenzfigur, Blick nach -Y, Rechtshänder. Winkel in Grad: (nicken, neigen, drehen).
+Positives Nicken beugt nach vorn, positives Drehen wendet die rechte Schulter zur Scheibe.
+"""
+import numpy as np
+
+from rig import Rig
+from sdf import euler, unit, vec
+
+FPS = 30
+FINGERS = {"index": 3, "middle": 3, "ringPinky": 2}
+FLEX = {"index": (70, 90, 60), "middle": (72, 92, 60), "ringPinky": (72, 95), "thumb": (30, 35, 40)}
+#: Daumen, Zeigefinger, Mittelfinger, Ring- und kleiner Finger
+HANDS = {
+    "relax": (0.2, 0.22, 0.27, 0.34), "open": (0, 0.02, 0.0, 0.03), "fist": (1.0, 1, 1, 1),
+    "point": (0.8, 0.0, 1, 1), "thumb": (-0.6, 1, 1, 1), "spread": (-0.3, -0.08, 0, 0.05), "hold": (0.45, 0.5, 0.52, 0.5),
+}
+
+
+def axis_angle(axis, deg):
+    a, t = unit(axis), np.radians(deg)
+    k = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * k + (1 - np.cos(t)) * k @ k
+
+
+def frame(d, side):
+    """Rechtwinkliges System aus Hauptrichtung und Seitenrichtung."""
+    d = unit(d)
+    s = np.asarray(side, float)
+    s = s - d * (s @ d)
+    if np.linalg.norm(s) < 1e-6:
+        s = np.cross(d, (0.3, 0.8, 0.5))
+    s = unit(s)
+    return np.stack([d, s, np.cross(d, s)], -1)
+
+
+def twist_part(r, axis, share):
+    """Anteil der Drehung r, der um die eigene Achse läuft."""
+    q = to_quat(r)
+    p = q[:3] @ axis
+    angle = 2 * np.arctan2(p, q[3])
+    angle = (angle + np.pi) % (2 * np.pi) - np.pi
+    return axis_angle(axis, np.degrees(angle * share))
+
+
+def to_quat(m):
+    t = np.trace(m)
+    if t > 0:
+        s = np.sqrt(t + 1) * 2
+        return np.array([(m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s, s / 4])
+    i = int(np.argmax(np.diag(m)))
+    j, k = (i + 1) % 3, (i + 2) % 3
+    s = np.sqrt(1 + m[i, i] - m[j, j] - m[k, k]) * 2
+    q = np.empty(4)
+    q[i], q[j], q[k], q[3] = s / 4, (m[j, i] + m[i, j]) / s, (m[k, i] + m[i, k]) / s, (m[k, j] - m[j, k]) / s
+    return q
+
+
+class Solver:
+    """Macht aus einer Pose (Zahlen) die Drehungen aller Knochen."""
+
+    def __init__(self, rig=None, pinch_pose=None):
+        self.rig = rig or Rig()
+        h = self.rig.head
+        self.hand_rest = {}
+        for side, sx in (("R", -1), ("L", 1)):
+            self.hand_rest[side] = np.stack([unit((sx, 0, -1)), vec(0, -1, 0), unit((-sx, 0, -1))], -1)
+        self.upper = {s: np.linalg.norm(h[f"foreArm_{s}"] - h[f"upperArm_{s}"]) for s in "RL"}
+        self.fore = {s: np.linalg.norm(h[f"hand_{s}"] - h[f"foreArm_{s}"]) for s in "RL"}
+        self.pinch_gap = 0.0
+        self.pinch_pose = self.solve_pinch() if pinch_pose is None else pinch_pose
+
+    # Greifen: Winkel suchen, bei denen Daumen und Finger einen Barrel halten.
+    def tips(self, angles, side="R"):
+        g = self.finger_turns(side, None, angles)
+        rot, pos = self.rig.solve(g)
+        h = self.rig.head
+
+        def tip(f, n, ext):
+            a, b = f"{f}_{n - 1}_{side}", f"{f}_{n}_{side}"
+            return pos[b] + rot[b] @ (unit(h[b] - h[a]) * ext)
+
+        return tip("thumb", 3, 0.014), tip("index", 3, 0.013), tip("middle", 3, 0.013)
+
+    def solve_pinch(self):
+        rng = np.random.default_rng(4)
+        want = 0.0155 + 0.0145 + 0.009
+        best, score = None, 1e9
+        # thumb: Beugung und Gegenüberstellung, Finger: Grund-, Mittel-, Endgelenk
+        x = np.array([20.0, 25, 20, 30, 45, 40, 25, 45, 42, 26])
+        spread = np.array([18.0, 18, 18, 30, 18, 18, 14, 18, 18, 14])
+
+        def cost(a):
+            t, i, m = self.tips(a)
+            mid = (i + m) / 2
+            limits = np.sum(np.clip(-a[[4, 5, 6, 7, 8, 9]], 0, None)) * 0.001
+            return abs(np.linalg.norm(t - i) - want - 0.004) + abs(np.linalg.norm(t - m) - want - 0.004) + 0.4 * abs((t - mid) @ unit((-1, 0, -1))) + limits
+
+        best, score = x, cost(x)
+        for step in range(900):
+            trial = best + rng.normal(size=10) * spread * 0.985 ** (step / 4)
+            c = cost(trial)
+            if c < score:
+                best, score = trial, c
+        self.pinch_gap = score
+        return best
+
+    def finger_turns(self, side, base, angles=None, curl=None, pinch=0.0):
+        """Drehungen der Finger relativ zur Figur. `base` ist die Drehung der Hand."""
+        base = np.eye(3) if base is None else base
+        d, _, n = self.hand_rest[side].T
+        h, out = self.rig.head, {}
+        sx = 1 if side == "R" else -1
+        if angles is None:
+            a = np.zeros(10)
+            c = curl
+            a[:3] = np.array(FLEX["thumb"]) * c[0]
+            a[3] = 25 * max(c[0], 0) - 10 * max(-c[0], 0)
+            a[4:7] = np.array(FLEX["index"]) * c[1]
+            a[7:10] = np.array(FLEX["middle"]) * c[2]
+            angles = a * (1 - pinch) + self.pinch_pose * pinch
+            ring = np.array(FLEX["ringPinky"]) * (c[3] * (1 - pinch) + 0.62 * pinch)
+        else:
+            ring = np.array(FLEX["ringPinky"]) * 0.62
+        bend = np.cross(d, n)
+        td = unit(h[f"thumb_3_{side}"] - h[f"thumb_1_{side}"])
+        curl_axis = np.cross(td, unit(d * 0.35 + n * 0.75 + vec(0, 0.6, 0)))
+        turn = axis_angle(d, -sx * angles[3]) @ axis_angle(curl_axis, angles[0])
+        out[f"thumb_1_{side}"] = base @ turn
+        for i in (1, 2):
+            turn = turn @ axis_angle(curl_axis, angles[i])
+            out[f"thumb_{i + 1}_{side}"] = base @ turn
+        for finger, values in (("index", angles[4:7]), ("middle", angles[7:10]), ("ringPinky", ring)):
+            turn = np.eye(3)
+            for i, v in enumerate(values):
+                turn = turn @ axis_angle(bend, v)
+                out[f"{finger}_{i + 1}_{side}"] = base @ turn
+        return out
+
+    def limb(self, root, target, l1, l2, pole):
+        """Zwei Glieder zum Ziel. Liefert Richtungen von Ober- und Unterglied und die Beugeseite."""
+        v = target - root
+        dist = np.clip(np.linalg.norm(v), abs(l1 - l2) + 0.005, (l1 + l2) * 0.998)
+        v = unit(v)
+        side = np.asarray(pole, float) - v * (np.asarray(pole, float) @ v)
+        side = unit(side)
+        cos = np.clip((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1)
+        up = v * cos + side * np.sqrt(1 - cos * cos)
+        low = unit(v * dist - up * l1)
+        return up, low, side
+
+    def __call__(self, pose):
+        rig, h = self.rig, self.rig.head
+        g = {}
+        g["root"] = np.eye(3)
+        turn = np.eye(3)
+        for bone in ("hips", "spine", "chest", "neck", "head"):
+            turn = turn @ euler(*pose[bone])
+            g[bone] = turn
+        shift = pose["shift"] * (1, 1, rig.leg) + 0.0
+        for side, sx in (("R", 1), ("L", -1)):
+            lift, fwd = pose[f"clav{side}"]
+            # Rechts liegt bei -X: Heben dreht um +Y.
+            g[f"clavicle_{side}"] = g["chest"] @ euler(0, sx * lift, sx * fwd)
+        rot, pos = rig.solve(g, shift)
+        for side, sx in (("R", -1), ("L", 1)):
+            space = g["chest"] if pose["space"][side] == "chest" else np.eye(3)
+            origin = pos["chest"] if pose["space"][side] == "chest" else np.zeros(3)
+            base = h["chest"] if pose["space"][side] == "chest" else np.zeros(3)
+            target = origin + space @ (pose[f"hand{side}"] - base)
+            pole = space @ pose[f"pole{side}"]
+            shoulder = pos[f"upperArm_{side}"]
+            up, low, bend = self.limb(shoulder, target, self.upper[side], self.fore[side], pole)
+            rest_up = unit(h[f"foreArm_{side}"] - h[f"upperArm_{side}"])
+            rest_low = unit(h[f"hand_{side}"] - h[f"foreArm_{side}"])
+            hinge = np.cross(up, low)
+            back = bend if np.linalg.norm(hinge) < 1e-4 else np.cross(np.cross(up, low), up) * -1
+            du = frame(up, back) @ frame(rest_up, (0, 1, 0)).T
+            low_back = bend if np.linalg.norm(hinge) < 1e-4 else np.cross(unit(hinge), low) * -1
+            df = frame(low, low_back) @ frame(rest_low, (0, 1, 0)).T
+            f, n = space @ pose[f"dir{side}"], space @ pose[f"palm{side}"]
+            f = unit(f)
+            n = unit(n - f * (n @ f))
+            t = np.cross(f, n) if side == "R" else np.cross(n, f)
+            hand = np.stack([f, t, n], -1) @ self.hand_rest[side].T
+            # Die Drehung der Hand verteilt sich auf den Unterarm, sonst dreht sich das Handgelenk wie ein Bonbonpapier ein.
+            spin = df.T @ hand
+            g[f"upperArm_{side}"] = du
+            g[f"foreArm_{side}"] = df @ twist_part(spin, rest_low, 0.25)
+            g[f"foreArmTwist_{side}"] = df @ twist_part(spin, rest_low, 0.7)
+            g[f"hand_{side}"] = hand
+            g.update(self.finger_turns(side, hand, None, pose[f"curl{side}"], float(pose[f"pinch{side}"][0])))
+        for side in "RL":
+            fx, fy, fz, yaw, pitch = pose[f"foot{side}"]
+            foot = euler(0, 0, yaw) @ euler(pitch, 0, 0)
+            hip = pos[f"thigh_{side}"]
+            ankle = h[f"foot_{side}"] + vec(fx, fy, fz) * rig.leg
+            if pitch > 0:
+                # Ferse hoch: über den Ballen abrollen.
+                ball = h[f"toe_{side}"] + vec(fx, fy, fz) * rig.leg
+                ankle = ball + foot @ (h[f"foot_{side}"] - h[f"toe_{side}"])
+            l1 = np.linalg.norm(h[f"shin_{side}"] - h[f"thigh_{side}"])
+            l2 = np.linalg.norm(h[f"foot_{side}"] - h[f"shin_{side}"])
+            knee = euler(0, 0, yaw) @ vec(0, -1, 0)
+            up, low, bend = self.limb(hip, ankle, l1, l2, knee)
+            r1, r2 = unit(h[f"shin_{side}"] - h[f"thigh_{side}"]), unit(h[f"foot_{side}"] - h[f"shin_{side}"])
+            g[f"thigh_{side}"] = frame(up, knee) @ frame(r1, (0, -1, 0)).T
+            g[f"shin_{side}"] = frame(low, knee) @ frame(r2, (0, -1, 0)).T
+            g[f"foot_{side}"] = foot
+            g[f"toe_{side}"] = euler(0, 0, yaw) if pitch > 0 else foot
+        return g, shift
+
+
+# -- Posen ----------------------------------------------------------------
+
+def mirror(v):
+    return vec(-v[0], v[1], v[2])
+
+
+BASE = {
+    "shift": vec(0, 0, -0.006), "hips": vec(0, 0, 0), "spine": vec(2, 0, 0), "chest": vec(1, 0, 0), "neck": vec(-2, 0, 0), "head": vec(0, 0, 0),
+    "clavR": np.array([-3.0, 0]), "clavL": np.array([-3.0, 0]),
+    "footR": np.array([-0.012, 0, 0, -10.0, 0]), "footL": np.array([0.012, 0, 0, 10.0, 0]),
+    "pinchR": np.zeros(1), "pinchL": np.zeros(1),
+}
+
+
+def arm(side, p=None, d=None, n=None, e=None, curl=None, pinch=None):
+    """Handangaben für die rechte Seite, links gespiegelt."""
+    m = mirror if side == "L" else (lambda v: vec(*v))
+    out = {}
+    if p is not None:
+        out[f"hand{side}"] = m(p)
+    if d is not None:
+        out[f"dir{side}"] = m(d)
+    if n is not None:
+        out[f"palm{side}"] = m(n)
+    if e is not None:
+        out[f"pole{side}"] = m(e)
+    if curl is not None:
+        out[f"curl{side}"] = np.array(HANDS[curl] if isinstance(curl, str) else curl, float)
+    if pinch is not None:
+        out[f"pinch{side}"] = np.array([float(pinch)])
+    return out
+
+
+def both(**k):
+    return {**arm("R", **k), **arm("L", **k)}
+
+
+HANG = dict(p=(-0.315, -0.045, 0.79), d=(-0.12, -0.2, -1), n=(1, -0.25, -0.05), e=(-0.6, 1, 0), curl="relax")
+HIP = dict(p=(-0.235, 0.0, 0.95), d=(0.75, -0.45, -0.5), n=(0.4, 0.9, -0.2), e=(-1, 0.45, 0), curl=(0.1, 0.45, 0.5, 0.6))
+CROSS_R = dict(p=(0.02, -0.235, 1.03), d=(1, -0.05, 0.28), n=(0.0, 1, 0.1), e=(-0.8, 0.0, -0.8), curl=(0.2, 0.25, 0.3, 0.3))
+CROSS_L = dict(p=(-0.03, -0.265, 1.0), d=(1, 0.12, 0.2), n=(0.0, 1, 0.1), e=(-0.8, 0.0, -0.8), curl=(0.2, 0.25, 0.3, 0.3))
+UP = dict(p=(-0.3, -0.06, 1.62), d=(-0.15, -0.05, 1), n=(0.4, -0.9, 0), e=(-1, 0.35, -0.2), curl="fist")
+FRONT = dict(p=(-0.17, -0.27, 1.1), d=(0.3, -0.8, 0.55), n=(0.75, -0.1, 0.4), e=(-0.8, 0.4, -0.7), curl="relax")
+
+# Stand an der Wurflinie: rechter Fuß vorn, Körper seitlich, Kopf zur Scheibe.
+STANCE = {
+    "shift": vec(-0.03, -0.075, -0.028), "hips": vec(3, 0, 38), "spine": vec(4, 0, 9), "chest": vec(3, 0, 11), "neck": vec(-3, 0, -22), "head": vec(-3, 0, -34),
+    "footR": np.array([0.03, -0.13, 0, 28.0, 0]), "footL": np.array([-0.0, 0.155, 0, 52.0, 9.0]),
+    "clavR": np.array([4.0, 0]), "clavL": np.array([-3.0, 0]),
+}
+AIM_R = dict(p=(-0.1, -0.345, 1.475), d=(0.02, 0.12, 1), n=(0.5, -0.85, 0.1), e=(-0.15, -1, -0.35), curl="hold", pinch=1)
+DRAW_R = dict(p=(-0.085, -0.255, 1.475), d=(0.02, 0.55, 0.9), n=(0.5, -0.8, 0.45), e=(-0.15, -1, -0.2), curl="hold", pinch=1)
+GO_R = dict(p=(-0.1, -0.47, 1.455), d=(0.0, -0.55, 0.8), n=(0.35, -0.85, -0.5), e=(-0.15, -0.6, -1), curl="hold", pinch=1)
+OUT_R = dict(p=(-0.1, -0.6, 1.31), d=(0.02, -1, -0.12), n=(0.1, -0.12, -1), e=(-0.2, -0.1, -1), curl="open", pinch=0)
+BACK_L = dict(p=(-0.24, -0.01, 0.95), d=(0.5, -0.4, -0.7), n=(0.8, 0.5, 0.2), e=(-1, 0.6, 0), curl=(0.2, 0.4, 0.45, 0.5))
+
+
+def clip(frames, keys, loop=False, space=("chest", "chest"), spring=0.0, start=None, release=None):
+    return dict(frames=frames, keys=keys, loop=loop, space={"R": space[0], "L": space[1]}, spring=spring, start=start, release=release)
+
+
+def merged(*parts):
+    out = {}
+    for p in parts:
+        out.update(p)
+    return out
+
+
+def throw(frames, release, lean=0.0, wind=1.0, late=0, end_reach=1.0, dip=0.0):
+    """Ein Wurf: ansetzen, ausholen, durchziehen, ausschwingen, zurück zum Zielen."""
+    r = release
+    aim = merged(STANCE, arm("R", **AIM_R), arm("L", **BACK_L))
+    draw = dict(DRAW_R)
+    draw["p"] = tuple(np.array(AIM_R["p"]) + (np.array(DRAW_R["p"]) - AIM_R["p"]) * wind)
+    out = dict(OUT_R)
+    out["p"] = (OUT_R["p"][0], OUT_R["p"][1] * end_reach, OUT_R["p"][2] + dip)
+    return clip(frames, [
+        (0, aim),
+        (max(r - 5 - late, 1), merged(arm("R", **draw), {"chest": vec(3 - lean * 0.4, 0, 14), "head": vec(-3, 0, -37)})),
+        (r - 1.4, merged(arm("R", **GO_R), {"clavR": np.array([8.0, 6])})),
+        (r, arm("R", p=(-0.1, -0.53, 1.44), d=(0, -0.85, 0.5), n=(0.2, -0.5, -0.85), e=(-0.2, -0.3, -1), curl="open", pinch=0.35)),
+        (r + 2.5, merged(arm("R", **out), {"chest": vec(4 + lean, 0, 7), "clavR": np.array([5.0, 12]), "shift": vec(-0.03, -0.09 - lean * 0.0015, -0.03), "head": vec(-3 - lean * 0.7, 0, -30)})),
+        (r + 7, arm("R", p=(-0.1, -0.585 * end_reach, 1.27 + dip * 0.7), d=(0.02, -0.9, -0.45), n=(0.1, 0.4, -0.9))),
+        (frames - 1, merged(aim, arm("R", p=(-0.17, -0.34, 1.12), d=(0.1, -0.9, 0.2), n=(0.6, 0, -0.75), e=(-0.6, 0.2, -1), curl="relax", pinch=0))),
+    ], space=("world", "chest"), spring=0.35, release=release)
+
+
+STAND = merged(BASE, both(**HANG))
+
+CLIPS = {
+    "idle": clip(120, [
+        (0, STAND),
+        (30, {"shift": vec(0.018, 0, -0.01), "hips": vec(0, 1.5, 2), "chest": vec(2, -2, -1), "head": vec(1, 0, 6)}),
+        (62, {"shift": vec(0.0, 0, -0.004), "hips": vec(0, 0, 0), "chest": vec(0, 0, 0), "head": vec(-1, 0, 0)}),
+        (92, {"shift": vec(-0.018, 0, -0.01), "hips": vec(0, -1.5, -2), "chest": vec(2, 2, 1), "head": vec(1, 2, -7)}),
+        (120, STAND),
+    ], loop=True),
+    "watch": clip(120, [
+        (0, merged(BASE, arm("R", **CROSS_R), arm("L", **CROSS_L), {"shift": vec(0.02, 0, -0.012), "hips": vec(0, 2, 0), "chest": vec(-2, -2, 0)})),
+        (45, {"head": vec(2, 3, 5), "chest": vec(-1, -2, 1)}),
+        (80, {"head": vec(-2, 0, -5), "chest": vec(-3, -1, -1), "shift": vec(0.024, 0, -0.012)}),
+        (120, {"shift": vec(0.02, 0, -0.012), "hips": vec(0, 2, 0), "chest": vec(-2, -2, 0), "head": vec(0, 0, 0)}),
+    ], loop=True),
+    "walk": clip(30, [
+        (0, merged(STAND, {"shift": vec(0, 0, -0.03), "hips": vec(3, 0, 7), "chest": vec(2, 0, -12), "footR": np.array([0.03, -0.16, 0.0, -4, -14.0]), "footL": np.array([-0.03, 0.17, 0.0, 4, 26.0])},
+                   arm("R", p=(-0.28, 0.14, 0.83)), arm("L", p=(-0.28, -0.2, 0.86)))),
+        (7.5, {"shift": vec(-0.018, 0, -0.004), "hips": vec(3, -2, 0), "chest": vec(2, 2, 0), "footR": np.array([0.03, -0.01, 0, -4, 0.0]), "footL": np.array([-0.03, 0.04, 0.09, 4, 22.0])}),
+        (15, merged({"shift": vec(0, 0, -0.03), "hips": vec(3, 0, -7), "chest": vec(2, 0, 12), "footR": np.array([0.03, 0.17, 0, -4, 26.0]), "footL": np.array([-0.03, -0.16, 0, 4, -14.0])},
+                    arm("R", p=(-0.28, -0.2, 0.86)), arm("L", p=(-0.28, 0.14, 0.83)))),
+        (22.5, {"shift": vec(0.018, 0, -0.004), "hips": vec(3, 2, 0), "chest": vec(2, -2, 0), "footR": np.array([0.03, 0.04, 0.09, -4, 22.0]), "footL": np.array([-0.03, -0.01, 0, 4, 0.0])}),
+        (30, merged({"shift": vec(0, 0, -0.03), "hips": vec(3, 0, 7), "chest": vec(2, 0, -12), "footR": np.array([0.03, -0.16, 0.0, -4, -14.0]), "footL": np.array([-0.03, 0.17, 0.0, 4, 26.0])},
+                    arm("R", p=(-0.28, 0.14, 0.83)), arm("L", p=(-0.28, -0.2, 0.86)))),
+    ], loop=True),
+    "stance": clip(90, [
+        (0, merged(STANCE, arm("R", p=(-0.17, -0.34, 1.12), d=(0.1, -0.9, 0.3), n=(0.65, 0, -0.7), e=(-0.6, 0.2, -1), curl="hold", pinch=1), arm("L", **BACK_L))),
+        (45, {"shift": vec(-0.03, -0.068, -0.034), "chest": vec(4, 0, 12), "head": vec(-4, 0, -34)}),
+        (90, {"shift": STANCE["shift"], "chest": STANCE["chest"], "head": STANCE["head"]}),
+    ], loop=True, space=("world", "chest")),
+    "aim": clip(60, [
+        (0, merged(STANCE, arm("R", **AIM_R), arm("L", **BACK_L))),
+        (18, arm("R", p=(-0.1, -0.33, 1.477), d=(0.02, 0.2, 1))),
+        (34, arm("R", p=(-0.1, -0.355, 1.474), d=(0.02, 0.06, 1))),
+        (48, arm("R", p=(-0.1, -0.335, 1.477), d=(0.02, 0.17, 1))),
+        (60, arm("R", **AIM_R)),
+    ], loop=True, space=("world", "chest")),
+    "throwCalm": throw(36, 14, lean=2),
+    "throwHard": throw(26, 9, lean=9, wind=1.25, end_reach=1.04, dip=-0.05),
+    "throwLob": throw(44, 18, lean=-2, wind=0.8, late=1, dip=0.12),
+    "reload": clip(30, [
+        (0, merged(STANCE, arm("R", p=(-0.17, -0.34, 1.12), d=(0.1, -0.9, 0.2), n=(0.6, 0, -0.75), e=(-0.6, 0.2, -1), curl="relax", pinch=0), arm("L", p=(-0.2, -0.17, 0.98), d=(0.55, -0.8, 0.1), n=(0.7, 0.4, 0.5), e=(-1, 0.4, -0.6), curl="hold"))),
+        (11, merged(arm("R", p=(-0.02, -0.33, 1.05), d=(0.6, -0.75, -0.2), n=(0.4, 0.3, -0.85), curl="hold", pinch=0.7), {"head": vec(14, 0, -22)})),
+        (15, arm("R", pinch=1)),
+        (29, merged(arm("R", **AIM_R), {"head": vec(-3, 0, -34)})),
+    ], space=("world", "chest"), spring=0.2),
+    "good": clip(45, [
+        (0, STAND),
+        (8, merged(arm("R", p=(-0.2, -0.2, 1.08), d=(0.1, -0.3, 1), n=(0.95, -0.1, 0.1), e=(-0.8, 0.5, -0.6), curl="fist"), {"shift": vec(0, 0, -0.035), "chest": vec(7, 0, 0), "head": vec(6, 0, 0)})),
+        (14, merged(arm("R", p=(-0.21, -0.17, 1.24)), {"shift": vec(0, 0, 0.0), "chest": vec(-5, 0, 6), "head": vec(-6, 0, 0)})),
+        (20, arm("R", p=(-0.21, -0.2, 1.06))),
+        (28, merged(arm("R", p=(-0.21, -0.19, 1.1)), {"chest": vec(-2, 0, 3), "head": vec(-3, 0, 0)})),
+        (44, STAND),
+    ], spring=0.4),
+    "c180": clip(75, [
+        (0, STAND),
+        (9, merged(both(p=(-0.24, -0.16, 0.98), d=(0, -0.8, 0.3), n=(0.9, 0, 0.3), e=(-0.8, 0.6, -0.4), curl="fist"), {"shift": vec(0, 0, -0.1), "hips": vec(8, 0, 0), "chest": vec(10, 0, 0), "head": vec(8, 0, 0)})),
+        (17, merged(both(**UP), {"shift": vec(0, 0, 0.075), "hips": vec(0, 0, 0), "chest": vec(-10, 0, 0), "head": vec(-16, 0, 0),
+                    "footR": np.array([-0.012, 0, 0.055, -10, 28.0]), "footL": np.array([0.012, 0, 0.055, 10, 28.0])})),
+        (25, {"shift": vec(0, 0, -0.06), "chest": vec(-3, 0, 0), "footR": np.array([-0.03, 0, 0, -14, 0.0]), "footL": np.array([0.03, 0, 0, 14, 0.0])}),
+        (33, merged(both(p=(-0.31, -0.08, 1.66)), {"shift": vec(0.02, 0, -0.01), "chest": vec(-9, 5, 0), "head": vec(-12, -5, 6)})),
+        (43, merged(both(p=(-0.3, -0.05, 1.58)), {"shift": vec(-0.02, 0, -0.03), "chest": vec(-6, -5, 0), "head": vec(-9, 5, -6)})),
+        (53, merged(both(p=(-0.31, -0.08, 1.66)), {"shift": vec(0.02, 0, -0.01), "chest": vec(-9, 4, 0), "head": vec(-12, -4, 4)})),
+        (74, STAND),
+    ], spring=0.5),
+    "miss": clip(50, [
+        (0, STAND),
+        (8, merged(both(p=(-0.27, -0.16, 0.96), d=(-0.5, -0.8, 0.2), n=(0.1, -0.1, 1), e=(-0.6, 0.8, -0.6), curl="open"), {"clavR": np.array([12.0, 0]), "clavL": np.array([12.0, 0]), "head": vec(-6, 5, 0), "chest": vec(-3, 0, 0)})),
+        (18, {"head": vec(3, 3, 10)}),
+        (24, {"head": vec(4, 3, -10)}),
+        (31, {"head": vec(8, 0, 5), "clavR": np.array([-5.0, 0]), "clavL": np.array([-5.0, 0])}),
+        (49, STAND),
+    ], spring=0.3),
+    "bust": clip(60, [
+        (0, STAND),
+        (7, merged(both(p=(-0.2, -0.17, 1.6), d=(0.7, 0.55, 0.6), n=(0.7, 0.5, -0.5), e=(-1, -0.1, 0.1), curl=(0.1, 0.1, 0.12, 0.15)), {"head": vec(-10, 0, 0), "chest": vec(-7, 0, 0), "shift": vec(0, 0.02, -0.01)})),
+        (20, merged(both(p=(-0.15, -0.15, 1.63)), {"head": vec(18, 0, 0), "chest": vec(9, 0, 0), "spine": vec(8, 0, 0), "shift": vec(0, 0.03, -0.05)})),
+        (30, {"head": vec(16, 0, 9)}),
+        (38, {"head": vec(16, 0, -9)}),
+        (59, STAND),
+    ], spring=0.3),
+    "win": clip(90, [
+        (0, STAND),
+        (10, merged(arm("R", p=(-0.2, -0.2, 0.98), d=(0, -0.4, 0.9), n=(0.9, 0, 0), e=(-0.8, 0.6, -0.5), curl="fist"), arm("L", **HIP), {"shift": vec(0, 0, -0.09), "chest": vec(9, 0, 14), "head": vec(6, 0, -6)})),
+        (19, merged(arm("R", p=(-0.21, -0.12, 1.69), d=(0, 0, 1), n=(0.8, -0.6, 0), e=(-1, 0.2, 0)), {"shift": vec(0, 0, 0.0), "chest": vec(-10, -4, -8), "head": vec(-18, 0, 4)})),
+        (28, arm("R", p=(-0.22, -0.14, 1.6))),
+        (37, arm("R", p=(-0.21, -0.12, 1.69))),
+        (46, arm("R", p=(-0.22, -0.14, 1.6))),
+        (55, merged(arm("R", p=(-0.21, -0.12, 1.69)), {"chest": vec(-8, 4, 4), "head": vec(-14, 0, -8)})),
+        (89, merged(STAND, arm("L", **HIP), arm("R", **HIP), {"chest": vec(-6, 0, 0), "head": vec(-5, 0, 0)})),
+    ], spring=0.4),
+    "lose": clip(75, [
+        (0, STAND),
+        (22, merged(both(p=(-0.27, -0.09, 0.785), curl="open"), {"shift": vec(0, 0.02, -0.05), "spine": vec(12, 0, 0), "chest": vec(12, 0, 0), "neck": vec(10, 0, 0), "head": vec(20, 0, 0), "clavR": np.array([-9.0, 8]), "clavL": np.array([-9.0, 8])})),
+        (40, {"head": vec(20, 0, 8)}),
+        (56, {"head": vec(20, 0, -7)}),
+        (74, {"head": vec(17, 0, 0)}),
+    ], spring=0.2),
+    "intro": clip(75, [
+        (0, STAND),
+        (12, merged(both(p=(-0.13, -0.27, 1.12), d=(0.55, -0.5, 0.65), n=(0.85, 0.2, -0.4), e=(-1, 0.3, -0.5), curl="fist"), {"head": vec(6, 0, 0), "chest": vec(4, 0, 0)})),
+        (20, merged(arm("R", p=(-0.09, -0.27, 1.12), curl="open"), {"chest": vec(4, 0, 6), "head": vec(4, 5, 4)})),
+        (28, merged(arm("R", p=(-0.13, -0.27, 1.12), curl="fist"), arm("L", p=(-0.09, -0.27, 1.12), curl="open"), {"chest": vec(4, 0, -6), "head": vec(4, -5, -4)})),
+        (42, merged(arm("R", p=(-0.19, -0.36, 1.32), d=(0.1, -1, 0.1), n=(0.7, 0, -0.7), e=(-0.8, 0.2, -0.8), curl="point"), arm("L", **HIP), {"chest": vec(0, 0, 12), "head": vec(-3, 6, -8), "shift": vec(0.015, -0.02, -0.02)})),
+        (52, arm("R", p=(-0.19, -0.39, 1.33))),
+        (74, merged(STAND, arm("L", **HIP), arm("R", **HIP))),
+    ], spring=0.35),
+}
+
+CHANNELS = [k for k in merged(STAND, STANCE) if k != "space"]
+
+
+def pchip(times, values, x):
+    """Kubische Interpolation ohne Überschwingen, an Umkehrpunkten waagerecht."""
+    t, v = np.asarray(times, float), np.asarray(values, float)
+    if len(t) == 1:
+        return np.repeat(v, len(x), 0)
+    h = np.diff(t)[:, None]
+    s = np.diff(v, axis=0) / h
+    m = np.zeros_like(v)
+    for i in range(1, len(t) - 1):
+        same = s[i - 1] * s[i] > 0
+        w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            m[i] = np.where(same, (w1 + w2) / (w1 / s[i - 1] + w2 / s[i]), 0)
+    i = np.clip(np.searchsorted(t, x, "right") - 1, 0, len(t) - 2)
+    u = np.clip((x - t[i]) / h[i, 0], 0, 1)[:, None]
+    return (v[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h[i] * u * (1 - u) ** 2 + v[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h[i] * u * u * (u - 1))
+
+
+def swing(values, amount, hz=3.2, damping=0.32):
+    """Nachschwingen: folgt den Werten wie eine weiche Feder."""
+    y, vel, out = values[0].copy(), np.zeros_like(values[0]), []
+    w = 2 * np.pi * hz
+    for target in values:
+        for _ in range(4):
+            vel += (w * w * (target - y) - 2 * damping * w * vel) / (FPS * 4)
+            y = y + vel / (FPS * 4)
+        out.append(y.copy())
+    return values + (np.array(out) - values) * amount
+
+
+def sample(solver, c):
+    """Alle Bilder eines Clips als (Drehungen je Knochen, Verschiebung der Hüfte)."""
+    state, keys = dict(STAND), []
+    for frame_no, change in c["keys"]:
+        state = {**state, **change}
+        keys.append((frame_no, state))
+    times = [k[0] for k in keys]
+    count = c["frames"] + (1 if c["loop"] else 0)
+    x = np.arange(count, dtype=float)
+    tracks = {ch: pchip(times, [k[1][ch] for k in keys], x) for ch in CHANNELS}
+    if c["spring"]:
+        for ch in ("spine", "chest", "neck", "head", "clavR", "clavL"):
+            fade = np.clip((count - 1 - x) / 6, 0, 1)[:, None]
+            tracks[ch] = tracks[ch] + (swing(tracks[ch], c["spring"]) - tracks[ch]) * fade
+    out = []
+    for i in range(count):
+        pose = {ch: tracks[ch][i] for ch in CHANNELS}
+        pose["space"] = c["space"]
+        out.append(solver(pose))
+    return out
+
+
+def aim_pose(solver):
+    pose = merged(STAND, STANCE, arm("R", **AIM_R), arm("L", **BACK_L))
+    pose["space"] = {"R": "world", "L": "chest"}
+    return solver(pose)
