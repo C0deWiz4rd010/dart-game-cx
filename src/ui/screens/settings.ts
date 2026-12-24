@@ -1,0 +1,47 @@
+import type { SettingsV2 } from '../../game/save/schema';
+import { ASSIST_IDS } from '../../game/throw/assist';
+import { openDialog } from '../a11y/dialog';
+import { button, h, rangeField, selectField, toggleField } from '../dom';
+import type { AppPort } from '../port';
+import type { Router } from '../router';
+import { de } from '../strings.de';
+import { createFrame, type FramedScreen } from './frame';
+
+export const createSettings = (router: Router, app: AppPort): FramedScreen => {
+  const t = de.settings;
+  const set = <K extends keyof SettingsV2>(key: K) => (value: SettingsV2[K] | string): void =>
+    app.change((save) => void (save.settings[key] = value as SettingsV2[K]));
+  const reset = async (): Promise<void> => {
+    const { title, text, confirm, cancel } = de.reset;
+    const yes = await openDialog({
+      title,
+      text,
+      actions: [{ label: cancel, value: false }, { label: confirm, value: true, kind: 'danger' }],
+      cancelValue: false
+    });
+    if (yes) app.reset();
+  };
+  return createFrame(router, 'settings', t.title, () => {
+    const { settings } = app.save;
+    const who = app.turn;
+    const player = app.save[who];
+    return [
+      h(
+        'div',
+        { class: 'stack' },
+        h('h2', {}, t.throwing(player.name)),
+        selectField(t.assist, Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]])), player.assist, (value) => app.change((save) => void (save[who].assist = value as typeof player.assist))),
+        selectField(t.handedness, t.hands, player.handedness, (value) => app.change((save) => void (save[who].handedness = value as typeof player.handedness))),
+        rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
+        toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
+        h('h2', {}, t.senses),
+        toggleField(t.sound, settings.sound, set('sound')),
+        toggleField(t.vibration, settings.vibration, set('vibration')),
+        selectField(t.palette, t.palettes, settings.palette, set('palette')),
+        selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
+        selectField(t.quality, t.qualities, settings.quality, set('quality')),
+        button(t.reset, () => void reset(), 'danger')
+      )
+    ];
+  });
+};

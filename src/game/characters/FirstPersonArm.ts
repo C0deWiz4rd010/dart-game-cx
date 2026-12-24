@@ -140,7 +140,7 @@ export class FirstPersonArm {
       this.dart.release();
       this.dart = null;
     }
-    this.solve();
+    if (this.state.kind !== 'hidden') this.solve();
   }
 
   /** Wo der Dart die Hand verlässt, umgerechnet in die Hauptszene: gleicher Bildpunkt, gleiche Größe. */

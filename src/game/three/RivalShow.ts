@@ -9,6 +9,8 @@ import type { BoardScene } from './BoardScene';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
+const INTRO_MS = 2200;
+
 const isFigure = (id: string | null): id is FigureId => id !== null && id in FIGURES;
 
 /**
@@ -31,8 +33,32 @@ export class RivalShow {
     return this.style === 'full';
   }
 
-  load(rivalId: string | null): void {
-    void this.scene.rival.load(isFigure(rivalId) ? FIGURES[rivalId] : null);
+  load(rivalId: string | null): Promise<void> {
+    return this.scene.rival.load(isFigure(rivalId) ? FIGURES[rivalId] : null);
+  }
+
+  /** Bild hinter den Menüs: der Gegner an der Linie oder ohne Gegner die Scheibe. */
+  async present(rivalId: string | null): Promise<void> {
+    this.cancel();
+    this.scene.rivalDart(null);
+    this.scene.setShot({ kind: rivalId ? 'lounge' : 'board' });
+    const before = this.scene.rival.view;
+    await this.load(rivalId);
+    const { view } = this.scene.rival;
+    if (view && view !== before) {
+      view.setExpression('smile');
+      view.play('intro');
+    }
+  }
+
+  /** Auftritt vor dem ersten Dart. Liefert, wie lange er dauert. */
+  intro(calm: boolean): number {
+    const { view } = this.scene.rival;
+    if (!view || calm) return 0;
+    this.scene.setShot({ kind: 'reaction', wide: true });
+    view.setExpression('smile');
+    view.play('intro');
+    return INTRO_MS;
   }
 
   /** Der Gegner legt an. Liefert die Zeit bis zum Loslassen. */
@@ -55,7 +81,7 @@ export class RivalShow {
 
   /** Der Dart verlässt die Hand, im selben Augenblick springt die Kamera zur Scheibe. */
   fly(aim: PointMm, hit: PointMm): Vec3 {
-    const from = this.scene.rival.tip();
+    const from = this.scene.rivalTip();
     this.scene.rivalDart(null);
     if (this.style === 'full') {
       this.scene.setShot({ kind: 'impact', from: boardToWorld(aim, new Vector3()), to: boardToWorld(hit, new Vector3()) });

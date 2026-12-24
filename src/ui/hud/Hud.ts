@@ -77,7 +77,7 @@ export class Hud {
         <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
-      <section class="card" aria-live="polite" hidden></section>
+      <section class="card" role="dialog" aria-labelledby="card-title" hidden></section>
       <aside class="side"><h2>${de.hud.history}</h2><ol class="history"></ol></aside>
     `;
     const find = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector(selector) as T;
@@ -168,7 +168,7 @@ export class Hud {
       else parts.push(el);
       return el;
     };
-    add('h2', content.title);
+    add('h2', content.title).id = 'card-title';
     for (const line of content.lines ?? []) add('p', line);
     if (content.table) {
       const table = add('table');
@@ -192,7 +192,12 @@ export class Hud {
     }
     this.card.replaceChildren(...parts);
     this.card.hidden = false;
-    actions.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+    this.focusTarget.focus({ preventScroll: true });
+  }
+
+  /** Wohin der Tastaturfokus gehört: auf eine offene Karte, sonst auf die Scheibe. */
+  get focusTarget(): HTMLElement {
+    return (this.cardKey !== null && this.card.querySelector<HTMLElement>('.primary')) || this.stage;
   }
 
   hideCard(): void {

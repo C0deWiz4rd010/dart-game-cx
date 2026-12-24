@@ -274,8 +274,22 @@ SHEET = [("idle", 30), ("watch", 0), ("walk", 0), ("walk", 7), ("stance", 0), ("
          ("win", 88), ("lose", 40), ("intro", 20), ("intro", 45), ("throwHard", 12), ("throwLob", 21)]
 
 
+def portrait(scene, name, spec, rig, m):
+    """Brustbild für die Gegnerauswahl."""
+    g, shift = sample(Solver(rig, Solver().pinch_pose), CLIPS["idle"])[30]
+    open_eyes(g)
+    rot, pos = rig.solve(g, shift)
+    ob = preview_object(name, m, skin(m["co"], m["joints"], m["weights"], rig, rot, pos), spec, m["normal"])
+    ob.rotation_euler.z = np.radians(10)
+    top = m["co"][:, 2].max()
+    studio(scene, (0, 0, top - 0.2), 1.0, 1.5)
+    scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.035, 0.075, 0.062, 1)
+    camera(scene, (0, -9, top - 0.14), (0, 0, top - 0.2), ortho=0.56)
+    beauty(scene, os.path.join(ROOT, "public/assets/portraits", f"{name}.webp"), 256, 256, 64)
+
+
 def main():
-    a = args(("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}))
+    a = args(("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}))
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
@@ -294,10 +308,14 @@ def main():
             os.makedirs(BUILD, exist_ok=True)
             pickle.dump((m, rig), open(cache, "wb"))
         say(name, f"{len(m['faces'])} Dreiecke, Höhe {m['co'][:, 2].max():.2f} m, {time.time() - started:.1f} s")
-        export(name + suffix, rig, m, solver)
-        write_maps(name + suffix, m)
+        if not a.portrait:
+            export(name + suffix, rig, m, solver)
+            write_maps(name + suffix, m)
         row.append((name, spec, rig, m))
-    if a.poses:
+    if a.portrait:
+        for name, spec, rig, m in row:
+            portrait(scene, name, spec, rig, m)
+    elif a.poses:
         for name, spec, rig, m in row:
             pose_sheet(scene, name, spec, rig, m, SHEET)
     elif a.preview and row and row[0][0] != "arm":

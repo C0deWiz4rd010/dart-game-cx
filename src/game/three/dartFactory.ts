@@ -90,10 +90,13 @@ interface CacheEntry {
   users: number;
 }
 
+/** So viele unbenutzte Modelle bleiben liegen. Neu gebaut werden müsste sonst mitten im Wurf. */
+const KEEP_UNUSED = 4;
+
 const cacheKey = (c: DartConfig): string =>
   [c.tipShape, c.tipColor, c.barrelShape, c.barrelColor, c.gripPattern, c.shaftColor, c.shaftTransparency, c.flightShape, c.flightColor, c.flightPattern].join('|');
 
-/** Teilt Geometrie und Material zwischen gleichen Darts und gibt sie frei, wenn der letzte verschwindet. */
+/** Teilt Geometrie und Material zwischen gleichen Darts und wirft nur die ältesten unbenutzten weg. */
 export class DartModelCache {
   private readonly entries = new Map<string, CacheEntry>();
   private readonly gripTextures = new Map<string, Promise<[THREE.Texture | null, THREE.Texture | null]>>();
@@ -102,8 +105,9 @@ export class DartModelCache {
     return this.entries.size;
   }
 
-  acquire(config: DartConfig): DartView {
-    const key = cacheKey(config);
+  /** Hand und Scheibe liegen in verschiedenen Szenen. Teilten sie ein Material, wechselte es in jedem Bild das Programm. */
+  acquire(config: DartConfig, place: 'hand' | 'board' = 'board'): DartView {
+    const key = `${place}|${cacheKey(config)}`;
     let entry = this.entries.get(key);
     if (!entry) {
       entry = {
@@ -116,6 +120,9 @@ export class DartModelCache {
       void this.applyGrip(config.gripPattern, key, entry);
     }
     entry.users += 1;
+    // Zuletzt benutzte stehen hinten.
+    this.entries.delete(key);
+    this.entries.set(key, entry);
 
     const owned = entry;
     const root = new THREE.Group();
@@ -135,12 +142,17 @@ export class DartModelCache {
         released = true;
         root.removeFromParent();
         owned.users -= 1;
-        if (owned.users === 0) {
-          this.entries.delete(key);
-          disposeEntry(owned);
-        }
+        this.trim();
       }
     };
+  }
+
+  private trim(): void {
+    const unused = [...this.entries].filter(([, { users }]) => users === 0);
+    for (const [key, entry] of unused.slice(0, Math.max(unused.length - KEEP_UNUSED, 0))) {
+      this.entries.delete(key);
+      disposeEntry(entry);
+    }
   }
 
   dispose(): void {

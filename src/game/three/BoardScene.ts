@@ -16,6 +16,7 @@ import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
+import { createFootShadow, loadRoom } from './room';
 import { viewOf, type Shot } from './shots';
 import { ImpactParticles } from './ImpactParticles';
 import { Reticle, type ReticleState } from './Reticle';
@@ -38,7 +39,8 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
-const PORTRAIT_EVERY = 5;
+/** Jedes wievielte Bild das Porträt neu zeichnet. */
+const PORTRAIT_EVERY = { low: 30, medium: 10, high: 5 };
 
 export class BoardScene {
   private readonly scene = new THREE.Scene();
@@ -52,8 +54,12 @@ export class BoardScene {
   readonly rival = new Rival();
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
+  portraitWanted = false;
   private readonly portraitInk = this.portrait.getContext('2d');
+  private readonly footShadow = createFootShadow();
   private frames = 0;
+  /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
+  private poseMs = 0;
   private shot: Shot | null = null;
   private shotMs = 0;
   private arm: FirstPersonArm | null = null;
@@ -75,7 +81,7 @@ export class BoardScene {
   constructor(
     private readonly host: HTMLElement,
     /** Bereich, den die Anzeige frei lässt. Dorthin rückt die Kamera die Scheibe. */
-    private readonly freeArea: HTMLElement,
+    private freeArea: HTMLElement,
     private options: BoardSceneOptions
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -96,19 +102,24 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group, this.footShadow);
+    this.footShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
     this.observer.observe(this.host);
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
+    void loadRoom('kneipe').then((loaded) => {
+      this.scene.add(loaded.group);
+      this.render();
+    });
     void loadArm(OWN_ARM).then((parts) => {
       this.arm = new FirstPersonArm(parts);
       this.arm.scene.environment = this.scene.environment;
       this.arm.scene.environmentIntensity = 0.6;
       this.layout();
-      if (this.held) this.arm.pick(this.darts.acquire(this.held));
+      if (this.held) this.arm.pick(this.darts.acquire(this.held, 'hand'));
     });
   }
 
@@ -116,12 +127,22 @@ export class BoardScene {
     return this.renderer.info;
   }
 
+  /** Menüs und Match lassen verschiedene Bereiche frei. */
+  setFreeArea(area: HTMLElement): void {
+    if (area === this.freeArea) return;
+    this.observer.unobserve(this.freeArea);
+    this.freeArea = area;
+    this.observer.observe(area);
+    this.layout();
+  }
+
   layout(): void {
     const width = Math.max(this.host.clientWidth, 1);
     const height = Math.max(this.host.clientHeight, 1);
     const size = this.renderer.getSize(new THREE.Vector2());
     const ratio = getPixelRatio(this.options.quality);
-    if (size.x !== width || size.y !== height || this.renderer.getPixelRatio() !== ratio) {
+    const resized = size.x !== width || size.y !== height || this.renderer.getPixelRatio() !== ratio;
+    if (resized) {
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(width, height);
     }
@@ -134,7 +155,7 @@ export class BoardScene {
     const boardPxPerM = height / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFit.fovDeg) / 2) * AIM_EYE.z);
     this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
-    this.render();
+    if (resized) this.render();
   }
 
   private currentFit(): FitResult {
@@ -185,23 +206,32 @@ export class BoardScene {
     this.zoomAnchor = aim;
   }
 
+  /** Bis das neue Gesicht da ist, bleibt das Feld leer. */
+  clearPortrait(): void {
+    this.portraitInk?.clearRect(0, 0, this.portrait.width, this.portrait.height);
+    this.frames = -1;
+  }
+
   setPalette(id: keyof typeof PALETTES): void {
     this.board.setPalette(PALETTES[id]);
   }
 
   updateOptions(options: BoardSceneOptions): void {
+    const { quality, reducedMotion, handedness } = this.options;
+    if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness) return;
     this.options = options;
     this.layout();
   }
 
   beginAim(config: DartConfig): void {
     this.held = config;
-    this.arm?.pick(this.darts.acquire(config));
+    this.arm?.pick(this.darts.acquire(config, 'hand'));
   }
 
   /** Abwurf: Der Arm schnellt vor. Liefert, wo und wann der Dart die Hand verlässt. */
   release(): { from: Vec3; delayMs: number } {
     this.held = null;
+    this.updatePoses();
     if (!this.arm) return { from: { ...FLIGHT_START, x: this.options.handedness === 'left' ? -FLIGHT_START.x : FLIGHT_START.x }, delayMs: 0 };
     const { x, y, z } = this.arm.releasePose(this.camera).tip;
     this.arm.throw();
@@ -215,8 +245,22 @@ export class BoardScene {
     this.reticle.object.visible = shot === null;
   }
 
+  /** Spitze des Darts in der Hand des Gegners, genau in diesem Augenblick. */
+  rivalTip(): Vec3 {
+    this.updatePoses();
+    return this.rival.tip();
+  }
+
+  private updatePoses(): void {
+    if (this.poseMs === 0) return;
+    this.arm?.update(this.poseMs);
+    this.rival.update(this.poseMs);
+    this.poseMs = 0;
+  }
+
   /** Legt dem Gegner einen Dart in die Hand oder nimmt ihn weg. */
   rivalDart(config: DartConfig | null): void {
+    this.updatePoses();
     this.rival.hold(config && this.darts.acquire(config));
   }
 
@@ -233,7 +277,7 @@ export class BoardScene {
   syncDartConfig(config: DartConfig): void {
     if (!this.held) return;
     this.held = config;
-    this.arm?.swap(this.darts.acquire(config));
+    this.arm?.swap(this.darts.acquire(config, 'hand'));
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
@@ -289,8 +333,8 @@ export class BoardScene {
   animate(dtMs: number): void {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);
-    this.arm?.update(dtMs);
-    this.rival.update(dtMs);
+    this.poseMs += dtMs;
+    this.footShadow.visible = this.rival.view !== null;
     this.shotMs += dtMs;
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
     const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
@@ -300,8 +344,10 @@ export class BoardScene {
 
   /** Zeichnet das Porträt in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. */
   private drawPortrait(): void {
-    const every = resolveQuality(this.options.quality) === 'low' ? PORTRAIT_EVERY * 6 : PORTRAIT_EVERY;
     this.frames += 1;
+    // Beim Halten zählt jedes Bild, und in seinen eigenen Einstellungen ist der Gegner ohnehin groß zu sehen.
+    if (!this.portraitWanted || this.zoomAnchor || (this.shot && this.shot.kind !== 'impact')) return;
+    const every = PORTRAIT_EVERY[resolveQuality(this.options.quality)];
     const camera = this.portraitInk && this.frames % every === 0 ? this.rival.aimPortrait() : null;
     if (!camera || !this.portraitInk) return;
     const { domElement } = this.renderer;
@@ -328,7 +374,10 @@ export class BoardScene {
   }
 
   render(): void {
+    this.updatePoses();
+    this.rival.setShown(true);
     this.drawPortrait();
+    this.rival.setShown(this.shot !== null && this.shot.kind !== 'impact' && this.shot.kind !== 'board');
     if (this.shot) {
       this.placeShot(this.shot);
     } else {
