@@ -25,13 +25,13 @@ export interface ArmPose {
   fist: number;
 }
 
-const READY: ArmPose = { depth: 0.47, right: 0.088, up: -0.1, pitch: 0.06, pinch: 1, open: 0, fist: 0 };
-const DRAWN: ArmPose = { depth: 0.37, right: 0.092, up: -0.088, pitch: 0.16, pinch: 1, open: 0, fist: 0 };
-const RELEASE: ArmPose = { depth: 0.5, right: 0.086, up: -0.092, pitch: 0.03, pinch: 1, open: 0, fist: 0 };
-const FOLLOW: ArmPose = { depth: 0.58, right: 0.09, up: -0.13, pitch: -0.75, pinch: 0, open: 1, fist: 0 };
-const LOW: ArmPose = { depth: 0.44, right: 0.2, up: -0.52, pitch: -0.5, pinch: 0.3, open: 0, fist: 0 };
-const CHEER: ArmPose = { depth: 0.46, right: 0.17, up: -0.1, pitch: 1.2, pinch: 0, open: 0, fist: 1 };
-const FRUST: ArmPose = { depth: 0.44, right: 0.17, up: -0.17, pitch: 0.5, pinch: 0, open: 1, fist: 0 };
+const READY: ArmPose = { depth: 0.47, right: 0.042, up: -0.128, pitch: 0.06, pinch: 1, open: 0, fist: 0 };
+const DRAWN: ArmPose = { depth: 0.37, right: 0.05, up: -0.118, pitch: 0.16, pinch: 1, open: 0, fist: 0 };
+const RELEASE: ArmPose = { depth: 0.47, right: 0.04, up: -0.122, pitch: 0.03, pinch: 1, open: 0, fist: 0 };
+const FOLLOW: ArmPose = { depth: 0.58, right: 0.045, up: -0.165, pitch: -0.75, pinch: 0, open: 1, fist: 0 };
+const LOW: ArmPose = { depth: 0.44, right: 0.12, up: -0.55, pitch: -0.5, pinch: 0.3, open: 0, fist: 0 };
+const CHEER: ArmPose = { depth: 0.46, right: 0.1, up: -0.17, pitch: 1.2, pinch: 0, open: 0, fist: 1 };
+const FRUST: ArmPose = { depth: 0.44, right: 0.1, up: -0.22, pitch: 0.5, pinch: 0, open: 1, fist: 0 };
 
 export const PICK_MS = 340;
 const FOLLOW_MS = 210;

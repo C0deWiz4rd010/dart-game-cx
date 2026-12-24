@@ -110,7 +110,7 @@ describe('Eigener Arm', () => {
       const sizeHand = arm.camera.projectionMatrix.elements[5] / -shown.z;
       expect(Math.abs(sizeFlying / sizeHand - 1)).toBeLessThan(0.03);
       // Der Flug muss sichtbar vor der Scheibe beginnen.
-      expect(tip.z).toBeGreaterThan(0.6);
+      expect(tip.z).toBeGreaterThan(0.5);
     }
   });
 

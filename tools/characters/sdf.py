@@ -109,7 +109,7 @@ class Field:
     def finish(self, d, p):
         d = d - self.inflate
         if self.detail is not None:
-            near = np.abs(d) < 0.012
+            near = np.abs(d) < 0.022
             d = d.copy()
             d[near] -= self.detail(p[near])
         for clip in self.clips:
@@ -126,7 +126,8 @@ class Field:
         axes = [lo[i] + h * np.arange(n[i]) for i in range(3)]
         d = np.full(n, BIG)
         for prim in self.prims:
-            reach = prim.k + self.inflate + 0.03
+            # Abgeflachte Körper melden zu kleine Abstände. Ein knapper Rand hinterließe dort eine sichtbare Stufe.
+            reach = 4 * (prim.k + self.inflate) + 0.03
             i0 = np.clip(np.floor((prim.lo - reach - lo) / h).astype(int), 0, n)
             i1 = np.clip(np.ceil((prim.hi + reach - lo) / h).astype(int) + 1, 0, n)
             if np.any(i1 <= i0):

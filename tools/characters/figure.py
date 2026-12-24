@@ -557,6 +557,8 @@ class Body:
             spots.append((hip + (0, -0.08, -0.04), (-sx, 0, 0.7), 0.004, 17, 0.08))
             tiny += [(knee + (0, 0.06, 0.01), (0.3 * sx, 0, 1), 0.0028, 38, 0.07), (knee + (0, -0.05, 0.02), (0.6 * sx, 0, 1), 0.0016, 34, 0.06),
                      (foot + (0, -0.04, 0.06), (0.4 * sx, 0.3, 1), 0.0032, 40, 0.06), (hip + (-sx * 0.05, -0.07, 0.0), (-sx, 0, 0.8), 0.003, 34, 0.07), (hip + (0, 0.09, -0.03), (sx * 0.4, 0, 1), 0.0026, 30, 0.07)]
+            # Der Saum steht hinten über, sonst sticht die Ferse zackig durch den Stoff.
+            prims.append(cone(foot + (0, 0.008, 0.05), foot + (0, 0.02, -0.04), s1 + wide, s1 + wide + 0.008, f"shin_{side}", 0.025))
             out = wide + grow
             line = [hip + (sx * (t0 + out + 0.02), 0, 0.09), hip + (sx * (t0 + out), 0, 0), knee + (sx * (t1 + out), 0.004, 0), foot + (sx * (s1 + out), 0, 0)]
             seams += [groove(line, 0.004, 0.0018), stitches([q + (0, 0.007, 0) for q in line])]

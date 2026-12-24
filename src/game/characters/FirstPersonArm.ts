@@ -8,7 +8,7 @@ import type { FigureMaterials } from './materials';
 import type { FigureSpec } from './types';
 
 /** Die Hand erscheint in dieser Tiefe so viel größer als die Scheibe dahinter. */
-const HAND_SCALE = 2.2;
+const HAND_SCALE = 1.6;
 const SCALE_DEPTH = 0.5;
 const TARGET_DEPTH = 2.2;
 const SHOULDER = new THREE.Vector3(0.17, -0.3, 0.1);
