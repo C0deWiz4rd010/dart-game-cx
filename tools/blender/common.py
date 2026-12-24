@@ -175,7 +175,9 @@ def camera(scene, location, target, lens=70, ortho=None):
     return ob
 
 
-def beauty(scene, path, width, height, samples=96):
+def beauty(scene, path, width, height, samples=96, alpha=False):
+    scene.render.film_transparent = alpha
+    scene.render.image_settings.color_mode = "RGBA" if alpha else "RGB"
     scene.use_nodes = False
     scene.render.resolution_x, scene.render.resolution_y = width, height
     scene.render.resolution_percentage = 100

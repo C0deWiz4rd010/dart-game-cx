@@ -13,8 +13,12 @@ import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
 import { planBotDart } from './ai/botPlanner';
+import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
+import { bookRecord } from './career/career';
+import { emptied, isDue, record, startRecorder, type Recorder } from './career/stats';
+import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
@@ -29,16 +33,15 @@ import { BOARD_MM, wireDistance, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
 import { MatchSnapshot } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
-import type { DartLoadout, PlayerProfile, SaveV2 } from './save/schema';
-import { DEFAULT_LOADOUT } from './save/schema';
-import { dartLook } from './state/defaults';
+import type { PlayerProfile, SaveV2 } from './save/schema';
+import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
 import { resolveQuality } from './systems/responsive';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow } from './three/RivalShow';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
-import { barrelById, throwParams } from './throw/dartStats';
+import { throwParams } from './throw/dartStats';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { explainThrow, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
@@ -51,6 +54,8 @@ const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
+/** In der Werkstatt steht die Kneipe still, dort zählt der Dart im Vordergrund. */
+const STILL_EVERY = 12;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -83,6 +88,8 @@ export class GameApp {
   private readonly input: ThrowInput;
   private readonly cloud: HitCloud | null;
   private runner: MatchRunner | null = null;
+  /** Zählt die eigenen Würfe, bis sie gebucht sind. */
+  private recorder: Recorder | null = null;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -92,6 +99,7 @@ export class GameApp {
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
   private lastFrame = 0;
+  private frames = 0;
 
   constructor(root: HTMLElement) {
     const app = this;
@@ -170,6 +178,12 @@ export class GameApp {
     return match?.seats[match.seat].profile === 'guest' ? this.save.guest : this.save.owner;
   }
 
+  /** Dart des Werfers oder seines Gegners. */
+  private dartOf(bot: boolean): DartSet {
+    const rivalId = bot ? this.match?.seats.find((seat) => seat.rivalId !== null)?.rivalId : null;
+    return dartSetById(rivalId ? rivalById(rivalId).dart : this.thrower.dart.barrelId);
+  }
+
   private get assist(): Assist {
     return ASSISTS[this.thrower.assist];
   }
@@ -209,7 +223,8 @@ export class GameApp {
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
     }
-    this.scene.render();
+    this.frames += 1;
+    if (this.ui.router.current !== 'workshop' || this.frames % STILL_EVERY === 1) this.scene.render();
     this.debug?.end(now);
   }
 
@@ -220,7 +235,7 @@ export class GameApp {
     const { machine } = this.input;
     const holding = machine.state === 'holding';
     const holdMs = machine.holdMs(now);
-    const params = throwParams(barrelById(this.thrower.dart.barrelId).stats);
+    const params = throwParams(this.dartOf(false).stats);
     const { assist } = this;
     if (holding) {
       const key = dartKey(match);
@@ -271,6 +286,7 @@ export class GameApp {
   /** Menüs über einem laufenden Match halten es an, alle anderen beenden es. Gesichert ist es nach jedem Dart. */
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
+    this.frames = 0;
     if (id === 'match') {
       this.clock.resume('menu');
     } else if (this.runner && (id === 'settings' || id === 'help')) {
@@ -296,6 +312,7 @@ export class GameApp {
   }
 
   private closeMatch(): void {
+    this.bookOpenVisit();
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
@@ -333,9 +350,29 @@ export class GameApp {
     this.scene.portraitWanted = rivalSeat >= 0;
     this.scene.clearPortrait();
     begin(this.runner);
+    this.recorder = this.runner.state && startRecorder(this.runner.state, { day: localDay(), goalId: null, assist: this.save.owner.assist });
     [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : null));
     this.syncHud();
     this.ui.router.go('match');
+  }
+
+  /** Bucht eigene Aufnahmen und Legs, sobald sie zu Ende sind. */
+  private count(effect: FlowEffect): void {
+    if (!this.recorder) return;
+    this.recorder = record(this.recorder, effect);
+    if (isDue(this.recorder, effect)) this.book(this.recorder);
+  }
+
+  private book(rec: Recorder): void {
+    this.store.update((save) => void Object.assign(save, bookRecord(save, rec).save));
+    this.recorder = emptied(rec);
+  }
+
+  /** Beim Verlassen zählt für das Dart-Set auch die offene Aufnahme. Alles andere holt das Weiterspielen nach. */
+  private bookOpenVisit(): void {
+    const rec = this.recorder;
+    if (rec && rec.tally.set.darts > 0) this.book({ ...rec, tally: { ...emptied(rec).tally, set: rec.tally.set } });
+    this.recorder = null;
   }
 
   /** Ersetzt den bisherigen Zeitgeber. Die Spieluhr steht in jeder Pause, damit auch dieser. */
@@ -363,11 +400,12 @@ export class GameApp {
     const { match } = this;
     if (!match || match.stuck.length === 0) return;
     const bot = match.seats[match.seat].kind === 'bot';
-    this.scene.placeStuck(match.stuck, dartLook(bot ? RIVAL_DART : this.thrower.dart));
+    this.scene.placeStuck(match.stuck, this.dartOf(bot));
   }
 
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
+    this.count(effect);
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
     const bot = state.seats['seat' in effect ? effect.seat : state.seat].kind === 'bot';
@@ -450,10 +488,10 @@ export class GameApp {
       case 'aiming':
         this.applyThrower();
         this.show.watch();
-        this.scene.beginAim(dartLook(this.thrower.dart));
+        this.scene.beginAim(this.dartOf(false));
         break;
       case 'botAiming':
-        this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), dartLook(RIVAL_DART)));
+        this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
         break;
       case 'landed':
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
@@ -564,7 +602,7 @@ export class GameApp {
     if (!match || !runner || !this.canHold) return;
     const key = dartKey(match);
     const raw = resolveThrow(
-      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: barrelById(thrower.dart.barrelId).stats, assist },
+      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist },
       streamFor(key, 'skill')
     );
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce }, streamFor(key, 'settle'));
@@ -592,7 +630,7 @@ export class GameApp {
     const { from, delayMs } = bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
     const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: settled.flightMs };
     const flight = this.flights.launch(path, { throwId, settled }, this.clock.nowMs);
-    this.scene.showFlight(flight.id, dartLook(bot ? RIVAL_DART : this.thrower.dart));
+    this.scene.showFlight(flight.id, this.dartOf(bot));
   }
 
   /** Erst beim Einschlag gibt es Punkte. */
@@ -622,7 +660,7 @@ export class GameApp {
       wireDistanceMm: wireDistance(settled.point),
       nearestStuckMm: Math.min(...match.stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
       speedMs: (OCHE_M / flightMs) * 1000,
-      weightG: barrelById(bot ? RIVAL_DART.barrelId : this.thrower.dart.barrelId).stats.weightG,
+      weightG: this.dartOf(bot).stats.weightG,
       strongStreak: this.strongStreak
     });
     for (const { id, gain, rate } of sounds) this.audio.play(id, { gain, rate, pan: (0.3 * x) / BOARD_MM.edge });
@@ -647,7 +685,7 @@ export class GameApp {
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
     this.applyThrower();
-    this.scene.syncDartConfig(dartLook(this.thrower.dart));
+    this.scene.syncDart(this.dartOf(false));
     this.ui.setHand(this.save.owner.handedness);
   }
 
@@ -664,13 +702,6 @@ export class GameApp {
     if (this.match) this.ui.hud.render(hudModel(this.match));
   }
 }
-
-/** Ein schlichter Dart für alle Gegner, bis sie in Schritt P eigene bekommen. */
-const RIVAL_DART: DartLoadout = {
-  ...DEFAULT_LOADOUT,
-  flightPattern: 'solid',
-  colors: { tip: '#c9ced2', barrel: '#8b9196', shaft: '#2a2c30', flight: '#d9483b' }
-};
 
 const noteFor = (breakdown: ThrowBreakdown): string => {
   const note = explainThrow(breakdown);

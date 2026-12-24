@@ -8,6 +8,7 @@ const decimal = (n: number): string => n.toFixed(1).replace('.', ',');
 export const de = {
   /** Eine Nachkommastelle mit Komma. */
   number: decimal,
+  percent: (share: number) => `${Math.round(share * 100)}\u00a0%`,
   hud: {
     mode: 'Modus',
     darts: 'Darts',
@@ -42,7 +43,7 @@ export const de = {
     duo: 'Zu zweit',
     duoText: 'Abwechselnd an einem Gerät',
     workshop: 'Deine Darts',
-    workshopText: 'Form, Griff und Farben',
+    workshopText: 'Sechzehn Sets und ihre Werte',
     more: 'Weiteres'
   },
   rivals: {
@@ -115,23 +116,46 @@ export const de = {
   },
   dart: {
     title: 'Deine Darts',
-    name: 'Name',
-    barrel: 'Barrel',
-    barrels: {
-      allround: 'Allround',
-      praezision: 'Präzision',
-      ruhe: 'Ruhige Hand',
-      tempo: 'Tempo',
-      gutmuetig: 'Gutmütig',
-      kontrolle: 'Kontrolle'
-    } as Record<string, string>,
+    sets: 'Dart-Set',
+    worn: 'In deiner Hand',
+    locked: 'Gesperrt',
+    take: 'In die Hand nehmen',
+    /** Gesperrt, und noch nicht zu kaufen. */
+    later: (price: string | null) => `${price === null ? 'Dann bekommst du es geschenkt.' : `Dann kostet es ${price}.`} Die Karriere kommt mit einem späteren Update.`,
+    price: (price: string, own: string) => `Kostet ${price}, du hast ${own}.`,
+    earn: 'Münzen gibt es für jede 180 und jedes Finish ab 100.',
+    values: 'Werte',
+    versus: (name: string) => `Verglichen mit ${name}, dem Set in deiner Hand`,
+    grams: (n: number) => `${n} g`,
+    weight: 'Gewicht',
+    weightText: 'Schwer liegt ruhiger, leicht fliegt schneller',
+    stats: {
+      precision: ['Präzision', 'Kleinere Streuung'],
+      stability: ['Ruhe', 'Der Arm schwankt weniger'],
+      speed: ['Tempo', 'Fliegt schneller, Zeitfehler wirken schwächer'],
+      forgiveness: ['Nachsicht', 'Verzeiht ungenaues Loslassen']
+    } as const,
+    build: 'Aufbau',
+    grip: 'Griff',
+    grips: { ring: 'Ringe', knurl: 'Rändelung', spiral: 'Spirale', shark: 'Haifischzähne', micro: 'Feinrillen', grooves: 'Längsrillen', smooth: 'Glatt' },
     tip: 'Spitze',
     tips: { classic: 'Klassisch', needle: 'Nadel', grip: 'Geriffelt' },
     flight: 'Flight',
-    flights: { kite: 'Drachen', slim: 'Schmal', delta: 'Delta' },
-    grip: 'Griff',
-    grips: { ring: 'Ringe', spiral: 'Spirale', knurl: 'Rändelung' },
-    colors: { tip: 'Farbe Spitze', barrel: 'Farbe Barrel', shaft: 'Farbe Schaft', flight: 'Farbe Flight' }
+    flights: { kite: 'Drachen', slim: 'Schmal', delta: 'Delta', standard: 'Standard', pear: 'Birne', shield: 'Schild', swallow: 'Schwalbe', sail: 'Segel' },
+    record: {
+      title: 'Deine Würfe mit diesem Set',
+      empty: 'Noch kein Wurf. Nimm es in die Hand und spiel eine Runde.',
+      darts: 'Würfe',
+      perDart: 'Schnitt pro Dart',
+      trebles: 'Triple-Quote',
+      doubles: 'Doppel getroffen',
+      bull: 'Bull-Quote',
+      stuck: 'Stecken geblieben',
+      count180: '180er',
+      legs: 'Gewonnene Legs',
+      best: (format: string) => `Bestes Leg ${format}`,
+      bestDarts: (n: number) => one(n, 'Dart', 'Darts')
+    }
   },
   tutorial: {
     title: 'So wirfst du',

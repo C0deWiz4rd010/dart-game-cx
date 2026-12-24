@@ -113,6 +113,6 @@ describe('Bestwert', () => {
 
   it('kennt nur Modi mit Regeln', () => {
     expect(engineFor('x01').id).toBe('x01');
-    expect(() => engineFor('cricket')).toThrow();
+    expect(() => engineFor('quatsch' as never)).toThrow();
   });
 });

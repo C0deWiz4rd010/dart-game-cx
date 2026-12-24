@@ -1,0 +1,108 @@
+import { chooseTarget } from '../../src/game/ai/target';
+import { DART_SETS } from '../../src/game/darts/catalogue';
+import { threeDartAverage, type LegTotals } from '../../src/game/rules/average';
+import type { PointMm } from '../../src/game/rules/board';
+import { streamFor, type DartKey } from '../../src/game/rules/rng';
+import { DARTS_PER_VISIT, applyDart, beginVisit, toScoredDart } from '../../src/game/rules/x01';
+import { ASSISTS, type AssistId } from '../../src/game/throw/assist';
+import { BARREL_TYPES, throwParams, type DartStats } from '../../src/game/throw/dartStats';
+import { resolveThrow } from '../../src/game/throw/resolveThrow';
+import { settleLanding } from '../../src/game/throw/settleLanding';
+import { swayAt, swayPhases } from '../../src/game/throw/sway';
+import { ABORT_BEFORE_MS, FIRST_RING_MS } from '../../src/game/throw/timing';
+
+/** Annahmen über Menschen, noch ohne Messung am Handy. */
+export interface Player {
+  id: string;
+  /** Streuung der Hand beim Zielen je Achse. */
+  aimMm: number;
+  /** Streuung des Loslassens um den Ringschluss. */
+  timingMs: number;
+  /** Anteil des Schwankens, den der Spieler nicht ausgleicht. */
+  swayLeft: number;
+}
+
+export const PLAYERS: readonly Player[] = [
+  { id: 'schwach', aimMm: 18, timingMs: 70, swayLeft: 1 },
+  { id: 'gut', aimMm: 6, timingMs: 28, swayLeft: 0.6 }
+];
+
+const throwAt = (aim: PointMm, dart: DartStats, player: Player, assistId: AssistId, key: DartKey) => {
+  const assist = ASSISTS[assistId];
+  const human = streamFor(key, 'mood');
+  const at = { x: aim.x + human.gauss() * player.aimMm, y: aim.y + human.gauss() * player.aimMm };
+  const holdMs = Math.max(ABORT_BEFORE_MS, FIRST_RING_MS + human.gauss() * player.timingMs);
+  const sway = swayAt(holdMs, throwParams(dart).swayMm * assist.sway * player.swayLeft, swayPhases(streamFor(key, 'sway')));
+  return resolveThrow({ aim: at, swayShown: sway, holdMs, calibrationMs: 0, dart, assist }, streamFor(key, 'skill')).point;
+};
+
+/** Mittlere Streuung je Achse mit dem Standarddart. Danach wählt der Spieler sein Ziel, mit jedem Set das gleiche. */
+const usualSpread = (player: Player, assist: AssistId, seed: number): number => {
+  const throws = 2000;
+  let sum = 0;
+  for (let visit = 0; visit < throws; visit += 1) {
+    const p = throwAt({ x: 0, y: 0 }, BARREL_TYPES[0].stats, player, assist, { matchSeed: seed, leg: 0, visit, seat: 1, dart: 0 });
+    sum += p.x * p.x + p.y * p.y;
+  }
+  return Math.sqrt(sum / (2 * throws));
+};
+
+const MAX_VISITS = 400;
+/** Ohne Timing wirken Tempo und Nachsicht nicht, deshalb zählt „ruhig“ nicht zur Abwägung. */
+export const BALANCED_ASSISTS = ['locker', 'normal', 'profi'] as const satisfies readonly AssistId[];
+/** Größter erlaubter Abstand zwischen bestem und schwächstem Set, gemessen am Mittel aller Sets. */
+export const MAX_BAND = 0.07;
+
+/** Schnitt über ganze Legs 501 mit Doppel-Out. Gleicher Startwert heißt für jeden Dart gleiche Hand und gleiches Glück. */
+export const measureSet = (dart: DartStats, player: Player, assist: AssistId, legs: number, matchSeed: number): number => {
+  const cfg = { start: 501, out: 'double' } as const;
+  const sigma = usualSpread(player, assist, matchSeed);
+  const totals: LegTotals[] = [];
+  for (let leg = 0; leg < legs; leg += 1) {
+    let rest: number = cfg.start;
+    let dartsThrown = 0;
+    let visit = 0;
+    for (; rest > 0 && visit < MAX_VISITS; visit += 1) {
+      let open = beginVisit(rest);
+      const stuck: PointMm[] = [];
+      for (const d of [0, 1, 2] as const) {
+        const key: DartKey = { matchSeed, leg, visit, seat: 0, dart: d };
+        const { aim } = chooseTarget({ rest: open.rest, dartsLeft: (DARTS_PER_VISIT - d) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
+        const settled = settleLanding(throwAt(aim, dart, player, assist, key), stuck, { bounce: ASSISTS[assist].bounce }, streamFor(key, 'settle'));
+        if (settled.kind === 'stuck') stuck.push(settled.point);
+        const step = applyDart(cfg, open, toScoredDart(settled));
+        open = step.visit;
+        dartsThrown += 1;
+        if (step.visitOver) break;
+      }
+      rest = open.rest;
+    }
+    if (rest > 0) throw new Error(`Leg ohne Ende: ${player.id}, ${assist}, Leg ${leg}`);
+    totals.push({ points: cfg.start, dartsThrown });
+  }
+  return threeDartAverage(totals);
+};
+
+export interface Column {
+  player: Player;
+  assist: AssistId;
+  /** Schnitt je Set, in der Reihenfolge von `DART_SETS`. */
+  averages: number[];
+  band: number;
+}
+
+export const measureColumn = (player: Player, assist: AssistId, legs: number, seed: number): Column => {
+  const averages = DART_SETS.map((set) => measureSet(set.stats, player, assist, legs, seed));
+  const mean = averages.reduce((sum, value) => sum + value, 0) / averages.length;
+  return { player, assist, averages, band: (Math.max(...averages) - Math.min(...averages)) / mean };
+};
+
+export const rankOf = (averages: readonly number[], index: number): number => 1 + averages.filter((value) => value > averages[index]).length;
+
+export const run = (assists: readonly AssistId[], legs: number): void => {
+  const columns = assists.flatMap((assist) => PLAYERS.map((player) => measureColumn(player, assist, legs, 20261224)));
+  const row = (label: string, cells: string[]): void => console.log(label.padEnd(16) + cells.map((cell) => cell.padStart(16)).join(''));
+  row('', columns.map(({ player, assist }) => `${player.id}/${assist}`));
+  DART_SETS.forEach((set, i) => row(set.id, columns.map(({ averages }) => `${averages[i].toFixed(2)} (${rankOf(averages, i)})`)));
+  row('Spanne', columns.map(({ band }) => `${(100 * band).toFixed(1)} %`));
+};

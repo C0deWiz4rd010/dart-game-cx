@@ -22,6 +22,9 @@ export class ModelStage {
   private pitch = 0.15;
   private radius = 0.3;
   private zoom = 1;
+  /** Halbe Kantenlängen des Modells. */
+  private readonly half = new THREE.Vector3();
+  private framed: { yaw: number; pitch: number } | null = null;
   /** Umdrehungen pro Sekunde, wenn niemand zieht. */
   spin = 0.06;
   onFrame: ((dtMs: number) => void) | null = null;
@@ -60,7 +63,8 @@ export class ModelStage {
     object.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(object);
     const centre = box.getCenter(new THREE.Vector3());
-    this.radius = (box.getSize(new THREE.Vector3()).length() / 2) * margin;
+    box.getSize(this.half).multiplyScalar(0.5);
+    this.radius = this.half.length() * margin;
     const holder = new THREE.Group();
     holder.position.copy(centre).negate();
     holder.add(object);
@@ -71,6 +75,24 @@ export class ModelStage {
   look(yaw: number, pitch: number): void {
     this.yaw = yaw;
     this.pitch = pitch;
+  }
+
+  /** Für lange Modelle: Der Abstand ist so gewählt, dass sie bei diesem Blick das Bild füllen, und bleibt dann beim Drehen gleich. */
+  fill(yaw: number, pitch: number): void {
+    this.framed = { yaw, pitch };
+    this.look(yaw, pitch);
+  }
+
+  private get distance(): number {
+    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    if (!this.framed) return this.radius / Math.sin(Math.atan(tan)) / Math.min(1, this.camera.aspect);
+    const { x, y, z } = this.half;
+    const { yaw, pitch } = this.framed;
+    const [cy, sy, cp, sp] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw)), Math.cos(pitch), Math.abs(Math.sin(pitch))];
+    const wide = x * cy + z * sy;
+    const high = x * sy * sp + y * cp + z * cy * sp;
+    const deep = x * sy * cp + y * sp + z * cy * cp;
+    return Math.max(high / tan, wide / (tan * this.camera.aspect)) * 1.08 + deep * 0.6;
   }
 
   setLight(light: StageLight): void {
@@ -105,7 +127,7 @@ export class ModelStage {
       this.yaw += (dt / 1000) * this.spin * Math.PI * 2;
     }
     this.onFrame?.(dt);
-    const distance = (this.radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.min(1, this.camera.aspect)) * this.zoom;
+    const distance = this.distance * this.zoom;
     this.camera.position.set(
       Math.sin(this.yaw) * Math.cos(this.pitch) * distance,
       Math.sin(this.pitch) * distance,

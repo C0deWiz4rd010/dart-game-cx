@@ -13,6 +13,10 @@
   grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
 }
 
+.screen--workshop {
+  grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
+}
+
 .screen__panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -291,7 +295,8 @@
 @media (min-width: 640px) and (orientation: landscape), (min-width: 900px) {
   .screen,
   .screen--home,
-  .screen--opponents {
+  .screen--opponents,
+  .screen--workshop {
     grid-template: 'panel view' minmax(0, 1fr) / min(46vw, 440px) minmax(0, 1fr);
   }
 
@@ -333,4 +338,192 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.6rem;
+}
+
+/* Werkstatt */
+.screen--workshop .screen__view {
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(closest-side, rgba(58, 50, 41, 0.9), rgba(14, 13, 12, 0.86));
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.sets {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0 -1rem 0.7rem;
+  padding: 3px 1rem 0.5rem;
+  border: 0;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+
+.sets__item {
+  position: relative;
+  flex: none;
+}
+
+.sets input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sets__card {
+  display: grid;
+  justify-items: center;
+  width: 124px;
+  padding: 0.3rem 0.2rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.sets__card img {
+  width: 108px;
+  height: 72px;
+}
+
+.sets__card--locked img {
+  opacity: 0.6;
+}
+
+.sets small {
+  color: var(--muted);
+}
+
+.sets input:checked + .sets__card {
+  border-color: var(--brass);
+  box-shadow: inset 0 -4px var(--brass);
+}
+
+.sets input:focus-visible + .sets__card {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.workshop h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.5rem;
+}
+
+.workshop h3 {
+  margin: 0.3rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.note {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.lock {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+}
+
+.lock p {
+  margin: 0;
+}
+
+.values {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.values li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.6rem;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+}
+
+.values__name small {
+  display: block;
+  color: var(--muted);
+}
+
+.values strong {
+  grid-area: 1 / 2;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.values strong small {
+  display: inline-block;
+  min-width: 2.2rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.values .up {
+  color: var(--mint);
+}
+
+.values .down {
+  color: var(--danger);
+}
+
+/* Der Strich zeigt den Wert des Sets in der Hand. */
+.values__bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.values__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--brass);
+}
+
+.values__bar b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--text);
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

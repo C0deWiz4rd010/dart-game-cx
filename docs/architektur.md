@@ -4,7 +4,7 @@ Diese Datei legt fest, was mehrere Schritte gemeinsam nutzen. Sie entstand aus e
 
 ## Regeln
 
-- `src/game/{rules,flow,ai,throw}` kennen weder DOM noch Three.js und nutzen kein `Math.random`. Ein Test prüft das.
+- `src/game/{rules,flow,ai,throw,career,darts}` kennen weder DOM noch Three.js und nutzen kein `Math.random`. Ein Test prüft das.
 - Regeln rechnen in mm (Ursprung im Bull, x rechts, y oben), die Darstellung in Metern. Umrechnung nur in `three/units.ts`.
 - Öffentliche Zeiten sind Millisekunden mit der Endung `Ms`. Sekunden kommen nur innerhalb der Flugformeln vor.
 - Ein Match gehört `flow/matchFlow.ts`. Animationen folgen dem Ablauf und können ihn nie anhalten.
@@ -99,3 +99,10 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 
 - `tools/blender/room.py` baut die Kneipe, backt das Cycles-Licht in zwei Bilder (`wand` um die Scheibe, `raum` für den Rest) und schreibt `public/assets/room/`. Neu backen: `node tools/blender/build.mjs room --samples=96`.
 - `src/game/three/room.ts` lädt ihn unbeleuchtet, also mit zwei Zeichenaufrufen. Fehlt eine Datei, erscheint ein einfacher Raum aus Code.
+
+## Darts
+
+- `src/game/darts/catalogue.ts` beschreibt alle Sets als Daten, `form.ts` rechnet daraus den fertigen Umriss. Spielmodell (`three/dartFactory.ts`) und Blender (`tools/blender/dart.py`) nutzen dieselbe Form, sonst passen die gebackenen Bilder nicht. Nach jeder Änderung an Form, Farbe oder Zone neu backen: `node tools/blender/build.mjs dart --sets=<id>`, ohne `--sets` alle in etwa 80 Sekunden.
+- Je Set liegen fünf Bilder in `public/assets/dart/`: `farbe`, `relief`, `metall` (Rauheit in Grün, Metall in Blau), `flight` und `bild` für die Werkstatt. Fehlen sie, erscheint der Dart in den Grundfarben des Sets.
+- Ein Dart kostet zwei Zeichenaufrufe. Der gespeicherte Schlüssel heißt weiter `barrelId`, gelesen wird er nur über `dartSetById`.
+- Eigene Würfe zählt `career/stats.ts`. `GameApp` bucht nach jeder Aufnahme und jedem Leg. Beim Verlassen kommt für das Set auch die offene Aufnahme dazu, alles andere holt `startRecorder` beim Weiterspielen nach.

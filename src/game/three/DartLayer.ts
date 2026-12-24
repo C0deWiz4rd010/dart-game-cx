@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DartConfig } from '../state/types';
+import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { DartModelCache, DartView } from './dartFactory';
 import { DART_PENETRATION } from './dartShape';
@@ -20,9 +20,9 @@ export class DartLayer {
     return this.stuck.length;
   }
 
-  showFlight(id: number, config: DartConfig): THREE.Object3D {
+  showFlight(id: number, set: DartSet): THREE.Object3D {
     this.removeFlight(id);
-    const view = this.cache.acquire(config);
+    const view = this.cache.acquire(set);
     this.flying.set(id, view);
     this.scene.add(view.root);
     return view.root;
@@ -50,8 +50,8 @@ export class DartLayer {
   }
 
   /** Ein Dart, der schon steckt, etwa nach dem Vorspulen. */
-  place(at: Vec3, config: DartConfig): void {
-    const view = this.cache.acquire(config);
+  place(at: Vec3, set: DartSet): void {
+    const view = this.cache.acquire(set);
     view.root.position.set(at.x, at.y, at.z);
     view.root.lookAt(this.ahead.set(at.x, at.y - 0.12, at.z - 1));
     view.root.translateZ(DART_PENETRATION);

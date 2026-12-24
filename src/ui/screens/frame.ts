@@ -8,7 +8,7 @@ export interface FramedScreen extends Screen {
 }
 
 /** Gemeinsamer Rahmen: Tafel mit Kopfzeile und daneben freie Sicht in die Kneipe. */
-export const createFrame = (router: Router, name: string, title: string, build: (refresh: () => void) => (Node | null)[], options: { onEnter?: () => void; root?: boolean } = {}): FramedScreen => {
+export const createFrame = (router: Router, name: string, title: string, build: (refresh: () => void) => (Node | null)[], options: { onEnter?: () => void; onLeave?: () => void; root?: boolean } = {}): FramedScreen => {
   const body = h('div', { class: 'screen__body' });
   const view = h('div', { class: 'screen__view', 'aria-hidden': 'true' });
   const head = options.root
@@ -23,6 +23,7 @@ export const createFrame = (router: Router, name: string, title: string, build: 
       refresh();
       body.scrollTop = 0;
       options.onEnter?.();
-    }
+    },
+    leave: options.onLeave
   };
 };

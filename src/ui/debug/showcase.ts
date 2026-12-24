@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { CharacterLibrary } from '../../game/characters/CharacterLibrary';
 import { FIGURES } from '../../game/characters/figures';
 import { CLIP_IDS, EXPRESSIONS, type CharacterView, type ClipId, type Expression, type FigureSpec } from '../../game/characters/types';
-import { DEFAULT_DART } from '../../game/state/defaults';
-import type { DartConfig } from '../../game/state/types';
+import { rivalById } from '../../game/ai/roster';
+import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
 import { createBoard } from '../../game/three/boardFactory';
 import { DartModelCache } from '../../game/three/dartFactory';
 import { ModelStage, type StageLight } from '../../game/three/ModelStage';
@@ -18,15 +18,16 @@ export interface ShowcaseItem {
   load(): Promise<{ object: THREE.Object3D; figure?: CharacterView; frame?: (dtMs: number) => void; dispose(): void }>;
 }
 
-const dart = (id: string, title: string, config: Partial<DartConfig>): ShowcaseItem => ({
-  id,
-  title,
+const dart = (set: DartSet): ShowcaseItem => ({
+  id: set.id,
+  title: `Dart: ${set.name}`,
   fine: 'darts-fein.webp',
   yaw: 1.2,
   pitch: 0.35,
   async load() {
     const cache = new DartModelCache();
-    const view = cache.acquire({ ...DEFAULT_DART, ...config });
+    const view = cache.acquire(set);
+    await view.ready;
     return { object: view.root, dispose: () => cache.dispose() };
   }
 });
@@ -43,7 +44,7 @@ const figure = (spec: FigureSpec): ShowcaseItem => ({
     // `&ersatz` zeigt die Figur, die erscheint, wenn die Modelldatei fehlt.
     const view = await library.create(query.has('ersatz') ? { ...spec, id: `${spec.id}-fehlt` } : spec);
     const cache = new DartModelCache();
-    const dartView = cache.acquire(DEFAULT_DART);
+    const dartView = cache.acquire(dartSetById(rivalById(spec.id).dart));
     dartView.root.position.z = 0.058;
     view.dartSocket.add(dartView.root);
     return {
@@ -73,13 +74,7 @@ export const SHOWCASE: ShowcaseItem[] = [
       return { object: board.group, dispose: () => board.dispose() };
     }
   },
-  dart('dart-ringe', 'Dart mit Ringen', { gripPattern: 'ring' }),
-  dart('dart-raendel', 'Dart mit Rändelung', {
-    gripPattern: 'knurl', barrelShape: 'torpedo', flightShape: 'delta', barrelColor: '#8f98a3', shaftColor: '#2b2b30', flightColor: '#e8432e'
-  }),
-  dart('dart-spirale', 'Dart mit Spirale', {
-    gripPattern: 'spiral', barrelShape: 'tapered', flightShape: 'slim', barrelColor: '#5a5f68', shaftColor: '#e9e2d0', flightColor: '#f3b630'
-  })
+  ...DART_SETS.map(dart)
 ];
 
 /** `?vitrine`: alle Modelle drehbar ansehen, mit Lichtwechsel und Drahtgitter. */

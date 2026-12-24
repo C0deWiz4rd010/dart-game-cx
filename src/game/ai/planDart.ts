@@ -6,14 +6,17 @@ import type { RivalSpec, RivalTraits } from './roster';
 import { rivalSigma } from './skill';
 import { chooseTarget, type Target, type TargetInput } from './target';
 
-export interface PlanDartInput extends TargetInput {
+export interface BotThrow {
   /** Darts dieser Aufnahme, die schon in der Scheibe stecken. */
   stuck: readonly PointMm[];
-  opponentRest: number | null;
   key: DartKey;
   rival: RivalSpec;
   /** Verschiebt die Stärke um so viele Punkte im Schnitt. */
   strengthOffset: number;
+}
+
+export interface PlanDartInput extends TargetInput, BotThrow {
+  opponentRest: number | null;
 }
 
 const SPEED_MS: Record<RivalTraits['tempo'], number> = { slow: 5.8, normal: 6.5, fast: 7.4 };
@@ -21,32 +24,36 @@ const MOOD_LIMIT = 2;
 /** Ab hier genügen dem Gegner ein Einfachfeld und ein Doppel. Höhere Finishes gelingen zu selten, um zu drohen. */
 const THREAT_REST = 60;
 
-/** Faktor auf die Streuung aus Laune, Schlussdoppel und drohender Niederlage. */
-const spreadFactor = (input: PlanDartInput, target: Target): number => {
-  const { moodSwing, doublePressure, clutch } = input.rival.traits;
-  // Eine Laune gilt für die ganze Aufnahme, deshalb immer der Schlüssel des ersten Darts.
-  const mood = streamFor({ ...input.key, dart: 0 }, 'mood').gauss();
-  const onDouble = target.field.isDouble && target.field.score === input.rest;
-  const threatened = input.opponentRest !== null && input.opponentRest <= THREAT_REST;
-  return (
-    Math.exp(moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood))) *
-    (onDouble ? 1 + doublePressure : 1) *
-    (threatened ? 1 - clutch : 1)
-  );
+/** Faktor auf die Streuung aus der Laune. Sie gilt für die ganze Aufnahme, deshalb immer der Schlüssel des ersten Darts. */
+export const moodFactor = ({ key, rival }: BotThrow): number => {
+  const mood = streamFor({ ...key, dart: 0 }, 'mood').gauss();
+  return Math.exp(rival.traits.moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood)));
 };
 
-/** Ein Dart der KI. Hängt nur von der Eingabe ab, deshalb ändert Vorspulen nie das Ergebnis. */
-export const planDart = (input: PlanDartInput): SettledThrow => {
-  const sigma = rivalSigma(input.rival, input.strengthOffset);
-  const target = chooseTarget(input, sigma, input.rival.traits.scoringAim);
-  const spread = sigma * spreadFactor(input, target);
+/** Dazu Schlussdoppel und drohende Niederlage. */
+const spreadFactor = (input: PlanDartInput, target: Target): number => {
+  const { doublePressure, clutch } = input.rival.traits;
+  const onDouble = target.field.isDouble && target.field.score === input.rest;
+  const threatened = input.opponentRest !== null && input.opponentRest <= THREAT_REST;
+  return moodFactor(input) * (onDouble ? 1 + doublePressure : 1) * (threatened ? 1 - clutch : 1);
+};
+
+/** Wurf auf einen Punkt mit der Streuung in mm. */
+export const throwAt = (input: BotThrow, aim: PointMm, spread: number): SettledThrow => {
   const skill = streamFor(input.key, 'skill');
-  const raw = { x: target.aim.x + skill.gauss() * spread, y: target.aim.y + skill.gauss() * spread };
+  const raw = { x: aim.x + skill.gauss() * spread, y: aim.y + skill.gauss() * spread };
   const speed = SPEED_MS[input.rival.traits.tempo];
   return {
-    aim: target.aim,
+    aim,
     settled: settleLanding(raw, input.stuck, { bounce: true }, streamFor(input.key, 'settle')),
     flightMs: flightMs(speed, solveAngle(speed, raw.y) ?? 0),
     breakdown: null
   };
+};
+
+/** Ein Dart der KI bei x01. Hängt nur von der Eingabe ab, deshalb ändert Vorspulen nie das Ergebnis. */
+export const planDart = (input: PlanDartInput): SettledThrow => {
+  const sigma = rivalSigma(input.rival, input.strengthOffset);
+  const target = chooseTarget(input, sigma, input.rival.traits.scoringAim);
+  return throwAt(input, target.aim, sigma * spreadFactor(input, target));
 };

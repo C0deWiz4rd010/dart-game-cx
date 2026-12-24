@@ -44,7 +44,7 @@ beforeAll(async () => {
 });
 
 const ready = (): void => {
-  arm.pick({ root: new THREE.Group(), grip: new THREE.Object3D(), release: () => {} });
+  arm.pick({ root: new THREE.Group(), grip: new THREE.Object3D(), ready: Promise.resolve(), release: () => {} });
   arm.update(PICK_MS);
 };
 
@@ -92,7 +92,7 @@ describe('Eigener Arm', () => {
       arm.setLayout(w, h, pxPerM(camera, h), hand);
       ready();
       const dart = new THREE.Object3D();
-      arm.pick({ root: dart as THREE.Group, grip: dart, release: () => {} });
+      arm.pick({ root: dart as THREE.Group, grip: dart, ready: Promise.resolve(), release: () => {} });
       arm.update(PICK_MS);
       const ndc = boardToWorld(aimPoint('T20'), new THREE.Vector3()).project(camera);
       arm.setAim(ndc, 1);
