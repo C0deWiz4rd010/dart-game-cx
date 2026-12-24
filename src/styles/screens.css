@@ -124,3 +124,100 @@
   justify-content: flex-end;
   gap: 0.6rem;
 }
+
+.setup {
+  display: grid;
+  gap: 1rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chips[hidden],
+.setup .field[hidden] {
+  display: none;
+}
+
+.chips legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.chips label {
+  position: relative;
+}
+
+.chips input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chips span {
+  display: grid;
+  place-content: center;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  text-align: center;
+}
+
+.chips small {
+  color: var(--muted);
+}
+
+/* Die Auswahl zeigt sich an Rahmen und Unterstrich, nicht nur an der Farbe. */
+.chips input:checked + span {
+  border-color: var(--brass);
+  box-shadow: inset 0 -4px var(--brass);
+}
+
+.chips input:focus-visible + span {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.setup .field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.setup .field input {
+  min-height: 44px;
+  max-width: 55%;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.setup__more {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.setup__more button {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+}
+
+.setup__more span {
+  color: var(--muted);
+}
