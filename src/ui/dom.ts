@@ -38,6 +38,12 @@ export const chips = <T extends string>(name: string, label: string, entries: re
     )
   );
 
+/** Rückt die gewählte Karte einer waagerechten Leiste in die Mitte. */
+export const centreChecked = (strip: HTMLElement | null): void => {
+  const card = strip?.querySelector<HTMLElement>('input:checked')?.parentElement;
+  if (strip && card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+};
+
 export const selectField = (label: string, entries: Record<string, string>, value: string, onPick: (value: string) => void): HTMLLabelElement => {
   const select = h('select', { onchange: () => onPick(select.value) }, ...Object.entries(entries).map(([id, text]) => h('option', { value: id }, text)));
   select.value = value;

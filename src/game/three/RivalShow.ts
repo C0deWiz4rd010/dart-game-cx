@@ -34,6 +34,11 @@ export class RivalShow {
     return this.style === 'full';
   }
 
+  /** Die Figur ist geladen und steht in der Kneipe. */
+  get isThere(): boolean {
+    return this.scene.rival.view !== null;
+  }
+
   load(who: Guest): Promise<void> {
     return this.scene.rival.load(who === null ? null : dressed(typeof who === 'string' ? { baseId: who, palette: {} } : who));
   }

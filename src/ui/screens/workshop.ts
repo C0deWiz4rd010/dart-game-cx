@@ -4,7 +4,7 @@ import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { assetUrl } from '../../game/three/assets';
 import { DartStage } from '../../game/three/DartStage';
 import { prefersReducedMotion } from '../a11y/motion';
-import { button, h } from '../dom';
+import { button, centreChecked, h } from '../dom';
 import { formatName } from '../hud/matchView';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -88,7 +88,8 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       app.change((save) => void (save.wallet = buy(save, unlock.id) ?? save.wallet));
       done();
     }, 'primary');
-    return h('div', { class: 'lock' }, h('strong', {}, t.locked), ...lines.map((line) => line && h('p', {}, line)), buy(app.save, unlock.id) && purchase);
+    const earn = button(careerDe.toCareer, () => router.go('career'));
+    return h('div', { class: 'lock' }, h('strong', {}, t.locked), ...lines.map((line) => line && h('p', {}, line)), buy(app.save, unlock.id) ? purchase : earn);
   };
 
   const screen: FramedScreen = createFrame(
@@ -164,11 +165,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   );
 
   /** Rückt das gewählte Set in die Mitte der Leiste. */
-  const centre = (): void => {
-    const strip = screen.el.querySelector<HTMLElement>('.sets');
-    const card = strip?.querySelector<HTMLElement>('input:checked')?.parentElement;
-    if (strip && card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
-  };
+  const centre = (): void => centreChecked(screen.el.querySelector<HTMLElement>('.sets'));
 
   const { enter } = screen;
   screen.enter = () => {

@@ -52,6 +52,8 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
+/** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
+const ENTRANCE_WAIT_MS = 1500;
 const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
@@ -95,6 +97,8 @@ export class GameApp {
   /** Das laufende Match, falls es zur Karriere gehört. */
   private career: CareerMatch | null = null;
   private booking: CareerBooking | null = null;
+  /** Fertig, sobald der Gegner in der Kneipe steht. */
+  private entrance: Promise<void> = Promise.resolve();
   /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
   private featCoins = 0;
   /** Setzt die laufende Phase nach einer Weile fort. */
@@ -366,7 +370,7 @@ export class GameApp {
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
     const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null);
-    void this.show.load(career?.opponent ?? seats[rivalSeat]?.rivalId ?? null);
+    this.entrance = this.show.load(career?.opponent ?? seats[rivalSeat]?.rivalId ?? null);
     this.scene.portraitWanted = rivalSeat >= 0;
     this.scene.clearPortrait();
     begin(this.runner);
@@ -552,9 +556,17 @@ export class GameApp {
   }
 
   /** Der Gegner tritt auf, sofern seine Figur schon geladen ist. Ein Tipp auf „Vorspulen“ beginnt sofort. */
-  private playIntro({ seats }: MatchState): void {
-    const rival = seats.find(({ rivalId }) => rivalId !== null);
-    const ms = rival ? this.show.intro(prefersReducedMotion(this.save.settings.reducedMotion)) : 0;
+  private playIntro(state: MatchState, waited = false): void {
+    const rival = state.seats.find(({ rivalId }) => rivalId !== null);
+    const calm = prefersReducedMotion(this.save.settings.reducedMotion);
+    if (rival && !calm && !waited && !this.show.isThere) {
+      this.ui.hud.setSkippable(true);
+      this.pace(ENTRANCE_WAIT_MS, () => this.begin());
+      return void this.entrance.then(() => {
+        if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
+      });
+    }
+    const ms = rival ? this.show.intro(calm) : 0;
     if (ms === 0) return this.begin();
     this.ui.hud.setSkippable(true);
     const { career } = this;

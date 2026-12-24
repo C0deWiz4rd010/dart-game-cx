@@ -21,6 +21,18 @@ const gestureNames: Record<string, string> = {
 /** Texte zu Karriere, Tagesziel, Erfolgen und Statistik. */
 export const careerDe = {
   title: 'Karriere',
+  tile: (tier: TierId, coins: number) => `${tiers[tier].name} · ${times(coins, '1 Münze', 'Münzen')}`,
+  against: (name: string) => `Karriere gegen ${name}`,
+  steps: 'Stufen',
+  progress: (n: number, all: number) => `${n} von ${all} geschlagen`,
+  passed: 'Geschafft',
+  ahead: 'Noch nicht erreicht',
+  opponent: 'Gegner',
+  beaten: (n: number) => (n === 1 ? 'Einmal geschlagen' : `${n}-mal geschlagen`),
+  rules: (start: number, out: string, legs: number) => `${start}, ${out}, ${legs === 1 ? 'ein Leg' : `${legs} Legs zum Sieg`}`,
+  reward: (win: number, loss: number) => `Sieg ${times(win, '1 Münze', 'Münzen')}, Niederlage ${loss}`,
+  play: (name: string) => `Gegen ${name} antreten`,
+  spend: 'Deine Darts',
   tiers,
   tierUp: (tier: TierId) => `Aufstieg: ${tiers[tier].name}`,
   coins: (n: number) => times(n, '1 Münze', 'Münzen'),
@@ -41,6 +53,9 @@ export const careerDe = {
     rounds,
     next: (round: number) => `Weiter: ${rounds[round]}`,
     you: 'Du',
+    open: 'offen',
+    legs: (own: number, other: number) => `${own} zu ${other} Legs`,
+    prize: (coins: number) => `Der Pokal bringt dazu ${coins} Münzen.`,
     won: 'Du bist Stadtmeister!',
     lost: (champion: string) => `Ausgeschieden. Den Pokal holt ${champion}.`,
     trophies: (n: number) => times(n, '1 Pokal', 'Pokale')

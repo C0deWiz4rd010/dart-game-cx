@@ -3,6 +3,7 @@ import { Hud } from './hud/Hud';
 import type { AppPort } from './port';
 import { Router, browserHistory, type ScreenId } from './router';
 import type { FramedScreen } from './screens/frame';
+import { createCareer } from './screens/career';
 import { createHelp } from './screens/help';
 import { createHome } from './screens/home';
 import { createModes } from './screens/modes';
@@ -40,6 +41,7 @@ export class Shell {
       ['home', createHome(router, app, choice)],
       ['opponents', createOpponents(router, app, choice)],
       ['modes', createModes(router, app)],
+      ['career', createCareer(router, app)],
       ['workshop', createWorkshop(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)]

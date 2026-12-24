@@ -1,9 +1,11 @@
 import { RIVALS } from '../../game/ai/roster';
+import { matchById } from '../../game/career/career';
 import { button, h, tile } from '../dom';
 import { matchTitle } from '../hud/matchView';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { careerDe } from '../texts/career.de';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
 
@@ -16,6 +18,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
     t.title,
     (refresh) => {
       const open = app.openMatch();
+      const { career, wallet } = app.save;
+      const against = open && matchById(career, open.matchId)?.opponent.name;
       const quick = { ...choice, opponent: rival().id };
       const names = { owner: app.save.owner.name, guest: app.save.guest.name };
       const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
@@ -28,7 +32,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
                 h(
                   'div',
                   { class: 'split' },
-                  tile(t.resume, matchTitle(open), () => app.resume(), { class: 'tile tile--primary' }),
+                  tile(t.resume, against ? `${careerDe.against(against)} · ${matchTitle(open)}` : matchTitle(open), () => app.resume(), { class: 'tile tile--primary' }),
                   button(t.discard, () => {
                     app.discard();
                     refresh();
@@ -37,6 +41,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
               ]
             : []),
           tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open ? 'tile' : 'tile tile--primary' }),
+          tile(careerDe.title, careerDe.tile(career.tier, wallet.coins), go('career')),
           h(
             'div',
             { class: 'tiles' },

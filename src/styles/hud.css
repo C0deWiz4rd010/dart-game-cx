@@ -262,6 +262,14 @@
   overflow-wrap: anywhere;
 }
 
+.card p {
+  margin: 0;
+}
+
+.card p + p {
+  margin-top: -0.4rem;
+}
+
 .card table {
   width: 100%;
   border-collapse: collapse;
@@ -283,9 +291,15 @@
   text-align: left;
 }
 
+/* Bleibt sichtbar, wenn die Karte auf kleinen Bildschirmen geblättert werden muss. */
 .card__actions {
+  position: sticky;
+  bottom: -1.2rem;
   display: grid;
   gap: 0.5rem;
+  margin: 0 -0.3rem -1.2rem;
+  padding: 0.3rem 0.3rem 1.2rem;
+  background: rgb(28, 30, 34);
 }
 
 .toast {
@@ -303,6 +317,13 @@
   text-overflow: ellipsis;
   transform: translateX(-50%);
   white-space: nowrap;
+  width: max-content;
+}
+
+/* Die Vorstellung eines Gegners darf über zwei Zeilen gehen. */
+.toast span {
+  text-wrap: balance;
+  white-space: normal;
 }
 
 .toast[data-kind='bust'] {

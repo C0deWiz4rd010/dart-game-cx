@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../src/game/ai/roster';
 import { bookById, bookRecord, buy, careerConfig, matchById, nextMatch, openMatches, startCup, UNLOCKS, isAvailable } from '../src/game/career/career';
@@ -159,7 +160,7 @@ describe('Gegner im Bild', () => {
         expect(spec.palette, who).toEqual({ ...base, ...opponent.palette });
         for (const slot of Object.keys(opponent.palette)) expect(base, `${who} ${slot}`).toHaveProperty(slot);
         expect(DART_SETS.some((set) => set.id === opponent.dart), who).toBe(true);
-        expect(opponent.portrait.startsWith(who)).toBe(true);
+        expect(readFileSync(`public/assets/portraits/${opponent.portrait}.webp`).length, opponent.portrait).toBeGreaterThan(1000);
       }
     }
     expect(dressed({ baseId: 'niemand', palette: {} })).toBeNull();
