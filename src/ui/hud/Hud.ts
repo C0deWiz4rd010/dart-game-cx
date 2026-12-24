@@ -47,8 +47,6 @@ const put = (el: HTMLElement, text: string): void => {
 export class Hud {
   readonly root = document.createElement('div');
   readonly stage: HTMLDivElement;
-  /** Hier hängt später das lebendige Porträt. */
-  readonly portraits: HTMLElement[];
   private readonly bar: HTMLElement;
   private readonly sides: SideView[];
   private readonly title: HTMLElement;
@@ -93,7 +91,6 @@ export class Hud {
       note: side.querySelector('.side-card__note') as HTMLElement,
       units: side.querySelector('.side-card__units') as HTMLElement
     }));
-    this.portraits = this.sides.map((side) => side.initial);
     this.title = find('.bar__title');
     this.info = find('.bar__info');
     this.slots = [...root.querySelectorAll<HTMLElement>('.slot')];
@@ -133,6 +130,13 @@ export class Hud {
     put(view.score, side.score);
     put(view.note, side.note);
     put(view.units, model.unitsToWin > 1 ? de.hud.legs(side.units) : '');
+  }
+
+  /** Lebendiges Bild statt des Anfangsbuchstabens, `null` bringt den Buchstaben zurück. */
+  setPortrait(seat: number, image: HTMLElement | null): void {
+    const { initial } = this.sides[seat];
+    if (image ? initial.firstElementChild === image : !initial.firstElementChild) return;
+    initial.replaceChildren(...(image ? [image] : []));
   }
 
   setMessage(message: Message | null): void {

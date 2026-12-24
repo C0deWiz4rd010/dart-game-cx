@@ -15,6 +15,8 @@ import { PALETTES } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
+import { Rival } from './Rival';
+import { viewOf, type Shot } from './shots';
 import { ImpactParticles } from './ImpactParticles';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -33,6 +35,10 @@ const MARGIN_PX = 8;
 const KICK_MS = 260;
 const HOLD_ZOOM = 1.2;
 const ZOOM_MS = 220;
+/** So lange rückt die Kamera in einer Einstellung langsam heran. */
+const DRIFT_MS = 4000;
+const PORTRAIT_PX = 56;
+const PORTRAIT_EVERY = 5;
 
 export class BoardScene {
   private readonly scene = new THREE.Scene();
@@ -43,6 +49,13 @@ export class BoardScene {
   private readonly reticle = new Reticle();
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
+  readonly rival = new Rival();
+  /** Lebendiges Porträt des Gegners für die Anzeige. */
+  readonly portrait = document.createElement('canvas');
+  private readonly portraitInk = this.portrait.getContext('2d');
+  private frames = 0;
+  private shot: Shot | null = null;
+  private shotMs = 0;
   private arm: FirstPersonArm | null = null;
   /** Dart, der in der Hand liegen soll. */
   private held: DartConfig | null = null;
@@ -83,7 +96,7 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group);
 
     this.host.appendChild(this.renderer.domElement);
     this.observer.observe(this.host);
@@ -195,6 +208,18 @@ export class BoardScene {
     return { from: { x, y, z }, delayMs: this.arm.releaseDelayMs };
   }
 
+  /** Einstellung im Zug des Gegners, `null` ist die Ansicht zum Zielen. Wechsel sind harte Schnitte. */
+  setShot(shot: Shot | null): void {
+    this.shot = shot;
+    this.shotMs = 0;
+    this.reticle.object.visible = shot === null;
+  }
+
+  /** Legt dem Gegner einen Dart in die Hand oder nimmt ihn weg. */
+  rivalDart(config: DartConfig | null): void {
+    this.rival.hold(config && this.darts.acquire(config));
+  }
+
   /** Hand herunternehmen, z. B. solange der Gegner wirft. */
   lowerArm(): void {
     this.held = null;
@@ -265,16 +290,52 @@ export class BoardScene {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);
     this.arm?.update(dtMs);
+    this.rival.update(dtMs);
+    this.shotMs += dtMs;
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
     const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
     const step = dtMs / ZOOM_MS;
     this.zoomPhase = target > this.zoomPhase ? Math.min(this.zoomPhase + step, 1) : Math.max(this.zoomPhase - step, target);
   }
 
+  /** Zeichnet das Porträt in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. */
+  private drawPortrait(): void {
+    const every = resolveQuality(this.options.quality) === 'low' ? PORTRAIT_EVERY * 6 : PORTRAIT_EVERY;
+    this.frames += 1;
+    const camera = this.portraitInk && this.frames % every === 0 ? this.rival.aimPortrait() : null;
+    if (!camera || !this.portraitInk) return;
+    const { domElement } = this.renderer;
+    const px = Math.floor(PORTRAIT_PX * this.renderer.getPixelRatio());
+    if (this.portrait.width !== px) this.portrait.width = this.portrait.height = px;
+    const size = this.renderer.getSize(new THREE.Vector2());
+    this.renderer.setScissorTest(true);
+    this.renderer.setScissor(0, 0, PORTRAIT_PX, PORTRAIT_PX);
+    this.renderer.setViewport(0, 0, PORTRAIT_PX, PORTRAIT_PX);
+    this.renderer.render(this.scene, camera);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, size.x, size.y);
+    this.portraitInk.clearRect(0, 0, px, px);
+    this.portraitInk.drawImage(domElement, 0, domElement.height - px, px, px, 0, 0, px, px);
+  }
+
+  private placeShot(shot: Shot): void {
+    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / DRIFT_MS, 1);
+    const { eye, target, tangents } = viewOf(shot, this.rival.subject, drift);
+    this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
+    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.lookAt(target.x, target.y, target.z);
+    this.camera.updateMatrixWorld();
+  }
+
   render(): void {
-    this.useFit(this.currentFit());
-    this.placeCamera(this.kick * (this.kickMs / KICK_MS) ** 2);
+    this.drawPortrait();
+    if (this.shot) {
+      this.placeShot(this.shot);
+    } else {
+      this.useFit(this.currentFit());
+      this.placeCamera(this.kick * (this.kickMs / KICK_MS) ** 2);
+    }
     this.renderer.render(this.scene, this.camera);
-    this.arm?.render(this.renderer);
+    if (!this.shot) this.arm?.render(this.renderer);
   }
 }

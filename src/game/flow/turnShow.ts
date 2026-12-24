@@ -1,3 +1,4 @@
+import type { ClipId, Expression } from '../characters/types';
 import { DARTS_PER_VISIT } from '../rules/x01';
 
 export type TurnStyle = 'full' | 'compact';
@@ -31,6 +32,47 @@ export interface StyleInput {
 
 /** Voll inszeniert werden nur der erste Zug und Finish-Chancen, sonst zieht sich das Match. */
 export const turnStyle = ({ visit, canFinish, calm }: StyleInput): TurnStyle => (!calm && (visit === 0 || canFinish) ? 'full' : 'compact');
+
+/** Wann die Wurfbewegung beginnt, damit die Hand genau am Ende der Zeit loslässt. Reicht die Zeit nicht, läuft sie schneller. */
+export const throwCue = (paceMs: number, releaseMs: number): { startMs: number; timeScale: number } => {
+  const startMs = Math.max(paceMs - releaseMs, 0);
+  return { startMs, timeScale: releaseMs / (paceMs - startMs) };
+};
+
+export interface Mood {
+  clip: ClipId | null;
+  expression: Expression;
+  /** Verdient ein eigenes Bild. */
+  big: boolean;
+}
+
+export interface VisitResult {
+  score: number;
+  bust: boolean;
+  won: boolean;
+}
+
+const mood = (clip: ClipId | null, expression: Expression, big = false): Mood => ({ clip, expression, big });
+
+/** Wie der Gegner seine eigene Aufnahme findet. */
+export const ownMood = ({ score, bust, won }: VisitResult): Mood => {
+  if (won) return mood('win', 'cheer', true);
+  if (bust) return mood('bust', 'angry', true);
+  if (score === 180) return mood('c180', 'cheer', true);
+  if (score >= 100) return mood('good', 'grin', true);
+  if (score >= 60) return mood('good', 'smile');
+  if (score < 20) return mood('miss', 'sad');
+  return mood(null, 'neutral');
+};
+
+/** Wie er die Aufnahme des Spielers findet. */
+export const watchMood = ({ score, bust, won }: VisitResult): Mood => {
+  if (won) return mood('lose', 'sad', true);
+  if (bust) return mood(null, 'smug');
+  if (score >= 100) return mood(null, 'shocked');
+  if (score < 20) return mood(null, 'grin');
+  return mood(null, 'neutral');
+};
 
 /** Dauer einer ganzen Aufnahme, wenn niemand vorspult. */
 export const turnMs = (style: TurnStyle, flightsMs: readonly number[]): number => {

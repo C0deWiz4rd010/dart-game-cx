@@ -16,10 +16,12 @@ import { impactSounds, isStrong } from './audio/impact';
 import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
+import { ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
 import type { ModeId } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
+import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
 import { BOARD_MM, wireDistance, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
@@ -29,7 +31,9 @@ import type { DartLoadout, PlayerProfile, SaveV2 } from './save/schema';
 import { DEFAULT_LOADOUT } from './save/schema';
 import { dartLook } from './state/defaults';
 import { buzz } from './systems/haptics';
+import { resolveQuality } from './systems/responsive';
 import { BoardScene } from './three/BoardScene';
+import { RivalShow } from './three/RivalShow';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
 import { barrelById, throwParams } from './throw/dartStats';
@@ -40,9 +44,7 @@ import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
 import { Calibration, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
-const PACE_MS = { botAim: 900, botFirst: 1500, landed: 300, botLanded: 450, visitEnd: 1100, unitEnd: 1800, result: 1400 };
-/** Hier verlässt der Dart eines Gegners seine Hand, solange noch keine Figur am Abwurf steht. */
-const RIVAL_HAND = { x: 0.38, y: 1.78, z: 1.35 };
+const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
@@ -52,6 +54,12 @@ interface Launched {
   settled: SettledThrow;
 }
 
+const visitResult = (state: MatchState): VisitResult => ({
+  score: state.visitDarts.reduce((sum, dart) => sum + dart.points, 0),
+  bust: state.outcome?.verdict.kind === 'bust',
+  won: (state.outcome?.unitWonBy ?? null) !== null
+});
+
 export class GameApp {
   private readonly store = new SaveStore(browserStorage());
   private readonly saveStatus = this.store.load();
@@ -59,6 +67,7 @@ export class GameApp {
   private readonly audio = new AudioBus();
   private readonly ui: UIManager;
   private readonly scene: BoardScene;
+  private readonly show: RivalShow;
   private readonly debug: DebugOverlay | null;
   private readonly clock = new GameClock();
   private readonly flights = new FlightSystem<Launched>({
@@ -112,6 +121,7 @@ export class GameApp {
       reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion),
       handedness: this.save.owner.handedness
     });
+    this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.stage, this.keys, {
       canAim: () => !this.clock.paused && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
@@ -265,6 +275,7 @@ export class GameApp {
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
   private open(mode: ModeId, begin: (runner: MatchRunner) => void): void {
     this.runner?.dispose();
+    this.show.cancel();
     this.input.cancel();
     this.flights.cancelAll('match');
     this.pace(null);
@@ -282,6 +293,9 @@ export class GameApp {
       }
     );
     begin(this.runner);
+    const rivalSeat = this.match?.seats.findIndex((seat) => seat.rivalId !== null) ?? -1;
+    this.show.load(this.match?.seats[rivalSeat]?.rivalId ?? null);
+    [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : null));
   }
 
   private offerResume(state: MatchState): void {
@@ -325,6 +339,7 @@ export class GameApp {
   private skip(): void {
     this.flights.cancelAll('vorspulen');
     this.pace(null);
+    this.show.watch();
     this.runner?.skip();
     this.showStuck();
   }
@@ -417,26 +432,43 @@ export class GameApp {
       }
       case 'aiming':
         this.applyThrower();
+        this.show.watch();
         this.scene.beginAim(dartLook(this.thrower.dart));
         break;
       case 'botAiming':
-        this.pace(state.dartInVisit === 0 ? PACE_MS.botFirst : PACE_MS.botAim);
+        this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), dartLook(RIVAL_DART)));
         break;
       case 'landed':
-        this.pace(bot ? PACE_MS.botLanded : PACE_MS.landed);
+        this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
-        this.pace(PACE_MS.visitEnd);
+        if (bot) {
+          this.pace(this.show.visitEnd(ownMood(visitResult(state))));
+        } else {
+          this.show.react(watchMood(visitResult(state)));
+          this.pace(PACE_MS.visitEnd);
+        }
         break;
       case 'unitEnd':
+        this.show.visitEnd((bot ? ownMood : watchMood)(visitResult(state)));
         this.pace(PACE_MS.unitEnd);
         break;
       case 'result':
+        this.show.visitEnd((bot ? ownMood : watchMood)(visitResult(state)));
         this.pace(PACE_MS.result, () => this.showResult(state));
         break;
       default:
         break;
     }
+  }
+
+  private styleInput(state: MatchState): StyleInput {
+    const { settings } = this.save;
+    return {
+      visit: state.stats[state.seat].visits,
+      canFinish: state.format.mode === 'x01' && canFinish((state.mode as X01State).rests[state.seat], 1, state.format.out ?? 'double'),
+      calm: prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'
+    };
   }
 
   private showResult(state: MatchState): void {
@@ -526,7 +558,7 @@ export class GameApp {
   private launch(throwId: number, settled: SettledThrow, bot: boolean): void {
     this.audio.play('whoosh');
     const to = boardToWorld(settled.settled.point, new Vector3());
-    const { from, delayMs } = bot ? { from: RIVAL_HAND, delayMs: 0 } : this.scene.release();
+    const { from, delayMs } = bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
     const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: settled.flightMs };
     const flight = this.flights.launch(path, { throwId, settled }, this.clock.nowMs);
     this.scene.showFlight(flight.id, dartLook(bot ? RIVAL_DART : this.thrower.dart));
