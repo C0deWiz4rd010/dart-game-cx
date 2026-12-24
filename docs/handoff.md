@@ -2,7 +2,7 @@
 
 Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für eine neue Session und die technischen Details, die im Plan nur zusammengefasst sind.
 
-**Stand:** Planung fertig, Umsetzung noch nicht begonnen. Es wurden keine Pakete installiert und kein Spielcode geändert.
+**Stand:** Umsetzung A bis Z läuft seit dem 24.12.2026 ohne Halt nach D. Der folgende Startprompt ist damit überholt (Halt nach D, Committen nur auf Ansage). Aktuell gelten [entscheidungen.md](entscheidungen.md) und [architektur.md](architektur.md).
 
 ---
 
@@ -42,11 +42,11 @@ Für spätere Meilensteine nur den Absatz „Auftrag" austauschen.
 
 ## Umgebung
 
-- Windows 11, Node 24. `node_modules` fehlt, also zuerst `npm ci`.
-- Blender 4.5.10: `C:\Program Files\Blender Foundation\Blender 4.5\blender.exe`, nicht im PATH.
-- Aseprite 1.3.17.2: `aseprite` im PATH, mit Kommandozeile und Lua.
+- Windows 11, Node 26 (CI: Node 24). Zuerst `npm ci`.
+- Blender 4.5.10: `C:\Meine Projekte\nightfall-survivors\.tools\blender-4.5\blender.exe`. Anderer Ort über die Umgebungsvariable `BLENDER_PATH`.
+- Aseprite ist nicht installiert, `@gltf-transform/cli` ist nicht freigegeben. Beides ersetzen eigene Node-Skripte unter `tools/`.
 - `npm run dev` läuft auf Port 4173 und ist im WLAN erreichbar.
-- Es gibt noch keine Tests, kein Linting und keine CI.
+- Browserprüfung: `tools/browser.mjs` steuert das installierte Chrome ohne Zusatzpakete.
 
 ## Technische Referenz
 

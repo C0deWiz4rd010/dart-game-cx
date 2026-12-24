@@ -1,0 +1,88 @@
+# Architektur und gemeinsame Typen
+
+Diese Datei legt fest, was mehrere Schritte gemeinsam nutzen. Sie entstand aus einer Prüfung von [plan.md](plan.md) gegen den Code (24.12.2026). Bei Widerspruch zwischen Dokument und Code gilt der Code.
+
+## Regeln
+
+- `src/game/{rules,flow,ai,throw}` kennen weder DOM noch Three.js und nutzen kein `Math.random`. Ein Test prüft das.
+- Regeln rechnen in mm (Ursprung im Bull, x rechts, y oben), die Darstellung in Metern. Umrechnung nur in `three/units.ts`.
+- Öffentliche Zeiten sind Millisekunden mit der Endung `Ms`. Sekunden kommen nur innerhalb der Flugformeln vor.
+- Ein Match gehört `flow/matchFlow.ts`. Animationen folgen dem Ablauf und können ihn nie anhalten.
+- Jeder Zufallswert kommt aus `streamFor(DartKey, Zweck)`. Der Zweck `show` ist reine Optik und fließt nie in Ergebnisse ein.
+- Loslass-Timing entsteht nur aus Differenzen von `event.timeStamp`, nie aus der Spieluhr.
+- Für jede ladbare Datei gibt es einen Ersatz im Code. Ein fehlendes Modell darf das Spiel nicht stoppen.
+- Blender liest Maße aus JSON, das aus den TypeScript-Quellen erzeugt wird. Fertige Modelle und Texturen liegen im Repo, Build und CI brauchen kein Blender.
+
+## Gemeinsame Typen
+
+```ts
+// Fix before their first consumer (step in brackets). Rules in mm, bull = origin, x right, y up. Public times in ms.
+// rules/board.ts [A]
+export interface PointMm { x: number; y: number }
+export type Ring = 'bull' | 'outerBull' | 'single' | 'triple' | 'double' | 'miss';
+export type FieldId = string; // S1..S20, D1..D20, T1..T20, 'S25' (outer bull), 'D25' (bull), 'MISS'
+export interface Field { id: FieldId; ring: Ring; segment: number | null; score: number; isDouble: boolean; area?: 'inner' | 'outer' } // D25: 50, isDouble
+export const BOARD_MM: { bull: 8; outerBull: 18; tripleInner: 96; tripleOuter: 108; doubleInner: 158; doubleOuter: 170; edge: 225.5; numbers: 198 };
+export function fieldAt(p: PointMm): Field;
+export function centreOf(f: Field): PointMm;               // single: by area, default outer; S25: (0,13)
+export function aimPoint(id: FieldId, area?: 'inner' | 'outer'): PointMm;
+export function wireDistance(p: PointMm): number;          // radial wires only from r 18 to 170
+
+// flow/GameClock.ts [B]
+export interface GameClockApi { readonly nowMs: number; readonly paused: boolean; frame(rafMs: number): number; onStep(fn: (dtMs: number, nowMs: number) => void): () => void; after(ms: number, fn: () => void): () => void; pause(reason: string): void; resume(reason: string): void; holdMs(ms: number): void }
+// Never used to measure release timing.
+
+// throw/flightPath.ts [B] (metres, seconds only inside the formula)
+export interface Vec3 { x: number; y: number; z: number }
+export interface FlightPath { from: Vec3; to: Vec3; startDelayMs: number; durationMs: number } // from = visual start, to = hit point on z=0
+
+// rules/rng.ts [D]
+export type Purpose = 'skill' | 'settle' | 'sway' | 'mood' | 'show'; // 'show' never read by rules, flow, ai, throw
+export interface DartKey { matchSeed: number; leg: number; visit: number; seat: 0 | 1; dart: 0 | 1 | 2 }
+export interface Rng { next(): number; gauss(): number }
+export function streamFor(key: DartKey, purpose: Purpose): Rng;
+
+// throw/ [D]
+export type AssistId = 'locker' | 'normal' | 'profi' | 'ruhig';
+export type InputKind = 'touch' | 'mouse' | 'key';
+export interface DartStats { precision: number; stability: number; speed: number; forgiveness: number; weightG: number } // default 68/66/64/62, 23 g
+export interface TimingResult { rawMs: number; errorMs: number; effectiveMs: number; ringIndex: number } // positive = late = low
+export interface ThrowBreakdown { swayMm: PointMm; timingMm: number; residualMm: PointMm; timing: TimingResult }
+export interface Settled { kind: 'stuck' | 'bounce' | 'off'; field: Field; score: number; point: PointMm }
+export interface SettledThrow { aim: PointMm; settled: Settled; flightMs: number; breakdown: ThrowBreakdown | null } // null for bots
+export function settleLanding(raw: PointMm, stuck: readonly PointMm[], o: { bounce: boolean }, rng: Rng): Settled;
+
+// rules/x01.ts [G]
+export type OutRule = 'single' | 'double';
+export interface ScoredDart { fieldId: FieldId; points: number; isDouble: boolean; bounced: boolean }
+export function toScoredDart(s: Settled): ScoredDart;      // bounce/off: 0 points, isDouble false, still a thrown dart
+
+// flow/matchFlow.ts [G]
+export type Phase = 'intro' | 'handover' | 'aiming' | 'botAiming' | 'flight' | 'landed' | 'visitEnd' | 'unitEnd' | 'result' | 'aborted';
+export interface MatchFormat { mode: 'x01' | 'practice' | 'challenge' | 'clock' | 'finish' | 'cricket'; start?: 170 | 301 | 501; out?: OutRule; legsToWin: number }
+export interface SeatConfig { kind: 'human' | 'bot'; name: string; profile: 'owner' | 'guest' | null; rivalId: string | null; strengthOffset: number }
+export interface MatchConfig { matchId: string; seed: number; format: MatchFormat; seats: SeatConfig[]; starter: 0 | 1 }
+// MatchState as in the rules design (plain JSON, v: 1), plus stuck: PointMm[] and pending: SettledThrow | null.
+// FlowDeps.planBotDart(state: MatchState, key: DartKey): SettledThrow
+// FlowEvent / FlowEffect as in the rules design; codes only, no text. FlightSystem.land sends { t: 'landed', throwId }.
+
+// characters/types.ts [E]
+export type ClipId = 'idle' | 'watch' | 'walk' | 'stance' | 'aim' | 'throwCalm' | 'throwHard' | 'throwLob' | 'reload' | 'good' | 'c180' | 'miss' | 'bust' | 'win' | 'lose' | 'intro';
+export type GestureId = string; // registered in S, clips in U
+export type Expression = 'neutral' | 'blink' | 'focus' | 'cheer' | 'grin' | 'angry' | 'shocked' | 'smile' | 'sad' | 'smug' | 'nervous' | 'squint' | 'wink' | 'talkA' | 'talkB' | 'relief';
+export interface AvatarConfig { version: 1; head: 0 | 1 | 2; hair: 0 | 1 | 2 | 3 | 4; outfit: 0 | 1 | 2; accessory: 0 | 1 | 2 | null; colors: { skin: string; hair: string; top: string; bottom: string; accent: string }; logo: string | null }
+// CharacterView as in the characters design; FallbackActor implements it too.
+
+// flow/feedback.ts [G kinds, K table]
+export type FeedbackKind = 'matchWin' | 'legWin' | 'bust' | 'oneEighty' | 'bigVisit' | 'finishChance' | 'nearMiss' | 'bounceOut' | 'visitTotal' | 'dart';
+export interface Reaction { clip: ClipId | GestureId; face: Expression; rival: { clip: ClipId | GestureId; face: Expression }; shot: ShotId | null; sound: SoundId[]; haptic: HapticId | null; holdMs: number }
+
+// save/schema.ts [D]
+export type Handedness = 'left' | 'right';
+export interface DartLoadout { name: string; barrelId: string; tipShape: string; flightShape: string; gripPattern: string; flightPattern: string; colors: { tip: string; barrel: string; shaft: string; flight: string } }
+export interface PlayerProfile { name: string; handedness: Handedness; assist: AssistId; timingErrorsMs: Record<InputKind, number[]>; dart: DartLoadout; avatar: AvatarConfig | null }
+export interface SettingsV2 { sound: boolean; vibration: boolean; quality: 'auto' | 'low' | 'medium' | 'high'; aimGain: number; reducedMotion: 'system' | 'on' | 'off'; palette: 'classic' | 'colorblind'; pressToThrow: boolean }
+export interface SaveV2 { version: 2; revision: number; updatedAt: string; settings: SettingsV2; tutorialVersion: 0 | 1 | 2; owner: PlayerProfile; guest: PlayerProfile; bests: Record<string, number | null>; stats: LifetimeStats; career: CareerState; wallet: { coins: number; unlocked: string[] }; daily: { day: string; goalId: string; progress: number; done: boolean } | null; achievements: Record<string, string>; tuningLog: LegLog[] }
+// Keys: dart-strike-save, dart-strike-save.bak, dart-strike-save-corrupt, dart-strike-match (resume snapshot). dart-strike-state-v1 is never changed.
+// average.ts: threeDartAverage = 3 * points / darts thrown, pooled; 'Staerke' always means the 501 double-out average.
+```

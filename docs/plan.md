@@ -4,6 +4,8 @@
 
 Dart Strike ist ein technischer Prototyp (Three.js, TypeScript, Vite, ca. 1.800 Zeilen). Gewünscht ist ein detaillierter Ausbauplan mit Schwerpunkt auf **Gameplay** und **Charaktermodellen**, dazu UI/UX, Grafik und neue Möglichkeiten.
 
+> Aktueller Stand, Korrekturen und vorläufige [DU]-Entscheidungen: [entscheidungen.md](entscheidungen.md), Schnittstellen: [architektur.md](architektur.md).
+
 **Deine Entscheidungen**
 - Charaktere: eigener Avatar und KI-Gegner als 3D-Figuren, beim Zielen sieht man Hand und Arm.
 - Stil: stilisiert. Werkzeuge: Blender 4.5 und Aseprite 1.3 (beide installiert).
@@ -22,7 +24,7 @@ Dart Strike ist ein technischer Prototyp (Three.js, TypeScript, Vite, ca. 1.800 
 | Ton, Partikel und Punkte kommen beim Loslassen statt beim Einschlag | Kein Treffergefühl | B |
 | Überwerfen setzt den Punktestand nicht zurück; Bestwert speichert die **meisten** Darts | Regeln falsch | G |
 | Meldungen „Bust" und „geschafft" werden sofort überschrieben | Unsichtbar | L |
-| Bühne schrumpft auf kleinen Handys nach 6 Würfen auf ca. 83 px (berechnet) | Kaum spielbar | C |
+| Bühne schrumpft bei 320×568 nach 6 Würfen auf 0 px, bei 390×844 auf 250 px (gemessen) | Kaum spielbar | C |
 | Es gibt keine Figuren, keinen Gegner und kein Spielende | Kein Grund zum Weiterspielen | E–U |
 
 ## Feste Grundlagen für alle Schritte
