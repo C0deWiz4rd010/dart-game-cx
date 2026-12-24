@@ -1,0 +1,181 @@
+import { COINS, canStartCup, openMatches, startCup, type CareerMatch } from '../../game/career/career';
+import { CUP_ROUNDS, PLAYER, cupPairs } from '../../game/career/cup';
+import { TIER_IDS, isOpponent, opponentOf, tierProgress, tierReached, type TierId } from '../../game/career/ladder';
+import type { CareerState, CupState } from '../../game/save/schema';
+import { button, centreChecked, h } from '../dom';
+import type { AppPort } from '../port';
+import type { Router } from '../router';
+import { de } from '../strings.de';
+import { careerDe } from '../texts/career.de';
+import { face } from './face';
+import { createFrame, type FramedScreen } from './frame';
+
+const t = careerDe;
+
+const steps = (career: CareerState): HTMLElement => {
+  const state = (tier: TierId): string => {
+    const { beaten, all } = tierProgress(career, tier);
+    if (!tierReached(career, tier)) return t.ahead;
+    if (tier === 'stadt') return t.cup.trophies(career.cupsWon);
+    return tier === career.tier ? t.progress(beaten, all) : t.passed;
+  };
+  return h(
+    'ol',
+    { class: 'steps', 'aria-label': t.steps },
+    ...TIER_IDS.map((tier) =>
+      h(
+        'li',
+        { class: tierReached(career, tier) ? undefined : 'steps__ahead', 'aria-current': tier === career.tier ? 'step' : undefined },
+        // Weiche Trennstelle, in drei Spalten passt das Wort auf schmalen Geräten nicht in eine Zeile.
+        h('strong', {}, t.tiers[tier].name.replace('meisterschaft', 'meister\u00adschaft')),
+        h('small', {}, state(tier))
+      )
+    )
+  );
+};
+
+/** Turnierbaum, je Runde eine Liste. Noch unbekannte Teilnehmer bleiben offen. */
+const bracket = (career: CareerState, cup: CupState): HTMLElement => {
+  const nameOf = (id: string | undefined): string => (id === PLAYER ? t.cup.you : id !== undefined && isOpponent(id) ? opponentOf(career, id).name : t.cup.open);
+  return h(
+    'div',
+    { class: 'bracket' },
+    ...CUP_ROUNDS.map((_, round) => {
+      const pairs = cupPairs(cup, round);
+      return h(
+        'section',
+        {},
+        h('h3', {}, t.cup.rounds[round]),
+        h(
+          'ol',
+          {},
+          ...Array.from({ length: 4 >> round }, (__, i) => {
+            const pair: (string | undefined)[] = pairs[i] ?? [undefined, undefined];
+            const result = cup.results.find((entry) => entry.round === round && entry.a === pair[0] && entry.b === pair[1]);
+            const side = (id: string | undefined, seat: 0 | 1): HTMLElement =>
+              h(
+                'span',
+                { class: [id === PLAYER && 'bracket__you', result?.winner === id && result && 'bracket__won', id === undefined && 'bracket__open'].filter(Boolean).join(' ') || undefined },
+                h('span', {}, nameOf(id)),
+                result ? h('b', { 'aria-hidden': 'true' }, String(result.legs[seat])) : null
+              );
+            return h('li', {}, side(pair[0], 0), side(pair[1], 1), result ? h('span', { class: 'sr-only' }, t.cup.legs(...result.legs)) : null);
+          })
+        )
+      );
+    })
+  );
+};
+
+const champion = (career: CareerState, cup: CupState): string | null => {
+  if (cup.status === 'won') return t.cup.won;
+  const last = cup.results[cup.results.length - 1]?.winner;
+  return cup.status === 'lost' && last !== undefined && isOpponent(last) ? t.cup.lost(opponentOf(career, last).name) : null;
+};
+
+/** Der Weg vom Stammtisch zum Pokal: Stufen, offene Gegner und das Turnier. */
+export const createCareer = (router: Router, app: AppPort): FramedScreen => {
+  let shown: CareerMatch;
+  const beaten = (match: CareerMatch): number => app.save.career.beaten[match.opponent.id] ?? 0;
+
+  /** Turnier zuerst, dann wer noch fehlt, sonst der zuletzt gewählte Gegner. */
+  const suggested = (): CareerMatch => {
+    const open = openMatches(app.save.career);
+    const first = open.find((match) => match.kind === 'cup' || beaten(match) === 0);
+    const last = shown && open.find((match) => match.opponent.id === shown.opponent.id);
+    return first ?? last ?? open[open.length - 1];
+  };
+
+  const card = (match: CareerMatch, pick: (match: CareerMatch) => void): HTMLElement => {
+    const { name, portrait, strength } = match.opponent;
+    const times = beaten(match);
+    const done = match.kind === 'ladder' && times > 0;
+    return h(
+      'label',
+      { class: 'rivals__item' },
+      h('input', { type: 'radio', name: 'career', value: match.id, checked: match.id === shown.id, onchange: () => pick(match) }),
+      h(
+        'span',
+        { class: 'rivals__card' },
+        face(portrait, name),
+        done && h('span', { class: 'rivals__done', 'aria-hidden': 'true' }, '✓'),
+        h('strong', {}, name),
+        h('small', {}, match.kind === 'cup' ? t.matchKind.cup : t.strength(strength)),
+        done && h('span', { class: 'sr-only' }, t.beaten(times))
+      )
+    );
+  };
+
+  const details = ({ kind, opponent, format }: CareerMatch): Node[] => {
+    const { career } = app.save;
+    const round = career.cup?.round ?? 0;
+    const lines = [
+      t.opponents[opponent.id],
+      `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
+      t.rules(format.start ?? 0, de.hud.out[format.out ?? 'double'], format.legsToWin),
+      t.reward(COINS.winBase + opponent.strength, COINS.loss),
+      kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(COINS.cupWin) : ''
+    ];
+    return [h('strong', {}, kind === 'cup' ? `${t.cup.rounds[round]}: ${opponent.name}` : opponent.name), ...lines.filter(Boolean).map((line) => h('p', {}, line))];
+  };
+
+  const cupPart = (refresh: () => void): HTMLElement | null => {
+    const { career } = app.save;
+    if (!tierReached(career, 'stadt')) return null;
+    const { cup } = career;
+    const over = cup && champion(career, cup);
+    const start = button(cup ? t.cup.again : t.cup.start, () => {
+      app.change((save) => void (save.career = startCup(save.career)));
+      refresh();
+      centreChecked(strip());
+      app.preview(shown.opponent);
+      screen.el.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
+    }, 'primary');
+    return h(
+      'section',
+      { class: 'cup' },
+      h('h2', {}, t.cup.title),
+      over ? h('p', { class: 'note' }, over) : null,
+      canStartCup(career) ? start : null,
+      // Ein beschädigtes Turnier läuft noch, hat aber kein nächstes Match. Zu sehen gibt es dort nichts.
+      cup && !(cup.status === 'running' && canStartCup(career)) ? bracket(career, cup) : null
+    );
+  };
+
+  const screen: FramedScreen = createFrame(
+    router,
+    'career',
+    t.title,
+    (refresh) => {
+      const { career } = app.save;
+      shown = suggested();
+      const box = h('div', { class: 'bio' }, ...details(shown));
+      const play = button(t.play(shown.opponent.name), () => app.playCareer(shown.id), 'primary');
+      play.classList.add('sticky');
+      const pick = (match: CareerMatch): void => {
+        shown = match;
+        box.replaceChildren(...details(match));
+        play.textContent = t.play(match.opponent.name);
+        app.preview(match.opponent);
+      };
+      return [
+        steps(career),
+        canStartCup(career) ? cupPart(refresh) : null,
+        h('fieldset', { class: 'rivals' }, h('legend', { class: 'sr-only' }, t.opponent), ...openMatches(career).map((match) => card(match, pick))),
+        box,
+        canStartCup(career) ? null : cupPart(refresh),
+        h('div', { class: 'purse' }, h('p', { class: 'note' }, t.tiers[career.tier].text), button(t.spend, () => router.go('workshop'), 'ghost')),
+        play
+      ];
+    },
+    {
+      headEnd: () => h('span', { class: 'coins' }, t.coins(app.save.wallet.coins)),
+      onEnter: () => {
+        centreChecked(strip());
+        app.preview(shown.opponent);
+      }
+    }
+  );
+  const strip = (): HTMLElement | null => screen.el.querySelector<HTMLElement>('.rivals');
+  return screen;
+};

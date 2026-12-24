@@ -3,17 +3,9 @@ import { button, chips, h, textField } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
-
-const portraitUrl = (id: string): string => `${import.meta.env.BASE_URL}assets/portraits/${id}.webp`;
-
-/** Rundes Bild des Gegners. Fehlt die Datei, bleibt der Anfangsbuchstabe stehen. */
-const face = (id: string, name: string): HTMLElement => {
-  const image = h('img', { src: portraitUrl(id), alt: '', width: 64, height: 64 });
-  image.addEventListener('error', () => image.remove());
-  return h('span', { class: 'face', 'aria-hidden': 'true' }, name.replace('Dr. ', '')[0], image);
-};
 
 const opponentPicker = (value: string, onPick: (id: string) => void): HTMLElement => {
   const entries: [string, string, string][] = [

@@ -195,10 +195,10 @@ describe('Münzen und Freischaltungen', () => {
 
   it('verkauft nur, was offen, bezahlbar und noch nicht da ist', () => {
     const rich: SaveV2 = { ...defaultSave(), wallet: { coins: 1000, unlocked: [] } };
-    expect(buy(rich, 'flight:stars')).toEqual({ coins: 940, unlocked: ['flight:stars'] });
-    expect(buy({ ...rich, wallet: { coins: 59, unlocked: [] } }, 'flight:stars')).toBeNull();
-    expect(buy({ ...rich, wallet: { coins: 940, unlocked: ['flight:stars'] } }, 'flight:stars')).toBeNull();
-    for (const id of ['set:dampfhammer', 'geste:heinz', 'set:mitternacht', 'flight:crown', 'set:stammgast', 'quatsch']) expect(buy(rich, id)).toBeNull();
+    expect(buy(rich, 'set:waldlaeufer')).toEqual({ coins: 880, unlocked: ['set:waldlaeufer'] });
+    expect(buy({ ...rich, wallet: { coins: 119, unlocked: [] } }, 'set:waldlaeufer')).toBeNull();
+    expect(buy({ ...rich, wallet: { coins: 880, unlocked: ['set:waldlaeufer'] } }, 'set:waldlaeufer')).toBeNull();
+    for (const id of ['set:dampfhammer', 'geste:heinz', 'set:mitternacht', 'set:thronfolger', 'set:stammgast', 'quatsch']) expect(buy(rich, id)).toBeNull();
     expect(buy(win(rich, 'heinz'), 'geste:heinz')).not.toBeNull();
   });
 
@@ -208,14 +208,13 @@ describe('Münzen und Freischaltungen', () => {
     const sets = DART_SETS.map((set) => set.id);
     expect(sets).toEqual(expect.arrayContaining(keys('set')));
     expect(sets.filter((id) => isUnlocked(defaultSave().wallet, `set:${id}`)).length).toBeGreaterThanOrEqual(6);
-    expect(DART_SETS.map((set) => set.flight.motif)).toEqual(expect.arrayContaining(keys('flight')));
+    expect(keys('flight')).toEqual([]);
     expect(RIVALS.map((r) => r.id)).toEqual(expect.arrayContaining(keys('geste')));
     for (const { id, needs } of UNLOCKS) {
       if (!id.startsWith('set:')) expect(careerDe.unlockName(id), id).toBeTruthy();
       expect(careerDe.shop.needs(needs)).not.toContain('undefined');
     }
     // Auch was von Anfang an frei ist, braucht in der Auswahl einen Namen.
-    for (const { flight } of DART_SETS) expect(careerDe.unlockName(`flight:${flight.motif}`), flight.motif).toBeTruthy();
     for (const outfit of [0, 1, 2]) expect(careerDe.unlockName(`outfit:${outfit}`)).toBeTruthy();
   });
 });

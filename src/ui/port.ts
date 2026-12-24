@@ -1,3 +1,4 @@
+import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
 import type { MatchRequest } from './screens/setup';
@@ -9,11 +10,13 @@ export interface AppPort {
   readonly turn: 'owner' | 'guest';
   change(edit: (save: SaveV2) => void): void;
   play(request: MatchRequest): void;
+  /** Startet ein Match aus `openMatches`. */
+  playCareer(matchId: string): void;
   /** Offenes Match, das weitergehen kann. */
   openMatch(): MatchState | null;
   resume(): void;
   discard(): void;
   reset(): void;
   /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. */
-  preview(rivalId: string | null): void;
+  preview(who: string | Guise | null): void;
 }

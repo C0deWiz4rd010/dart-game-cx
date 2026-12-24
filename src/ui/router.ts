@@ -36,6 +36,8 @@ const isEntry = (value: unknown): value is Entry =>
 export class Router {
   private readonly screens = new Map<ScreenId, Screen>();
   private entry: Entry = { id: 'home', depth: 0 };
+  /** Welcher Bildschirm auf welcher Tiefe lag. */
+  private readonly trail: ScreenId[] = [];
 
   constructor(
     private readonly history: HistoryPort,
@@ -79,6 +81,14 @@ export class Router {
     else this.show({ id: 'home', depth: 0 });
   }
 
+  /** Zurück zu `id`, wenn man von dort kam, sonst tritt `id` an die Stelle des sichtbaren Bildschirms. */
+  backTo(id: ScreenId): void {
+    const { depth } = this.entry;
+    if (depth > 0 && this.trail[depth - 1] === id) return this.history.go(-1);
+    this.history.replace({ id, depth });
+    this.show({ id, depth });
+  }
+
   /** Baut den sichtbaren Bildschirm neu auf. */
   refresh(): void {
     this.screens.get(this.entry.id)?.enter?.();
@@ -98,6 +108,7 @@ export class Router {
       old.el.inert = true;
     }
     this.entry = entry;
+    this.trail[entry.depth] = id;
     screen.el.hidden = false;
     screen.el.inert = false;
     this.onChange(id, from);

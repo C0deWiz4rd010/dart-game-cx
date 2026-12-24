@@ -121,9 +121,9 @@ export const de = {
     locked: 'Gesperrt',
     take: 'In die Hand nehmen',
     /** Gesperrt, und noch nicht zu kaufen. */
-    later: (price: string | null) => `${price === null ? 'Dann bekommst du es geschenkt.' : `Dann kostet es ${price}.`} Die Karriere kommt mit einem späteren Update.`,
+    later: (price: string | null) => `${price === null ? 'Dann bekommst du es geschenkt.' : `Dann kostet es ${price}.`}`,
     price: (price: string, own: string) => `Kostet ${price}, du hast ${own}.`,
-    earn: 'Münzen gibt es für jede 180 und jedes Finish ab 100.',
+    earn: 'Münzen gibt es für jedes Karriere-Match, jede 180 und jedes Finish ab 100.',
     values: 'Werte',
     versus: (name: string) => `Verglichen mit ${name}, dem Set in deiner Hand`,
     grams: (n: number) => `${n} g`,

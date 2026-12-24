@@ -42,6 +42,13 @@ export const openMatches = (career: CareerState): CareerMatch[] => {
   return cup ? [cup, ...ladder] : ladder;
 };
 
+/** Karriere-Match zu einer `matchId`. `null` für freie Spiele und für alles, was schon entschieden ist. */
+export const matchById = (career: CareerState, matchId: string): CareerMatch | null => openMatches(career).find(({ id }) => id === matchId) ?? null;
+
+/** So geht es nach diesem Match weiter: Revanche oder nächste Turnierrunde. `null`, wenn das Turnier vorbei ist. */
+export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
+  played.kind === 'cup' ? cupMatch(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
+
 /** Der Spieler sitzt immer auf Platz 0. */
 export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number): MatchConfig => {
   const { name, baseId, strength } = match.opponent;
@@ -75,7 +82,10 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
 // --- Freischaltungen -------------------------------------------------------
 
 export interface Unlock {
-  /** `set:` Dart-Set, `flight:` Flight-Bild, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners. */
+  /**
+   * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners.
+   * Angeboten werden bisher nur Sets, Outfits brauchen den Avatar (M) und Jubel die Gesten (U).
+   */
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
@@ -95,13 +105,6 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'set:federleicht', price: 360, needs: 'stadt' },
   { id: 'set:dampfhammer', price: 400, needs: 'stadt' },
   { id: 'set:thronfolger', price: 0, needs: 'cup' },
-  { id: 'flight:leaves', price: 40, needs: 'kneipe' },
-  { id: 'flight:stars', price: 60, needs: 'kneipe' },
-  { id: 'flight:scales', price: 80, needs: 'verein' },
-  { id: 'flight:flames', price: 80, needs: 'verein' },
-  { id: 'flight:circuit', price: 100, needs: 'verein' },
-  { id: 'flight:feather', price: 120, needs: 'stadt' },
-  { id: 'flight:crown', price: 150, needs: 'cup' },
   { id: 'outfit:1', price: 100, needs: 'kneipe' },
   { id: 'outfit:2', price: 200, needs: 'verein' },
   { id: 'geste:heinz', price: 50, needs: 'heinz' },
@@ -165,6 +168,8 @@ export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
 export interface CareerBooking {
   save: SaveV2;
   won: boolean;
+  /** Es war ein Match des Turniers. */
+  inCup: boolean;
   coins: number;
   /** Belohnungen, die ohne Kauf dazukommen. */
   unlocked: string[];
@@ -185,7 +190,13 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
     career,
     wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] }
   };
-  return { ...withAchievements(booked, day), won, coins, unlocked, tierUp: career.tier === save.career.tier ? null : career.tier, cupWon };
+  return { ...withAchievements(booked, day), won, inCup: match.kind === 'cup', coins, unlocked, tierUp: career.tier === save.career.tier ? null : career.tier, cupWon };
+};
+
+/** Wie `bookMatch`, aber nur solange das Match offen ist. So zahlt derselbe Sieg auch mit zwei Tabs nur einmal. */
+export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string): CareerBooking | null => {
+  const match = matchById(save.career, matchId);
+  return match && bookMatch(save, match, legs, day);
 };
 
 /** Vor jedem Match und beim Öffnen des Menüs, nie während eines Matches. */

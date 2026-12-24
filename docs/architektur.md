@@ -106,3 +106,11 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - Je Set liegen fünf Bilder in `public/assets/dart/`: `farbe`, `relief`, `metall` (Rauheit in Grün, Metall in Blau), `flight` und `bild` für die Werkstatt. Fehlen sie, erscheint der Dart in den Grundfarben des Sets.
 - Ein Dart kostet zwei Zeichenaufrufe. Der gespeicherte Schlüssel heißt weiter `barrelId`, gelesen wird er nur über `dartSetById`.
 - Eigene Würfe zählt `career/stats.ts`. `GameApp` bucht nach jeder Aufnahme und jedem Leg. Beim Verlassen kommt für das Set auch die offene Aufnahme dazu, alles andere holt `startRecorder` beim Weiterspielen nach.
+
+## Karriere
+
+- Ein Karriere-Match erkennt man an seiner `matchId` (`ladder:heinz:0`, `cup:7:1`). `matchById` findet es damit auch nach dem Neuladen wieder. Nach einem Sieg und nach jeder Turnierrunde ist die Kennung verbraucht, `bookById` zahlt deshalb nie zweimal.
+- Gestartet wird nur über `openMatches` und `careerConfig`. `rematchConfig` vergibt eine neue Kennung und gilt für freie Spiele.
+- `GameApp` bucht in der Phase `result`: erst `bookRecord` für das letzte Leg, dann `bookById`. Die Ergebniskarte kommt später und zeigt nur an.
+- Turniergäste und Rückkehrer sind Figuren in anderen Farben (`Guise` mit `baseId` und `palette`). `dressed` mischt sie mit den Grundfarben. Im Match steht als `rivalId` die Grundfigur, Name und Stärke stehen am Platz.
+- Nach Änderungen an `outfits` in `ladder.ts` die Porträts neu aufnehmen: Dev-Server starten, dann `node tools/characters/portraits.mjs`.

@@ -12,3 +12,15 @@ export const FIGURES = { kalle, mia, bruno, heinz, selma, rex } as unknown as Re
 /** Der eigene Arm nutzt dieselbe Beschreibung, nur ohne Kopf und Körper. */
 export const OWN_ARM = { ...arm, armSpread: 0 } as unknown as FigureSpec;
 export type FigureId = keyof typeof FIGURES;
+
+/** Wer dort steht: eine Figur, auf Wunsch umgefärbt. Turniergäste und Rückkehrer sind solche Varianten. */
+export interface Guise {
+  baseId: string;
+  palette: FigureSpec['palette'];
+}
+
+/** `null` bei unbekannter Figur. Nicht genannte Farben bleiben die der Figur. */
+export const dressed = ({ baseId, palette }: Guise): FigureSpec | null => {
+  const spec = (FIGURES as Record<string, FigureSpec | undefined>)[baseId];
+  return spec ? { ...spec, palette: { ...spec.palette, ...palette } } : null;
+};

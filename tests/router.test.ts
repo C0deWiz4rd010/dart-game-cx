@@ -66,6 +66,21 @@ describe('Router', () => {
     expect(router.current).toBe('home');
   });
 
+  it('backTo geht zurück, woher man kam, und ersetzt sonst den sichtbaren Bildschirm', () => {
+    const { router, history } = setup();
+    router.go('opponents');
+    router.go('match');
+    router.backTo('opponents');
+    expect(router.current).toBe('opponents');
+    router.back();
+    router.go('match');
+    router.backTo('opponents');
+    expect(router.current).toBe('opponents');
+    expect(history.stack).toHaveLength(2);
+    router.back();
+    expect(router.current).toBe('home');
+  });
+
   it('landet bei unbekanntem Verlauf auf der Startseite', () => {
     const { router, history } = setup();
     router.go('settings');

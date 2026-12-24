@@ -3,12 +3,14 @@ import { KeyRouter } from '../ui/a11y/keys';
 import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
-import type { HistoryEntry } from '../ui/hud/Hud';
+import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
+import { careerLines } from '../ui/hud/careerCard';
 import { hudModel, messageFor } from '../ui/hud/matchView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
+import { careerDe } from '../ui/texts/career.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
@@ -16,14 +18,14 @@ import { planBotDart } from './ai/botPlanner';
 import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookRecord } from './career/career';
+import { bookById, bookRecord, careerConfig, matchById, nextMatch, type CareerBooking, type CareerMatch } from './career/career';
 import { emptied, isDue, record, startRecorder, type Recorder } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { bestKey, engineFor, fewerDarts, matchConfig, rematchConfig } from './flow/matchSetup';
+import { bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
 import type { ModeId } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
@@ -50,6 +52,8 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
+/** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
+const ENTRANCE_WAIT_MS = 1500;
 const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
@@ -90,6 +94,13 @@ export class GameApp {
   private runner: MatchRunner | null = null;
   /** Zählt die eigenen Würfe, bis sie gebucht sind. */
   private recorder: Recorder | null = null;
+  /** Das laufende Match, falls es zur Karriere gehört. */
+  private career: CareerMatch | null = null;
+  private booking: CareerBooking | null = null;
+  /** Fertig, sobald der Gegner in der Kneipe steht. */
+  private entrance: Promise<void> = Promise.resolve();
+  /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
+  private featCoins = 0;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -109,6 +120,7 @@ export class GameApp {
       },
       change: (edit) => this.change(edit),
       play: (request) => this.play(request),
+      playCareer: (matchId) => this.playCareer(matchById(this.save.career, matchId)),
       openMatch: () => this.snapshot.load(),
       resume: () => this.resume(),
       discard: () => this.snapshot.save(null),
@@ -124,8 +136,8 @@ export class GameApp {
         const { match } = app;
         return match?.seats[match.seat].profile === 'guest' ? 'guest' : 'owner';
       },
-      preview: (rivalId) => {
-        if (!this.runner) void this.show.present(rivalId);
+      preview: (who) => {
+        if (!this.runner) void this.show.present(who);
       }
     };
     this.ui = new Shell(root, port, {
@@ -183,7 +195,7 @@ export class GameApp {
   /** Dart des Werfers oder seines Gegners. */
   private dartOf(bot: boolean): DartSet {
     const rivalId = bot ? this.match?.seats.find((seat) => seat.rivalId !== null)?.rivalId : null;
-    return dartSetById(rivalId ? rivalById(rivalId).dart : this.thrower.dart.barrelId);
+    return dartSetById(rivalId ? (this.career?.opponent.dart ?? rivalById(rivalId).dart) : this.thrower.dart.barrelId);
   }
 
   private get assist(): Assist {
@@ -306,15 +318,24 @@ export class GameApp {
     this.open(state.format.mode, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
-    });
+    }, matchById(this.save.career, state.matchId));
   }
 
   private play({ format, seats }: MatchRequest): void {
     this.open(format.mode, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
   }
 
+  private playCareer(match: CareerMatch | null): void {
+    if (!match) return;
+    const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
+    this.open(cfg.format.mode, cfg.seats, (runner) => runner.start(cfg), match);
+  }
+
   private closeMatch(): void {
     this.bookOpenVisit();
+    this.career = null;
+    this.booking = null;
+    this.featCoins = 0;
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
@@ -335,8 +356,9 @@ export class GameApp {
   }
 
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
-  private open(mode: ModeId, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void): void {
+  private open(mode: ModeId, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
     this.closeMatch();
+    this.career = career;
     this.runner = new MatchRunner(
       { engine: engineFor(mode), planBotDart },
       this.clock,
@@ -348,7 +370,7 @@ export class GameApp {
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
     const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null);
-    void this.show.load(seats[rivalSeat]?.rivalId ?? null);
+    this.entrance = this.show.load(career?.opponent ?? seats[rivalSeat]?.rivalId ?? null);
     this.scene.portraitWanted = rivalSeat >= 0;
     this.scene.clearPortrait();
     begin(this.runner);
@@ -366,8 +388,21 @@ export class GameApp {
   }
 
   private book(rec: Recorder): void {
-    this.store.update((save) => void Object.assign(save, bookRecord(save, rec).save));
+    this.store.update((save) => {
+      const booking = bookRecord(save, rec);
+      this.featCoins += booking.coins;
+      Object.assign(save, booking.save);
+    });
     this.recorder = emptied(rec);
+  }
+
+  /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
+  private bookCareer({ matchId, unitsWon }: MatchState): void {
+    if (!this.career) return;
+    this.store.update((save) => {
+      this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay());
+      if (this.booking) Object.assign(save, this.booking.save);
+    });
   }
 
   /** Beim Verlassen zählt für das Dart-Set auch die offene Aufnahme. Alles andere holt das Weiterspielen nach. */
@@ -408,6 +443,7 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
+    if (effect.t === 'phase' && effect.phase === 'result') this.bookCareer(state);
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
     const bot = state.seats['seat' in effect ? effect.seat : state.seat].kind === 'bot';
@@ -520,12 +556,21 @@ export class GameApp {
   }
 
   /** Der Gegner tritt auf, sofern seine Figur schon geladen ist. Ein Tipp auf „Vorspulen“ beginnt sofort. */
-  private playIntro({ seats }: MatchState): void {
-    const rival = seats.find(({ rivalId }) => rivalId !== null);
-    const ms = rival ? this.show.intro(prefersReducedMotion(this.save.settings.reducedMotion)) : 0;
+  private playIntro(state: MatchState, waited = false): void {
+    const rival = state.seats.find(({ rivalId }) => rivalId !== null);
+    const calm = prefersReducedMotion(this.save.settings.reducedMotion);
+    if (rival && !calm && !waited && !this.show.isThere) {
+      this.ui.hud.setSkippable(true);
+      this.pace(ENTRANCE_WAIT_MS, () => this.begin());
+      return void this.entrance.then(() => {
+        if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
+      });
+    }
+    const ms = rival ? this.show.intro(calm) : 0;
     if (ms === 0) return this.begin();
     this.ui.hud.setSkippable(true);
-    this.notice(rival?.name ?? '', de.rivals[rival?.rivalId ?? '']?.title);
+    const { career } = this;
+    this.notice(rival?.name ?? '', career ? careerDe.opponents[career.opponent.id] : de.rivals[rival?.rivalId ?? '']?.title);
     this.pace(ms, () => this.begin());
   }
 
@@ -561,7 +606,8 @@ export class GameApp {
             : de.msg.legDone(format.start ?? 0),
       lines: [
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
-        ...(best ? [de.card.best] : [])
+        ...(best ? [de.card.best] : []),
+        ...careerLines(this.booking, this.featCoins)
       ],
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
@@ -572,7 +618,7 @@ export class GameApp {
           ...(format.mode === 'x01' ? [[de.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
         ]
       },
-      actions: [
+      actions: this.career ? this.careerActions(this.career) : [
         {
           label: duel ? de.card.rematch : de.card.again,
           primary: true,
@@ -584,6 +630,16 @@ export class GameApp {
         { label: de.card.modes, run: () => this.ui.router.home() }
       ]
     });
+  }
+
+  private careerActions(played: CareerMatch): CardAction[] {
+    const { booking } = this;
+    const back: CardAction = { label: careerDe.toCareer, run: () => this.ui.router.backTo('career') };
+    // Nach einem Aufstieg gibt es dort Neues zu sehen.
+    const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
+    if (!next) return [{ ...back, primary: true }];
+    const label = next.kind === 'cup' ? careerDe.cup.next(this.save.career.cup?.round ?? 0) : careerDe.rematch;
+    return [{ label, primary: true, run: () => this.playCareer(next) }, back];
   }
 
   private isBest = false;
