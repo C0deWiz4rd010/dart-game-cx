@@ -1,63 +1,117 @@
-.panel-host {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sheet {
+/* Menüs: eine Tafel mit Inhalt, daneben freie Sicht in die Kneipe. */
+.screen {
   position: absolute;
   inset: 0;
   display: grid;
-  align-items: end;
-  background: rgba(8, 9, 10, 0.6);
+  grid-template-rows: minmax(0, 30fr) minmax(0, 70fr);
+  padding: var(--safe-t) var(--safe-r) 0 var(--safe-l);
+  pointer-events: none;
+}
+
+.screen--home,
+.screen--opponents {
+  grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
+}
+
+.screen__panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: linear-gradient(rgba(14, 13, 12, 0.72), rgba(14, 13, 12, 0.94) 5rem);
   pointer-events: auto;
 }
 
-.sheet.hidden {
-  display: none;
-}
-
-.sheet__card {
-  max-height: 86dvh;
-  padding: 1.1rem 1.1rem calc(1.1rem + var(--safe-b));
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--surface);
-}
-
-.sheet__header {
+.screen__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem 0.3rem;
 }
 
-.mode-grid,
-.form-grid,
-.tutorial-steps {
+.screen__head h1 {
+  font-size: 1.7rem;
+  outline: none;
+}
+
+.screen__head--root h1 {
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  letter-spacing: -0.01em;
+}
+
+.back {
+  margin-left: -0.6rem;
+  padding: 0 0.6rem 0.2rem;
+  border: 0;
+  background: none;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.screen__body {
+  padding: 0.4rem 1rem calc(1rem + var(--safe-b));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.stack {
   display: grid;
   gap: 0.8rem;
 }
 
-.mode-grid button {
+.stack h2 {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.tiles {
   display: grid;
-  gap: 0.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+.tile {
+  display: grid;
+  align-content: center;
+  gap: 0.1rem;
+  min-height: 64px;
   text-align: left;
 }
 
-.mode-grid span,
-.tutorial-steps span {
+.tile strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-stretch: 75%;
+  line-height: 1.15;
+}
+
+.tile span {
   color: var(--muted);
+  font-size: 0.85rem;
 }
 
-.tutorial-steps > div {
-  display: grid;
-  gap: 0.15rem;
+.tile--primary {
+  border-color: transparent;
+  background: var(--brass);
+  color: #1d1509;
 }
 
-.form-grid label {
+.tile--primary span {
+  color: #46340f;
+}
+
+.split,
+.row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.split .tile,
+.row > * {
+  flex: 1;
+}
+
+.field {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -65,43 +119,199 @@
   min-height: 44px;
 }
 
-.form-grid input[type='text'],
-.form-grid select {
+.field input[type='text'],
+.field select {
   min-height: 44px;
-  max-width: 60%;
+  width: min(58%, 240px);
   padding: 0.4rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--ink);
 }
 
-.form-grid input[type='checkbox'] {
+.field input[type='checkbox'] {
   width: 26px;
   height: 26px;
   accent-color: var(--mint);
 }
 
-.form-grid input[type='range'] {
-  flex: 0 1 55%;
+.field input[type='range'] {
+  width: min(55%, 240px);
   accent-color: var(--brass);
 }
 
-.form-grid input[type='color'] {
+.field input[type='color'] {
   width: 64px;
   height: 44px;
   border: 0;
   background: none;
 }
 
-@media (min-width: 700px) {
-  .sheet {
-    align-items: center;
-    justify-items: center;
+.step {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.step span,
+.bio p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.bio {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.bio strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+/* Der Startknopf bleibt beim Blättern erreichbar. */
+.sticky {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 1rem;
+  box-shadow: 0 0 0 0.6rem rgba(14, 13, 12, 0.94);
+}
+
+/* Gegnerleiste */
+.rivals {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -1rem 0.9rem;
+  padding: 3px 1rem 0.5rem;
+  border: 0;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+
+.rivals__item {
+  position: relative;
+  flex: none;
+}
+
+.rivals input,
+.chips input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rivals__card {
+  display: grid;
+  justify-items: center;
+  width: 88px;
+  padding: 0.5rem 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.rivals small,
+.chips small {
+  color: var(--muted);
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.3rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chips legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.chips label {
+  position: relative;
+}
+
+.chips span {
+  display: grid;
+  place-content: center;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  text-align: center;
+}
+
+/* Die Auswahl zeigt sich an Rahmen und Unterstrich, nicht nur an der Farbe. */
+.rivals input:checked + .rivals__card,
+.chips input:checked + span {
+  border-color: var(--brass);
+  box-shadow: inset 0 -4px var(--brass);
+}
+
+.rivals input:focus-visible + .rivals__card,
+.chips input:focus-visible + span {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+/* Quer und am Rechner steht die Tafel links, die Szene rechts. */
+@media (min-width: 640px) and (orientation: landscape), (min-width: 900px) {
+  .screen,
+  .screen--home,
+  .screen--opponents {
+    grid-template: 'panel view' minmax(0, 1fr) / min(46vw, 440px) minmax(0, 1fr);
   }
 
-  .sheet__card {
-    width: min(560px, 92vw);
-    border-radius: var(--radius);
+  .screen__panel {
+    grid-area: panel;
+    background: linear-gradient(90deg, rgba(14, 13, 12, 0.94) 82%, rgba(14, 13, 12, 0.78));
+  }
+
+  .screen__view {
+    grid-area: view;
+  }
+}
+
+@media (max-height: 480px) {
+  .screen__head--root h1 {
+    font-size: 2rem;
+  }
+
+  .tile {
+    min-height: 52px;
   }
 }
 
@@ -123,101 +333,4 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.6rem;
-}
-
-.setup {
-  display: grid;
-  gap: 1rem;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.chips[hidden],
-.setup .field[hidden] {
-  display: none;
-}
-
-.chips legend {
-  margin-bottom: 0.4rem;
-  padding: 0;
-  color: var(--muted);
-}
-
-.chips label {
-  position: relative;
-}
-
-.chips input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.chips span {
-  display: grid;
-  place-content: center;
-  min-width: 56px;
-  min-height: 44px;
-  padding: 0.3rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-raised);
-  text-align: center;
-}
-
-.chips small {
-  color: var(--muted);
-}
-
-/* Die Auswahl zeigt sich an Rahmen und Unterstrich, nicht nur an der Farbe. */
-.chips input:checked + span {
-  border-color: var(--brass);
-  box-shadow: inset 0 -4px var(--brass);
-}
-
-.chips input:focus-visible + span {
-  outline: 3px solid var(--mint);
-  outline-offset: 2px;
-}
-
-.setup .field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.setup .field input {
-  min-height: 44px;
-  max-width: 55%;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--ink);
-}
-
-.setup__more {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.setup__more button {
-  display: grid;
-  gap: 0.2rem;
-  text-align: left;
-}
-
-.setup__more span {
-  color: var(--muted);
 }

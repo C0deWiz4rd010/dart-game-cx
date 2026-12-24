@@ -109,8 +109,8 @@ describe('MatchRunner', () => {
       first.runner.send({ t: 'landed', throwId: dart });
       first.runner.send({ t: 'continue' });
     }
-    expect(first.snapshots.map((s) => s?.phase)).toEqual(['intro', 'visitEnd']);
-    const saved = JSON.parse(JSON.stringify(first.snapshots[1])) as MatchState;
+    expect(first.snapshots.map((s) => s?.phase)).toEqual(['intro', 'landed', 'landed', 'landed', 'visitEnd']);
+    const saved = JSON.parse(JSON.stringify(first.snapshots[4])) as MatchState;
 
     const second = setup();
     second.runner.restore(saved);
@@ -123,6 +123,20 @@ describe('MatchRunner', () => {
     expect(first.snapshots[first.snapshots.length - 1]).toBeNull();
   });
 
+  it('verliert keinen Dart, wenn das Spiel mitten in der Aufnahme schließt', () => {
+    const first = setup();
+    first.runner.start(matchConfig(x01Format(501, 'double'), [LENA, BOT], 1));
+    first.runner.send({ t: 'start' });
+    first.runner.send({ t: 'holdStart' });
+    first.runner.send({ t: 'release', settled: hit('T20') });
+    first.runner.send({ t: 'landed', throwId: 1 });
+    const second = setup();
+    second.runner.restore(JSON.parse(JSON.stringify(first.snapshots[first.snapshots.length - 1])) as MatchState);
+    second.runner.send({ t: 'continue' });
+    expect(second.runner.state).toMatchObject({ phase: 'aiming', dartInVisit: 1 });
+    expect(second.runner.state?.visitDarts).toHaveLength(1);
+  });
+
   it('sichert den Stand auch, wenn Vorspulen das Ende einer Aufnahme überspringt', () => {
     const t = setup();
     t.runner.start(matchConfig(x01Format(501, 'double'), [LENA, BOT], 1));
@@ -133,12 +147,12 @@ describe('MatchRunner', () => {
       t.runner.send({ t: 'landed', throwId: dart });
       if (dart < 3) t.runner.send({ t: 'continue' });
     }
-    expect(t.snapshots).toHaveLength(1);
+    expect(t.snapshots).toHaveLength(4);
     t.runner.skip();
     expect(t.effects.filter((e) => e.t === 'visitClosed')).toHaveLength(2);
-    expect(t.snapshots).toHaveLength(2);
-    expect(t.snapshots[1]).toBe(t.runner.state);
-    expect(t.snapshots[1]).toMatchObject({ phase: 'aiming', seat: 0, visitNo: 2, mode: { rests: [321, 331] } });
+    expect(t.snapshots).toHaveLength(5);
+    expect(t.snapshots[4]).toBe(t.runner.state);
+    expect(t.snapshots[4]).toMatchObject({ phase: 'aiming', seat: 0, visitNo: 2, mode: { rests: [321, 331] } });
   });
 
   it('räumt die Scheibe vor jedem neuen und jedem geladenen Match', () => {

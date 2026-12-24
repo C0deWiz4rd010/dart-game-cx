@@ -20,6 +20,7 @@ export class Rival {
   private head: THREE.Object3D | null = null;
   private dart: DartView | null = null;
   private wanted: string | null = null;
+  private request = 0;
 
   constructor() {
     this.group.position.z = RIVAL_Z;
@@ -41,15 +42,23 @@ export class Rival {
     const id = spec?.id ?? null;
     if (id === this.wanted) return;
     this.wanted = id;
+    this.request += 1;
+    const { request } = this;
     this.clear();
     if (!spec) return void this.library.trim();
     const view = await this.library.create(spec);
-    if (this.wanted !== id) return view.dispose();
+    // Dieselbe Figur kann zweimal angefragt sein, deshalb zählt die Anfrage und nicht der Name.
+    if (request !== this.request) return view.dispose();
     this.view = view;
     this.head = view.root.getObjectByName('head') ?? null;
     this.group.add(view.root);
     view.lookAt(new THREE.Vector3(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z));
     void this.library.trim();
+  }
+
+  /** Steht er hinter der Kamera, muss er nicht gezeichnet werden. Sein Licht bleibt an, sonst wechseln alle Materialien ihr Programm. */
+  setShown(on: boolean): void {
+    if (this.view) this.view.root.visible = on;
   }
 
   hold(dart: DartView | null): void {

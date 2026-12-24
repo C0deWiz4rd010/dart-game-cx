@@ -59,14 +59,15 @@ export class ThrowInput {
   }
 
   /** Bricht Ausholen und Zielen ab, der Dart bleibt in der Hand. */
-  cancel(): void {
+  /** `silent` bricht ohne Hinweis ab, wenn schon etwas Wichtigeres auf dem Schirm steht. */
+  cancel(silent = false): void {
     const wasHolding = this.machine.state === 'holding';
     this.machine.abort();
     this.keyboard.clear();
     this.pointerId = null;
     this.throwKey = null;
     this.latched = false;
-    if (wasHolding) this.port.onAbort('cancel');
+    if (wasHolding && !silent) this.port.onAbort('cancel');
   }
 
   private pointerDown(event: PointerEvent): void {
