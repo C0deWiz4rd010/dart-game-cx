@@ -25,6 +25,13 @@ def stroke(points, width):
     return [tuple(q) for q in np.vstack([p + offset * width / 2, (p - offset * width / 2)[::-1]])]
 
 
+def outlined(points, width):
+    """Umriss mit runden Ecken, auch um spitze Winkel."""
+    for a, b in zip(points, points[1:] + points[:1]):
+        yield stroke([a, b], width)
+        yield circle(*a, width / 2, 16)
+
+
 def curve(a, b, c, n=12):
     """Bogen von a nach c mit Steuerpunkt b."""
     t = np.linspace(0, 1, n)[:, None]
@@ -62,7 +69,8 @@ def waves():
 def lightning():
     bolt = [(0, 0), (17, 10), (16, 7), (30, 12), (13, 2.5), (14, 5.2)]
     big = [(9 + 1.02 * x, 3 + y) for x, y in bolt]
-    yield [stroke(big + big[:2], 1.5)], "accent", 0
+    for part in outlined(big, 1.3):
+        yield [part], "accent", 0
     yield [big], "main", 1
     for x, y, k in ((29, 1.4, 0.36), (15, 11.6, 0.24)):
         yield [[(x + k * a, y + k * b) for a, b in bolt]], ("ground", "main", 0.7), 0
@@ -101,13 +109,13 @@ def gears():
 
 def scales():
     r = 2.75
-    for i in range(16):
+    for i in range(18):
         x = 45 - i * 2.75
         for j in range(-1, 6):
             y = (j + 0.5 * (i % 2)) * r * 1.62 + 0.6
             deep = 0.35 + 0.65 * min(1, max(0, x / 44))
-            yield [circle(x, y, r)], "accent" if (i + 3 * j) % 7 == 0 else ("ground", "main", deep), 2 * i
-            yield [circle(x - 0.55, y, r * 0.78)], ("ground", "main", deep * 0.55), 2 * i + 1
+            yield [circle(x, y, r)], "accent" if (i + 3 * j) % 7 == 0 else ("ground", "main", deep), 2 * i + 0.4 * (j % 2)
+            yield [circle(x - 0.55, y, r * 0.78)], ("ground", "main", deep * 0.55), 2 * i + 1 + 0.4 * (j % 2)
 
 
 def flames():

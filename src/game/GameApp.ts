@@ -54,6 +54,8 @@ const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
+/** In der Werkstatt steht die Kneipe still, dort zählt der Dart im Vordergrund. */
+const STILL_EVERY = 12;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -97,6 +99,7 @@ export class GameApp {
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
   private lastFrame = 0;
+  private frames = 0;
 
   constructor(root: HTMLElement) {
     const app = this;
@@ -220,7 +223,8 @@ export class GameApp {
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
     }
-    this.scene.render();
+    this.frames += 1;
+    if (this.ui.router.current !== 'workshop' || this.frames % STILL_EVERY === 1) this.scene.render();
     this.debug?.end(now);
   }
 
@@ -282,6 +286,7 @@ export class GameApp {
   /** Menüs über einem laufenden Match halten es an, alle anderen beenden es. Gesichert ist es nach jedem Dart. */
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
+    this.frames = 0;
     if (id === 'match') {
       this.clock.resume('menu');
     } else if (this.runner && (id === 'settings' || id === 'help')) {

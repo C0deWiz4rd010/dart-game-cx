@@ -1,3 +1,4 @@
+import type { OutRule } from '../../game/rules/x01';
 import type { FlowEffect, MatchState, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
 import { engineFor } from '../../game/flow/matchSetup';
@@ -132,4 +133,10 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = ''): Me
     default:
       return null;
   }
+};
+
+/** Schlüssel eines Formats wie `x01:501:double` in Worten. */
+export const formatName = (key: string): string => {
+  const [mode, start, out] = key.split(':');
+  return mode === 'x01' ? `${start} ${de.hud.out[out as OutRule] ?? ''}`.trim() : (de.modeNames[mode] ?? mode);
 };

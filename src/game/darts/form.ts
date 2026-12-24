@@ -74,7 +74,7 @@ const rounded = (outline: Profile): Profile =>
     };
     const from = towards(before);
     const to = towards(after);
-    return [0, 1 / 3, 2 / 3, 1].map((t) => [0, 1].map((axis) => (1 - t) ** 2 * from[axis] + 2 * t * (1 - t) * [x, y][axis] + t * t * to[axis]) as [number, number]);
+    return [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [0, 1].map((axis) => (1 - t) ** 2 * from[axis] + 2 * t * (1 - t) * [x, y][axis] + t * t * to[axis]) as [number, number]);
   });
 
 export const dartForm = (set: DartSet): DartForm => {

@@ -328,13 +328,13 @@ def portrait(s):
         parts.append(blade)
     from mathutils import Matrix
     roll = Matrix.Rotation(math.radians(27), 4, "Z")
-    lean = Matrix.Rotation(math.radians(-24), 4, "Y") @ Matrix.Rotation(math.radians(-90), 4, "Y")
+    lean = Matrix.Rotation(math.radians(-32), 4, "Y") @ Matrix.Rotation(math.radians(-90), 4, "Y")
     middle = Matrix.Translation((0, 0, s["form"]["length"] / 2))
     for part in parts:
         part.matrix_world = lean @ middle @ roll @ part.matrix_basis
     c.studio(scene, size=0.2, strength=1.1)
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.16, 0.17, 0.19, 1)
-    c.camera(scene, (0.05, -0.62, 0.12), (0, 0, 0), lens=122)
+    c.camera(scene, (0.05, -0.62, 0.124), (0, 0, 0.004), lens=127)
     c.beauty(scene, os.path.join(assets, f"{s['id']}-bild.webp"), 480, 320, 64, alpha=True)
 
 
