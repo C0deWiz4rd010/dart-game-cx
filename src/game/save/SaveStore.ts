@@ -1,0 +1,121 @@
+import { migrateV1 } from './migrateV1';
+import { asRecord, defaultSave, parseSave, type SaveV2 } from './schema';
+
+export interface KeyValue {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export const KEYS = {
+  main: 'dart-strike-save',
+  backup: 'dart-strike-save.bak',
+  corrupt: 'dart-strike-save-corrupt',
+  /** Stand der alten Version. Wird nur gelesen, nie verändert. */
+  v1: 'dart-strike-state-v1'
+} as const;
+
+/** `memoryOnly`: Speichern geht hier nicht, das Spiel läuft trotzdem weiter. */
+export type SaveStatus = 'ok' | 'memoryOnly' | 'restoredBackup' | 'newerVersion';
+
+const parseJson = (raw: string | null): unknown => {
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+export class SaveStore {
+  private current: SaveV2 = defaultSave();
+  private writable = true;
+
+  constructor(
+    private readonly storage: KeyValue | null,
+    private readonly now: () => Date = () => new Date()
+  ) {}
+
+  get data(): SaveV2 {
+    return this.current;
+  }
+
+  load(): SaveStatus {
+    const main = this.read(KEYS.main);
+    const parsed = parseJson(main);
+    const version = asRecord(parsed).version;
+    if (typeof version === 'number' && version > 2) {
+      // Ein neuerer Stand gehört einer neueren Version des Spiels und bleibt unangetastet.
+      this.writable = false;
+      return 'newerVersion';
+    }
+    const good = parseSave(parsed);
+    if (good) {
+      this.current = good;
+      return this.storage ? 'ok' : 'memoryOnly';
+    }
+    if (main !== null) this.write(KEYS.corrupt, main);
+    const backup = parseSave(parseJson(this.read(KEYS.backup)));
+    if (backup) {
+      this.current = backup;
+      return this.persist() ? 'restoredBackup' : 'memoryOnly';
+    }
+    const old = parseJson(this.read(KEYS.v1));
+    this.current = old === null ? defaultSave() : migrateV1(old);
+    return this.persist() ? 'ok' : 'memoryOnly';
+  }
+
+  /** Ändert den Stand und speichert ihn. Hat ein zweiter Tab inzwischen gespeichert, gilt die Änderung auf dessen Stand. */
+  update(change: (save: SaveV2) => void): SaveStatus {
+    const stored = this.writable ? parseSave(parseJson(this.read(KEYS.main))) : null;
+    const next = structuredClone(stored && stored.revision > this.current.revision ? stored : this.current);
+    change(next);
+    this.current = next;
+    if (!this.writable) return 'newerVersion';
+    return this.persist() ? 'ok' : 'memoryOnly';
+  }
+
+  /** Schreibt einen frischen Stand. Würde er fehlen, käme beim nächsten Start der alte v1-Stand zurück. */
+  reset(): SaveStatus {
+    const revision = this.current.revision;
+    this.current = { ...defaultSave(), revision };
+    if (!this.writable) return 'newerVersion';
+    const saved = this.persist();
+    if (saved) this.write(KEYS.backup, JSON.stringify(this.current));
+    return saved ? 'ok' : 'memoryOnly';
+  }
+
+  private persist(): boolean {
+    this.current.revision += 1;
+    this.current.updatedAt = this.now().toISOString();
+    const previous = this.read(KEYS.main);
+    if (previous !== null && parseSave(parseJson(previous))) this.write(KEYS.backup, previous);
+    return this.write(KEYS.main, JSON.stringify(this.current));
+  }
+
+  private read(key: string): string | null {
+    try {
+      return this.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private write(key: string, value: string): boolean {
+    try {
+      if (!this.storage) return false;
+      this.storage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/** Schon der Zugriff auf localStorage kann in gesperrten Browsern einen Fehler werfen. */
+export const browserStorage = (): KeyValue | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};

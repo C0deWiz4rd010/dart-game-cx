@@ -8,6 +8,7 @@ import { DART_PENETRATION } from './dartShape';
 export class DartLayer {
   private readonly flying = new Map<number, DartView>();
   private stuck: DartView[] = [];
+  private falling: { view: DartView; velocity: THREE.Vector3; spin: number }[] = [];
   private readonly ahead = new THREE.Vector3();
 
   constructor(
@@ -43,6 +44,27 @@ export class DartLayer {
     this.stuck.push(view);
   }
 
+  /** Prallt ab und fällt zu Boden. Reine Optik, gewertet ist der Dart längst. */
+  drop(id: number): void {
+    const view = this.flying.get(id);
+    if (!view) return;
+    this.flying.delete(id);
+    const sideways = Math.sin(id * 12.9) * 0.35;
+    this.falling.push({ view, velocity: new THREE.Vector3(sideways, 0.35, 1.1), spin: sideways > 0 ? 9 : -9 });
+  }
+
+  animate(dtMs: number): void {
+    const dt = dtMs / 1000;
+    this.falling = this.falling.filter(({ view, velocity, spin }) => {
+      velocity.y -= 9.81 * dt;
+      view.root.position.addScaledVector(velocity, dt);
+      view.root.rotateX(spin * dt);
+      if (view.root.position.y > 0) return true;
+      view.release();
+      return false;
+    });
+  }
+
   removeFlight(id: number): void {
     this.flying.get(id)?.release();
     this.flying.delete(id);
@@ -51,6 +73,8 @@ export class DartLayer {
   clear(): void {
     this.flying.forEach((view) => view.release());
     this.flying.clear();
+    this.falling.forEach(({ view }) => view.release());
+    this.falling = [];
     this.stuck.forEach((view) => view.release());
     this.stuck = [];
   }

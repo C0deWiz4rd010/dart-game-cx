@@ -1,20 +1,40 @@
-import type { DartConfig, GameMode, GameSnapshot, Settings, ThrowContext } from '../game/state/types';
+import type { DartLoadout, PlayerProfile, SaveV2, SettingsV2 } from '../game/save/schema';
+import type { GameMode, GameSnapshot } from '../game/state/types';
+import { ASSIST_IDS } from '../game/throw/assist';
+import { BARREL_TYPES } from '../game/throw/dartStats';
+import { openDialog } from './a11y/dialog';
+import { de } from './strings.de';
+
+export type PanelId = 'modes' | 'customizer' | 'settings' | 'tutorial';
 
 interface UIActions {
   onModeChange: (mode: GameMode) => void;
-  onTogglePanel: (panel: 'modes' | 'customizer' | 'settings' | 'tutorial') => void;
+  onTogglePanel: (panel: PanelId) => void;
   onPanelClosed: () => void;
-  onSettingsChange: (settings: Partial<Settings>) => void;
-  onDartChange: (config: Partial<DartConfig>) => void;
+  onSettingsChange: (settings: Partial<SettingsV2>) => void;
+  onProfileChange: (profile: Partial<Pick<PlayerProfile, 'assist' | 'handedness'>>) => void;
+  onDartChange: (loadout: Partial<Omit<DartLoadout, 'colors'>>, colors: Partial<DartLoadout['colors']>) => void;
   onResetStorage: () => void;
-  onSkipTutorial: () => void;
+  onTutorialDone: () => void;
 }
 
-const formatMode = (mode: GameMode): string => {
-  if (mode === 'score301') return '301';
-  if (mode === 'score501') return '501';
-  if (mode === 'challenge') return 'Challenge';
-  return 'Training';
+type Field = HTMLInputElement | HTMLSelectElement;
+
+const options = (entries: Record<string, string>): string =>
+  Object.entries(entries).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
+const select = (attr: string, label: string, entries: Record<string, string>): string =>
+  `<label><span>${label}</span><select ${attr}>${options(entries)}</select></label>`;
+const checkbox = (attr: string, label: string): string => `<label><span>${label}</span><input type="checkbox" ${attr} /></label>`;
+
+const readField = (field: Field): string | number | boolean =>
+  field instanceof HTMLInputElement && field.type === 'checkbox'
+    ? field.checked
+    : field instanceof HTMLInputElement && field.type === 'range'
+      ? Number(field.value)
+      : field.value;
+const writeField = (field: Field, value: unknown): void => {
+  if (field instanceof HTMLInputElement && field.type === 'checkbox') field.checked = Boolean(value);
+  else if (field !== document.activeElement || field.type !== 'text') field.value = String(value);
 };
 
 export class UIManager {
@@ -30,6 +50,8 @@ export class UIManager {
   private readonly slots: HTMLSpanElement[];
   private readonly panelHost: HTMLDivElement;
   private readonly tutorial: HTMLDivElement;
+  private readonly toastText: HTMLElement;
+  private readonly toastNote: HTMLElement;
   private readonly settingsPanel: HTMLDivElement;
   private readonly customizerPanel: HTMLDivElement;
   private readonly modesPanel: HTMLDivElement;
@@ -41,20 +63,20 @@ export class UIManager {
       <div class="canvas-host" data-ui="canvas"></div>
       <div class="hud">
         <div class="bar">
-          <div class="metric"><span class="label">Modus</span><span class="value" data-ui="mode">Training</span></div>
+          <div class="metric"><span class="label">${de.hud.mode}</span><span class="value" data-ui="mode"></span></div>
           <div class="metric metric-score"><span class="value" data-ui="score">0</span></div>
-          <div class="metric"><span class="label" data-ui="info">Darts</span><span class="value" data-ui="darts">3</span></div>
+          <div class="metric"><span class="label" data-ui="info">${de.hud.darts}</span><span class="value" data-ui="darts">3</span></div>
         </div>
         <div class="strip" data-ui="slots"><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
-        <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="Dartscheibe">
-          <div class="toast" data-ui="toast">Ziehe nach hinten und lasse los.</div>
+        <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
+          <div class="toast" data-ui="toast" role="status"><strong>${de.msg.ready}</strong><span></span></div>
         </div>
-        <aside class="side"><h2>Letzte Würfe</h2><ol class="history" data-ui="history"></ol></aside>
+        <aside class="side"><h2>${de.hud.history}</h2><ol class="history" data-ui="history"></ol></aside>
         <nav class="foot">
-          <button data-action="modes">Modi</button>
-          <button data-action="customizer">Dart</button>
-          <button data-action="settings">Optionen</button>
-          <button data-action="tutorial">Hilfe</button>
+          <button data-action="modes">${de.nav.modes}</button>
+          <button data-action="customizer">${de.nav.customizer}</button>
+          <button data-action="settings">${de.nav.settings}</button>
+          <button data-action="tutorial">${de.nav.tutorial}</button>
         </nav>
       </div>
       <div class="panel-host" data-ui="panel-host"></div>
@@ -65,6 +87,8 @@ export class UIManager {
     this.stage = this.root.querySelector('[data-ui="stage"]') as HTMLDivElement;
     this.canvasHost = this.root.querySelector('[data-ui="canvas"]') as HTMLDivElement;
     this.toast = this.root.querySelector('[data-ui="toast"]') as HTMLDivElement;
+    this.toastText = this.toast.querySelector('strong') as HTMLElement;
+    this.toastNote = this.toast.querySelector('span') as HTMLElement;
     this.scoreValue = this.root.querySelector('[data-ui="score"]') as HTMLSpanElement;
     this.modeValue = this.root.querySelector('[data-ui="mode"]') as HTMLSpanElement;
     this.dartsValue = this.root.querySelector('[data-ui="darts"]') as HTMLSpanElement;
@@ -81,7 +105,7 @@ export class UIManager {
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
       button.addEventListener('click', () => {
-        const action = button.dataset.action as 'modes' | 'customizer' | 'settings' | 'tutorial';
+        const action = button.dataset.action as PanelId;
         this.actions.onTogglePanel(action);
       });
     });
@@ -94,7 +118,7 @@ export class UIManager {
       <div class="sheet__card">
         <div class="sheet__header">
           <h2>${title}</h2>
-          <button class="ghost" data-close="${title}">Schliessen</button>
+          <button class="ghost" data-close>${de.a11y.close}</button>
         </div>
         <div class="sheet__body">${body}</div>
       </div>
@@ -109,157 +133,98 @@ export class UIManager {
   }
 
   private buildModesPanel(): HTMLDivElement {
+    const modes: GameMode[] = ['training', 'score301', 'score501', 'challenge'];
     const panel = this.buildPanel(
-      'Spielmodi',
-      `
-        <div class="mode-grid">
-          <button data-mode="training"><strong>Training</strong><span>Unendlich Wuerfe, Flow und Historie</span></button>
-          <button data-mode="score301"><strong>301</strong><span>Schnelle Score-Session mit 3 Darts</span></button>
-          <button data-mode="score501"><strong>501</strong><span>Laengerer Modus fuer echte Serien</span></button>
-          <button data-mode="challenge"><strong>Challenge</strong><span>Treffe Zielsegmente unter Druck</span></button>
-        </div>
-      `
+      de.modes.title,
+      `<div class="mode-grid">${modes
+        .map((id) => `<button data-mode="${id}"><strong>${de.modes[id].name}</strong><span>${de.modes[id].text}</span></button>`)
+        .join('')}</div>`
     );
-
     panel.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const mode = button.dataset.mode as GameMode;
-        this.actions.onModeChange(mode);
-        panel.classList.add('hidden');
-      });
+      button.addEventListener('click', () => this.actions.onModeChange(button.dataset.mode as GameMode));
     });
-
     return panel;
   }
 
   private buildSettingsPanel(): HTMLDivElement {
+    const t = de.settings;
+    const assists = Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]]));
     const panel = this.buildPanel(
-      'Settings',
-      `
-        <div class="form-grid">
-          <label><span>Sound</span><input type="checkbox" data-setting="soundEnabled" checked /></label>
-          <label><span>Musik</span><input type="checkbox" data-setting="musicEnabled" /></label>
-          <label><span>Vibration</span><input type="checkbox" data-setting="vibrationEnabled" checked /></label>
-          <label><span>Reduced Motion</span><input type="checkbox" data-setting="reducedMotion" /></label>
-          <label><span>Bust-Regel</span><input type="checkbox" data-setting="bustEnabled" checked /></label>
-          <label><span>Grafik</span>
-            <select data-setting="quality">
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-          <label><span>Sensitivitaet</span><input type="range" min="0.7" max="1.3" step="0.05" value="1" data-setting="sensitivity" /></label>
-          <label><span>Handedness</span>
-            <select data-setting="handedness">
-              <option value="right">Rechtshaender</option>
-              <option value="left">Linkshaender</option>
-            </select>
-          </label>
-        </div>
-        <button class="danger" data-reset="storage">Fortschritt und Designs zuruecksetzen</button>
-      `
+      t.title,
+      `<div class="form-grid">
+        ${select('data-profile="assist"', t.assist, assists)}
+        ${select('data-profile="handedness"', t.handedness, t.hands)}
+        <label><span>${t.aimGain}</span><input type="range" min="0.7" max="1.3" step="0.05" data-setting="aimGain" /></label>
+        ${checkbox('data-setting="pressToThrow"', t.pressToThrow)}
+        ${checkbox('data-setting="sound"', t.sound)}
+        ${checkbox('data-setting="vibration"', t.vibration)}
+        ${select('data-setting="palette"', t.palette, t.palettes)}
+        ${select('data-setting="reducedMotion"', t.reducedMotion, t.motions)}
+        ${select('data-setting="quality"', t.quality, t.qualities)}
+        <button class="danger" data-reset>${t.reset}</button>
+      </div>`
     );
-
-    panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-setting]').forEach((field) => {
-      field.addEventListener('input', () => {
-        const key = field.dataset.setting as keyof Settings;
-        const value =
-          field instanceof HTMLInputElement && field.type === 'checkbox'
-            ? field.checked
-            : field instanceof HTMLInputElement && field.type === 'range'
-              ? Number(field.value)
-              : field.value;
-        this.actions.onSettingsChange({ [key]: value } as Partial<Settings>);
-      });
+    panel.querySelectorAll<Field>('[data-setting]').forEach((field) => {
+      field.addEventListener('input', () => this.actions.onSettingsChange({ [field.dataset.setting as string]: readField(field) }));
     });
-
-    panel.querySelector<HTMLButtonElement>('[data-reset="storage"]')?.addEventListener('click', () => {
-      this.actions.onResetStorage();
+    panel.querySelectorAll<Field>('[data-profile]').forEach((field) => {
+      field.addEventListener('input', () => this.actions.onProfileChange({ [field.dataset.profile as string]: readField(field) }));
     });
-
+    panel.querySelector('[data-reset]')?.addEventListener('click', () => void this.confirmReset());
     return panel;
   }
 
-  private buildCustomizerPanel(): HTMLDivElement {
-    const panel = this.buildPanel(
-      'Dart Lab',
-      `
-        <div class="form-grid">
-          <label><span>Name</span><input type="text" maxlength="18" value="Strike One" data-dart="name" /></label>
-          <label><span>Tip Shape</span>
-            <select data-dart="tipShape">
-              <option value="classic">Classic</option>
-              <option value="needle">Needle</option>
-              <option value="grip">Grip</option>
-            </select>
-          </label>
-          <label><span>Barrel Shape</span>
-            <select data-dart="barrelShape">
-              <option value="straight">Straight</option>
-              <option value="torpedo">Torpedo</option>
-              <option value="tapered">Tapered</option>
-            </select>
-          </label>
-          <label><span>Flight Shape</span>
-            <select data-dart="flightShape">
-              <option value="kite">Kite</option>
-              <option value="slim">Slim</option>
-              <option value="delta">Delta</option>
-            </select>
-          </label>
-          <label><span>Tip Color</span><input type="color" value="#bfc8cf" data-dart="tipColor" /></label>
-          <label><span>Barrel Color</span><input type="color" value="#d79b54" data-dart="barrelColor" /></label>
-          <label><span>Shaft Color</span><input type="color" value="#7cd8ff" data-dart="shaftColor" /></label>
-          <label><span>Flight Color</span><input type="color" value="#4af6ac" data-dart="flightColor" /></label>
-          <label><span>Weight</span><input type="range" min="18" max="28" value="23" data-dart="weight" /></label>
-          <label><span>Stability</span><input type="range" min="40" max="90" value="68" data-dart="stability" /></label>
-          <label><span>Speed</span><input type="range" min="40" max="90" value="66" data-dart="speed" /></label>
-          <label><span>Precision</span><input type="range" min="40" max="90" value="70" data-dart="precision" /></label>
-          <label><span>Forgiveness</span><input type="range" min="40" max="90" value="64" data-dart="forgiveness" /></label>
-        </div>
-      `
-    );
-
-    panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-dart]').forEach((field) => {
-      field.addEventListener('input', () => {
-        const key = field.dataset.dart as keyof DartConfig;
-        const value =
-          field instanceof HTMLInputElement && (field.type === 'range' || field.type === 'number')
-            ? Number(field.value)
-            : field.value;
-        this.actions.onDartChange({ [key]: value } as Partial<DartConfig>);
-      });
+  private async confirmReset(): Promise<void> {
+    const { title, text, confirm, cancel } = de.reset;
+    const yes = await openDialog({
+      title,
+      text,
+      actions: [{ label: cancel, value: false }, { label: confirm, value: true, kind: 'danger' }],
+      cancelValue: false
     });
+    if (yes) this.actions.onResetStorage();
+  }
 
+  private buildCustomizerPanel(): HTMLDivElement {
+    const t = de.dart;
+    const barrels = Object.fromEntries(BARREL_TYPES.map((type) => [type.id, t.barrels[type.id]]));
+    const colours = Object.entries(t.colors)
+      .map(([key, label]) => `<label><span>${label}</span><input type="color" data-colour="${key}" /></label>`)
+      .join('');
+    const panel = this.buildPanel(
+      t.title,
+      `<div class="form-grid">
+        <label><span>${t.name}</span><input type="text" maxlength="18" data-dart="name" /></label>
+        ${select('data-dart="barrelId"', t.barrel, barrels)}
+        ${select('data-dart="gripPattern"', t.grip, t.grips)}
+        ${select('data-dart="tipShape"', t.tip, t.tips)}
+        ${select('data-dart="flightShape"', t.flight, t.flights)}
+        ${colours}
+      </div>`
+    );
+    panel.querySelectorAll<Field>('[data-dart]').forEach((field) => {
+      field.addEventListener('input', () => this.actions.onDartChange({ [field.dataset.dart as string]: readField(field) }, {}));
+    });
+    panel.querySelectorAll<Field>('[data-colour]').forEach((field) => {
+      field.addEventListener('input', () => this.actions.onDartChange({}, { [field.dataset.colour as string]: field.value }));
+    });
     return panel;
   }
 
   private buildTutorialPanel(): HTMLDivElement {
+    const t = de.tutorial;
     const panel = this.buildPanel(
-      'How to Play',
-      `
-        <div class="tutorial-steps">
-          <div><strong>1. Ziehen</strong><span>Ziehe auf dem Spielfeld nach hinten, um den Wurf aufzuziehen.</span></div>
-          <div><strong>2. Winkel lesen</strong><span>Ein ruhiger, gerader Pull verbessert Accuracy und Trefferbild deutlich.</span></div>
-          <div><strong>3. Loslassen</strong><span>Die beste Mischung aus Power und Kontrolle liegt im Sweet Spot.</span></div>
-          <div><strong>4. Zonen</strong><span>Single, Double, Triple, Bull und Bullseye werden nach offizieller Segmentlogik gewertet.</span></div>
-          <div><strong>5. Dart Lab</strong><span>Stelle Gewicht, Stabilitaet und Praezision fein ein, ohne das Balancing zu brechen.</span></div>
-          <button data-skip="tutorial">Tutorial abschliessen</button>
-        </div>
-      `
+      t.title,
+      `<div class="tutorial-steps">${t.steps
+        .map(([head, text]) => `<div><strong>${head}</strong><span>${text}</span></div>`)
+        .join('')}<button class="primary" data-skip="tutorial">${t.done}</button></div>`
     );
-
-    panel.querySelector<HTMLButtonElement>('[data-skip="tutorial"]')?.addEventListener('click', () => {
-      this.actions.onSkipTutorial();
-      panel.classList.add('hidden');
-    });
-
+    panel.querySelector('[data-skip="tutorial"]')?.addEventListener('click', () => this.actions.onTutorialDone());
     return panel;
   }
 
   update(snapshot: GameSnapshot): void {
-    this.modeValue.textContent = formatMode(snapshot.mode);
+    this.modeValue.textContent = de.modes[snapshot.mode].name;
     this.scoreValue.textContent =
       snapshot.modeState.scoreLeft !== null ? String(snapshot.modeState.scoreLeft) : String(snapshot.modeState.currentScore);
     this.dartsValue.textContent =
@@ -267,7 +232,7 @@ export class UIManager {
     this.infoValue.textContent =
       snapshot.mode === 'challenge'
         ? `${snapshot.challenge.targetLabel} · ${snapshot.challenge.timeLeft.toFixed(0)} s`
-        : `Aufnahme ${snapshot.modeState.round}`;
+        : de.hud.visit(snapshot.modeState.round);
     this.slots.forEach((slot, i) => {
       slot.textContent = snapshot.visitDarts[i] ?? '';
     });
@@ -284,34 +249,32 @@ export class UIManager {
     );
   }
 
-  syncSettings(settings: Settings): void {
-    this.settingsPanel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-setting]').forEach((field) => {
-      const key = field.dataset.setting as keyof Settings;
-      const value = settings[key];
-      if (field instanceof HTMLInputElement && field.type === 'checkbox') {
-        field.checked = Boolean(value);
-      } else {
-        field.value = String(value);
-      }
+  syncSave(save: SaveV2): void {
+    const { settings, owner } = save;
+    this.settingsPanel.querySelectorAll<Field>('[data-setting]').forEach((field) => {
+      writeField(field, settings[field.dataset.setting as keyof SettingsV2]);
     });
-    this.root.dataset.handedness = settings.handedness;
+    this.settingsPanel.querySelectorAll<Field>('[data-profile]').forEach((field) => {
+      writeField(field, owner[field.dataset.profile as 'assist' | 'handedness']);
+    });
+    this.customizerPanel.querySelectorAll<Field>('[data-dart]').forEach((field) => {
+      writeField(field, owner.dart[field.dataset.dart as Exclude<keyof DartLoadout, 'colors'>]);
+    });
+    this.customizerPanel.querySelectorAll<Field>('[data-colour]').forEach((field) => {
+      writeField(field, owner.dart.colors[field.dataset.colour as keyof DartLoadout['colors']]);
+    });
+    this.root.dataset.handedness = owner.handedness;
   }
 
-  syncDart(config: DartConfig): void {
-    this.customizerPanel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-dart]').forEach((field) => {
-      const key = field.dataset.dart as keyof DartConfig;
-      field.value = String(config[key]);
-    });
-  }
-
-  showToast(message: string): void {
-    this.toast.textContent = message;
+  showToast(message: string, note = ''): void {
+    this.toastText.textContent = message;
+    this.toastNote.textContent = note;
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
   }
 
-  openPanel(panel: 'modes' | 'customizer' | 'settings' | 'tutorial' | null): void {
+  openPanel(panel: PanelId | null): void {
     const panels = {
       modes: this.modesPanel,
       customizer: this.customizerPanel,
@@ -322,12 +285,9 @@ export class UIManager {
     Object.values(panels).forEach((value) => value.classList.add('hidden'));
     if (panel) {
       panels[panel].classList.remove('hidden');
+      panels[panel].querySelector<HTMLElement>('[data-close]')?.focus();
+    } else {
+      this.stage.focus({ preventScroll: true });
     }
-  }
-
-  updateAimHint(context: ThrowContext): void {
-    const qualityLabel =
-      context.releaseQuality >= 0.82 ? 'Sweet spot' : context.releaseQuality >= 0.62 ? 'Ruhiger Pull' : 'Zu viel Drift';
-    this.toast.textContent = `${qualityLabel} · Power ${(context.power * 100).toFixed(0)}% · Stability ${(context.stability * 100).toFixed(0)}%`;
   }
 }

@@ -78,7 +78,8 @@ export async function openBrowser() {
           errors.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
         }
       });
-      await Promise.all([call('Page.enable'), call('Runtime.enable'), call('Log.enable')]);
+      // Ohne Fokus-Emulation gilt nur der zuletzt geöffnete Tab als sichtbar, das Spiel pausiert in allen anderen.
+      await Promise.all([call('Page.enable'), call('Runtime.enable'), call('Log.enable'), call('Emulation.setFocusEmulationEnabled', { enabled: true })]);
       const page = {
         errors,
         call,

@@ -1,12 +1,9 @@
-import type { Quality } from '../state/types';
+import type { QualitySetting } from '../save/schema';
 
-export const getPixelRatio = (quality: Quality): number => {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (quality === 'low') {
-    return Math.min(dpr, 1.2);
-  }
-  if (quality === 'medium') {
-    return Math.min(dpr, 1.6);
-  }
-  return dpr;
-};
+const LIMIT = { low: 1.25, medium: 1.5, high: 2 } as const;
+
+/** „Automatisch“ beginnt auf Touchgeräten mittel, sonst hoch. */
+export const resolveQuality = (setting: QualitySetting): keyof typeof LIMIT =>
+  setting !== 'auto' ? setting : window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+
+export const getPixelRatio = (setting: QualitySetting): number => Math.min(window.devicePixelRatio || 1, LIMIT[resolveQuality(setting)]);

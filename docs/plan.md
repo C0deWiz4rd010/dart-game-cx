@@ -118,6 +118,8 @@ Dart Strike ist ein technischer Prototyp (Three.js, TypeScript, Vite, ca. 1.800 
 **K. Reaktionen und Treffergefühl**
 1. Jedes Ereignis bekommt Animation, Gesicht, Kamera, Ton und Vibration: 180, Überworfen, Finish, knapp daneben, Rivale trifft gut oder schlecht.
 2. Dumpfer Einschlag, Draht-Klick, Wurfgeräusch; steigende Tonhöhe bei starker Aufnahme; 60 ms Trefferpause bei Doppel, Triple und Bull.
+   - **Authentischer Einschlagklang** (Wunsch vom 24.12.2026): Der Aufprall klingt nach Stahlspitze in Sisal, also ein kurzer Anriss der Spitze, ein dumpfer Schlag der Scheibe und ein leises Nachzittern des Darts. Eigene Klänge für Draht, Abpraller, Treffer neben einem steckenden Dart, Zahlenring und Wand. Tempo und Gewicht des Darts verändern Lautstärke und Tonhöhe, mehrere Varianten je Klang verhindern Wiederholungen.
+   - Zuerst aus Rechenmodellen erzeugt, ohne Download. Echte Aufnahmen nur nach Rückfrage mit Quelle, Lizenz und Größe.
 3. Combo neu: zählt nur starke Darts in Folge.
 
 **L. Match-Anzeige, Texte und Spielstand**

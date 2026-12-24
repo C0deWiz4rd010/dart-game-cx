@@ -1,45 +1,22 @@
-import type {
-  ChallengeState,
-  DartConfig,
-  GameMode,
-  ModeState,
-  PersistedState,
-  Settings
-} from './types';
+import { barrelById } from '../throw/dartStats';
+import { DEFAULT_LOADOUT, type DartLoadout } from '../save/schema';
+import type { ChallengeState, DartConfig, GameMode, ModeState } from './types';
 
-export const DEFAULT_SETTINGS: Settings = {
-  soundEnabled: true,
-  musicEnabled: false,
-  vibrationEnabled: true,
-  quality: 'high',
-  sensitivity: 1,
-  handedness: 'right',
-  reducedMotion: false,
-  bustEnabled: true
-};
-
-export const DEFAULT_DART: DartConfig = {
-  name: 'Strike One',
-  tipShape: 'classic',
-  tipLength: 0.62,
-  tipColor: '#bfc8cf',
-  barrelShape: 'straight',
-  barrelLength: 1,
-  barrelThickness: 0.22,
-  barrelColor: '#d79b54',
-  gripPattern: 'ring',
-  shaftLength: 0.75,
-  shaftColor: '#7cd8ff',
+/** Übersetzt die gespeicherte Ausrüstung in das Aussehen des Modells. */
+export const dartLook = (loadout: DartLoadout): DartConfig => ({
+  tipShape: loadout.tipShape,
+  tipColor: loadout.colors.tip,
+  barrelShape: barrelById(loadout.barrelId).shape,
+  barrelColor: loadout.colors.barrel,
+  gripPattern: loadout.gripPattern,
+  shaftColor: loadout.colors.shaft,
   shaftTransparency: 0.25,
-  flightShape: 'kite',
-  flightColor: '#4af6ac',
-  flightPattern: 'stripe',
-  weight: 23,
-  stability: 68,
-  speed: 66,
-  precision: 70,
-  forgiveness: 64
-};
+  flightShape: loadout.flightShape,
+  flightColor: loadout.colors.flight,
+  flightPattern: loadout.flightPattern
+});
+
+export const DEFAULT_DART: DartConfig = dartLook(DEFAULT_LOADOUT);
 
 export const createInitialModeState = (mode: GameMode): ModeState => {
   if (mode === 'score301') {
@@ -54,12 +31,12 @@ export const createInitialModeState = (mode: GameMode): ModeState => {
 };
 
 const challengeTargets = [
-  { label: 'Treble 20', score: 60, segment: 20 },
-  { label: 'Double 16', score: 32, segment: 16 },
+  { label: 'Triple 20', score: 60, segment: 20 },
+  { label: 'Doppel 16', score: 32, segment: 16 },
   { label: 'Bull', score: 25, segment: null },
   { label: 'Bullseye', score: 50, segment: null },
-  { label: 'Treble 19', score: 57, segment: 19 },
-  { label: 'Double 10', score: 20, segment: 10 }
+  { label: 'Triple 19', score: 57, segment: 19 },
+  { label: 'Doppel 10', score: 20, segment: 10 }
 ];
 
 export const createChallengeState = (): ChallengeState => {
@@ -73,15 +50,3 @@ export const createChallengeState = (): ChallengeState => {
     streak: 0
   };
 };
-
-export const defaultPersistedState = (): PersistedState => ({
-  settings: { ...DEFAULT_SETTINGS },
-  dartConfig: { ...DEFAULT_DART },
-  tutorialSeen: false,
-  bestScores: {
-    training: 0,
-    score301: 0,
-    score501: 0,
-    challenge: 0
-  }
-});

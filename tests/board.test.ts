@@ -11,7 +11,6 @@ import {
   segmentAngle,
   wireDistance
 } from '../src/game/rules/board';
-import { outcomeAt } from '../src/game/systems/score';
 import { mulberry } from './helpers';
 
 const polar = (r: number, deg: number) => ({ x: Math.cos((deg * Math.PI) / 180) * r, y: Math.sin((deg * Math.PI) / 180) * r });
@@ -51,7 +50,7 @@ describe('Scheibe', () => {
     expect([at(7.99), at(8.01), at(17.99), at(18.01)]).toEqual(['D25', 'S25', 'S25', 'S20']);
     expect([at(95.99), at(96.01), at(107.99), at(108.01)]).toEqual(['S20', 'T20', 'T20', 'S20']);
     expect([at(157.99), at(158.01), at(169.99), at(170.01)]).toEqual(['S20', 'D20', 'D20', 'MISS']);
-    expect(outcomeAt(polar(170.01, 90)).score).toBe(0);
+    expect(fieldAt(polar(170.01, 90)).score).toBe(0);
   });
 
   it('zählt das Bull als Doppel und das äußere Bull nicht', () => {

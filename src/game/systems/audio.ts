@@ -8,11 +8,17 @@ export class AudioManager {
       return null;
     }
 
-    if (!this.context) {
+    if (!this.context && typeof AudioContext !== 'undefined') {
       this.context = new AudioContext();
     }
 
     return this.context;
+  }
+
+  /** Browser geben Ton erst nach einer Geste frei, bei Touch oft erst beim Abheben. */
+  unlock(): void {
+    const ctx = this.ensureContext();
+    if (ctx?.state === 'suspended') void ctx.resume();
   }
 
   play(sound: SoundType, enabled: boolean): void {

@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, type PointMm } from '../rules/board';
-import type { DartConfig, Quality, ThrowOutcome } from '../state/types';
-import { getPixelRatio } from '../systems/responsive';
+import type { QualitySetting } from '../save/schema';
+import type { DartConfig, ThrowOutcome } from '../state/types';
+import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { createBoard } from './boardFactory';
+import { PALETTES } from './boardGeometry';
 import { DartModelCache, type DartView } from './dartFactory';
 import { DartLayer } from './DartLayer';
-import { fitCamera, rimTangents, type FitResult } from './cameraFit';
+import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { ImpactParticles } from './ImpactParticles';
-import { BULL_WORLD, MM, boardToWorld } from './units';
+import { Reticle, type ReticleState } from './Reticle';
+import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 
 interface BoardSceneOptions {
-  quality: Quality;
+  quality: QualitySetting;
   reducedMotion: boolean;
 }
 
@@ -22,6 +25,8 @@ const AIM_EYE: Vec3 = { x: 0, y: 1.7, z: 1.75 };
 const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
 const KICK_MS = 260;
+const HOLD_ZOOM = 1.2;
+const ZOOM_MS = 220;
 
 export class BoardScene {
   private readonly scene = new THREE.Scene();
@@ -29,20 +34,19 @@ export class BoardScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly board = createBoard();
   private readonly darts = new DartModelCache();
-  private readonly aimMarker = new THREE.Mesh(
-    new THREE.RingGeometry(6 * MM, 8.5 * MM, 32),
-    new THREE.MeshBasicMaterial({ color: '#57ffd0', transparent: true, opacity: 0.9, depthTest: false })
-  );
-  private readonly aimDot = new THREE.Mesh(
-    new THREE.CircleGeometry(2 * MM, 20),
-    new THREE.MeshBasicMaterial({ color: '#fefefe', transparent: true, opacity: 0.92, depthTest: false })
-  );
+  private readonly reticle = new Reticle();
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
   private preview: DartView | null = null;
   private readonly position = new THREE.Vector3();
   private readonly velocity = new THREE.Vector3();
   private readonly observer = new ResizeObserver(() => this.layout());
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly boardPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  private fitInput: FitInput | null = null;
+  private zoomAnchor: PointMm | null = null;
+  private zoomAnchorPx = { x: 0, y: 0 };
+  private zoomPhase = 0;
   private baseFit: FitResult = { fovDeg: 36, zoom: 1, offsetX: 0, offsetY: 0, centreX: 0, centreY: 0 };
   private kick = 0;
   private kickMs = 0;
@@ -71,11 +75,8 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.aimMarker, this.aimDot);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object);
 
-    this.aimMarker.renderOrder = 10;
-    this.aimDot.renderOrder = 11;
-    this.setAimAt({ x: 0, y: 0 });
     this.host.appendChild(this.renderer.domElement);
     this.observer.observe(this.host);
     this.observer.observe(this.freeArea);
@@ -99,16 +100,59 @@ export class BoardScene {
     const outer = this.host.getBoundingClientRect();
     const inner = this.freeArea.getBoundingClientRect();
     const free = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
-    this.baseFit = fitCamera({ canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS }) ?? this.baseFit;
-    this.applyFit();
+    this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
+    this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
+    if (this.zoomAnchor) this.zoomAnchorPx = this.basePixel(this.zoomAnchor);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
     this.render();
   }
 
   private applyFit(): void {
+    const k = this.zoomPhase;
+    const zoom = 1 + (HOLD_ZOOM - 1) * k * k * (3 - 2 * k);
+    const fit = (this.fitInput && zoom > 1 && fitCamera({ ...this.fitInput, zoom, anchorPx: this.zoomAnchorPx })) || this.baseFit;
+    this.useFit(fit);
+  }
+
+  private useFit(fit: FitResult): void {
     const size = this.renderer.getSize(new THREE.Vector2());
-    this.camera.fov = this.baseFit.fovDeg;
-    this.camera.setViewOffset(size.x, size.y, this.baseFit.offsetX, this.baseFit.offsetY, size.x, size.y);
+    this.camera.fov = fit.fovDeg;
+    this.camera.zoom = fit.zoom;
+    this.camera.setViewOffset(size.x, size.y, fit.offsetX, fit.offsetY, size.x, size.y);
+  }
+
+  private placeCamera(push = 0): void {
+    this.camera.position.set(AIM_EYE.x, AIM_EYE.y, AIM_EYE.z - push);
+    this.camera.lookAt(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
+    this.camera.updateMatrixWorld();
+  }
+
+  /** Bildpunkt eines Zielpunkts ohne Zoom. */
+  private basePixel(p: PointMm): { x: number; y: number } {
+    this.placeCamera();
+    this.useFit(this.baseFit);
+    const ndc = boardToWorld(p, new THREE.Vector3()).project(this.camera);
+    const size = this.renderer.getSize(new THREE.Vector2());
+    return { x: ((ndc.x + 1) / 2) * size.x, y: ((1 - ndc.y) / 2) * size.y };
+  }
+
+  /** Punkt auf der Scheibenebene unter einem Bildpunkt des Fensters. */
+  boardAt(clientX: number, clientY: number): PointMm | null {
+    const rect = this.host.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.boardPlane, new THREE.Vector3());
+    return hit && worldToBoard(hit);
+  }
+
+  /** Zoomt beim Halten auf den Zielpunkt, der dabei auf demselben Bildpunkt bleibt. `null` zoomt zurück. */
+  focus(aim: PointMm | null): void {
+    if (aim && this.zoomPhase === 0) this.zoomAnchorPx = this.basePixel(aim);
+    this.zoomAnchor = aim ?? null;
+  }
+
+  setPalette(id: keyof typeof PALETTES): void {
+    this.board.setPalette(PALETTES[id]);
   }
 
   updateOptions(options: BoardSceneOptions): void {
@@ -133,14 +177,13 @@ export class BoardScene {
     }
   }
 
-  setAim(aim: PointMm, power: number, releaseQuality: number): void {
-    this.setAimAt(aim);
-    this.aimMarker.scale.setScalar(0.8 + power * 0.4 + (1 - releaseQuality) * 0.3);
-    this.aimMarker.material.color.setHSL(0.02 + releaseQuality * 0.32, 0.9, 0.65);
+  /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
+  setAim(state: ReticleState, pull: number): void {
+    this.reticle.set(state);
     if (this.preview) {
       const root = this.preview.root;
-      root.position.set(FLIGHT_START.x, FLIGHT_START.y, FLIGHT_START.z + power * 0.05 - 0.2);
-      root.lookAt(boardToWorld(aim, new THREE.Vector3()));
+      root.position.set(FLIGHT_START.x, FLIGHT_START.y, FLIGHT_START.z - 0.2 + pull * 0.09);
+      root.lookAt(boardToWorld(state.aim, new THREE.Vector3()));
     }
   }
 
@@ -157,6 +200,11 @@ export class BoardScene {
     this.layer.stick(id);
   }
 
+  drop(id: number, path: FlightPath): void {
+    this.updateFlight(id, path, Infinity);
+    this.layer.drop(id);
+  }
+
   cancelFlight(id: number): void {
     this.layer.removeFlight(id);
   }
@@ -169,7 +217,7 @@ export class BoardScene {
     const strength = outcome.quality === 'perfect' ? 3 : outcome.quality === 'great' ? 2 : 1;
     this.kickMs = this.options.reducedMotion ? 0 : KICK_MS;
     this.kick = strength * 0.012;
-    const count = outcome.quality === 'miss' ? 0 : strength * (this.options.quality === 'low' ? 3 : 6);
+    const count = outcome.quality === 'miss' ? 0 : strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6);
     const color = ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
     this.particles.burst(boardToWorld(outcome.position, this.position), count, color);
   }
@@ -177,18 +225,16 @@ export class BoardScene {
   /** Bewegte Zusätze ohne Einfluss auf das Spiel. */
   animate(dtMs: number): void {
     this.particles.update(dtMs);
+    this.layer.animate(dtMs);
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
+    const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
+    const step = dtMs / ZOOM_MS;
+    this.zoomPhase = target > this.zoomPhase ? Math.min(this.zoomPhase + step, 1) : Math.max(this.zoomPhase - step, target);
   }
 
   render(): void {
-    const push = this.kick * (this.kickMs / KICK_MS) ** 2;
-    this.camera.position.set(AIM_EYE.x, AIM_EYE.y, AIM_EYE.z - push);
-    this.camera.lookAt(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
+    this.applyFit();
+    this.placeCamera(this.kick * (this.kickMs / KICK_MS) ** 2);
     this.renderer.render(this.scene, this.camera);
-  }
-
-  private setAimAt(aim: PointMm): void {
-    boardToWorld(aim, this.aimMarker.position, 0.004);
-    boardToWorld(aim, this.aimDot.position, 0.0045);
   }
 }

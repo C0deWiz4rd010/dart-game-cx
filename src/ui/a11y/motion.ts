@@ -1,7 +1,8 @@
+import type { MotionSetting } from '../../game/save/schema';
+
 const query = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Die Einstellung im Spiel gilt zusätzlich zur Einstellung des Geräts. */
-export const prefersReducedMotion = (setting: boolean): boolean => setting || query.matches;
+export const prefersReducedMotion = (setting: MotionSetting): boolean => (setting === 'system' ? query.matches : setting === 'on');
 
 export const onMotionChange = (listener: () => void): void => query.addEventListener('change', listener);
 

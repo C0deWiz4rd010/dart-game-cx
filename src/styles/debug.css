@@ -39,3 +39,13 @@
 .showcase__stage {
   min-height: 0;
 }
+
+.debug-cloud {
+  position: fixed;
+  right: 6px;
+  bottom: 64px;
+  z-index: 50;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}

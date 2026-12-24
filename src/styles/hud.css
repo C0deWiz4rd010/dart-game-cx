@@ -119,13 +119,26 @@
   max-width: calc(100% - 1.6rem);
   padding: 0.5rem 1rem;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 20px;
   background: rgba(16, 17, 20, 0.88);
+  text-align: center;
   font-weight: 600;
   pointer-events: none;
   text-overflow: ellipsis;
   transform: translateX(-50%);
   white-space: nowrap;
+}
+
+.toast span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.toast span:empty {
+  display: none;
 }
 
 .toast-pop {
@@ -189,7 +202,7 @@
   /* Neben der Scheibe ist Platz, die Zahlen bleiben frei. */
   .toast {
     left: 0.8rem;
-    max-width: max(7rem, calc((100% - 100dvh) / 2 - 1rem));
+    max-width: max(7rem, calc((100% - 100dvh + 9rem) / 2 - 1rem));
     border-radius: var(--radius);
     transform: none;
     white-space: normal;
@@ -235,7 +248,7 @@
   /* Neben der Scheibe ist Platz, die Zahlen bleiben frei. */
   .toast {
     left: 0.8rem;
-    max-width: max(7rem, calc((100% - 100dvh) / 2 - 1rem));
+    max-width: max(7rem, calc((100% - 100dvh + 9rem) / 2 - 1rem));
     border-radius: var(--radius);
     transform: none;
     white-space: normal;
