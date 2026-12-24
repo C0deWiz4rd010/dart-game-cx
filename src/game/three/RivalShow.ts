@@ -26,6 +26,11 @@ export class RivalShow {
     private readonly clock: GameClock
   ) {}
 
+  /** Der Zug läuft gerade mit Kameraschnitten. */
+  get isFull(): boolean {
+    return this.style === 'full';
+  }
+
   load(rivalId: string | null): void {
     void this.scene.rival.load(isFigure(rivalId) ? FIGURES[rivalId] : null);
   }

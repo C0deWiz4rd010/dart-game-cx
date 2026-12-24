@@ -47,6 +47,8 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 const OCHE_M = 2.37;
 const PULL_GAP_MS = 110;
+/** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
+const HIT_PAUSE_MS = 60;
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -404,6 +406,7 @@ export class GameApp {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
     this.audio.play(id);
+    if (kind === 'oneEighty' || kind === 'matchWin') this.audio.play('applause', { gain: own ? 1 : 0.6 });
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -570,7 +573,13 @@ export class GameApp {
     else this.scene.drop(id, path);
     this.scene.pulseImpact(settled.settled);
     this.soundImpact(settled);
+    const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
+    if (own || this.show.isFull) this.hitPause();
+  }
+
+  private hitPause(): void {
+    if (!prefersReducedMotion(this.save.settings.reducedMotion)) this.clock.holdMs(HIT_PAUSE_MS);
   }
 
   /** Läuft vor der Wertung, solange der neue Dart noch nicht zu den steckenden zählt. */
@@ -628,6 +637,8 @@ export class GameApp {
     const { settings } = this.save;
     applyMotion(prefersReducedMotion(settings.reducedMotion));
     this.audio.setEnabled(settings.sound);
+    // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
+    this.audio.setSpace(resolveQuality(settings.quality) === 'low' ? 'dry' : 'pub');
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
     this.applyThrower();
