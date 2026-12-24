@@ -1,0 +1,47 @@
+import type { Vec3 } from '../throw/flightPath';
+import { BULL_WORLD, OCHE_Z } from './units';
+
+/** Kameraeinstellungen im Zug des Gegners. Beim eigenen Zielen gilt keine davon. */
+export type Shot =
+  /** Der Gegner von vorn, Hüfte bis über die Wurfhand. */
+  | { kind: 'rival' }
+  /** Nah an der Scheibe. `from` ist das Ziel, `to` der Einschlag, beide sollen im Bild sein. */
+  | { kind: 'impact'; from: Vec3; to: Vec3 }
+  /** Gesicht und Oberkörper, `wide` für große Gesten. */
+  | { kind: 'reaction'; wide: boolean };
+
+export interface Subject {
+  heightM: number;
+  /** +1 wirft rechts, −1 links. Die Kamera steht auf der anderen Seite, sonst verdeckt der Arm das Gesicht. */
+  side: 1 | -1;
+}
+
+export interface View {
+  eye: Vec3;
+  target: Vec3;
+  /** Halbe Bildgröße geteilt durch den Abstand. */
+  tangents: { kx: number; ky: number };
+}
+
+/** Standfläche des Gegners: Fußspitzen an der Linie. */
+export const RIVAL_Z = OCHE_Z + 0.12;
+
+const view = (eye: Vec3, target: Vec3, halfW: number, halfH: number): View => {
+  const distance = Math.hypot(target.x - eye.x, target.y - eye.y, target.z - eye.z);
+  return { eye, target, tangents: { kx: halfW / distance, ky: halfH / distance } };
+};
+
+/** `drift` 0..1 rückt die Kamera langsam heran, damit das Bild lebt. */
+export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): View => {
+  if (shot.kind === 'impact') {
+    const target = { x: (shot.from.x + shot.to.x) / 2, y: (shot.from.y + shot.to.y) / 2, z: 0 };
+    const half = 0.15 + Math.max(Math.abs(shot.from.x - shot.to.x), Math.abs(shot.from.y - shot.to.y)) / 2;
+    return view({ x: target.x * 0.6 - side * 0.32, y: BULL_WORLD.y + 0.12, z: 1.05 - 0.05 * drift }, target, half, half);
+  }
+  if (shot.kind === 'reaction' && !shot.wide) {
+    const target = { x: 0, y: h * 0.84, z: RIVAL_Z - 0.05 };
+    return view({ x: -side * 0.4, y: h * 0.88, z: RIVAL_Z - 1.75 + 0.12 * drift }, target, 0.3, h * 0.2);
+  }
+  const target = { x: side * 0.06, y: h * 0.8, z: RIVAL_Z - 0.18 };
+  return view({ x: -side * 0.8, y: h * 0.86, z: RIVAL_Z - 2.1 + 0.15 * drift }, target, 0.4, h * 0.3);
+};
