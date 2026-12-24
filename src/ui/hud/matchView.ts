@@ -68,7 +68,7 @@ const infoOf = (state: MatchState): string => {
     const { target, dartsLeft } = state.mode as ChallengeState;
     return de.hud.challenge(fieldName(fieldById(target)), Math.ceil(left / 1000), dartsLeft);
   }
-  if (state.unitsToWin > 1) return de.hud.leg(state.unitNo + 1, state.unitsToWin);
+  if (state.unitsToWin > 1) return de.hud.leg([...state.unitsWon], state.unitsToWin);
   return de.hud.visit(Math.floor(state.visitNo / state.seats.length) + 1);
 };
 

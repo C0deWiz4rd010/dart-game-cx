@@ -379,6 +379,8 @@
     font-size: 1.9rem;
   }
 
+  /* Die Legs stehen schon in der Mitte. */
+  .bar:not(.bar--solo) .side-card__units,
   .bar:not(.bar--solo) .side-card__note {
     display: none;
   }

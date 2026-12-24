@@ -389,7 +389,9 @@ export class GameApp {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
     this.audio.play(id);
-    if (own) buzz(id, this.save.settings.vibration);
+    if (!own) return;
+    buzz(id, this.save.settings.vibration);
+    this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
   }
 
   private onPhase(state: MatchState, bot: boolean): void {
@@ -397,6 +399,7 @@ export class GameApp {
     this.pace(null);
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
     if (state.phase !== 'aiming') this.input.cancel();
+    if (bot) this.scene.lowerArm();
     if (!['handover', 'result'].includes(state.phase)) hud.hideCard();
     switch (state.phase) {
       case 'intro':
@@ -417,7 +420,6 @@ export class GameApp {
         this.scene.beginAim(dartLook(this.thrower.dart));
         break;
       case 'botAiming':
-        this.scene.lowerArm();
         this.pace(state.dartInVisit === 0 ? PACE_MS.botFirst : PACE_MS.botAim);
         break;
       case 'landed':
@@ -430,7 +432,6 @@ export class GameApp {
         this.pace(PACE_MS.unitEnd);
         break;
       case 'result':
-        this.scene.lowerArm();
         this.pace(PACE_MS.result, () => this.showResult(state));
         break;
       default:
@@ -445,6 +446,7 @@ export class GameApp {
     // Die Karte sagt dasselbe noch einmal, die Meldung kann weg.
     this.messages.clear();
     this.ui.hud.setMessage(null);
+    this.scene.lowerArm();
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
       title:

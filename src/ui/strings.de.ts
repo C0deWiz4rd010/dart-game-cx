@@ -18,7 +18,7 @@ export const de = {
     bounced: 'ab',
     skip: 'Vorspulen',
     average: (value: number) => `Ø ${decimal(value)}`,
-    leg: (n: number, toWin: number) => `Leg ${n} · bis ${toWin}`,
+    leg: (won: number[], toWin: number) => `Legs ${won.join(' : ')} · bis ${toWin}`,
     legs: (n: number) => one(n, 'Leg', 'Legs'),
     setup: (field: string) => `Stellen: ${field}`,
     challenge: (field: string, seconds: number, darts: number) => `${field} · ${seconds} s · ${one(darts, 'Dart', 'Darts')}`,
