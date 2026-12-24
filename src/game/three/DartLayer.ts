@@ -49,6 +49,16 @@ export class DartLayer {
     this.stuck.push(view);
   }
 
+  /** Ein Dart, der schon steckt, etwa nach dem Vorspulen. */
+  place(at: Vec3, config: DartConfig): void {
+    const view = this.cache.acquire(config);
+    view.root.position.set(at.x, at.y, at.z);
+    view.root.lookAt(this.ahead.set(at.x, at.y - 0.12, at.z - 1));
+    view.root.translateZ(DART_PENETRATION);
+    this.scene.add(view.root);
+    this.stuck.push(view);
+  }
+
   /** Prallt ab und fällt zu Boden. Reine Optik, gewertet ist der Dart längst. */
   drop(id: number): void {
     const view = this.flying.get(id);
@@ -75,12 +85,15 @@ export class DartLayer {
     this.flying.delete(id);
   }
 
-  clear(): void {
+  /** Räumt alles ab und meldet, wie viele Darts gesteckt haben. */
+  clear(): number {
+    const count = this.stuck.length;
     this.flying.forEach((view) => view.release());
     this.flying.clear();
     this.falling.forEach(({ view }) => view.release());
     this.falling = [];
     this.stuck.forEach((view) => view.release());
     this.stuck = [];
+    return count;
   }
 }

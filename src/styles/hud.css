@@ -365,6 +365,36 @@
   flex-direction: row-reverse;
 }
 
+/* Hochkant am Handy: Name über der Zahl. Den Schnitt zeigt die Ergebniskarte. */
+@media (orientation: portrait) and (max-width: 560px) {
+  .side-card {
+    grid-template: 'portrait name name' auto 'portrait score note' auto / auto auto minmax(0, 1fr);
+  }
+
+  .side-card:last-child {
+    grid-template: 'name name portrait' auto 'note score portrait' auto / minmax(0, 1fr) auto auto;
+  }
+
+  .side-card__score {
+    font-size: 1.9rem;
+  }
+
+  .bar:not(.bar--solo) .side-card__note {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .portrait {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bar__middle {
+    font-size: 0.68rem;
+  }
+}
+
 /* Querformat am Handy: eine schmale Spalte statt Balken oben und unten. */
 @media (orientation: landscape) and (max-height: 560px) {
   .hud {

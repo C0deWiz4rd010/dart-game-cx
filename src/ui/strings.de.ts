@@ -6,6 +6,8 @@ const one = (n: number, single: string, many: string): string => `${n} ${n === 1
 const decimal = (n: number): string => n.toFixed(1).replace('.', ',');
 
 export const de = {
+  /** Eine Nachkommastelle mit Komma. */
+  number: decimal,
   hud: {
     mode: 'Modus',
     darts: 'Darts',
@@ -38,13 +40,11 @@ export const de = {
     rest: (n: number) => `Rest ${n}`,
     visit: (points: number) => one(points, 'Punkt', 'Punkte'),
     finishChance: (rest: number) => `${rest} zum Sieg`,
-    legWon: (name: string) => `Leg für ${name}`,
-    matchWon: (name: string) => `Sieg für ${name}!`,
+    legWon: (name: string) => `Leg für ${name === 'Du' ? 'dich' : name}`,
+    matchWon: (name: string) => (name === 'Du' ? 'Du gewinnst!' : `Sieg für ${name}!`),
     inDarts: (n: number) => `mit ${one(n, 'Dart', 'Darts')}`,
     timeUp: 'Zeit abgelaufen',
     targetHit: 'Ziel getroffen',
-    challengeHit: (field: string) => `Ziel getroffen: ${field}`,
-    challengeOver: (streak: number) => `Challenge vorbei · Serie ${streak}`,
     legDone: (start: number) => `${start} geschafft!`,
     early: 'Zu kurz gehalten',
     released: 'Wurf abgebrochen',
@@ -122,7 +122,7 @@ export const de = {
     done: 'Los geht’s'
   },
   card: {
-    ready: (name: string) => `${name} ist dran`,
+    ready: (name: string) => (name === 'Du' ? 'Du bist dran' : `${name} ist dran`),
     readyText: 'Gib das Gerät weiter.',
     go: 'Bereit',
     next: 'Nächstes Leg',
@@ -132,7 +132,7 @@ export const de = {
     over: 'Vorbei',
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
-    rows: { average: 'Schnitt', darts: 'Darts', busts: 'Überworfen' }
+    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen' }
   },
   setup: {
     title: 'Neues Spiel',

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, type PointMm } from '../rules/board';
 import type { Handedness, QualitySetting } from '../save/schema';
-import type { DartConfig, ThrowOutcome } from '../state/types';
+import type { DartConfig } from '../state/types';
+import type { Settled } from '../throw/settleLanding';
 import { loadArm } from '../characters/CharacterLibrary';
 import { OWN_ARM } from '../characters/figures';
 import { FirstPersonArm } from '../characters/FirstPersonArm';
@@ -240,20 +241,26 @@ export class BoardScene {
     this.layer.removeFlight(id);
   }
 
-  clearBoard(): void {
-    this.layer.clear();
+  /** Meldet, wie viele Darts gesteckt haben. */
+  clearBoard(): number {
+    return this.layer.clear();
   }
 
-  pulseImpact(outcome: ThrowOutcome): void {
-    const strength = outcome.quality === 'perfect' ? 3 : outcome.quality === 'great' ? 2 : 1;
+  placeStuck(points: readonly PointMm[], config: DartConfig): void {
+    this.layer.clear();
+    for (const point of points) this.layer.place(boardToWorld(point, this.position), config);
+  }
+
+  pulseImpact({ kind, field, point }: Settled): void {
+    const hit = kind === 'stuck' && field.ring !== 'miss';
+    const strength = !hit || field.ring === 'single' ? 1 : field.score >= 50 ? 3 : 2;
     this.kickMs = this.options.reducedMotion ? 0 : KICK_MS;
     this.kick = strength * 0.012;
-    const count = outcome.quality === 'miss' ? 0 : strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6);
+    const count = hit ? strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6) : 0;
     const color = ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
-    this.particles.burst(boardToWorld(outcome.position, this.position), count, color);
+    this.particles.burst(boardToWorld(point, this.position), count, color);
   }
 
-  /** Bewegte Zusätze ohne Einfluss auf das Spiel. */
   animate(dtMs: number): void {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);

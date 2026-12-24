@@ -1,14 +1,15 @@
 import type { DartLoadout, PlayerProfile, SaveV2, SettingsV2 } from '../game/save/schema';
-import type { GameMode, GameSnapshot } from '../game/state/types';
 import { ASSIST_IDS } from '../game/throw/assist';
 import { BARREL_TYPES } from '../game/throw/dartStats';
 import { openDialog } from './a11y/dialog';
+import { Hud } from './hud/Hud';
+import { createSetup, type SetupPort } from './screens/setup';
 import { de } from './strings.de';
 
 export type PanelId = 'modes' | 'customizer' | 'settings' | 'tutorial';
 
-interface UIActions {
-  onModeChange: (mode: GameMode) => void;
+interface UIActions extends SetupPort {
+  onSkip: () => void;
   onTogglePanel: (panel: PanelId) => void;
   onPanelClosed: () => void;
   onSettingsChange: (settings: Partial<SettingsV2>) => void;
@@ -41,62 +42,34 @@ export class UIManager {
   readonly root: HTMLElement;
   readonly stage: HTMLDivElement;
   readonly canvasHost: HTMLDivElement;
-  readonly toast: HTMLDivElement;
-  private readonly scoreValue: HTMLSpanElement;
-  private readonly modeValue: HTMLSpanElement;
-  private readonly dartsValue: HTMLSpanElement;
-  private readonly infoValue: HTMLSpanElement;
-  private readonly historyList: HTMLOListElement;
-  private readonly slots: HTMLSpanElement[];
+  readonly hud: Hud;
   private readonly panelHost: HTMLDivElement;
   private readonly tutorial: HTMLDivElement;
-  private readonly toastText: HTMLElement;
-  private readonly toastNote: HTMLElement;
   private readonly settingsPanel: HTMLDivElement;
   private readonly customizerPanel: HTMLDivElement;
   private readonly modesPanel: HTMLDivElement;
+  private readonly setup: ReturnType<typeof createSetup>;
 
   constructor(host: HTMLElement, private readonly actions: UIActions) {
     this.root = document.createElement('div');
     this.root.className = 'shell';
     this.root.innerHTML = `
       <div class="canvas-host" data-ui="canvas"></div>
-      <div class="hud">
-        <div class="bar">
-          <div class="metric"><span class="label">${de.hud.mode}</span><span class="value" data-ui="mode"></span></div>
-          <div class="metric metric-score"><span class="value" data-ui="score">0</span></div>
-          <div class="metric"><span class="label" data-ui="info">${de.hud.darts}</span><span class="value" data-ui="darts">3</span></div>
-        </div>
-        <div class="strip" data-ui="slots"><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
-        <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
-          <div class="toast" data-ui="toast" role="status"><strong>${de.msg.ready}</strong><span></span></div>
-        </div>
-        <aside class="side"><h2>${de.hud.history}</h2><ol class="history" data-ui="history"></ol></aside>
-        <nav class="foot">
-          <button data-action="modes">${de.nav.modes}</button>
-          <button data-action="customizer">${de.nav.customizer}</button>
-          <button data-action="settings">${de.nav.settings}</button>
-          <button data-action="tutorial">${de.nav.tutorial}</button>
-        </nav>
-      </div>
       <div class="panel-host" data-ui="panel-host"></div>
     `;
-
+    this.hud = new Hud(() => this.actions.onSkip());
+    const nav = document.createElement('nav');
+    nav.className = 'foot';
+    nav.innerHTML = (Object.keys(de.nav) as PanelId[]).map((id) => `<button data-action="${id}">${de.nav[id]}</button>`).join('');
+    this.hud.root.append(nav);
+    this.canvasHost = this.root.querySelector('[data-ui="canvas"]') as HTMLDivElement;
+    this.canvasHost.after(this.hud.root);
     host.appendChild(this.root);
 
-    this.stage = this.root.querySelector('[data-ui="stage"]') as HTMLDivElement;
-    this.canvasHost = this.root.querySelector('[data-ui="canvas"]') as HTMLDivElement;
-    this.toast = this.root.querySelector('[data-ui="toast"]') as HTMLDivElement;
-    this.toastText = this.toast.querySelector('strong') as HTMLElement;
-    this.toastNote = this.toast.querySelector('span') as HTMLElement;
-    this.scoreValue = this.root.querySelector('[data-ui="score"]') as HTMLSpanElement;
-    this.modeValue = this.root.querySelector('[data-ui="mode"]') as HTMLSpanElement;
-    this.dartsValue = this.root.querySelector('[data-ui="darts"]') as HTMLSpanElement;
-    this.infoValue = this.root.querySelector('[data-ui="info"]') as HTMLSpanElement;
-    this.slots = [...this.root.querySelectorAll<HTMLSpanElement>('.slot')];
-    this.historyList = this.root.querySelector('[data-ui="history"]') as HTMLOListElement;
+    this.stage = this.hud.stage;
     this.panelHost = this.root.querySelector('[data-ui="panel-host"]') as HTMLDivElement;
 
+    this.setup = createSetup(this.actions);
     this.modesPanel = this.buildModesPanel();
     this.customizerPanel = this.buildCustomizerPanel();
     this.settingsPanel = this.buildSettingsPanel();
@@ -136,16 +109,8 @@ export class UIManager {
   }
 
   private buildModesPanel(): HTMLDivElement {
-    const modes: GameMode[] = ['training', 'score301', 'score501', 'challenge'];
-    const panel = this.buildPanel(
-      de.modes.title,
-      `<div class="mode-grid">${modes
-        .map((id) => `<button data-mode="${id}"><strong>${de.modes[id].name}</strong><span>${de.modes[id].text}</span></button>`)
-        .join('')}</div>`
-    );
-    panel.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((button) => {
-      button.addEventListener('click', () => this.actions.onModeChange(button.dataset.mode as GameMode));
-    });
+    const panel = this.buildPanel(de.setup.title, '');
+    panel.querySelector('.sheet__body')?.append(this.setup.el);
     return panel;
   }
 
@@ -226,32 +191,6 @@ export class UIManager {
     return panel;
   }
 
-  update(snapshot: GameSnapshot): void {
-    this.modeValue.textContent = de.modes[snapshot.mode].name;
-    this.scoreValue.textContent =
-      snapshot.modeState.scoreLeft !== null ? String(snapshot.modeState.scoreLeft) : String(snapshot.modeState.currentScore);
-    this.dartsValue.textContent =
-      snapshot.mode === 'challenge' ? String(snapshot.challenge.throwsLeft) : String(snapshot.modeState.throwsLeftInTurn);
-    this.infoValue.textContent =
-      snapshot.mode === 'challenge'
-        ? `${snapshot.challenge.targetLabel} · ${snapshot.challenge.timeLeft.toFixed(0)} s`
-        : de.hud.visit(snapshot.modeState.round);
-    this.slots.forEach((slot, i) => {
-      slot.textContent = snapshot.visitDarts[i] ?? '';
-    });
-    this.historyList.replaceChildren(
-      ...snapshot.scoreHistory.slice(0, 30).map((entry) => {
-        const item = document.createElement('li');
-        const label = document.createElement('span');
-        const value = document.createElement('strong');
-        label.textContent = entry.zone;
-        value.textContent = String(entry.value);
-        item.append(label, value);
-        return item;
-      })
-    );
-  }
-
   syncSave(save: SaveV2): void {
     const { settings, owner } = save;
     this.settingsPanel.querySelectorAll<Field>('[data-setting]').forEach((field) => {
@@ -269,14 +208,6 @@ export class UIManager {
     this.root.dataset.handedness = owner.handedness;
   }
 
-  showToast(message: string, note = ''): void {
-    this.toastText.textContent = message;
-    this.toastNote.textContent = note;
-    this.toast.classList.remove('toast-pop');
-    void this.toast.offsetWidth;
-    this.toast.classList.add('toast-pop');
-  }
-
   openPanel(panel: PanelId | null): void {
     const panels = {
       modes: this.modesPanel,
@@ -287,7 +218,8 @@ export class UIManager {
 
     Object.values(panels).forEach((value) => value.classList.add('hidden'));
     // Verdeckte Bedienelemente sind auch mit der Tabulatortaste nicht erreichbar.
-    (this.root.querySelector('.hud') as HTMLElement).inert = panel !== null;
+    this.hud.root.inert = panel !== null;
+    if (panel === 'modes') this.setup.refresh();
     if (panel) {
       panels[panel].classList.remove('hidden');
       panels[panel].querySelector<HTMLElement>('[data-close]')?.focus();
