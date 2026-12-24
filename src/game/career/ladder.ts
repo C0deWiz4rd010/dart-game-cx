@@ -29,13 +29,15 @@ interface OpponentSpec {
   /** Figur, Eigenheiten und Wurfstil kommen von diesem Gegner aus `ai/roster.ts`. */
   baseId: string;
   strength: number;
+  /** Dart-Set aus `darts/catalogue.ts`. */
+  dart: string;
   /** Farben je Auftritt, nach jedem Sieg des Spielers die nächsten. Leer = Farben der Figur. */
   outfits: readonly Palette[];
 }
 
 const rival = (id: string, outfits: readonly Palette[]): OpponentSpec => {
-  const { name, strength } = rivalById(id);
-  return { id, name, baseId: id, strength, outfits: [{}, ...outfits] };
+  const { name, strength, dart } = rivalById(id);
+  return { id, name, baseId: id, strength, dart, outfits: [{}, ...outfits] };
 };
 
 const OPPONENTS: readonly OpponentSpec[] = [
@@ -45,12 +47,12 @@ const OPPONENTS: readonly OpponentSpec[] = [
   rival('bruno', [{ shirt: '#7d2424', trim: '#e8e2d4' }, { shirt: '#24506b', trim: '#d2a550' }]),
   rival('selma', [{ shirt: '#6b2f52', accent: '#2ac7b8' }, { shirt: '#23483a', accent: '#d2a550' }]),
   rival('rex', [{ vest: '#8f1f3d', trim: '#1f1a1c' }, { vest: '#2b4fa3', trim: '#f4efe4' }]),
-  { id: 'paul', name: 'Paul', baseId: 'heinz', strength: 38, outfits: [{ vest: '#3f4a5c', trim: '#2b3340', hair: '#8b7d6b', skin: '#d79c78' }, { vest: '#8a6a2f', trim: '#5e4820', hair: '#8b7d6b', skin: '#d79c78' }] },
-  { id: 'jule', name: 'Jule', baseId: 'mia', strength: 41, outfits: [{ shirt: '#7c5cc4', trim: '#f4efe4', hair: '#b5502e', skin: '#efc3a4' }, { shirt: '#d9483b', trim: '#26221f', hair: '#b5502e', skin: '#efc3a4' }] },
-  { id: 'uwe', name: 'Uwe', baseId: 'kalle', strength: 43, outfits: [{ vest: '#4f4a7a', shirt: '#d5dbe0', hair: '#3a2c22' }, { vest: '#8a5a24', shirt: '#d5dbe0', hair: '#3a2c22' }] },
-  { id: 'joerg', name: 'Jörg', baseId: 'bruno', strength: 47, outfits: [{ shirt: '#4c6b3a', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }, { shirt: '#c07a2b', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }] },
-  { id: 'gerda', name: 'Gerda', baseId: 'selma', strength: 50, outfits: [{ shirt: '#8a3b3b', vest: '#d8c9a8', hair: '#7a4b2a' }, { shirt: '#3b6a8a', vest: '#d8c9a8', hair: '#7a4b2a' }] },
-  { id: 'ronny', name: 'Ronny', baseId: 'rex', strength: 52, outfits: [{ vest: '#8c939b', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }, { vest: '#2f7f79', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }] }
+  { id: 'paul', name: 'Paul', baseId: 'heinz', strength: 38, dart: 'stammgast', outfits: [{ vest: '#3f4a5c', trim: '#2b3340', hair: '#8b7d6b', skin: '#d79c78' }, { vest: '#8a6a2f', trim: '#5e4820', hair: '#8b7d6b', skin: '#d79c78' }] },
+  { id: 'jule', name: 'Jule', baseId: 'mia', strength: 41, dart: 'drachenglut', outfits: [{ shirt: '#7c5cc4', trim: '#f4efe4', hair: '#b5502e', skin: '#efc3a4' }, { shirt: '#d9483b', trim: '#26221f', hair: '#b5502e', skin: '#efc3a4' }] },
+  { id: 'uwe', name: 'Uwe', baseId: 'kalle', strength: 43, dart: 'uhrwerk', outfits: [{ vest: '#4f4a7a', shirt: '#d5dbe0', hair: '#3a2c22' }, { vest: '#8a5a24', shirt: '#d5dbe0', hair: '#3a2c22' }] },
+  { id: 'joerg', name: 'Jörg', baseId: 'bruno', strength: 47, dart: 'haifischbecken', outfits: [{ shirt: '#4c6b3a', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }, { shirt: '#c07a2b', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }] },
+  { id: 'gerda', name: 'Gerda', baseId: 'selma', strength: 50, dart: 'waldlaeufer', outfits: [{ shirt: '#8a3b3b', vest: '#d8c9a8', hair: '#7a4b2a' }, { shirt: '#3b6a8a', vest: '#d8c9a8', hair: '#7a4b2a' }] },
+  { id: 'ronny', name: 'Ronny', baseId: 'rex', strength: 52, dart: 'nordlicht', outfits: [{ vest: '#8c939b', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }, { vest: '#2f7f79', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }] }
 ];
 
 /** Gäste, die nur beim Turnier mitspielen. */
@@ -67,7 +69,11 @@ export interface Opponent {
   strength: number;
   /** So viel stärker als beim ersten Treffen. Wird vor dem Match angezeigt. */
   growth: number;
+  /** Farben, die von denen der Figur abweichen. */
   palette: Palette;
+  dart: string;
+  /** Dateiname in `assets/portraits`. */
+  portrait: string;
 }
 
 export const isOpponent = (id: string): boolean => OPPONENTS.some((entry) => entry.id === id);
@@ -77,13 +83,16 @@ export const opponentAt = (id: string, timesBeaten: number): Opponent => {
   const spec = OPPONENTS.find((entry) => entry.id === id);
   if (!spec) throw new Error(`Unbekannter Gegner: ${id}`);
   const growth = Math.min(timesBeaten * GROWTH_PER_WIN, MAX_GROWTH);
+  const outfit = timesBeaten % spec.outfits.length;
   return {
     id,
     name: spec.name,
     baseId: spec.baseId,
     strength: spec.strength + growth,
     growth,
-    palette: spec.outfits[timesBeaten % spec.outfits.length]
+    palette: spec.outfits[outfit],
+    dart: spec.dart,
+    portrait: outfit === 0 ? id : `${id}-${outfit}`
   };
 };
 
@@ -94,6 +103,12 @@ export const tierReached = (career: CareerState, tier: TierId): boolean => TIER_
 /** Alle Gegner bis zur aktuellen Stufe, frühere also zur Revanche. */
 export const ladderRivals = (career: CareerState): string[] =>
   TIER_IDS.filter((tier) => tierReached(career, tier)).flatMap((tier) => TIERS[tier].rivals);
+
+/** Schon geschlagene Gegner einer Stufe. */
+export const tierProgress = (career: CareerState, tier: TierId): { beaten: number; all: number } => {
+  const { rivals } = TIERS[tier];
+  return { beaten: rivals.filter((id) => (career.beaten[id] ?? 0) > 0).length, all: rivals.length };
+};
 
 /** Stufe, die mit den bisherigen Siegen erreicht ist. Sinkt nie. */
 export const tierAfter = (career: CareerState): TierId => {

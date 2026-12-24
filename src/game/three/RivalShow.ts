@@ -1,4 +1,4 @@
-import { FIGURES, type FigureId } from '../characters/figures';
+import { dressed, type Guise } from '../characters/figures';
 import { releaseMs } from '../characters/timing';
 import type { GameClock } from '../flow/GameClock';
 import { PACE, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
@@ -11,7 +11,8 @@ import { Vector3 } from 'three';
 
 const INTRO_MS = 2200;
 
-const isFigure = (id: string | null): id is FigureId => id !== null && id in FIGURES;
+/** Kennung aus `ai/roster.ts` oder eine umgefärbte Figur. */
+export type Guest = string | Guise | null;
 
 /**
  * Regie für den Zug des Gegners. Sie bekommt Anweisungen vom Ablauf und gibt nur zurück, wie lange die
@@ -33,17 +34,17 @@ export class RivalShow {
     return this.style === 'full';
   }
 
-  load(rivalId: string | null): Promise<void> {
-    return this.scene.rival.load(isFigure(rivalId) ? FIGURES[rivalId] : null);
+  load(who: Guest): Promise<void> {
+    return this.scene.rival.load(who === null ? null : dressed(typeof who === 'string' ? { baseId: who, palette: {} } : who));
   }
 
   /** Bild hinter den Menüs: der Gegner an der Linie oder ohne Gegner die Scheibe. */
-  async present(rivalId: string | null): Promise<void> {
+  async present(who: Guest): Promise<void> {
     this.cancel();
     this.scene.rivalDart(null);
-    this.scene.setShot({ kind: rivalId ? 'lounge' : 'board' });
+    this.scene.setShot({ kind: who ? 'lounge' : 'board' });
     const before = this.scene.rival.view;
-    await this.load(rivalId);
+    await this.load(who);
     const { view } = this.scene.rival;
     if (view && view !== before) {
       view.setExpression('smile');

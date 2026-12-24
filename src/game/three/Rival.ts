@@ -39,9 +39,10 @@ export class Rival {
 
   /** `null` schickt den Gegner weg. Eine überholte Anfrage ändert nichts mehr. */
   async load(spec: FigureSpec | null): Promise<void> {
-    const id = spec?.id ?? null;
-    if (id === this.wanted) return;
-    this.wanted = id;
+    // Dieselbe Figur in anderen Farben ist ein anderer Gegner.
+    const key = spec && JSON.stringify([spec.id, spec.palette]);
+    if (key === this.wanted) return;
+    this.wanted = key;
     this.request += 1;
     const { request } = this;
     this.clear();

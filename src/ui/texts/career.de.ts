@@ -1,6 +1,5 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { TierId } from '../../game/career/ladder';
-import type { MotifId } from '../../game/darts/catalogue';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
 
@@ -10,12 +9,10 @@ const tiers: Record<TierId, { name: string; text: string }> = {
   stadt: { name: 'Stadtmeisterschaft', text: 'Acht Spieler, drei Runden, ein Pokal. Rex gilt als Favorit.' }
 };
 
+const rounds: readonly string[] = ['Viertelfinale', 'Halbfinale', 'Finale'];
+
 const rivalNames: Record<string, string> = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', bruno: 'Bruno', selma: 'Dr. Frost', rex: 'Rex' };
 
-const flightNames: Record<MotifId, string> = {
-  stripes: 'Streifen', rays: 'Strahlen', waves: 'Wellen', lightning: 'Blitz', honeycomb: 'Waben', gears: 'Zahnräder',
-  leaves: 'Blätter', stars: 'Sterne', scales: 'Schuppen', flames: 'Flammen', circuit: 'Schaltkreis', feather: 'Feder', crown: 'Krone'
-};
 const outfitNames: Record<string, string> = { '0': 'Erstes Outfit', '1': 'Zweites Outfit', '2': 'Drittes Outfit' };
 const gestureNames: Record<string, string> = {
   heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung'
@@ -32,13 +29,17 @@ export const careerDe = {
   growth: (n: number) => `+${n} stärker als beim ersten Mal`,
   matchKind: { ladder: 'Match', cup: 'Turnier' } as Record<CareerMatch['kind'], string>,
   rematch: 'Revanche',
+  toCareer: 'Zur Karriere',
+  feats: (n: number) => `+${times(n, '1 Münze', 'Münzen')} für besondere Würfe`,
+  newSet: (name: string) => `Neues Dart-Set: ${name}`,
   won: 'Gewonnen!',
   lost: 'Diesmal nicht. Du behältst alles, was du hast.',
   cup: {
     title: 'Stadtmeisterschaft',
     start: 'Turnier beginnen',
     again: 'Neues Turnier',
-    rounds: ['Viertelfinale', 'Halbfinale', 'Finale'] as readonly string[],
+    rounds,
+    next: (round: number) => `Weiter: ${rounds[round]}`,
     you: 'Du',
     won: 'Du bist Stadtmeister!',
     lost: (champion: string) => `Ausgeschieden. Den Pokal holt ${champion}.`,
@@ -61,7 +62,7 @@ export const careerDe = {
   } as Record<string, string>,
   shop: {
     title: 'Freischalten',
-    kinds: { set: 'Dart-Sets', flight: 'Flights', outfit: 'Outfits', geste: 'Jubel' } as Record<string, string>,
+    kinds: { set: 'Dart-Sets', outfit: 'Outfits', geste: 'Jubel' } as Record<string, string>,
     buy: 'Kaufen',
     owned: 'Gehört dir',
     prize: 'Belohnung',
@@ -76,7 +77,7 @@ export const careerDe = {
   /** Namen der Dart-Sets stehen bei den Sets selbst, hier ergibt ihre Kennung `null`. */
   unlockName: (id: string): string | null => {
     const [kind, key] = id.split(':');
-    return ({ flight: flightNames, outfit: outfitNames, geste: gestureNames } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
+    return ({ outfit: outfitNames, geste: gestureNames } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
   },
   daily: {
     title: 'Tagesziel',
