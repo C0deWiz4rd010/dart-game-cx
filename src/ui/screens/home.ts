@@ -1,5 +1,7 @@
 import { RIVALS } from '../../game/ai/roster';
-import { matchById } from '../../game/career/career';
+import { isCupId, matchById } from '../../game/career/career';
+import type { MatchState } from '../../game/flow/matchFlow';
+import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import { matchTitle } from '../hud/matchView';
 import type { AppPort } from '../port';
@@ -12,14 +14,34 @@ import { requestOf, type SetupChoice } from './setup';
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.home;
   const rival = () => RIVALS.find(({ id }) => id === choice.opponent) ?? RIVALS[2];
+  const discard = async ({ matchId }: MatchState): Promise<boolean> => {
+    const { title, text, confirm, cancel } = careerDe.cup.discard;
+    const sure = !isCupId(matchId) || (await openDialog({
+      title,
+      text,
+      actions: [{ label: cancel, value: false }, { label: confirm, value: true, kind: 'danger' }],
+      cancelValue: false
+    }));
+    if (sure) app.discard(matchId);
+    return sure;
+  };
   return createFrame(
     router,
     'home',
     t.title,
     (refresh) => {
-      const open = app.openMatch();
+      const open = app.openMatches();
       const { career, wallet } = app.save;
-      const against = open && matchById(career, open.matchId)?.opponent.name;
+      const waiting = (state: MatchState, first: boolean): HTMLElement => {
+        const match = matchById(career, state.matchId);
+        const against = match && (match.kind === 'cup' ? careerDe.cup.against(match.opponent.name) : careerDe.against(match.opponent.name));
+        return h(
+          'div',
+          { class: 'split' },
+          tile(t.resume, against ? `${against} · ${matchTitle(state)}` : matchTitle(state), () => app.resume(state.matchId), { class: first ? 'tile tile--primary' : 'tile' }),
+          button(t.discard, () => void discard(state).then((done) => done && refresh()), 'ghost')
+        );
+      };
       const quick = { ...choice, opponent: rival().id };
       const names = { owner: app.save.owner.name, guest: app.save.guest.name };
       const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
@@ -27,20 +49,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         h(
           'div',
           { class: 'stack' },
-          ...(open
-            ? [
-                h(
-                  'div',
-                  { class: 'split' },
-                  tile(t.resume, against ? `${careerDe.against(against)} · ${matchTitle(open)}` : matchTitle(open), () => app.resume(), { class: 'tile tile--primary' }),
-                  button(t.discard, () => {
-                    app.discard();
-                    refresh();
-                  }, 'ghost')
-                )
-              ]
-            : []),
-          tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open ? 'tile' : 'tile tile--primary' }),
+          ...open.map((state, i) => waiting(state, i === 0)),
+          tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open.length > 0 ? 'tile' : 'tile tile--primary' }),
           tile(careerDe.title, careerDe.tile(career.tier, wallet.coins), go('career')),
           h(
             'div',

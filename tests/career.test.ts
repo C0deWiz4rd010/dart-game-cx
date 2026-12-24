@@ -53,10 +53,12 @@ describe('Leiter', () => {
   it('geschlagene Gegner kommen stärker und in anderen Farben zurück', () => {
     for (const { id, strength } of RIVALS) {
       const visits = [0, 1, 2, 9].map((times) => opponentAt(id, times));
-      expect(visits.map((o) => o.growth)).toEqual([0, 4, 8, 20]);
-      expect(visits.map((o) => o.strength)).toEqual([0, 4, 8, 20].map((growth) => strength + growth));
+      const growths = id === 'rex' ? [0, 4, 8, 10] : [0, 4, 8, 20];
+      expect(visits.map((o) => o.growth)).toEqual(growths);
+      expect(visits.map((o) => o.strength)).toEqual(growths.map((growth) => strength + growth));
       expect(new Set(visits.slice(0, 3).map((o) => JSON.stringify(o.palette))).size).toBe(3);
     }
+    expect(opponentAt('rex', 50).strength).toBe(85);
     const save = win(defaultSave(), 'kalle');
     expect(careerConfig(find(save, 'kalle'), LENA, 5)).toMatchObject({
       matchId: 'ladder:kalle:1', seed: 5, seats: [{ name: 'Lena' }, { name: 'Kalle', rivalId: 'kalle', strengthOffset: 4 }]

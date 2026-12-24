@@ -33,11 +33,13 @@ interface OpponentSpec {
   dart: string;
   /** Farben je Auftritt, nach jedem Sieg des Spielers die nächsten. Leer = Farben der Figur. */
   outfits: readonly Palette[];
+  /** So viel stärker wird er höchstens. */
+  maxGrowth?: number;
 }
 
-const rival = (id: string, outfits: readonly Palette[]): OpponentSpec => {
+const rival = (id: string, outfits: readonly Palette[], maxGrowth?: number): OpponentSpec => {
   const { name, strength, dart } = rivalById(id);
-  return { id, name, baseId: id, strength, dart, outfits: [{}, ...outfits] };
+  return { id, name, baseId: id, strength, dart, outfits: [{}, ...outfits], maxGrowth };
 };
 
 const OPPONENTS: readonly OpponentSpec[] = [
@@ -46,7 +48,7 @@ const OPPONENTS: readonly OpponentSpec[] = [
   rival('kalle', [{ vest: '#2f5a3c', accent: '#8a2f2f' }, { vest: '#2c4468', accent: '#d2a550' }]),
   rival('bruno', [{ shirt: '#7d2424', trim: '#e8e2d4' }, { shirt: '#24506b', trim: '#d2a550' }]),
   rival('selma', [{ shirt: '#6b2f52', accent: '#2ac7b8' }, { shirt: '#23483a', accent: '#d2a550' }]),
-  rival('rex', [{ vest: '#8f1f3d', trim: '#1f1a1c' }, { vest: '#2b4fa3', trim: '#f4efe4' }]),
+  rival('rex', [{ vest: '#8f1f3d', trim: '#1f1a1c' }, { vest: '#2b4fa3', trim: '#f4efe4' }], 10),
   { id: 'paul', name: 'Paul', baseId: 'heinz', strength: 38, dart: 'stammgast', outfits: [{ vest: '#3f4a5c', trim: '#2b3340', hair: '#8b7d6b', skin: '#d79c78' }, { vest: '#8a6a2f', trim: '#5e4820', hair: '#8b7d6b', skin: '#d79c78' }] },
   { id: 'jule', name: 'Jule', baseId: 'mia', strength: 41, dart: 'drachenglut', outfits: [{ shirt: '#7c5cc4', trim: '#f4efe4', hair: '#b5502e', skin: '#efc3a4' }, { shirt: '#d9483b', trim: '#26221f', hair: '#b5502e', skin: '#efc3a4' }] },
   { id: 'uwe', name: 'Uwe', baseId: 'kalle', strength: 43, dart: 'uhrwerk', outfits: [{ vest: '#4f4a7a', shirt: '#d5dbe0', hair: '#3a2c22' }, { vest: '#8a5a24', shirt: '#d5dbe0', hair: '#3a2c22' }] },
@@ -82,7 +84,7 @@ export const isOpponent = (id: string): boolean => OPPONENTS.some((entry) => ent
 export const opponentAt = (id: string, timesBeaten: number): Opponent => {
   const spec = OPPONENTS.find((entry) => entry.id === id);
   if (!spec) throw new Error(`Unbekannter Gegner: ${id}`);
-  const growth = Math.min(timesBeaten * GROWTH_PER_WIN, MAX_GROWTH);
+  const growth = Math.min(timesBeaten * GROWTH_PER_WIN, spec.maxGrowth ?? MAX_GROWTH);
   const outfit = timesBeaten % spec.outfits.length;
   return {
     id,

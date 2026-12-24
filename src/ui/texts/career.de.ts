@@ -32,6 +32,7 @@ export const careerDe = {
   rules: (start: number, out: string, legs: number) => `${start}, ${out}, ${legs === 1 ? 'ein Leg' : `${legs} Legs zum Sieg`}`,
   reward: (win: number, loss: number) => `Sieg ${times(win, '1 Münze', 'Münzen')}, Niederlage ${loss}`,
   play: (name: string) => `Gegen ${name} antreten`,
+  goOn: (name: string) => `Gegen ${name} weiterspielen`,
   spend: 'Deine Darts',
   tiers,
   tierUp: (tier: TierId) => `Aufstieg: ${tiers[tier].name}`,
@@ -52,6 +53,13 @@ export const careerDe = {
     again: 'Neues Turnier',
     rounds,
     next: (round: number) => `Weiter: ${rounds[round]}`,
+    against: (name: string) => `Turnier gegen ${name}`,
+    discard: {
+      title: 'Turniermatch verwerfen?',
+      text: 'Das zählt als Niederlage. Du scheidest aus dem Turnier aus.',
+      confirm: 'Verwerfen',
+      cancel: 'Behalten'
+    },
     you: 'Du',
     open: 'offen',
     legs: (own: number, other: number) => `${own} zu ${other} Legs`,

@@ -592,6 +592,55 @@
   text-underline-offset: 0.2em;
 }
 
+/* Im Querformat am Handy: Stufen und Gegnerleiste müssen über den festen Knopf passen. */
+@media (max-height: 480px) {
+  .screen--career .screen__head {
+    padding-block: 0.2rem 0;
+  }
+
+  .screen--career .steps {
+    margin-bottom: 0.4rem;
+  }
+
+  .screen--career .steps small {
+    display: none;
+  }
+
+  .screen--career .steps [aria-current] small {
+    display: block;
+  }
+
+  .screen--career .cup:not(:has(.bracket)) {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin-bottom: 0.4rem;
+  }
+
+  .screen--career .cup:not(:has(.bracket)) .note {
+    grid-column: 1 / -1;
+  }
+
+  .screen--career .rivals {
+    margin-bottom: 0.4rem;
+  }
+
+  .screen--career .rivals__card {
+    padding: 0.3rem 0.2rem;
+  }
+
+  .screen--career .face {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0.1rem;
+  }
+
+  .screen--career .sticky {
+    min-height: 46px;
+    margin-top: 0.6rem;
+    box-shadow: 0 0 0 0.35rem rgba(14, 13, 12, 0.94);
+  }
+}
+
 .rivals__done {
   position: absolute;
   top: 0.3rem;

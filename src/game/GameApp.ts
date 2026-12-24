@@ -18,7 +18,7 @@ import { planBotDart } from './ai/botPlanner';
 import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, careerConfig, matchById, nextMatch, type CareerBooking, type CareerMatch } from './career/career';
+import { bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, type CareerBooking, type CareerMatch } from './career/career';
 import { emptied, isDue, record, startRecorder, type Recorder } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -33,7 +33,7 @@ import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
 import { BOARD_MM, wireDistance, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
-import { MatchSnapshot } from './save/matchSnapshot';
+import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
 import type { PlayerProfile, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
@@ -76,7 +76,7 @@ const visitResult = (state: MatchState): VisitResult => ({
 export class GameApp {
   private readonly store = new SaveStore(browserStorage());
   private readonly saveStatus = this.store.load();
-  private readonly snapshot = new MatchSnapshot(browserStorage());
+  private readonly saved = new OpenMatches(browserStorage());
   private readonly audio = new AudioBus();
   private readonly ui: Shell;
   private readonly scene: BoardScene;
@@ -121,14 +121,14 @@ export class GameApp {
       change: (edit) => this.change(edit),
       play: (request) => this.play(request),
       playCareer: (matchId) => this.playCareer(matchById(this.save.career, matchId)),
-      openMatch: () => this.snapshot.load(),
-      resume: () => this.resume(),
-      discard: () => this.snapshot.save(null),
+      openMatches: () => this.openMatches(),
+      resume: (matchId) => this.resume(matchId),
+      discard: (matchId) => this.discard(matchId),
       reset: () => {
         // Sonst bucht das Schließen des Matches die offene Aufnahme in den frischen Stand.
         this.recorder = null;
         this.store.reset();
-        this.snapshot.save(null);
+        this.saved.clear();
         this.applySave();
         this.ui.router.home();
       },
@@ -312,8 +312,21 @@ export class GameApp {
     this.scene.setFreeArea(view);
   }
 
-  private resume(): void {
-    const state = this.snapshot.load();
+  /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
+  private openMatches(): MatchState[] {
+    return this.saved.list().filter(({ matchId }) => !isCupId(matchId) || matchById(this.save.career, matchId) !== null);
+  }
+
+  /** Nur hier kostet ein offenes Turniermatch die Runde. Die Oberfläche fragt vorher nach. */
+  private discard(matchId: string): void {
+    const state = this.saved.find(matchId);
+    if (!state) return;
+    this.store.update((save) => void Object.assign(save, forfeitCup(save, matchId, state.unitsWon[0])));
+    this.saved.save(matchId, null);
+  }
+
+  private resume(matchId: string): void {
+    const state = this.saved.find(matchId);
     if (!state) return;
     this.open(state.format.mode, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
@@ -327,6 +340,8 @@ export class GameApp {
 
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
+    // Sonst ließe sich ein verlorenes Turniermatch durch neues Antreten ungeschehen machen.
+    if (match.kind === 'cup' && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
     this.open(cfg.format.mode, cfg.seats, (runner) => runner.start(cfg), match);
   }
@@ -358,6 +373,7 @@ export class GameApp {
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
   private open(mode: ModeId, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
     this.closeMatch();
+    const matchId = career?.id ?? '';
     this.career = career;
     this.runner = new MatchRunner(
       { engine: engineFor(mode), planBotDart },
@@ -365,7 +381,7 @@ export class GameApp {
       (effect, state) => this.onFlow(effect, state),
       // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
       (state) => {
-        if (mode !== 'practice') this.snapshot.save(state);
+        if (mode !== 'practice') this.saved.save(matchId, state);
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.

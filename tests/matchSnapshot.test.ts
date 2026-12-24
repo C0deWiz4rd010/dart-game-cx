@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { createMatch, reduce, type FlowEvent, type MatchState } from '../src/game/flow/matchFlow';
 import { engineFor, matchConfig } from '../src/game/flow/matchSetup';
-import { MATCH_KEY, MatchSnapshot, parseMatch } from '../src/game/save/matchSnapshot';
+import { CUP_KEY, MATCH_KEY, MatchSnapshot, OpenMatches, parseMatch } from '../src/game/save/matchSnapshot';
 import { DEFAULT_CHOICE, requestOf } from '../src/ui/screens/setup';
 
 const names = { owner: 'Du', guest: 'Gast' };
@@ -43,6 +43,34 @@ describe('Offenes Match', () => {
     const without = new MatchSnapshot(null);
     without.save(midMatch());
     expect(without.load()).toBeNull();
+  });
+});
+
+describe('Offene Matches', () => {
+  const cup = (): MatchState => ({ ...midMatch(), matchId: 'cup:3:1' });
+
+  it('ein anderes Match verdrängt das Turniermatch nicht', () => {
+    const saved = new OpenMatches(memory());
+    saved.save('cup:3:1', cup());
+    saved.save('frei', { ...midMatch(), matchId: 'frei' });
+    saved.save('ladder:heinz:0', { ...midMatch(), matchId: 'ladder:heinz:0' });
+    expect(saved.list().map(({ matchId }) => matchId)).toEqual(['cup:3:1', 'ladder:heinz:0']);
+    saved.save('ladder:heinz:0', null);
+    expect(saved.list()).toEqual([cup()]);
+    expect(saved.find('cup:3:1')).toEqual(cup());
+    expect(saved.find('cup:3:2')).toBeNull();
+    saved.clear();
+    expect(saved.list()).toEqual([]);
+  });
+
+  it('holt ein Turniermatch vom früheren gemeinsamen Platz', () => {
+    const storage = memory();
+    new MatchSnapshot(storage).save(cup());
+    expect(new OpenMatches(storage).list()).toEqual([cup()]);
+    expect(new MatchSnapshot(storage).load()).toBeNull();
+    expect(new MatchSnapshot(storage, CUP_KEY).load()).toEqual(cup());
+    // Ein zweiter Start ändert nichts mehr.
+    expect(new OpenMatches(storage).list()).toEqual([cup()]);
   });
 });
 
