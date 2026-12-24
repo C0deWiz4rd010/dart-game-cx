@@ -22,3 +22,4 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Schritt | Entscheidung | Grund | Wo ändern | Was du prüfen sollst |
 |---|---|---|---|---|
 | A | Details der Scheibe und Griffmuster kommen als Textur aus Blender, die Felder zeichnet weiter der Code | Wertung und Bild können so nie auseinanderlaufen, Farben bleiben umschaltbar | `tools/blender/board.py`, `dart.py` | [Scheibe](reviews/blender/scheibe-fein.webp), [Nahaufnahme](reviews/blender/scheibe-nah.webp), [Darts](reviews/blender/darts-fein.webp), im Spiel `?vitrine` |
+| C | Hochkant: Leiste und Wurfanzeige oben, Knöpfe unten. Handy quer: eine Spalte links. Ab 1100 px zusätzlich Wurfverlauf links | Die Scheibe bekommt überall den größten freien Bereich, nichts verschiebt sich beim Werfen | `src/styles/hud.css`, `tokens.css` | Lesbarkeit und Daumenreichweite am Handy |

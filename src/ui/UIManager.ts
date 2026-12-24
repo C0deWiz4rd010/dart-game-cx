@@ -20,18 +20,14 @@ const formatMode = (mode: GameMode): string => {
 export class UIManager {
   readonly root: HTMLElement;
   readonly stage: HTMLDivElement;
-  readonly pullMeterFill: HTMLDivElement;
-  readonly aimVector: HTMLDivElement;
-  readonly launchPuck: HTMLDivElement;
-  readonly releaseValue: HTMLSpanElement;
-  readonly accuracyFill: HTMLDivElement;
+  readonly canvasHost: HTMLDivElement;
   readonly toast: HTMLDivElement;
   private readonly scoreValue: HTMLSpanElement;
   private readonly modeValue: HTMLSpanElement;
   private readonly dartsValue: HTMLSpanElement;
   private readonly infoValue: HTMLSpanElement;
-  private readonly historyList: HTMLDivElement;
-  private readonly comboValue: HTMLSpanElement;
+  private readonly historyList: HTMLOListElement;
+  private readonly slots: HTMLSpanElement[];
   private readonly panelHost: HTMLDivElement;
   private readonly tutorial: HTMLDivElement;
   private readonly settingsPanel: HTMLDivElement;
@@ -42,67 +38,24 @@ export class UIManager {
     this.root = document.createElement('div');
     this.root.className = 'shell';
     this.root.innerHTML = `
+      <div class="canvas-host" data-ui="canvas"></div>
       <div class="hud">
-        <div class="topbar glass">
-          <div class="metric">
-            <span class="label">Modus</span>
-            <span class="value" data-ui="mode">Training</span>
-          </div>
-          <div class="metric metric-score">
-            <span class="label">Score</span>
-            <span class="value" data-ui="score">0</span>
-          </div>
-          <div class="metric">
-            <span class="label">Darts</span>
-            <span class="value" data-ui="darts">3</span>
-          </div>
+        <div class="bar">
+          <div class="metric"><span class="label">Modus</span><span class="value" data-ui="mode">Training</span></div>
+          <div class="metric metric-score"><span class="value" data-ui="score">0</span></div>
+          <div class="metric"><span class="label" data-ui="info">Darts</span><span class="value" data-ui="darts">3</span></div>
         </div>
-        <div class="stage-wrap">
-          <div class="stage" data-ui="stage"></div>
-          <div class="reticle">
-            <div class="launch-puck" data-ui="launch-puck">
-              <div class="launch-puck__core"></div>
-            </div>
-            <div class="pull-meter glass">
-              <div class="pull-meter__meta">
-                <span>Power</span>
-                <strong data-ui="release-value">Ready</strong>
-              </div>
-              <div class="pull-meter__bar"><div data-ui="pull-fill"></div></div>
-            </div>
-            <div class="accuracy-meter glass">
-              <span>Accuracy</span>
-              <div class="accuracy-meter__bar"><div data-ui="accuracy-fill"></div></div>
-            </div>
-            <div class="aim-line" data-ui="aim-line"></div>
-            <div class="toast glass" data-ui="toast">Ziehe nach hinten und lasse los.</div>
-          </div>
+        <div class="strip" data-ui="slots"><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+        <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="Dartscheibe">
+          <div class="toast" data-ui="toast">Ziehe nach hinten und lasse los.</div>
         </div>
-        <div class="bottombar">
-          <div class="quickstats glass">
-            <div>
-              <span class="label">Info</span>
-              <span class="value" data-ui="info">Warm-up Runde</span>
-            </div>
-            <div>
-              <span class="label">Combo</span>
-              <span class="value" data-ui="combo">x0</span>
-            </div>
-          </div>
-          <div class="actions glass">
-            <button data-action="modes">Modi</button>
-            <button data-action="customizer">Dart Lab</button>
-            <button data-action="settings">Settings</button>
-            <button data-action="tutorial">How to Play</button>
-          </div>
-        </div>
-        <div class="history glass">
-          <div class="history__header">
-            <span>Letzte Wuerfe</span>
-            <span>Live Feedback</span>
-          </div>
-          <div class="history__list" data-ui="history"></div>
-        </div>
+        <aside class="side"><h2>Letzte Würfe</h2><ol class="history" data-ui="history"></ol></aside>
+        <nav class="foot">
+          <button data-action="modes">Modi</button>
+          <button data-action="customizer">Dart</button>
+          <button data-action="settings">Optionen</button>
+          <button data-action="tutorial">Hilfe</button>
+        </nav>
       </div>
       <div class="panel-host" data-ui="panel-host"></div>
     `;
@@ -110,18 +63,14 @@ export class UIManager {
     host.appendChild(this.root);
 
     this.stage = this.root.querySelector('[data-ui="stage"]') as HTMLDivElement;
-    this.pullMeterFill = this.root.querySelector('[data-ui="pull-fill"]') as HTMLDivElement;
-    this.aimVector = this.root.querySelector('[data-ui="aim-line"]') as HTMLDivElement;
-    this.launchPuck = this.root.querySelector('[data-ui="launch-puck"]') as HTMLDivElement;
-    this.releaseValue = this.root.querySelector('[data-ui="release-value"]') as HTMLSpanElement;
-    this.accuracyFill = this.root.querySelector('[data-ui="accuracy-fill"]') as HTMLDivElement;
+    this.canvasHost = this.root.querySelector('[data-ui="canvas"]') as HTMLDivElement;
     this.toast = this.root.querySelector('[data-ui="toast"]') as HTMLDivElement;
     this.scoreValue = this.root.querySelector('[data-ui="score"]') as HTMLSpanElement;
     this.modeValue = this.root.querySelector('[data-ui="mode"]') as HTMLSpanElement;
     this.dartsValue = this.root.querySelector('[data-ui="darts"]') as HTMLSpanElement;
     this.infoValue = this.root.querySelector('[data-ui="info"]') as HTMLSpanElement;
-    this.comboValue = this.root.querySelector('[data-ui="combo"]') as HTMLSpanElement;
-    this.historyList = this.root.querySelector('[data-ui="history"]') as HTMLDivElement;
+    this.slots = [...this.root.querySelectorAll<HTMLSpanElement>('.slot')];
+    this.historyList = this.root.querySelector('[data-ui="history"]') as HTMLOListElement;
     this.panelHost = this.root.querySelector('[data-ui="panel-host"]') as HTMLDivElement;
 
     this.modesPanel = this.buildModesPanel();
@@ -142,7 +91,7 @@ export class UIManager {
     const panel = document.createElement('div');
     panel.className = 'sheet hidden';
     panel.innerHTML = `
-      <div class="sheet__card glass">
+      <div class="sheet__card">
         <div class="sheet__header">
           <h2>${title}</h2>
           <button class="ghost" data-close="${title}">Schliessen</button>
@@ -315,28 +264,24 @@ export class UIManager {
       snapshot.modeState.scoreLeft !== null ? String(snapshot.modeState.scoreLeft) : String(snapshot.modeState.currentScore);
     this.dartsValue.textContent =
       snapshot.mode === 'challenge' ? String(snapshot.challenge.throwsLeft) : String(snapshot.modeState.throwsLeftInTurn);
-    this.comboValue.textContent = `x${snapshot.combo}`;
-
-    if (snapshot.mode === 'challenge') {
-      this.infoValue.textContent = `${snapshot.challenge.targetLabel} · ${snapshot.challenge.timeLeft.toFixed(0)}s`;
-    } else if (snapshot.lastOutcome) {
-      this.infoValue.textContent = `${snapshot.lastOutcome.zone} · ${snapshot.lastOutcome.score} Pkt`;
-    } else {
-      this.infoValue.textContent = 'Warm-up Runde';
-    }
-
-    this.historyList.innerHTML = snapshot.scoreHistory
-      .slice(0, 6)
-      .map(
-        (entry) => `
-          <div class="history__item history__item--${entry.quality}">
-            <span>${entry.label}</span>
-            <strong>${entry.value}</strong>
-            <small>${entry.zone}</small>
-          </div>
-        `
-      )
-      .join('');
+    this.infoValue.textContent =
+      snapshot.mode === 'challenge'
+        ? `${snapshot.challenge.targetLabel} · ${snapshot.challenge.timeLeft.toFixed(0)} s`
+        : `Aufnahme ${snapshot.modeState.round}`;
+    this.slots.forEach((slot, i) => {
+      slot.textContent = snapshot.visitDarts[i] ?? '';
+    });
+    this.historyList.replaceChildren(
+      ...snapshot.scoreHistory.slice(0, 30).map((entry) => {
+        const item = document.createElement('li');
+        const label = document.createElement('span');
+        const value = document.createElement('strong');
+        label.textContent = entry.zone;
+        value.textContent = String(entry.value);
+        item.append(label, value);
+        return item;
+      })
+    );
   }
 
   syncSettings(settings: Settings): void {
@@ -350,7 +295,6 @@ export class UIManager {
       }
     });
     this.root.dataset.handedness = settings.handedness;
-    this.root.dataset.reducedMotion = String(settings.reducedMotion);
   }
 
   syncDart(config: DartConfig): void {
@@ -358,34 +302,6 @@ export class UIManager {
       const key = field.dataset.dart as keyof DartConfig;
       field.value = String(config[key]);
     });
-  }
-
-  setGestureFeedback(context: {
-    active: boolean;
-    x: number;
-    y: number;
-    power: number;
-    releaseQuality: number;
-    straightness: number;
-  }): void {
-    this.pullMeterFill.style.transform = `scaleX(${Math.max(context.power, 0.02)})`;
-    this.accuracyFill.style.transform = `scaleX(${Math.max(context.releaseQuality, 0.04)})`;
-    this.releaseValue.textContent = context.active
-      ? context.releaseQuality >= 0.82
-        ? 'Perfect'
-        : context.releaseQuality >= 0.62
-          ? 'Steady'
-          : 'Loose'
-      : 'Ready';
-    this.aimVector.style.opacity = context.active ? '1' : '0';
-    this.aimVector.style.transform = `translate(${context.x}px, ${context.y}px) rotate(${Math.atan2(context.y, context.x)}rad)`;
-    this.aimVector.style.width = `${Math.hypot(context.x, context.y)}px`;
-    this.launchPuck.classList.toggle('launch-puck--active', context.active);
-    this.launchPuck.style.transform = context.active
-      ? `translate(${context.x * 0.18}px, ${Math.min(context.y * 0.1, 10)}px) scale(${1 + context.power * 0.18})`
-      : 'translate(0px, 0px) scale(1)';
-    this.root.style.setProperty('--aim-glow', `${0.45 + context.releaseQuality * 0.55}`);
-    this.root.style.setProperty('--pull-straightness', `${context.straightness}`);
   }
 
   showToast(message: string): void {

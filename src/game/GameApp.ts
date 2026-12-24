@@ -3,6 +3,7 @@ import { BoardScene, FLIGHT_START } from './three/BoardScene';
 import { boardToWorld } from './three/units';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { UIManager } from '../ui/UIManager';
+import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { StorageManager } from './systems/storage';
 import { AudioManager } from './systems/audio';
@@ -15,8 +16,6 @@ import type { DartConfig, GameMode, GameSnapshot, Settings, ThrowOutcome } from 
 
 /** Übergang bis Schritt D: Die alte Geste liefert −0,95 bis 0,95, die Regeln rechnen in mm. */
 const AIM_TO_MM = 170;
-
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 /** So lange stecken die drei Darts sichtbar, bevor sie abgezogen werden. */
 const PULL_DARTS_MS = 900;
@@ -37,7 +36,7 @@ export class GameApp {
     land: (flight) => this.onLand(flight),
     cancel: (flight) => this.scene.cancelFlight(flight.id)
   });
-  private dartsInVisit = 0;
+  private visitDarts: string[] = [];
   private cancelPull: (() => void) | null = null;
   private mode: GameMode = 'training';
   private modeState = createInitialModeState('training');
@@ -69,9 +68,9 @@ export class GameApp {
       onSkipTutorial: () => this.completeTutorial()
     });
 
-    this.scene = new BoardScene(this.ui.stage, {
+    this.scene = new BoardScene(this.ui.canvasHost, this.ui.stage, {
       quality: this.persisted.settings.quality,
-      reducedMotion: this.persisted.settings.reducedMotion
+      reducedMotion: prefersReducedMotion(this.persisted.settings.reducedMotion)
     });
     this.debug = debugEnabled() ? new DebugOverlay(this.scene.info) : null;
     if (this.debug) Object.assign(window, { dartStrike: this });
@@ -79,6 +78,8 @@ export class GameApp {
 
   mount(): void {
     this.installListeners();
+    this.syncMotion();
+    onMotionChange(() => this.syncMotion());
     this.ui.syncSettings(this.persisted.settings);
     this.ui.syncDart(this.persisted.dartConfig);
     if (!this.persisted.tutorialSeen) {
@@ -90,7 +91,7 @@ export class GameApp {
   }
 
   private installListeners(): void {
-    window.addEventListener('resize', () => this.scene.resize());
+    this.ui.stage.addEventListener('contextmenu', (event) => event.preventDefault());
     this.ui.stage.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.ui.stage.addEventListener('pointermove', (event) => this.onPointerMove(event));
     this.ui.stage.addEventListener('pointerup', (event) => this.onPointerUp(event));
@@ -185,14 +186,6 @@ export class GameApp {
       this.persisted.dartConfig
     );
 
-    this.ui.setGestureFeedback({
-      active: true,
-      x: dx,
-      y: dy,
-      power: clamp(preview.power, 0, 1),
-      releaseQuality: preview.releaseQuality,
-      straightness: preview.straightness
-    });
     this.scene.setAim({ x: preview.aimX * AIM_TO_MM, y: preview.aimY * AIM_TO_MM }, preview.power, preview.releaseQuality);
     this.ui.updateAimHint(preview);
   }
@@ -244,9 +237,12 @@ export class GameApp {
     this.scene.pulseImpact(outcome);
     this.audio.play(outcome.score >= 50 ? 'bull' : 'hit', soundEnabled);
     vibrate(vibrationEnabled, outcome.quality === 'perfect' ? [12, 18, 18] : 18);
-    this.dartsInVisit += 1;
-    if (this.dartsInVisit >= 3) {
-      this.cancelPull = this.clock.after(PULL_DARTS_MS, () => this.resetBoard('aufnahme'));
+    this.visitDarts = [...this.visitDarts, outcome.label];
+    if (this.visitDarts.length >= 3) {
+      this.cancelPull = this.clock.after(PULL_DARTS_MS, () => {
+        this.resetBoard('aufnahme');
+        this.syncUI();
+      });
     }
     this.applyOutcome(outcome);
   }
@@ -256,14 +252,13 @@ export class GameApp {
     this.flights.cancelAll(reason);
     this.cancelPull?.();
     this.cancelPull = null;
-    this.dartsInVisit = 0;
+    this.visitDarts = [];
     this.scene.clearBoard();
   }
 
   private cancelPointer(): void {
     this.pointerSession = null;
     this.scene.endAim();
-    this.ui.setGestureFeedback({ active: false, x: 0, y: 0, power: 0, releaseQuality: 0, straightness: 0 });
   }
 
   private applyOutcome(outcome: ThrowOutcome): void {
@@ -372,12 +367,15 @@ export class GameApp {
 
   private updateSettings(settings: Partial<Settings>): void {
     Object.assign(this.persisted.settings, settings);
-    this.scene.updateOptions({
-      quality: this.persisted.settings.quality,
-      reducedMotion: this.persisted.settings.reducedMotion
-    });
+    this.syncMotion();
     this.persist();
     this.ui.syncSettings(this.persisted.settings);
+  }
+
+  private syncMotion(): void {
+    const reducedMotion = prefersReducedMotion(this.persisted.settings.reducedMotion);
+    applyMotion(reducedMotion);
+    this.scene.updateOptions({ quality: this.persisted.settings.quality, reducedMotion });
   }
 
   private updateDart(config: Partial<DartConfig>): void {
@@ -419,6 +417,7 @@ export class GameApp {
       modeState: this.modeState,
       challenge: this.challenge,
       scoreHistory: this.scoreHistory,
+      visitDarts: this.visitDarts,
       lastOutcome: this.lastOutcome,
       combo: this.combo,
       settings: this.persisted.settings,

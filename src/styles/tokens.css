@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  --ink: #16171a;
+  --ink-deep: #0c0d0f;
+  --surface: #25282c;
+  --surface-raised: #30343a;
+  --line: rgba(243, 239, 230, 0.14);
+  --text: #f3efe6;
+  --muted: #b3b5b3;
+  --brass: #dcae5c;
+  --mint: #6fe3c0;
+  --danger: #ff8a7a;
+  /* Platz für Barlow Condensed: Schriftdatei nach public/fonts legen und hier per @font-face einbinden. */
+  --font-display: 'Barlow Condensed', 'Avenir Next Condensed', 'Roboto Condensed', Bahnschrift, 'Arial Narrow', system-ui, sans-serif;
+  --font-text: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --radius: 12px;
+  --bar-h: 64px;
+  --strip-h: 40px;
+  --foot-h: 56px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}

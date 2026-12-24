@@ -96,6 +96,7 @@ export interface GameSnapshot extends PersistedState {
   modeState: ModeState;
   challenge: ChallengeState;
   scoreHistory: ScoreEntry[];
+  visitDarts: string[];
   lastOutcome: ThrowOutcome | null;
   combo: number;
 }

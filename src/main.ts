@@ -1,4 +1,8 @@
-import './styles/global.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/hud.css';
+import './styles/screens.css';
+import './styles/debug.css';
 import { GameApp } from './game/GameApp';
 
 const root = document.querySelector<HTMLDivElement>('#app');

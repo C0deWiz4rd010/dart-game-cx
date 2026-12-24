@@ -1,0 +1,106 @@
+.panel-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  background: rgba(8, 9, 10, 0.6);
+  pointer-events: auto;
+}
+
+.sheet.hidden {
+  display: none;
+}
+
+.sheet__card {
+  max-height: 86dvh;
+  padding: 1.1rem 1.1rem calc(1.1rem + var(--safe-b));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.mode-grid,
+.form-grid,
+.tutorial-steps {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.mode-grid button {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+}
+
+.mode-grid span,
+.tutorial-steps span {
+  color: var(--muted);
+}
+
+.tutorial-steps > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.form-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+}
+
+.form-grid input[type='text'],
+.form-grid select {
+  min-height: 44px;
+  max-width: 60%;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.form-grid input[type='checkbox'] {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--mint);
+}
+
+.form-grid input[type='range'] {
+  flex: 0 1 55%;
+  accent-color: var(--brass);
+}
+
+.form-grid input[type='color'] {
+  width: 64px;
+  height: 44px;
+  border: 0;
+  background: none;
+}
+
+@media (min-width: 700px) {
+  .sheet {
+    align-items: center;
+    justify-items: center;
+  }
+
+  .sheet__card {
+    width: min(560px, 92vw);
+    border-radius: var(--radius);
+  }
+}
