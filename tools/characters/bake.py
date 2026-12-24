@@ -148,7 +148,7 @@ def spread(pixels, mask, steps=10):
     return pixels
 
 
-def bake(scene, parts, size, casters=()):
+def bake(scene, parts, size, casters=(), deepest=0.3):
     """parts: Liste mit part, co, normal, faces, uv. Liefert Normalen- und Farbkarte, Zeile 0 = oben.
 
     `casters` werfen nur Schatten auf die Teile, etwa der Kopf auf den Kragen.
@@ -221,4 +221,4 @@ def bake(scene, parts, size, casters=()):
     normal = spread(np.where(good[..., None], out["normal"][..., :3], flat), good)
     normal[~(np.abs(normal).sum(-1) > 0.1)] = flat
     say(f"Feinmodell {detail / 1e6:.2f} Mio. Dreiecke, Karte zu {mask.mean() * 100:.0f} % belegt")
-    return normals_to_rgb(normal * 2 - 1), colour * (0.3 + 0.7 * shade ** 0.8)
+    return normals_to_rgb(normal * 2 - 1), colour * (deepest + (1 - deepest) * shade ** 0.8)

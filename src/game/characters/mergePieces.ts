@@ -18,6 +18,9 @@ export interface Piece {
   slot?: number;
 }
 
+/** So viel Rand lässt das Logo frei, damit beim Verkleinern nichts vom Nachbarplatz hineinläuft. */
+const LOGO_INSET = 0.04;
+
 type Values = Int16Array | Int8Array | Uint16Array | Uint8Array | Float32Array;
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
@@ -52,7 +55,8 @@ export const mergePieces = (pieces: readonly Piece[]): THREE.BufferGeometry => {
       for (let point = 0; point < counts[i]; point += 1, at += size) {
         for (let k = 0; k < size; k += 1) out[at + k] = read(point, k);
         if (name !== 'uv') continue;
-        const [u, v] = [out[at] / 65535, out[at + 1] / 65535];
+        const inset = place === 'logo' ? LOGO_INSET : 0;
+        const [u, v] = [out[at] / 65535, out[at + 1] / 65535].map((t) => inset + t * (1 - 2 * inset));
         out[at] = Math.round(((spot.x + u * spot.size) / SHEET.w) * 65535);
         out[at + 1] = Math.round((1 - (spot.y + (1 - v) * spot.size) / SHEET.h) * 65535);
       }

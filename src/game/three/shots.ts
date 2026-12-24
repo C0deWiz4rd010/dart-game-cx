@@ -54,7 +54,7 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);
   }
   if (shot.kind === 'duel') {
-    return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.7 + 0.15 * drift }, { x: 0, y: h * 0.74, z: RIVAL_Z }, 0.78, h * 0.36);
+    return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.74, h * 0.34);
   }
   if (shot.kind === 'lounge') {
     return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);

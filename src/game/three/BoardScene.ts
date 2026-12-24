@@ -18,7 +18,7 @@ import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { createFootShadow, loadRoom } from './room';
-import { DUEL_X, viewOf, type Shot, type Who } from './shots';
+import { DUEL_X, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -264,11 +264,11 @@ export class BoardScene {
   setShot(shot: Shot | null): void {
     this.shot = shot;
     const side = shot?.kind === 'duel' ? DUEL_X : 0;
-    // Von der Scheibe aus gesehen steht man selbst links.
-    this.self.placeAt(-side);
-    this.rival.placeAt(side);
-    this.selfShadow.position.x = -side;
-    this.footShadow.position.x = side;
+    // Die Kamera schaut von der Scheibe her. So steht man selbst links, wie in der Anzeige.
+    this.self.placeAt(side);
+    this.rival.placeAt(-side);
+    this.selfShadow.position.x = side;
+    this.footShadow.position.x = -side;
     this.shotMs = 0;
     this.reticle.object.visible = shot === null;
   }
@@ -400,9 +400,15 @@ export class BoardScene {
     return shot.kind === 'duel' || who === (shot.kind === 'reaction' ? shot.who ?? 'rival' : 'rival');
   }
 
+  private subjectOf(shot: Shot): Subject {
+    const { subject } = this.rival;
+    if (shot.kind === 'duel') return { ...subject, heightM: Math.max(subject.heightM, this.self.subject.heightM) };
+    return shot.kind === 'reaction' && shot.who === 'self' ? this.self.subject : subject;
+  }
+
   private placeShot(shot: Shot): void {
     const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / DRIFT_MS, 1);
-    const { eye, target, tangents } = viewOf(shot, (this.isShown('rival') ? this.rival : this.self).subject, drift);
+    const { eye, target, tangents } = viewOf(shot, this.subjectOf(shot), drift);
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.lookAt(target.x, target.y, target.z);

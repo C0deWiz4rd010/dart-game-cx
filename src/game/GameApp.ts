@@ -561,6 +561,7 @@ export class GameApp {
         hud.showCard(`wechsel-${state.unitNo}-${state.visitNo}`, {
           title: de.card.ready(name),
           lines: [de.card.readyText],
+          low: true,
           actions: [{ label: de.card.go, primary: true, run: () => this.next('handover') }]
         });
         break;
@@ -628,7 +629,7 @@ export class GameApp {
     this.ui.hud.setSkippable(true);
     const { career } = this;
     if (rival?.rivalId) this.notice(rival.name, career ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
-    else this.notice(state.seats.map(({ name }) => name).join(' – '));
+    else this.notice(state.seats.map(({ name }) => name).join(' gegen '));
     this.pace(ms, () => this.begin());
   }
 

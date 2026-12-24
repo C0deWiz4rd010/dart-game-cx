@@ -256,6 +256,11 @@
   text-align: center;
 }
 
+.card--low {
+  align-self: end;
+  margin-bottom: 0.8rem;
+}
+
 .card h2 {
   color: var(--brass);
   font-size: 1.7rem;

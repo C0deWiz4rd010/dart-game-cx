@@ -86,7 +86,7 @@ def build_figure(spec, scale, size, form=False):
         item["uv"] = uv[offset:offset + len(item["faces"])]
         offset += len(item["faces"])
     flat = np.ones((4, 4, 3))
-    normal_map, colour_map = (flat * (0.5, 0.5, 1), flat) if form else bake(bpy.context.scene, items, size, casters)
+    normal_map, colour_map = (flat * (0.5, 0.5, 1), flat) if form else bake(bpy.context.scene, items, size, casters, spec.get("deepest", 0.3))
 
     m = {k: [] for k in ("co", "normal", "slot", "joints", "weights", "uv", "faces")}
     start = 0

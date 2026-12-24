@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FirstPersonArm } from '../src/game/characters/FirstPersonArm';
 import { ARM_RELEASE_MS, PICK_MS, armPose, holdsDart } from '../src/game/characters/armPose';
-import { OWN_ARM } from '../src/game/characters/figures';
+import { DEFAULT_AVATAR, armSpec } from '../src/game/characters/avatar';
 import { createFigureMaterials } from '../src/game/characters/materials';
 import { aimPoint } from '../src/game/rules/board';
 import { fitCamera, rimTangents, type Rect } from '../src/game/three/cameraFit';
@@ -37,7 +37,7 @@ let mesh: THREE.SkinnedMesh;
 beforeAll(async () => {
   const data = readFileSync('public/assets/characters/arm.glb');
   const gltf = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
-  arm = new FirstPersonArm({ root: gltf.scene, materials: createFigureMaterials(OWN_ARM.palette, { normal: null, shade: null }, null, false), release: () => {} });
+  arm = new FirstPersonArm({ root: gltf.scene, materials: createFigureMaterials(armSpec(DEFAULT_AVATAR).palette, { normal: null, shade: null }, null, false), release: () => {} });
   gltf.scene.traverse((child) => {
     if (child instanceof THREE.SkinnedMesh) mesh = child;
   });

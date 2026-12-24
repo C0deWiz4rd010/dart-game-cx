@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PACE, TURN_LIMIT_MS, ownMood, throwCue, turnMs, turnStyle, watchMood, type TurnStyle } from '../src/game/flow/turnShow';
+import { MOMENT_MS, PACE, TURN_LIMIT_MS, humanMood, ownMood, throwCue, turnMs, turnStyle, watchMood, type TurnStyle } from '../src/game/flow/turnShow';
 import { CLIPS, releaseMs } from '../src/game/characters/timing';
 
 const LONGEST_FLIGHT_MS = 400;
@@ -43,5 +43,15 @@ describe('Zug des Gegners', () => {
     expect(watchMood({ ...visit, won: true }).clip).toBe('lose');
     expect(watchMood({ ...visit, score: 140 }).expression).toBe('shocked');
     expect(watchMood({ ...visit, bust: true }).expression).toBe('smug');
+  });
+
+  it('eigene Aufnahmen bekommen nur bei 180, Überworfen und Sieg ein Bild', () => {
+    const visit = { score: 45, bust: false, won: false };
+    expect(humanMood({ ...visit, score: 180 })?.clip).toBe('c180');
+    expect(humanMood({ ...visit, bust: true })?.clip).toBe('bust');
+    expect(humanMood({ ...visit, won: true })?.clip).toBe('win');
+    for (const score of [0, 45, 100, 177]) expect(humanMood({ ...visit, score }), String(score)).toBeNull();
+    // Länger als eine gewöhnliche Pause, aber nie so lang wie ein Zug des Gegners.
+    expect(MOMENT_MS).toBeLessThan(TURN_LIMIT_MS.compact);
   });
 });

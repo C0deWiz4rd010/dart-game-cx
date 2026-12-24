@@ -14,6 +14,8 @@ export interface CardContent {
   /** Zeilen mit Bezeichnung und je einem Wert pro Platz. */
   table?: { head: string[]; rows: string[][] };
   actions: CardAction[];
+  /** Unten statt in der Mitte, damit die Figur dahinter zu sehen ist. */
+  low?: boolean;
 }
 
 export interface HistoryEntry {
@@ -160,6 +162,7 @@ export class Hud {
   showCard(key: string, content: CardContent): void {
     if (this.cardKey === key) return;
     this.cardKey = key;
+    this.card.classList.toggle('card--low', content.low === true);
     const parts: HTMLElement[] = [];
     const add = (tag: string, text = '', parent?: HTMLElement): HTMLElement => {
       const el = document.createElement(tag);
