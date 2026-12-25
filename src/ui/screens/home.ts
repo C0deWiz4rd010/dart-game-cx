@@ -5,7 +5,7 @@ import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import { matchTitle } from '../hud/matchView';
 import { icon, type IconId } from '../icons';
-import { coinChip, picture, pictureUrl, type PictureId } from '../picture';
+import { coinChip, picture, pictureCss, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
@@ -103,7 +103,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
           h('div', { class: 'split split--play' }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
-          tile(barDe.enter, barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: url("${pictureUrl('bar')}")` }),
+          tile(barDe.enter, barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
           h(
             'div',
             { class: 'posters' },

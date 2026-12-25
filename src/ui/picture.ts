@@ -6,6 +6,9 @@ export type PictureId = 'pokal' | 'duell' | 'scheibe' | 'pfeile' | 'tafel' | 'mu
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
 
+/** Für CSS-Variablen. Dort gälte ein relativer Pfad ab der CSS-Datei, im fertigen Spiel also ab dem falschen Ordner. */
+export const pictureCss = (name: string, page = document.baseURI): string => `url("${new URL(pictureUrl(name), page).href}")`;
+
 /** Schmückt nur. Fehlt die Datei, bleibt die Beschriftung stehen. */
 export const picture = (id: PictureId): HTMLImageElement => {
   const image = h('img', { class: 'picture', src: pictureUrl(id), alt: '', width: 112, height: 112, draggable: false });
