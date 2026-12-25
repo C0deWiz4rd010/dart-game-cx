@@ -12,10 +12,11 @@ describe('Figuren im Speicher', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('wer im selben Zug geht und wiederkommt, behält sein Modell', async () => {
-    const freed = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
     const library = new CharacterLibrary();
     const first = await library.create(FIGURES.heinz, {}, 'self');
     first.dispose();
+    // Das Mundbild wird nur zusammen mit dem Modell entsorgt.
+    const freed = vi.spyOn(THREE.Texture.prototype, 'dispose');
     const trimmed = library.trim();
     const second = library.create(FIGURES.heinz, {}, 'self');
     await trimmed;
@@ -23,7 +24,7 @@ describe('Figuren im Speicher', () => {
     expect(freed).not.toHaveBeenCalled();
     (await second).dispose();
     await library.trim();
-    expect(freed).toHaveBeenCalled();
+    expect(freed).toHaveBeenCalledTimes(1);
   });
 
   it('zwei Durchgänge zugleich geben ein Modell nur einmal frei', async () => {
