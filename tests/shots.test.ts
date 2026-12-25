@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FIGURES } from '../src/game/characters/figures';
 import { fitCamera } from '../src/game/three/cameraFit';
-import { RIVAL_Z, viewOf, type Shot } from '../src/game/three/shots';
+import { DUEL_X, RIVAL_Z, viewOf, type Shot } from '../src/game/three/shots';
 
 const SCREENS = [
   { w: 320, h: 568, free: { x: 0, y: 104, w: 320, h: 408 } },
@@ -34,6 +34,20 @@ describe('Kameraeinstellungen', () => {
         for (const shot of [{ kind: 'rival' }, { kind: 'reaction', wide: false }, { kind: 'reaction', wide: true }] as Shot[]) {
           for (const point of [new Vector3(0, height, RIVAL_Z), new Vector3(0, height * 0.82, RIVAL_Z - 0.1)]) {
             expect(project(shot, height, side, screen, point), `${id} ${shot.kind} ${screen.w}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('zeigen im Zweierbild beide Gesichter, egal wie groß der Gegner ist', () => {
+    const heights = Object.values(FIGURES).map(({ height }) => height);
+    for (const height of [Math.min(...heights), Math.max(...heights)]) {
+      for (const screen of SCREENS) {
+        for (const side of [-1, 1]) {
+          const x = side * DUEL_X;
+          for (const point of [new Vector3(x + side * 0.12, height, RIVAL_Z), new Vector3(x + side * 0.12, height * 0.82, RIVAL_Z)]) {
+            for (const other of heights) expect(project({ kind: 'duel' }, Math.max(height, other), 1, screen, point), `${height} neben ${other}, ${screen.w}`).toBe(true);
           }
         }
       }

@@ -106,6 +106,9 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     );
   };
 
+  const playText = ({ id, kind, opponent }: CareerMatch): string =>
+    (kind === 'cup' && app.openMatches().some(({ matchId }) => matchId === id) ? t.goOn : t.play)(opponent.name);
+
   const details = ({ kind, opponent, format }: CareerMatch): Node[] => {
     const { career } = app.save;
     const round = career.cup?.round ?? 0;
@@ -150,12 +153,12 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       const { career } = app.save;
       shown = suggested();
       const box = h('div', { class: 'bio' }, ...details(shown));
-      const play = button(t.play(shown.opponent.name), () => app.playCareer(shown.id), 'primary');
+      const play = button(playText(shown), () => app.playCareer(shown.id), 'primary');
       play.classList.add('sticky');
       const pick = (match: CareerMatch): void => {
         shown = match;
         box.replaceChildren(...details(match));
-        play.textContent = t.play(match.opponent.name);
+        play.textContent = playText(match);
         app.preview(match.opponent);
       };
       return [

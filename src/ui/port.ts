@@ -12,10 +12,11 @@ export interface AppPort {
   play(request: MatchRequest): void;
   /** Startet ein Match aus `openMatches`. */
   playCareer(matchId: string): void;
-  /** Offenes Match, das weitergehen kann. */
-  openMatch(): MatchState | null;
-  resume(): void;
-  discard(): void;
+  /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */
+  openMatches(): MatchState[];
+  resume(matchId: string): void;
+  /** Verwirft ein offenes Match. Im Turnier ist das eine Niederlage, also vorher fragen. */
+  discard(matchId: string): void;
   reset(): void;
   /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. */
   preview(who: string | Guise | null): void;

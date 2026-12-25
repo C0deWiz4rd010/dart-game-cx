@@ -148,8 +148,11 @@ def spread(pixels, mask, steps=10):
     return pixels
 
 
-def bake(scene, parts, size):
-    """parts: Liste mit part, co, normal, faces, uv. Liefert Normalen- und Farbkarte, Zeile 0 = oben."""
+def bake(scene, parts, size, casters=(), deepest=0.3):
+    """parts: Liste mit part, co, normal, faces, uv. Liefert Normalen- und Farbkarte, Zeile 0 = oben.
+
+    `casters` werfen nur Schatten auf die Teile, etwa der Kopf auf den Kragen.
+    """
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     images = {}
@@ -190,6 +193,7 @@ def bake(scene, parts, size):
         shoot("EMIT", "farbe", 6, **options)
         bpy.data.objects.remove(high)
         lows.append(low)
+    shades = [raw_object(f"{item['part'].name}-schatten", item["co"], item["faces"], 3) for item in casters]
     for low in lows:
         low.hide_render = False
     scene.world = scene.world or bpy.data.worlds.new("welt")
@@ -206,7 +210,7 @@ def bake(scene, parts, size):
         image.pixels.foreach_get(px)
         out[name] = px.reshape(size, size, 4)[::-1].astype(np.float64)
         bpy.data.images.remove(image)
-    for low in lows:
+    for low in lows + shades:
         bpy.data.objects.remove(low)
     mask = out["schatten"][..., 3] > 0.5
     hit = out["farbe"][..., :3].sum(-1) > 0.02
@@ -217,4 +221,4 @@ def bake(scene, parts, size):
     normal = spread(np.where(good[..., None], out["normal"][..., :3], flat), good)
     normal[~(np.abs(normal).sum(-1) > 0.1)] = flat
     say(f"Feinmodell {detail / 1e6:.2f} Mio. Dreiecke, Karte zu {mask.mean() * 100:.0f} % belegt")
-    return normals_to_rgb(normal * 2 - 1), colour * (0.3 + 0.7 * shade ** 0.8)
+    return normals_to_rgb(normal * 2 - 1), colour * (deepest + (1 - deepest) * shade ** 0.8)

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CharacterLibrary } from '../characters/CharacterLibrary';
+import type { CharacterLibrary } from '../characters/CharacterLibrary';
 import type { CharacterView, FigureSpec } from '../characters/types';
 import type { Vec3 } from '../throw/flightPath';
 import type { DartView } from './dartFactory';
@@ -10,11 +10,10 @@ import { BULL_WORLD } from './units';
 const PORTRAIT_DISTANCE = 1;
 const PORTRAIT_HALF_M = 0.2;
 
-/** Der Gegner an der Wurflinie. Fehlt sein Modell, steht dort die Ersatzfigur. */
+/** Eine Figur an der Wurflinie: der Gegner, der Gast oder man selbst. Fehlt das Modell, steht dort die Ersatzfigur. */
 export class Rival {
   readonly group = new THREE.Group();
   view: CharacterView | null = null;
-  private readonly library = new CharacterLibrary();
   private readonly portraitCamera = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(PORTRAIT_HALF_M / PORTRAIT_DISTANCE)), 1, 0.3, 6);
   private readonly face = new THREE.Vector3();
   private head: THREE.Object3D | null = null;
@@ -22,9 +21,13 @@ export class Rival {
   private wanted: string | null = null;
   private request = 0;
 
-  constructor() {
+  private x = 0;
+
+  /** Eine Lampe reicht für alle, die dort stehen. */
+  constructor(private readonly library: CharacterLibrary, lit = true) {
     this.group.position.z = RIVAL_Z;
     this.group.rotation.y = Math.PI;
+    if (!lit) return;
     // Licht aus Richtung der Scheibe. Die übrigen Lampen stehen im Rücken des Spielers.
     const lamp = new THREE.SpotLight('#ffe2bd', 9, 5, 0.62, 0.7, 1.6);
     lamp.position.set(0.7, 1.15, 2.2);
@@ -40,9 +43,11 @@ export class Rival {
   /** `null` schickt den Gegner weg. Eine überholte Anfrage ändert nichts mehr. */
   async load(spec: FigureSpec | null): Promise<void> {
     // Dieselbe Figur in anderen Farben ist ein anderer Gegner.
-    const key = spec && JSON.stringify([spec.id, spec.palette]);
+    const key = spec && JSON.stringify([spec.id, spec.palette, spec.hand]);
     if (key === this.wanted) return;
     this.wanted = key;
+    // Der Avatar wechselt nur die Farben, dafür muss er nicht von der Bühne.
+    if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand) return this.view.setColours(spec.palette);
     this.request += 1;
     const { request } = this;
     this.clear();
@@ -53,6 +58,7 @@ export class Rival {
     this.view = view;
     this.head = view.root.getObjectByName('head') ?? null;
     this.group.add(view.root);
+    this.placeAt(this.x);
     view.lookAt(new THREE.Vector3(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z));
     void this.library.trim();
   }
@@ -60,6 +66,12 @@ export class Rival {
   /** Steht er hinter der Kamera, muss er nicht gezeichnet werden. Sein Licht bleibt an, sonst wechseln alle Materialien ihr Programm. */
   setShown(on: boolean): void {
     if (this.view) this.view.root.visible = on;
+  }
+
+  /** Seitlicher Platz an der Linie. Die Gruppe schaut zur Scheibe, deshalb ist ihre Seite umgekehrt. */
+  placeAt(x: number): void {
+    this.x = x;
+    if (this.view) this.view.root.position.x = -x;
   }
 
   hold(dart: DartView | null): void {

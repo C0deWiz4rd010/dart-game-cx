@@ -12,6 +12,8 @@ export interface FigureMaps {
   normal: THREE.Texture | null;
   /** Muster und Umgebungsschatten, wird mit der Grundfarbe malgenommen. */
   shade: THREE.Texture | null;
+  /** Durchsichtige Stellen der Karte ausstanzen, etwa rund um das Logo. */
+  cut?: boolean;
 }
 
 export interface FigureMaterials {
@@ -34,7 +36,7 @@ export const createFigureMaterials = (
 ): FigureMaterials => {
   const colours = { value: Array.from({ length: SLOT_COUNT }, () => new THREE.Vector3(1, 1, 1)) };
   const finish = { value: Array.from({ length: SLOT_COUNT }, (_, i) => new THREE.Vector2(...(FINISH[COLOUR_SLOTS[i]] ?? [0.86, 0]))) };
-  const options = { map: maps.shade, normalMap: maps.normal };
+  const options = { map: maps.shade, normalMap: maps.normal, alphaTest: maps.cut ? 0.5 : 0 };
   const body = rich ? new THREE.MeshStandardMaterial({ ...options, roughness: 1, metalness: 1 }) : new THREE.MeshLambertMaterial(options);
   body.onBeforeCompile = (shader) => {
     shader.uniforms.slotColours = colours;

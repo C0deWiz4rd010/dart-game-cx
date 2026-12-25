@@ -1,5 +1,6 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { TierId } from '../../game/career/ladder';
+import { avatarDe } from './avatar.de';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
 
@@ -13,7 +14,7 @@ const rounds: readonly string[] = ['Viertelfinale', 'Halbfinale', 'Finale'];
 
 const rivalNames: Record<string, string> = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', bruno: 'Bruno', selma: 'Dr. Frost', rex: 'Rex' };
 
-const outfitNames: Record<string, string> = { '0': 'Erstes Outfit', '1': 'Zweites Outfit', '2': 'Drittes Outfit' };
+const outfitNames: Record<string, string> = Object.fromEntries(avatarDe.outfits.map((name, i) => [String(i), name]));
 const gestureNames: Record<string, string> = {
   heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung'
 };
@@ -32,6 +33,7 @@ export const careerDe = {
   rules: (start: number, out: string, legs: number) => `${start}, ${out}, ${legs === 1 ? 'ein Leg' : `${legs} Legs zum Sieg`}`,
   reward: (win: number, loss: number) => `Sieg ${times(win, '1 Münze', 'Münzen')}, Niederlage ${loss}`,
   play: (name: string) => `Gegen ${name} antreten`,
+  goOn: (name: string) => `Gegen ${name} weiterspielen`,
   spend: 'Deine Darts',
   tiers,
   tierUp: (tier: TierId) => `Aufstieg: ${tiers[tier].name}`,
@@ -52,6 +54,13 @@ export const careerDe = {
     again: 'Neues Turnier',
     rounds,
     next: (round: number) => `Weiter: ${rounds[round]}`,
+    against: (name: string) => `Turnier gegen ${name}`,
+    discard: {
+      title: 'Turniermatch verwerfen?',
+      text: 'Das zählt als Niederlage. Du scheidest aus dem Turnier aus.',
+      confirm: 'Verwerfen',
+      cancel: 'Behalten'
+    },
     you: 'Du',
     open: 'offen',
     legs: (own: number, other: number) => `${own} zu ${other} Legs`,

@@ -1,14 +1,22 @@
 import type { Vec3 } from '../throw/flightPath';
 import { BULL_WORLD, OCHE_Z } from './units';
 
-/** Kameraeinstellungen im Zug des Gegners. Beim eigenen Zielen gilt keine davon. */
+/** Wer im Bild ist: der Spieler selbst oder sein Gegenüber, also Gegner oder Gast. */
+export type Who = 'self' | 'rival';
+
+/** So weit stehen beide im Zweierbild neben der Mitte. */
+export const DUEL_X = 0.36;
+
+/** Kameraeinstellungen für die Figuren an der Linie. Beim eigenen Zielen gilt keine davon. */
 export type Shot =
   /** Der Gegner von vorn, Hüfte bis über die Wurfhand. */
   | { kind: 'rival' }
   /** Nah an der Scheibe. `from` ist das Ziel, `to` der Einschlag, beide sollen im Bild sein. */
   | { kind: 'impact'; from: Vec3; to: Vec3 }
   /** Gesicht und Oberkörper, `wide` für große Gesten. */
-  | { kind: 'reaction'; wide: boolean }
+  | { kind: 'reaction'; wide: boolean; who?: Who }
+  /** Beide nebeneinander, für Auftritt und Ergebnis. */
+  | { kind: 'duel' }
   /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
   | { kind: 'board' }
   /** Der Gegner mit viel Kneipe drumherum, hinter Menüs. */
@@ -44,6 +52,9 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
   }
   if (shot.kind === 'board') {
     return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);
+  }
+  if (shot.kind === 'duel') {
+    return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.74, h * 0.34);
   }
   if (shot.kind === 'lounge') {
     return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);

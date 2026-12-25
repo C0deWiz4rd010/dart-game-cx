@@ -42,6 +42,8 @@ export const openMatches = (career: CareerState): CareerMatch[] => {
   return cup ? [cup, ...ladder] : ladder;
 };
 
+export const isCupId = (matchId: string): boolean => matchId.startsWith('cup:');
+
 /** Karriere-Match zu einer `matchId`. `null` für freie Spiele und für alles, was schon entschieden ist. */
 export const matchById = (career: CareerState, matchId: string): CareerMatch | null => openMatches(career).find(({ id }) => id === matchId) ?? null;
 
@@ -84,7 +86,7 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
 export interface Unlock {
   /**
    * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners.
-   * Angeboten werden bisher nur Sets, Outfits brauchen den Avatar (M) und Jubel die Gesten (U).
+   * Sets gibt es in der Werkstatt, Outfits im Avatar-Editor. Jubel wartet noch auf die Gesten (U).
    */
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
@@ -197,6 +199,17 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
 export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string): CareerBooking | null => {
   const match = matchById(save.career, matchId);
   return match && bookMatch(save, match, legs, day);
+};
+
+/**
+ * Verworfenes Turniermatch: Der Gegner kommt weiter. Münzen gibt es dafür keine, sonst wäre Aufgeben der schnellste Weg dazu.
+ * `null`, wenn die Kennung zu keinem offenen Turniermatch gehört.
+ */
+export const forfeitCup = (save: SaveV2, matchId: string, ownLegs: number): SaveV2 | null => {
+  const match = matchById(save.career, matchId);
+  if (match?.kind !== 'cup') return null;
+  const { legsToWin } = match.format;
+  return { ...save, career: withResult(save.career, match, [Math.min(ownLegs, legsToWin - 1), legsToWin]) };
 };
 
 /** Vor jedem Match und beim Öffnen des Menüs, nie während eines Matches. */

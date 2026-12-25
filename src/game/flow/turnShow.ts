@@ -22,6 +22,9 @@ export const PACE: Record<TurnStyle, TurnPace> = {
 
 export const TURN_LIMIT_MS: Record<TurnStyle, number> = { full: 7000, compact: 3000 };
 
+/** So lange ist ein eigener großer Moment im Bild. Vorspulen geht jederzeit. */
+export const MOMENT_MS = 1500;
+
 export interface StyleInput {
   /** Aufnahmen dieses Gegners im laufenden Match, ab 0. */
   visit: number;
@@ -64,6 +67,9 @@ export const ownMood = ({ score, bust, won }: VisitResult): Mood => {
   if (score < 20) return mood('miss', 'sad');
   return mood(null, 'neutral');
 };
+
+/** Eigene Aufnahmen bekommen nur dann ein Bild, wenn wirklich etwas passiert ist. Sonst wartet man bloß darauf, weiterzuwerfen. */
+export const humanMood = (result: VisitResult): Mood | null => (result.won || result.bust || result.score === 180 ? ownMood(result) : null);
 
 /** Wie er die Aufnahme des Spielers findet. */
 export const watchMood = ({ score, bust, won }: VisitResult): Mood => {

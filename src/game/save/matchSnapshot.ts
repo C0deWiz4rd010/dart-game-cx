@@ -1,9 +1,11 @@
+import { isCupId } from '../career/career';
 import { engineFor } from '../flow/matchSetup';
 import type { MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
 import { asRecord } from './schema';
 
 export const MATCH_KEY = 'dart-strike-match';
+export const CUP_KEY = 'dart-strike-turnier';
 
 const PHASES = ['intro', 'handover', 'aiming', 'botAiming', 'flight', 'landed', 'visitEnd', 'unitEnd'];
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
@@ -44,11 +46,11 @@ export const parseMatch = (value: unknown): MatchState | null => {
 
 /** Merkt sich das laufende Match in einem eigenen Eintrag, damit es den Spielstand nie beschädigen kann. */
 export class MatchSnapshot {
-  constructor(private readonly storage: KeyValue | null) {}
+  constructor(private readonly storage: KeyValue | null, private readonly key = MATCH_KEY) {}
 
   load(): MatchState | null {
     try {
-      return parseMatch(JSON.parse(this.storage?.getItem(MATCH_KEY) ?? 'null'));
+      return parseMatch(JSON.parse(this.storage?.getItem(this.key) ?? 'null'));
     } catch {
       return null;
     }
@@ -56,9 +58,45 @@ export class MatchSnapshot {
 
   save(state: MatchState | null): void {
     try {
-      this.storage?.setItem(MATCH_KEY, JSON.stringify(state));
+      this.storage?.setItem(this.key, JSON.stringify(state));
     } catch {
       // Ohne Speicher geht nur das Weiterspielen nach einem Neustart verloren.
     }
+  }
+}
+
+/** Alle offenen Matches. Das Turnier hat einen eigenen Platz, damit kein anderes Spiel es verdrängt. */
+export class OpenMatches {
+  private readonly free: MatchSnapshot;
+  private readonly cup: MatchSnapshot;
+
+  constructor(storage: KeyValue | null) {
+    this.free = new MatchSnapshot(storage);
+    this.cup = new MatchSnapshot(storage, CUP_KEY);
+    // Früher lag beides auf demselben Platz.
+    const old = this.free.load();
+    if (old && isCupId(old.matchId)) {
+      if (!this.cup.load()) this.cup.save(old);
+      this.free.save(null);
+    }
+  }
+
+  /** Das Turnier steht vorn. */
+  list(): MatchState[] {
+    return [this.cup.load(), this.free.load()].filter((state) => state !== null);
+  }
+
+  find(matchId: string): MatchState | null {
+    return this.list().find((state) => state.matchId === matchId) ?? null;
+  }
+
+  /** `null` räumt den Platz, auf dem dieses Match liegt. */
+  save(matchId: string, state: MatchState | null): void {
+    (isCupId(matchId) ? this.cup : this.free).save(state);
+  }
+
+  clear(): void {
+    this.free.save(null);
+    this.cup.save(null);
   }
 }

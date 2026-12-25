@@ -1,4 +1,4 @@
-import { UNLOCKS, buy, isAvailable, isUnlocked } from '../../game/career/career';
+import { isUnlocked } from '../../game/career/career';
 import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
 import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { assetUrl } from '../../game/three/assets';
@@ -9,8 +9,8 @@ import { formatName } from '../hud/matchView';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
 import { createFrame, type FramedScreen } from './frame';
+import { lockBox } from './lock';
 
 const t = de.dart;
 const lockId = (set: DartSet): string => `set:${set.id}`;
@@ -75,23 +75,6 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   const worn = (): DartSet => dartSetById(app.save.owner.dart.barrelId);
   const unlocked = (set: DartSet): boolean => isUnlocked(app.save.wallet, lockId(set));
 
-  /** Was man tun muss, um ein gesperrtes Set zu bekommen. */
-  const lock = (set: DartSet, done: () => void): HTMLElement | null => {
-    const unlock = UNLOCKS.find(({ id }) => id === lockId(set));
-    if (!unlock || unlocked(set)) return null;
-    const { career, wallet } = app.save;
-    const price = careerDe.coins(unlock.price);
-    const lines = isAvailable(career, unlock)
-      ? [t.price(price, careerDe.coins(wallet.coins)), wallet.coins < unlock.price ? t.earn : null]
-      : [`${careerDe.shop.needs(unlock.needs)}.`, t.later(unlock.price > 0 ? price : null)];
-    const purchase = button(careerDe.shop.buy, () => {
-      app.change((save) => void (save.wallet = buy(save, unlock.id) ?? save.wallet));
-      done();
-    }, 'primary');
-    const earn = button(careerDe.toCareer, () => router.go('career'));
-    return h('div', { class: 'lock' }, h('strong', {}, t.locked), ...lines.map((line) => line && h('p', {}, line)), buy(app.save, unlock.id) ? purchase : earn);
-  };
-
   const screen: FramedScreen = createFrame(
     router,
     'workshop',
@@ -111,7 +94,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         take.classList.add('sticky');
         return [
           h('div', { class: 'bio' }, h('h2', {}, shown.name), h('p', {}, shown.story)),
-          lock(shown, again),
+          lockBox(router, app, lockId(shown), again),
           h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), values(shown, mine)),
           h('div', {}, h('h3', {}, t.record.title), statistics(app, shown)),
           h(

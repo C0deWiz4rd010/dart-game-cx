@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGltf, loadTexture } from '../three/assets';
+import { buildAvatar, type Model } from './AvatarBuilder';
 import { CharacterActor } from './CharacterActor';
 import type { ArmParts } from './FirstPersonArm';
 import { createFallbackBody, createFallbackClips } from './fallback';
@@ -31,7 +32,7 @@ const slotOf = (geometry: THREE.BufferGeometry): THREE.BufferAttribute => {
 };
 
 /** Liest ein gebautes Modell mit seinen Karten. Fehlt es, ist das Ergebnis null. */
-const readModel = async (name: string): Promise<{ scene: THREE.Object3D; maps: FigureMaps } | null> => {
+const readModel = async (name: string): Promise<Model | null> => {
   const [gltf, normal, shade] = await Promise.all([
     loadGltf(`characters/${name}.glb`, TIMEOUT_MS),
     loadTexture(`characters/${name}-normal.webp`),
@@ -146,8 +147,9 @@ export class CharacterLibrary {
 
   private async read(spec: FigureSpec): Promise<Shared> {
     this.clips ??= loadGltf('characters/clips.glb', TIMEOUT_MS).then((gltf) => gltf?.animations ?? createFallbackClips());
-    const plain = (): ReturnType<typeof readModel> => readModel(spec.id);
-    const [model, clips] = await Promise.all([this.rich ? readModel(`${spec.id}-hoch`).then((fine) => fine ?? plain()) : plain(), this.clips]);
+    const { parts } = spec;
+    const plain = (): Promise<Model | null> => (parts ? buildAvatar(parts, readModel) : readModel(spec.id));
+    const [model, clips] = await Promise.all([this.rich && !parts ? readModel(`${spec.id}-hoch`).then((fine) => fine ?? plain()) : plain(), this.clips]);
     const mouth = new THREE.CanvasTexture(paintFaceAtlas(spec.features, model !== null));
     mouth.colorSpace = THREE.SRGBColorSpace;
     mouth.flipY = false;
