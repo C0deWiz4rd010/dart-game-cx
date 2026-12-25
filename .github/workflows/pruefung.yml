@@ -19,3 +19,27 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # Jeder geprüfte Stand von develop geht direkt auf GitHub Pages.
+  # Voraussetzung in den Einstellungen: Pages mit Quelle „GitHub Actions“ und develop in der Umgebung github-pages erlaubt.
+  veroeffentlichen:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - id: seite
+        uses: actions/deploy-pages@v4
