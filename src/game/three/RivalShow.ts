@@ -7,7 +7,7 @@ import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
-import type { Who } from './shots';
+import { viewOf, type Who } from './shots';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
@@ -45,6 +45,7 @@ export class RivalShow {
 
   async load(rival: FigureSpec | null, self: FigureSpec): Promise<void> {
     await Promise.all([this.scene.rival.load(rival), this.loadSelf(self)]);
+    this.scene.rival.watch(null);
   }
 
   loadSelf(spec: FigureSpec): Promise<void> {
@@ -62,7 +63,9 @@ export class RivalShow {
     this.scene.setShot({ kind: who ? 'lounge' : 'board' });
     const before = this.scene.rival.view;
     await this.scene.rival.load(guestSpec(who));
-    const { view } = this.scene.rival;
+    const { view, subject } = this.scene.rival;
+    // Im Menü gilt der Blick dir, nicht der Scheibe.
+    this.scene.rival.watch(viewOf({ kind: 'lounge' }, subject).eye);
     if (view && view !== before) {
       view.setExpression('smile');
       view.play('intro');

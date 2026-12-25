@@ -14,6 +14,9 @@ import { DEFAULT_CHOICE } from './screens/setup';
 import { createStats } from './screens/stats';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
+import { icon, type IconId } from './icons';
+
+const footButton = (id: IconId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', onclick }, icon(id), h('span', {}, label));
 
 export interface ShellEvents {
   onSkip(): void;
@@ -61,7 +64,7 @@ export class Shell {
       ['help', createHelp(router, app)]
     ];
     this.hud.root.append(
-      h('nav', { class: 'foot' }, button(de.nav.menu, () => router.home()), button(de.nav.settings, () => router.go('settings')), button(de.nav.help, () => router.go('help')))
+      h('nav', { class: 'foot' }, footButton('home', de.nav.menu, () => router.home()), footButton('gear', de.nav.settings, () => router.go('settings')), footButton('help', de.nav.help, () => router.go('help')))
     );
     this.root.append(this.canvasHost, this.hud.root, this.lost);
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });

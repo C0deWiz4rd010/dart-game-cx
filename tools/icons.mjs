@@ -1,3 +1,4 @@
+// Veraltet: Die Symbole rendert jetzt tools/blender/icons.py. Dieses Skript würde sie überschreiben.
 // Zeichnet die App-Symbole als PNG, ohne weitere Pakete. Aufruf: node tools/icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';

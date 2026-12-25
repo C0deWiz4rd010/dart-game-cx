@@ -9,6 +9,10 @@ LEGS = ("thigh", "shin", "foot", "toe")
 ARMS = ("upperArm", "foreArm", "foreArmTwist", "hand", "socket_dart", "thumb", "index", "middle", "ringPinky")
 
 
+#: So viel größer und tiefer sitzt der Kopf als beim Skelett, siehe enlarge_head in build.py
+HEAD_SCALE = 1.3
+HEAD_DROP = 0.04
+
 #: Bewegt das Spiel selbst, Clips fassen sie nicht an.
 FACE = ("eye", "lidUp", "lidLow", "brow")
 

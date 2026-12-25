@@ -59,6 +59,25 @@ describe('Avatar-Bausteine', () => {
     for (const file of FILES) expect(await bones(file), file).toEqual(first);
   });
 
+  it('Köpfe sind bis auf den Halsrand im Kragen geschlossen', async () => {
+    for (const file of FILES.filter((name) => name.startsWith('avatar-kopf'))) {
+      const { geometry } = bodyOf(await read(file));
+      const at = geometry.getAttribute('position');
+      const index = [...(geometry.index?.array ?? [])];
+      // An Kartenkanten sind Punkte doppelt, deshalb zählt der Ort und nicht die Nummer.
+      const spot = (i: number): string => [at.getX(i), at.getY(i), at.getZ(i)].map((value) => value.toFixed(5)).join();
+      const edges = new Map<string, number[]>();
+      for (let i = 0; i < index.length; i += 1) {
+        const ends = [index[i], index[i % 3 === 2 ? i - 2 : i + 1]];
+        const key = ends.map(spot).sort().join('|');
+        edges.set(key, edges.has(key) ? [] : ends);
+      }
+      const rim = [...edges.values()].flat();
+      expect(rim.length, file).toBeGreaterThan(0);
+      for (const i of rim) expect(Math.abs(at.getX(i)), file).toBeLessThan(0.06);
+    }
+  });
+
   it('die Plätze auf der gemeinsamen Karte überschneiden sich nicht', () => {
     const spots = Object.values(PLACES);
     spots.forEach((a, i) => {

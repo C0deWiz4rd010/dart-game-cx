@@ -8,6 +8,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
 import { face } from './face';
+import { coinChip } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
 
 const t = careerDe;
@@ -172,7 +173,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       ];
     },
     {
-      headEnd: () => h('span', { class: 'coins' }, t.coins(app.save.wallet.coins)),
+      headEnd: () => coinChip(app.save.wallet.coins),
       onEnter: () => {
         centreChecked(strip());
         app.preview(shown.opponent, shown);

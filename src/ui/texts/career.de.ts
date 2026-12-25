@@ -22,7 +22,7 @@ const gestureNames: Record<string, string> = {
 /** Texte zu Karriere, Tagesziel, Erfolgen und Statistik. */
 export const careerDe = {
   title: 'Karriere',
-  tile: (tier: TierId, coins: number) => `${tiers[tier].name} · ${times(coins, '1 Münze', 'Münzen')}`,
+  tile: (tier: TierId) => tiers[tier].name,
   against: (name: string) => `Karriere gegen ${name}`,
   steps: 'Stufen',
   progress: (n: number, all: number) => `${n} von ${all} geschlagen`,

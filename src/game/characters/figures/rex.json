@@ -1,10 +1,10 @@
 {
   "id": "rex",
   "name": "Rex Royal",
-  "legScale": 1.06,
+  "legScale": 0.8798,
   "armScale": 1.05,
   "handScale": 1.2,
-  "footScale": 1.05,
+  "footScale": 1.218,
   "torso": {
     "chest": [0.2, 0.135],
     "waist": [0.118, 0.1],
@@ -15,8 +15,8 @@
   "limbs": {
     "upper": [0.06, 0.047],
     "fore": [0.046, 0.032],
-    "thigh": [0.074, 0.054],
-    "shin": [0.05, 0.04]
+    "thigh": [0.0799, 0.0583],
+    "shin": [0.056, 0.0448]
   },
   "head": {
     "r": [0.122, 0.134, 0.136],
@@ -50,7 +50,7 @@
     "white": "#f4efe4",
     "iris": "#4d2c18"
   },
-  "height": 1.82,
+  "height": 1.73,
   "hand": "right",
   "throwClip": "throwCalm",
   "armSpread": 5,
@@ -64,7 +64,7 @@
       "color": "#17110f"
     },
     "mouthY": -0.066,
-    "mouthW": 0.056,
+    "mouthW": 0.0795,
     "stubble": 0.45,
     "eyeX": 0.051
   },

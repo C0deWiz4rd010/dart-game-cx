@@ -19,8 +19,8 @@ export const button = (label: string, onclick: () => void, kind?: 'primary' | 'g
   h('button', { type: 'button', class: kind, onclick }, label);
 
 /** Große Schaltfläche mit Überschrift und Erklärung. */
-export const tile = (title: string, text: string, onclick: () => void, props: Props = {}): HTMLButtonElement =>
-  h('button', { type: 'button', class: 'tile', onclick, ...props }, h('strong', {}, title), text !== '' && h('span', {}, text));
+export const tile = (title: string, text: string, onclick: () => void, props: Props = {}, image: Child = null): HTMLButtonElement =>
+  h('button', { type: 'button', class: 'tile', onclick, ...props }, image, h('strong', {}, title), text !== '' && h('span', {}, text));
 
 /** Auswahl aus echten Radiofeldern, damit Tastatur und Vorleseprogramme sie von selbst verstehen. */
 export const chips = <T extends string>(name: string, label: string, entries: readonly (readonly [T, string, string?])[], value: T, onPick: (value: T) => void): HTMLFieldSetElement =>

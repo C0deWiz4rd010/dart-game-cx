@@ -100,3 +100,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Z | Eine neue Fassung meldet sich auf der Startseite und übernimmt erst nach dem Antippen oder beim nächsten Start | Nie mitten im Match | `src/pwa.ts` | |
 | Z | App-Symbole zeichnet ein kleines Skript | Kein Download, keine fremde Grafik | `tools/icons.mjs` | |
 | Z | Offen und nur mit deinem Ja: Schrift Barlow Condensed, Klang- und Musikdateien, Lizenz, Release nach `main` | | `docs/release.md` | Womit sollen wir anfangen? |
+| Look | Oberfläche als Kneipentheke: Flaschengrün, Dartrot, Messing, Holz, Auswahlkarten als Bierdeckel, Knöpfe mit Fuß | Vorher dunkelgraue Kästen ohne Bezug zum Spiel | `src/styles/tokens.css` für die Farben, `screens.css`, `hud.css` | Gefällt dir die Richtung? |
+| Look | Die Startseite passt ohne Blättern aufs Handy: Gegner mit Pfeilen wechseln, ein großer Startknopf, Bildkacheln | Vorher eine lange Liste gleicher Kacheln | `src/ui/screens/home.ts` | |
+| Look | Bildsymbole, Logo und App-Symbol sind mit Blender gerendert, der Schriftzug mit der Windows-Schrift Impact als Bild | Keine Downloads, keine Schriftdatei im Projekt | `tools/blender/icons.py` | |
+| Look | Figuren im Comicstil: großer Kopf auf kurzem Hals, große wache Augen, runde Nase, kürzere Beine | Vorher wirkten sie wie Schaufensterpuppen | `headScale` und `headDrop` je Figur, sonst `HEAD_SCALE` in `tools/characters/rig.py`, `EYE` in `figure.py` | Sind die Köpfe groß genug, oder zu groß? |

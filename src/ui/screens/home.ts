@@ -4,6 +4,8 @@ import type { MatchState } from '../../game/flow/matchFlow';
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import { matchTitle } from '../hud/matchView';
+import { icon, type IconId } from '../icons';
+import { coinChip, picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
@@ -17,6 +19,10 @@ import { dailyCard } from './stats';
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.home;
   const rival = () => RIVALS.find(({ id }) => id === choice.opponent) ?? RIVALS[2];
+  const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
+  /** Schreibt den Gegner auf Schild und Startknopf. */
+  let label = (): void => undefined;
+
   const discard = async ({ matchId }: MatchState): Promise<boolean> => {
     const { title, text, confirm, cancel } = careerDe.cup.discard;
     const sure = !isCupId(matchId) || (await openDialog({
@@ -28,13 +34,48 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
     if (sure) app.discard(matchId);
     return sure;
   };
+
+  const step = (by: number) => (): void => {
+    const at = RIVALS.indexOf(rival());
+    choice.opponent = RIVALS[(at + by + RIVALS.length) % RIVALS.length].id;
+    label();
+    app.preview(choice.opponent);
+  };
+
+  /** Leiste über der Bühne und das Namensschild des Gegners. */
+  const stage = (): Node[] => {
+    const round = (id: IconId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': text, title: text, onclick: run }, icon(id));
+    const name = h('strong');
+    const motto = h('span');
+    const level = h('small');
+    const paint = label;
+    label = () => {
+      const { id, strength } = rival();
+      name.textContent = rival().name;
+      motto.textContent = de.rivals[id].title;
+      level.textContent = t.level(strength);
+      paint();
+    };
+    return [
+      h(
+        'nav',
+        { class: 'topbar', 'aria-label': t.more },
+        h('button', { type: 'button', class: 'me', title: avatarDe.title, 'aria-label': `${avatarDe.title}: ${app.save.owner.name}`, onclick: go('avatar') }, icon('head'), h('span', {}, app.save.owner.name)),
+        coinChip(app.save.wallet.coins),
+        round('gear', de.nav.settings, go('settings')),
+        round('help', de.nav.help, go('help'))
+      ),
+      h('div', { class: 'plate' }, round('left', t.previous, step(-1)), h('p', { 'aria-live': 'polite' }, name, level, motto), round('right', t.next, step(1)))
+    ];
+  };
+
   return createFrame(
     router,
     'home',
     t.title,
     (refresh) => {
       const open = app.openMatches();
-      const { career, wallet } = app.save;
+      const { career } = app.save;
       const waiting = (state: MatchState, first: boolean): HTMLElement => {
         const match = matchById(career, state.matchId);
         const against = match && (match.kind === 'cup' ? careerDe.cup.against(match.opponent.name) : careerDe.against(match.opponent.name));
@@ -45,11 +86,12 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           button(t.discard, () => void discard(state).then((done) => done && refresh()), 'ghost')
         );
       };
-      const quick = { ...choice, opponent: rival().id };
       // Wer schon spielt, braucht die Einladung nicht mehr.
       const fresh = app.save.tutorialVersion < 2 && app.save.stats.darts < 60 && open.length === 0;
       const names = { owner: app.save.owner.name, guest: app.save.guest.name };
-      const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
+      const play = tile('', t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: open.length > 0 || fresh ? 'tile' : 'tile tile--primary' });
+      label = () => void ((play.firstElementChild as HTMLElement).textContent = t.quick(rival().name));
+      const small = (id: PictureId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text));
       return [
         h(
           'div',
@@ -57,26 +99,35 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           app.update && tile(t.update, t.updateText, app.update),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
-          tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open.length > 0 || fresh ? 'tile' : 'tile tile--primary' }),
-          tile(careerDe.title, careerDe.tile(career.tier, wallet.coins), go('career')),
+          h('div', { class: 'split split--play' }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           h(
             'div',
-            { class: 'tiles' },
-            tile(t.opponents, t.opponentsText, go('opponents')),
-            tile(t.modes, t.modesText, go('modes')),
+            { class: 'posters' },
+            tile(careerDe.title, careerDe.tile(career.tier), go('career'), { class: 'tile poster poster--red' }, picture('pokal')),
             tile(t.duo, t.duoText, () => {
               choice.opponent = 'guest';
               router.go('opponents');
-            }),
-            tile(t.workshop, t.workshopText, go('workshop')),
-            tile(avatarDe.title, avatarDe.tile, go('avatar')),
-            tile(careerDe.stats.title, careerDe.stats.tile, go('stats'))
+            }, { class: 'tile poster poster--blue' }, picture('duell'))
           ),
-          dailyCard(app),
-          h('nav', { class: 'row', 'aria-label': t.more }, button(de.nav.settings, go('settings'), 'ghost'), button(de.nav.help, go('help'), 'ghost'))
+          h(
+            'div',
+            { class: 'picks' },
+            small('scheibe', t.modes, go('modes')),
+            small('pfeile', t.workshop, go('workshop')),
+            small('tafel', t.stats, go('stats'))
+          ),
+          dailyCard(app)
         )
       ];
     },
-    { root: true, onEnter: () => app.preview(rival().id) }
+    {
+      root: true,
+      stage: () => {
+        const nodes = stage();
+        label();
+        return nodes;
+      },
+      onEnter: () => app.preview(rival().id)
+    }
   );
 };
