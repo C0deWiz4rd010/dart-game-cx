@@ -10,6 +10,8 @@ export interface AppPort {
   readonly turn: 'owner' | 'guest';
   change(edit: (save: SaveV2) => void): void;
   play(request: MatchRequest): void;
+  /** Startet das Tutorial. */
+  learn(): void;
   /** Startet ein Match aus `openMatches`. */
   playCareer(matchId: string): void;
   /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */

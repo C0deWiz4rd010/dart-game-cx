@@ -16,6 +16,7 @@ import { de } from './strings.de';
 
 export interface ShellEvents {
   onSkip(): void;
+  onSkipTutorial(): void;
   /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
   onScreen(id: ScreenId, view: HTMLElement): void;
   hasMatch(): boolean;
@@ -29,7 +30,7 @@ export class Shell {
   readonly router: Router;
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
-    this.hud = new Hud(() => events.onSkip());
+    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial());
     const views = new Map<ScreenId, HTMLElement>([['match', this.hud.stage]]);
     this.router = new Router(
       browserHistory(),

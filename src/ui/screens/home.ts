@@ -9,6 +9,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { avatarDe } from '../texts/avatar.de';
 import { careerDe } from '../texts/career.de';
+import { tutorialDe } from '../texts/tutorial.de';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
 
@@ -44,6 +45,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         );
       };
       const quick = { ...choice, opponent: rival().id };
+      // Wer schon spielt, braucht die Einladung nicht mehr.
+      const fresh = app.save.tutorialVersion < 2 && app.save.stats.darts < 60 && open.length === 0;
       const names = { owner: app.save.owner.name, guest: app.save.guest.name };
       const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
       return [
@@ -51,7 +54,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           'div',
           { class: 'stack' },
           ...open.map((state, i) => waiting(state, i === 0)),
-          tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open.length > 0 ? 'tile' : 'tile tile--primary' }),
+          fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
+          tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open.length > 0 || fresh ? 'tile' : 'tile tile--primary' }),
           tile(careerDe.title, careerDe.tile(career.tier, wallet.coins), go('career')),
           h(
             'div',

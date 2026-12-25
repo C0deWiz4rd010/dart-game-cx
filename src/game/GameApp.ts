@@ -6,13 +6,14 @@ import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
 import { hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
-import { countsPoints, resultRows, visitLine } from '../ui/hud/modeView';
+import { countsPoints, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { quips } from '../ui/texts/quips.de';
+import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
@@ -27,8 +28,9 @@ import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
+import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
+import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, x01Format } from './flow/matchSetup';
 import type { ModeId } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { FinishState } from './flow/modes/finishMode';
@@ -128,6 +130,7 @@ export class GameApp {
       },
       change: (edit) => this.change(edit),
       play: (request) => this.play(request),
+      learn: () => this.learn(),
       playCareer: (matchId) => this.playCareer(matchById(this.save.career, matchId)),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
@@ -150,6 +153,7 @@ export class GameApp {
     };
     this.ui = new Shell(root, port, {
       onSkip: () => this.skip(),
+      onSkipTutorial: () => this.endTutorial(() => this.ui.router.home()),
       onScreen: (id, view) => this.onScreen(id, view),
       hasMatch: () => this.runner !== null
     });
@@ -161,7 +165,7 @@ export class GameApp {
     });
     this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
-      canAim: () => !this.clock.paused && this.match?.seats[this.match.seat].kind === 'human',
+      canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
       boardAt: (x, y) => this.scene.boardAt(x, y),
       pressToThrow: () => this.save.settings.pressToThrow,
@@ -191,7 +195,7 @@ export class GameApp {
   }
 
   private get canHold(): boolean {
-    return !this.clock.paused && this.match?.phase === 'aiming';
+    return !this.clock.paused && !this.lessonsOver && this.match?.phase === 'aiming';
   }
 
   /** Wer gerade wirft, bringt eigene Hilfe, Hand und Darts mit. */
@@ -216,7 +220,13 @@ export class GameApp {
   }
 
   private get assist(): Assist {
-    return ASSISTS[this.thrower.assist];
+    const own = ASSISTS[this.thrower.assist];
+    // Ohne Ring lässt sich der richtige Moment nicht zeigen.
+    return this.tutorial && !own.showRing ? ASSISTS.locker : own;
+  }
+
+  private get lessonsOver(): boolean {
+    return this.tutorial !== null && lessonOf(this.tutorial) === null;
   }
 
   mount(): void {
@@ -247,7 +257,9 @@ export class GameApp {
   /** Ein Bild. Prüfskripte rufen das unter ?debug im Zeitraffer direkt auf. */
   tick(now: number): void {
     this.debug?.begin();
-    this.input.frame(now, Math.min(now - this.lastFrame, 100));
+    const dtMs = Math.min(now - this.lastFrame, 100);
+    this.input.frame(now, dtMs);
+    if (this.tutorial && this.canHold) this.teach({ t: 'aim', aim: this.input.machine.aim, dtMs });
     this.lastFrame = now;
     this.clock.frame(now);
     this.showAim(now);
@@ -355,6 +367,54 @@ export class GameApp {
     this.open(format.mode, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
   }
 
+  // --- Tutorial --------------------------------------------------------------
+
+  private learn(): void {
+    this.open('practice', [humanSeat(this.save.owner.name, 'owner')], (runner) => runner.start(matchConfig(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], newMatchSeed())));
+    // Übungswürfe zählen nicht für die Statistik.
+    this.recorder = null;
+    this.input.machine.setAim(NO_SWAY);
+    this.tutorial = startTutorial();
+    this.showLesson();
+  }
+
+  private teach(event: TutorialEvent): void {
+    if (!this.tutorial) return;
+    const { index } = this.tutorial;
+    this.tutorial = advance(this.tutorial, event);
+    if (this.tutorial.index === index) return this.showLesson();
+    this.audio.play('ui');
+    this.showLesson();
+    if (!this.lessonsOver) return;
+    const t = tutorialDe;
+    this.input.cancel(true);
+    this.messages.clear();
+    this.ui.hud.setCoach(null);
+    this.ui.hud.showCard('tutorial', {
+      title: t.done,
+      lines: [this.tutorial.finished ? t.hit : t.missed],
+      actions: [
+        { label: t.first, primary: true, run: () => this.endTutorial(() => this.play({ format: x01Format(301, 'single'), seats: [humanSeat(this.save.owner.name, 'owner'), botSeat(rivalById('heinz').name, 'heinz')] })) },
+        { label: t.home, run: () => this.endTutorial(() => this.ui.router.home()) }
+      ]
+    });
+  }
+
+  /** Auch wer überspringt, wird nicht noch einmal gefragt. */
+  private endTutorial(then: () => void): void {
+    this.store.update((save) => void (save.tutorialVersion = 2));
+    then();
+  }
+
+  private showLesson(): void {
+    const lesson = this.tutorial && lessonOf(this.tutorial);
+    this.scene.setTarget(this.tutorial ? lessonTarget(this.tutorial) : null);
+    if (!this.tutorial || !lesson) return void this.ui.hud.setCoach(null);
+    const { device } = this.input;
+    const text = lesson === 'throw' && this.save.settings.pressToThrow ? tutorialDe.pressThrow : tutorialDe.texts[lesson];
+    this.ui.hud.setCoach({ step: this.tutorial.index + 1, of: LESSONS.length, title: tutorialDe.titles[lesson], text: text[device] });
+  }
+
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
     // Sonst ließe sich ein verlorenes Turniermatch durch neues Antreten ungeschehen machen.
@@ -375,6 +435,8 @@ export class GameApp {
     this.visit = { fields: [], hits: 0, closed: false };
     this.before = null;
     this.quips = null;
+    this.tutorial = null;
+    this.showLesson();
     this.hush();
     this.show.watch();
     this.input.cancel();
@@ -511,6 +573,7 @@ export class GameApp {
         if (this.visit.closed) this.visit = { fields: [], hits: 0, closed: false };
         this.visit.fields.push(effect.dart.bounced ? de.hud.bounced : shortField(effect.dart.fieldId));
         if (effect.verdict.kind === 'hit') this.visit.hits += 1;
+        this.teach({ t: 'throw', aim: effect.settled.aim, fieldId: effect.dart.fieldId, offMs: effect.settled.breakdown?.timing.errorMs ?? 0 });
         break;
       case 'visitClosed':
         this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields) }, ...this.history];
@@ -557,7 +620,7 @@ export class GameApp {
     // Während der eigene Dart fliegt, darf man schon weiterzielen.
     if (bot || !['aiming', 'flight', 'landed'].includes(state.phase)) this.input.cancel(true);
     if (bot) this.scene.lowerArm();
-    if (!['handover', 'result'].includes(state.phase)) hud.hideCard();
+    if (!['handover', 'result'].includes(state.phase) && !this.lessonsOver) hud.hideCard();
     switch (state.phase) {
       case 'intro':
         this.playIntro(state);
@@ -759,6 +822,7 @@ export class GameApp {
   private before: MatchState | null = null;
   private quips: QuipPicker | null = null;
   private hushBubble: (() => void) | null = null;
+  private tutorial: TutorialState | null = null;
   /** Das Bild vom Überwerfen gab es in diesem Match schon. */
   private bustShown = false;
 
@@ -888,7 +952,9 @@ export class GameApp {
   }
 
   private syncHud(): void {
-    if (this.match) this.ui.hud.render(hudModel(this.match));
+    if (!this.match) return;
+    this.ui.hud.render(hudModel(this.match));
+    if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
   }
 }
 

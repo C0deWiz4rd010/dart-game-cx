@@ -189,8 +189,7 @@ export const de = {
       ['Loslassen', 'Lass los, wenn der Ring das Fadenkreuz berührt. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'],
       ['Abbrechen', 'Zieh den Finger weg, lass sofort wieder los oder drück Escape. Der Dart bleibt in der Hand.'],
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.']
-    ] as const,
-    done: 'Los geht’s'
+    ] as const
   },
   card: {
     ready: (name: string) => (name === 'Du' ? 'Du bist dran' : `${name} ist dran`),

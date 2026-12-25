@@ -48,6 +48,8 @@ export class Reticle {
       this.ring.material.color.copy(inWindow ? MINT : CREAM);
     }
     this.mark.material.color.copy(inWindow ? MINT : CREAM);
+    // Nicht nur an der Farbe zu erkennen: Im richtigen Moment wird das Fadenkreuz auch dicker.
+    this.mark.scale.setScalar(inWindow ? 1.25 : 1);
     this.mark.material.opacity = dimmed ? 0.35 : 1;
     this.dot.material.opacity = dimmed ? 0.35 : 1;
     this.shade.material.opacity = dimmed ? 0.15 : 0.45;

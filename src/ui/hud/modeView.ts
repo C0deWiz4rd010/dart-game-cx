@@ -1,6 +1,7 @@
+import type { ChallengeState } from '../../game/flow/modes/challengeMode';
 import { DARTS_PER_VISIT, type OutRule, type ScoredDart } from '../../game/rules/x01';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
-import { fieldById } from '../../game/rules/board';
+import { fieldById, type FieldId } from '../../game/rules/board';
 import type { MatchState } from '../../game/flow/matchFlow';
 import type { ModeId } from '../../game/flow/modeEngine';
 import { CLOCK_NUMBERS, type ClockState } from '../../game/flow/modes/clockMode';
@@ -25,6 +26,15 @@ export const numberName = (n: number): string => (n === 25 ? de.hud.bull : Strin
 export const clockNext = (state: MatchState, seat: number): string => {
   const next = CLOCK_NUMBERS[(state.mode as ClockState).done[seat]] as number | undefined;
   return next === undefined ? '' : numberName(next);
+};
+
+/** Feld, das ein Mensch gerade treffen soll, sofern der Modus eines vorgibt. */
+export const targetOf = (state: MatchState): { id: FieldId; whole: boolean } | null => {
+  if (state.seats[state.seat].kind !== 'human' || !['aiming', 'flight', 'landed'].includes(state.phase)) return null;
+  if (state.format.mode === 'challenge') return { id: (state.mode as ChallengeState).target, whole: false };
+  if (state.format.mode !== 'clock') return null;
+  const next = CLOCK_NUMBERS[(state.mode as ClockState).done[state.seat]] as number | undefined;
+  return next === undefined ? null : { id: `S${next}`, whole: true };
 };
 
 /** Rest, verbleibende Darts und Schlussregel, sofern der Modus einen Finish-Weg kennt. */

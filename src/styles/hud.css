@@ -259,6 +259,63 @@
   stroke: var(--brass);
 }
 
+/* Tutorial: Lektion zwischen Leiste und Scheibe */
+.coach {
+  grid-area: tally;
+  position: relative;
+  padding: 0.6rem 0.8rem 0.7rem;
+  background: #20352f;
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach::after {
+  content: '';
+  position: absolute;
+  inset: auto auto 0 0;
+  width: calc(var(--done, 0) * 100%);
+  height: 3px;
+  background: var(--brass);
+  transition: width 250ms ease-out;
+}
+
+/* Schmaler Knopf in der Ecke, die Fläche zum Tippen bleibt trotzdem groß genug. */
+.coach button {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-color: transparent;
+  color: #d8e4de;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.coach small {
+  display: block;
+  color: #b9c9c2;
+}
+
+.coach strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.coach p {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.hud--coach .strip__tip {
+  display: none;
+}
+
+.hud--coach,
 .hud--tally {
   grid-template: 'bar' var(--bar-h) 'strip' var(--strip-h) 'tally' auto 'stage' minmax(0, 1fr) 'foot' var(--foot-h) / minmax(0, 1fr);
 }
@@ -523,6 +580,27 @@
     grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
 
+  .coach {
+    padding: 0.5rem 0.7rem 0.6rem;
+  }
+
+  /* Der Punktestand spielt hier keine Rolle, der Platz gehört der Erklärung. */
+  .hud--coach .side-card {
+    display: none;
+  }
+
+  .coach button {
+    top: 0;
+    right: 0;
+    padding: 0 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .coach p {
+    font-size: 0.86rem;
+  }
+
+  .hud--coach,
   .hud--tally {
     grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
@@ -615,6 +693,7 @@
     grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
 
+  [data-handedness='left'] .hud--coach,
   [data-handedness='left'] .hud--tally {
     grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
@@ -626,6 +705,7 @@
     grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 260px minmax(0, 1fr);
   }
 
+  .hud--coach,
   .hud--tally {
     grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side tally' auto 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 260px minmax(0, 1fr);
   }

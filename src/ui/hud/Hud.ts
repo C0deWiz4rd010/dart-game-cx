@@ -1,4 +1,5 @@
 import { de } from '../strings.de';
+import { tutorialDe } from '../texts/tutorial.de';
 import type { HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
 
@@ -16,6 +17,14 @@ export interface CardContent {
   actions: CardAction[];
   /** Unten statt in der Mitte, damit die Figur dahinter zu sehen ist. */
   low?: boolean;
+}
+
+/** Die laufende Lektion. */
+export interface CoachContent {
+  step: number;
+  of: number;
+  title: string;
+  text: string;
 }
 
 export interface HistoryEntry {
@@ -75,11 +84,12 @@ export class Hud {
   private readonly history: HTMLElement;
   private readonly tally: HTMLElement;
   private readonly bubble: HTMLElement;
+  private readonly coach: HTMLElement;
   private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
 
-  constructor(onSkip: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -90,6 +100,10 @@ export class Hud {
         <span class="strip__tip"></span>
       </div>
       <ol class="tally" hidden></ol>
+      <section class="coach" aria-label="${tutorialDe.tile}" hidden>
+        <div aria-live="polite"><small></small><strong></strong><p></p></div>
+        <button type="button" class="ghost">${tutorialDe.skip}</button>
+      </section>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
         <p class="bubble" role="status" hidden></p>
@@ -122,6 +136,8 @@ export class Hud {
     this.history = find('.history');
     this.tally = find('.tally');
     this.bubble = find('.bubble');
+    this.coach = find('.coach');
+    find('.coach button').addEventListener('click', onSkipTutorial);
     this.skip.addEventListener('click', onSkip);
   }
 
@@ -199,6 +215,19 @@ export class Hud {
   setBubble(text: string | null): void {
     this.bubble.hidden = text === null;
     put(this.bubble, text ?? '');
+  }
+
+  /** Lektion des Tutorials. Sie bekommt eigenen Platz, damit die Scheibe frei bleibt. */
+  setCoach(content: CoachContent | null): void {
+    this.root.classList.toggle('hud--coach', content !== null);
+    this.coach.hidden = content === null;
+    if (!content) return;
+    const [progress, title, text] = this.coach.querySelectorAll<HTMLElement>('small, strong, p');
+    if (text.textContent === content.text) return;
+    put(progress, tutorialDe.progress(content.step, content.of));
+    put(title, content.title);
+    put(text, content.text);
+    this.coach.style.setProperty('--done', String(content.step / content.of));
   }
 
   setSkippable(on: boolean): void {

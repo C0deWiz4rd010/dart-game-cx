@@ -22,6 +22,8 @@ const THROW_KEYS = [' ', 'Enter'];
 /** Bindet Finger, Maus und Tastatur an dieselbe Wurflogik. */
 export class ThrowInput {
   readonly machine = new HoldMachine();
+  /** Womit zuletzt gezielt wurde. Danach richten sich die Erklärungen. */
+  device: InputKind = window.matchMedia('(hover: hover) and (pointer: fine)').matches ? 'mouse' : 'touch';
   private readonly keyboard = new KeyboardAim(this.machine);
   private pointerId: number | null = null;
   private throwKey: string | null = null;
@@ -58,8 +60,7 @@ export class ThrowInput {
     }
   }
 
-  /** Bricht Ausholen und Zielen ab, der Dart bleibt in der Hand. */
-  /** `silent` bricht ohne Hinweis ab, wenn schon etwas Wichtigeres auf dem Schirm steht. */
+  /** Bricht Ausholen und Zielen ab, der Dart bleibt in der Hand. `silent` bricht ohne Hinweis ab, wenn schon etwas Wichtigeres auf dem Schirm steht. */
   cancel(silent = false): void {
     const wasHolding = this.machine.state === 'holding';
     this.machine.abort();
@@ -85,6 +86,7 @@ export class ThrowInput {
     }
     if (this.throwKey) return;
     const mouse = event.pointerType === 'mouse';
+    this.device = mouse ? 'mouse' : 'touch';
     this.hover = mouse ? { x: event.clientX, y: event.clientY } : null;
     if (mouse && !this.port.canHold()) return;
     this.pointerId = event.pointerId;
@@ -144,6 +146,7 @@ export class ThrowInput {
       return true;
     }
     if (THROW_KEYS.includes(event.key)) {
+      this.device = 'key';
       if (event.repeat) return true;
       if (this.latched) {
         this.latched = false;
@@ -157,6 +160,7 @@ export class ThrowInput {
     }
     if (!this.keyboard.keydown(event.key, event.shiftKey, event.repeat, event.timeStamp)) return false;
     this.hover = null;
+    this.device = 'key';
     return true;
   }
 

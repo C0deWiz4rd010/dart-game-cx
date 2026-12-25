@@ -20,6 +20,7 @@ import { Rival } from './Rival';
 import { createFootShadow, loadRoom } from './room';
 import { DUEL_X, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
+import { TargetMark } from './TargetMark';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 
@@ -50,6 +51,7 @@ export class BoardScene {
   private readonly board = createBoard();
   private readonly darts = new DartModelCache();
   private readonly reticle = new Reticle();
+  private readonly targetMark = new TargetMark();
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
   private readonly library = new CharacterLibrary();
@@ -112,7 +114,7 @@ export class BoardScene {
     const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -313,6 +315,11 @@ export class BoardScene {
     this.arm?.swap(this.darts.acquire(set, 'hand'));
   }
 
+  /** Lässt ein Feld leuchten, `null` keines. */
+  setTarget(target: Parameters<TargetMark['set']>[0]): void {
+    this.targetMark.set(target);
+  }
+
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
   setAim(state: ReticleState, pull: number): void {
     this.reticle.set(state);
@@ -366,6 +373,8 @@ export class BoardScene {
   animate(dtMs: number): void {
     this.particles.update(dtMs);
     this.layer.animate(dtMs);
+    this.targetMark.calm = this.options.reducedMotion;
+    this.targetMark.update(dtMs, this.shot === null);
     this.poseMs += dtMs;
     this.shotMs += dtMs;
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
