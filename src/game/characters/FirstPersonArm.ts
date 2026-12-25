@@ -228,7 +228,9 @@ export class FirstPersonArm {
     this.bone('foreArmTwist_R').quaternion.copy(foreTurn).invert().multiply(lower);
     this.bone('hand_R').quaternion.copy(lower).invert().multiply(hand);
     for (const [name, relaxed] of GRIPS.relax) {
-      const q = this.bone(name).quaternion.copy(relaxed);
+      // Die Ersatzfigur hat gröbere Hände, ihr fehlen einzelne Finger.
+      const q = this.bones.get(name)?.quaternion.copy(relaxed);
+      if (!q) continue;
       for (const grip_ of ['pinch', 'open', 'fist'] as const) {
         const share = pose[grip_];
         if (share > 0) q.slerp(GRIPS[grip_].get(name) as THREE.Quaternion, share);

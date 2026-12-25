@@ -15,8 +15,9 @@ from mathutils import Vector
 
 from bake import bake, unwrap
 from common import args, beauty, camera, reset, save_image, say, srgb, studio, use_gpu
-from clips import CLIPS, HANDS, Solver, aim_pose, sample, to_quat
-from figure import SLOTS, Body, build_logos, build_parts
+import hand
+from clips import CLIPS, Solver, aim_pose, sample, to_quat
+from figure import SLOTS, Body, build_logos, build_parts, close_hand
 from glb import Glb, rot_gl
 from rig import HEAD_DROP, HEAD_SCALE, ROOT, Rig, skin
 from sdf import Field, cone, euler, to_mesh
@@ -70,6 +71,8 @@ def drop_hidden(items, casters=(), depth=0.009):
 def build_figure(spec, scale, size, form=False):
     """Formt alle Teile, wickelt sie gemeinsam ab und backt die Karten. `form` lässt das Backen weg, um Formen schnell zu beurteilen."""
     rig = Rig(spec.get("legScale", 1), spec.get("armScale", 1), spec.get("handScale", 1))
+    if spec.get("outfit") == "arm":
+        rig.close_hand(close_hand(spec, rig).bones())
     names = rig.deform
     items = shape_parts(spec, rig, scale)
     # Dasselbe Skelett, sonst stehen die Schattenwerfer in anderer Höhe und schneiden Flächen weg.
@@ -211,11 +214,14 @@ def socket_places(solver):
     return out
 
 
-def export(name, rig, m, base):
-    # Der Griff ist für die Referenzhand gelöst und wächst mit der Hand.
-    solver = Solver(rig, base.pinch_pose)
+def export(name, spec, rig, m, base):
     glb = Glb()
-    glb.skeleton(rig, rig.names, socket_places(solver))
+    if spec.get("outfit") == "arm":
+        places = {"socket_dart_R": hand.socket(close_hand(spec, rig)), "socket_head": (rig.offset("socket_head"), None)}
+    else:
+        # Der Griff ist für die Referenzhand gelöst und wächst mit der Hand.
+        places = socket_places(Solver(rig, base.pinch_pose))
+    glb.skeleton(rig, rig.names, places)
     glb.skin(rig, rig.deform)
     glb.mesh("geo_body", m["co"], m["normal"], m["uv"], m["slot"], m["joints"], m["weights"], m["faces"], "mat_body")
     f = m["face"]
@@ -250,17 +256,10 @@ def build_clips():
 
 
 #: Fingerhaltungen für den eigenen Arm, den das Spiel selbst bewegt
-GRIPS = {"pinch": ("relax", 1.0), "open": ("spread", 0.0), "relax": ("relax", 0.0), "fist": ("fist", 0.0)}
-
-
-def write_grips(solver):
-    out = {}
-    for name, (hand, pinch) in GRIPS.items():
-        turns = solver.finger_turns("R", None, curl=HANDS[hand], pinch=pinch)
-        out[name] = {}
-        for bone, g in turns.items():
-            local = turns[solver.rig.parent[bone]].T @ g if solver.rig.parent[bone] in turns else g
-            out[name][bone] = [round(float(c), 5) for c in to_quat(rot_gl(local))]
+def write_grips():
+    spec = read_json("arm.json")
+    axes = close_hand(spec, Rig()).axes
+    out = {kind: {bone: [round(float(c), 5) for c in to_quat(rot_gl(r))] for bone, r in bones.items()} for kind, bones in hand.grips(axes).items()}
     with open(os.path.join(ROOT, "src/game/characters/grips.json"), "w", encoding="utf-8", newline="\n") as file:
         file.write("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in out.items()) + "\n}\n")
 
@@ -409,11 +408,14 @@ def avatar_sheet(scene, combos, path, angles=(20,), head=False, pose=("idle", 30
 
 
 def main():
-    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}))
+    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}), ("--arm-grips", {"action": "store_true"}))
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
-        write_grips(build_clips())
+        build_clips()
+        write_grips()
+    if a.arm_grips:
+        return write_grips()
     if a.sheet:
         return avatar_sheet(scene, a.sheet.split(","), os.path.join(BUILD, a.out + ".png"), [int(v) for v in a.angles.split(",")], a.head)
     solver = Solver()
@@ -431,7 +433,7 @@ def main():
             pickle.dump((m, rig), open(cache, "wb"))
         say(name, f"{len(m['faces'])} Dreiecke, Höhe {m['co'][:, 2].max():.2f} m, {time.time() - started:.1f} s")
         if not a.portrait and not a.form and not a.gestures:
-            export(name + suffix, rig, m, solver)
+            export(name + suffix, spec, rig, m, solver)
             write_maps(name + suffix, m)
         row.append((name, spec, rig, m))
     if a.portrait:
