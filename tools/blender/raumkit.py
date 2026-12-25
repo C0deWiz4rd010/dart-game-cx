@@ -179,6 +179,8 @@ M = {
     "ceiling": plaster("decke", "#171411", "#262019"),
     "brick": brick("ziegel", "#4a2620", "#5f3328", "#241f1c"),
     "black": paint("schaum", "#0b0b0d", 0.9),
+    "felt": plaster("filz", "#16493a", "#216350", 1.0),
+    "felt_blue": plaster("filzblau", "#132a59", "#1d3d7a", 1.0),
     "rubber": paint("matte", "#101214", 0.95),
     "brass": paint("messing", "#b98a3e", 0.3, 0.85),
     "steel": paint("stahl", "#9aa0a6", 0.3, 0.85),
@@ -213,6 +215,30 @@ def box(x, y, z, w, h, d, mat, atlas="raum", detail=1.0, bevel=0.0):
         mod = ob.modifiers.new("kante", "BEVEL")
         mod.width, mod.segments = bevel, 1
         bpy.ops.object.modifier_apply(modifier="kante")
+    return keep(ob, atlas, detail)
+
+
+def hoop(x, y, profile, mat, steps=64, atlas="wand", detail=1.0):
+    """Flacher Ring vor der Wand ohne Deckel, von innen nach außen.
+
+    Im Bild liegt er als vier gerade Streifen. Als Kreis aufgefaltet hätte eine schmale Leiste nur ein, zwei Bildpunkte
+    und sähe im Spiel aus wie ein gedrehtes Seil.
+    """
+    vs = [g(x + r * math.cos(i / steps * math.tau), y + r * math.sin(i / steps * math.tau), h) for r, h in profile for i in range(steps)]
+    # Umlaufsinn so, dass die Vorderseite zum Spieler zeigt
+    fs = [(k * steps + i, (k + 1) * steps + i, (k + 1) * steps + (i + 1) % steps, k * steps + (i + 1) % steps) for k in range(len(profile) - 1) for i in range(steps)]
+    ob = c.mesh_object("ring", vs, fs, M[mat], smooth=True)
+    ob.data.set_sharp_from_angle(angle=math.radians(50))
+    way = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.array(profile), axis=0).T))])
+    arc = math.tau * profile[-1][0] / steps
+    quarter = steps // 4
+    uv = ob.data.uv_layers.new(name="UVMap").data
+    for n in range(len(fs)):
+        k, i = divmod(n, steps)
+        start = (i // quarter) * (quarter * arc + 0.1)
+        for corner, (dk, di) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+            uv[n * 4 + corner].uv = (start + (i % quarter + di) * arc, way[k + dk])
+    ob["streifen"] = 1
     return keep(ob, atlas, detail)
 
 
@@ -316,13 +342,14 @@ def unwrap(ob):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
-    while ob.data.uv_layers:
-        ob.data.uv_layers.remove(ob.data.uv_layers[0])
-    ob.data.uv_layers.new(name="UVMap")
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.cube_project(cube_size=1.0, correct_aspect=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if not ob.get("streifen"):
+        while ob.data.uv_layers:
+            ob.data.uv_layers.remove(ob.data.uv_layers[0])
+        ob.data.uv_layers.new(name="UVMap")
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.cube_project(cube_size=1.0, correct_aspect=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
     uv = ob.data.uv_layers[0].data
     flat = np.empty(len(uv) * 2)
     uv.foreach_get("uv", flat)

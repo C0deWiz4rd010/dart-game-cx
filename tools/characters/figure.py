@@ -1128,10 +1128,16 @@ class Body:
 
     def leather_sleeves(self, sides="RL", tris=500):
         spots = self.sleeve_folds()
+        # Der Ärmel folgt an der Schulter denselben Knochen wie die Jacke. Sonst klafft die Naht, sobald der Arm hochgeht.
+        jacket = Field(self.torso(1.0))
         for side in sides:
             a = self.j(f"upperArm_{side}")
             sx = -1 if side == "R" else 1
-            prims = self.upper_arm(side) + self.fore_arm(side, 0.0, 0.8)
+            upper = self.upper_arm(side)
+            if sides == "RL":
+                for prim in upper:
+                    prim.bones = lambda p: jacket.bone_weights(p, 0.022)
+            prims = upper + self.fore_arm(side, 0.0, 0.8)
             axis = unit(self.j(f"foreArm_{side}") - a)
             seam = groove([a + axis * 0.02 + (0, 0.066, 0), self.j(f"foreArm_{side}") + (0, 0.062, 0), self.j(f"hand_{side}") + (0, 0.05, 0)], 0.0045, 0.0024)
             end, along, _ = self.sleeve_end(side, 1.76)

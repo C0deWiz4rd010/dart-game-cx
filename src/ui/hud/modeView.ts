@@ -114,6 +114,11 @@ export const visitLine = (state: MatchState, seat: number, score: number, bust: 
   return { score: bust ? '×' : String(score), rest: mode === 'x01' ? String((state.mode as X01State).rests[seat]) : '' };
 };
 
+/** Ab hier wird eine Aufnahme auf der Tafel hervorgehoben. */
+const STRONG_VISIT = 100;
+
+export const isStrongVisit = (mode: ModeId, score: number, bust: boolean): boolean => countsPoints(mode) && !bust && score >= STRONG_VISIT;
+
 /** Zeilen der Ergebniskarte, die nur dieser Modus hat: Bezeichnung und ein Wert je Platz. */
 export const resultRows = (state: MatchState): string[][] => {
   const each = (label: string, read: (seat: number) => string): string[] => [label, ...state.seats.map((_, i) => read(i))];

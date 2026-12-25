@@ -14,6 +14,7 @@ export const de = {
     darts: 'Darts',
     visit: (n: number) => `Aufnahme ${n}`,
     history: 'Aufnahmen',
+    historyEmpty: 'Jede Aufnahme steht hier, die neueste oben.',
     sum: 'Summe der Aufnahme',
     miss: '–',
     bull: 'Bull',

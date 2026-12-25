@@ -832,12 +832,12 @@
 /* Großer Bildschirm: Verlauf links, Aktionen bleiben unten. */
 @media (min-width: 1100px) and (min-height: 561px) {
   .hud {
-    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 260px minmax(0, 1fr);
+    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
   }
 
   .hud--coach,
   .hud--tally {
-    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side tally' auto 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 260px minmax(0, 1fr);
+    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side tally' auto 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
   }
 
   .tally {
@@ -845,17 +845,28 @@
     width: min(100%, 480px);
   }
 
+  /* Kreidetafel im Holzrahmen. Die Linien sind schon gezogen, bevor etwas darauf steht. */
   .side {
     grid-area: side;
-    display: block;
-    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    margin: 0.5rem;
+    padding: 0.6rem 0.6rem 0;
     overflow: auto;
-    background: rgba(10, 28, 21, 0.86);
+    scrollbar-width: thin;
+    scrollbar-color: #98582b transparent;
+    background: radial-gradient(90% 60% at 30% 20%, rgba(255, 255, 255, 0.07), transparent), radial-gradient(70% 50% at 80% 75%, rgba(255, 255, 255, 0.05), transparent), #1a2420;
+    border: 8px solid #6d3a1a;
+    border-color: #98582b #5c3015 #4a2410 #83481f;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px #2a1207, inset 0 3px 12px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.5);
   }
 
   .side h2 {
-    margin-bottom: 0.6rem;
-    font-size: 1.1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 3px double rgba(247, 236, 210, 0.55);
+    font-size: 1.25rem;
+    text-align: center;
   }
 
   .strip {
@@ -881,20 +892,47 @@
   }
 }
 
-.history {
-  display: grid;
-  gap: 0.3rem;
+.history,
+.side__hint {
+  --row: 36px;
   margin: 0;
   padding: 0;
+  background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--line) 0 var(--row));
+}
+
+.history {
+  flex: 1 0 auto;
   list-style: none;
 }
 
 .history li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 3rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(2.2rem, auto);
+  gap: 0.4rem;
+  align-items: center;
+  height: var(--row);
+  padding: 0 0.1rem;
   text-align: right;
-  padding: 0.35rem 0.1rem;
-  border-bottom: 1px solid var(--line);
+}
+
+.history strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.history .strong strong {
+  color: var(--brass);
+}
+
+.side__hint {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: var(--row);
+}
+
+.side__hint[hidden] {
+  display: none;
 }
 
 .history li > :first-child {

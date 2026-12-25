@@ -5,7 +5,7 @@ import { aimPoint, fieldById, type FieldId } from '../src/game/rules/board';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
 import { finishTip, hitPop, hudModel, messageFor, soloWin } from '../src/ui/hud/matchView';
-import { resultRows, visitLine } from '../src/ui/hud/modeView';
+import { isStrongVisit, resultRows, visitLine } from '../src/ui/hud/modeView';
 import type { FinishState } from '../src/game/flow/modes/finishMode';
 
 const hit = (id: FieldId): SettledThrow => ({
@@ -94,6 +94,12 @@ describe('Match-Anzeige', () => {
 });
 
 describe('Anzeige der übrigen Modi', () => {
+  it('hebt auf der Tafel nur starke Aufnahmen hervor, die auch zählen', () => {
+    expect([99, 100, 180].map((score) => isStrongVisit('x01', score, false))).toEqual([false, true, true]);
+    expect(isStrongVisit('x01', 140, true)).toBe(false);
+    expect(isStrongVisit('clock', 120, false)).toBe(false);
+  });
+
   it('nennt bei Rund um die Uhr die nächste Zahl und keine Punkte', () => {
     const match = play(CLOCK_FORMAT);
     expect(hudModel(match.state).sides[0]).toMatchObject({ score: '1', note: '0 von 21' });

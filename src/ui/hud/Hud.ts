@@ -31,6 +31,8 @@ export interface HistoryEntry {
   name: string;
   score: string;
   rest: string;
+  /** Starke Aufnahme, in Gold angeschrieben. */
+  strong: boolean;
 }
 
 interface SideView {
@@ -82,6 +84,7 @@ export class Hud {
   private readonly skip: HTMLButtonElement;
   private readonly card: HTMLElement;
   private readonly history: HTMLElement;
+  private readonly historyHint: HTMLElement;
   private readonly tally: HTMLElement;
   private readonly bubble: HTMLElement;
   private readonly coach: HTMLElement;
@@ -112,7 +115,7 @@ export class Hud {
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
       <section class="card" role="dialog" aria-labelledby="card-title" hidden></section>
-      <aside class="side"><h2>${de.hud.history}</h2><ol class="history"></ol></aside>
+      <aside class="side"><h2>${de.hud.history}</h2><p class="side__hint">${de.hud.historyEmpty}</p><ol class="history"></ol></aside>
     `;
     const find = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector(selector) as T;
     this.stage = find<HTMLDivElement>('.stage');
@@ -136,6 +139,7 @@ export class Hud {
     this.skip = find<HTMLButtonElement>('.skip');
     this.card = find('.card');
     this.history = find('.history');
+    this.historyHint = find('.side__hint');
     this.tally = find('.tally');
     this.bubble = find('.bubble');
     this.coach = find('.coach');
@@ -313,9 +317,11 @@ export class Hud {
   }
 
   setHistory(entries: readonly HistoryEntry[]): void {
+    this.historyHint.hidden = entries.length > 0;
     this.history.replaceChildren(
       ...entries.slice(0, 40).map((entry) => {
         const item = document.createElement('li');
+        item.classList.toggle('strong', entry.strong);
         for (const [tag, text] of [['span', entry.name], ['strong', entry.score], ['span', entry.rest]]) {
           const el = document.createElement(tag);
           el.textContent = text;

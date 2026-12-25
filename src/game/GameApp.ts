@@ -6,7 +6,7 @@ import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
 import { hitPop, hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
-import { countsPoints, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
+import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
@@ -644,7 +644,7 @@ export class GameApp {
         this.teach({ t: 'throw', aim: effect.settled.aim, fieldId: effect.dart.fieldId, offMs: effect.settled.breakdown?.timing.errorMs ?? 0 });
         break;
       case 'visitClosed':
-        this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields) }, ...this.history];
+        this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
         this.visit.closed = true;
         this.ui.hud.setHistory(this.history);
         break;

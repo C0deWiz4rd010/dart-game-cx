@@ -20,8 +20,14 @@ box(-(1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", de
 box((1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", detail=0.35)
 box(0, 0.39, WALL_Z - 0.05, 2.4, 0.78, 0.1, "brick", detail=0.35)
 box(0, 2.84, WALL_Z - 0.05, 2.4, 0.32, 0.1, "brick", detail=0.35)
-# Auffangring aus Schaumstoff
-lathe(0, 1.73, 0, [(0.236, -0.044), (0.236, -0.012), (0.243, -0.004), (0.335, -0.004), (0.35, -0.016), (0.35, -0.044)], "black", 48, "wand", 1.0, axis="z")
+# Auffangring: grüner Filz mit Messingleiste und Polsternägeln im Holzrahmen. Nichts ragt über die Scheibe, sonst steckten Fehlwürfe darin.
+hoop(0, 1.73, [(0.205, -0.043), (0.232, -0.043), (0.234, -0.014), (0.242, -0.012)], "black")
+hoop(0, 1.73, [(0.2405, -0.014), (0.241, -0.007), (0.2435, -0.004), (0.2475, -0.004), (0.25, -0.007), (0.2505, -0.014)], "brass", detail=2.5)
+hoop(0, 1.73, [(0.249, -0.012), (0.262, -0.006), (0.318, -0.006), (0.331, -0.012)], "felt", detail=1.3)
+hoop(0, 1.73, [(0.329, -0.016), (0.33, -0.008), (0.334, -0.003), (0.348, -0.003), (0.354, -0.01), (0.355, -0.05)], "rail", detail=1.8)
+for i in range(20):
+    a = (i + 0.5) / 20 * math.tau
+    lathe(0.32 * math.cos(a), 1.73 + 0.32 * math.sin(a), 0, [(0.0052, -0.009), (0.0052, -0.005), (0.003, -0.0025), (0.0, -0.002)], "brass", 8, "wand", 1.0, axis="z")
 # Kreidetafeln links und rechts, die rechte zeigt im Spiel den Punktestand
 for side in (-1, 1):
     x = side * 0.78

@@ -23,7 +23,7 @@ def mat(name):
     looks = {
         "brass": ("#e3a93c", 0.24, 1.0), "gold": ("#ffc23d", 0.2, 1.0), "steel": ("#cfd3d8", 0.25, 1.0), "wood": ("#9a5a2b", 0.5, 0), "darkwood": ("#5a3019", 0.5, 0),
         "cream": (CREAM, 0.55, 0), "red": (RED, 0.38, 0), "green": (GREEN, 0.42, 0), "ink": (INK, 0.5, 0), "slate": ("#26352f", 0.8, 0), "chalk": ("#f7f2e4", 0.9, 0),
-        "beer": ("#f0a01c", 0.12, 0), "foam": ("#fff6e0", 0.8, 0), "blue": ("#2f7fb8", 0.4, 0),
+        "beer": ("#f0a01c", 0.12, 0), "foam": ("#fff6e0", 0.8, 0), "flame": ("#ea1c10", 0.4, 0), "blue": ("#2f7fb8", 0.4, 0),
     }
     if name not in MATS:
         color, rough, metal = looks[name]
@@ -253,9 +253,10 @@ def blitz():
 
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
-    for line, size, z, colour in (("DART", 1.12, 0.5, "cream"), ("STRIKE", 1.12, -0.5, "red")):
+    # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
+    for line, size, z, colour, rim in (("DART", 1.12, 0.5, "cream", "brass"), ("STRIKE", 1.12, -0.5, "flame", "cream")):
         text(line, size, "ink", (0, 0.1, z), 0.1, 0.085)
-        text(line, size, "brass", (0, 0.0, z), 0.08, 0.05)
+        text(line, size, rim, (0, 0.0, z), 0.08, 0.05)
         text(line, size, colour, (0, -0.12, z), 0.05, 0.012)
     dart((0.62, 0.4, 1.0), (0.7, -0.6, 0.12), 1.15, "green")
     return (0.04, 0, 0.1), 4.2
