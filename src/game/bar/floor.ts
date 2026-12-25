@@ -9,10 +9,19 @@ export interface Pillar extends Spot {
   r: number;
 }
 
+/** Eckiges Hindernis an einer Wand, etwa eine Bank. */
+export interface Block {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export interface FloorPlan {
   /** Hier darf sich die Mitte einer Figur aufhalten, noch ohne ihren eigenen Umfang. */
   area: { minX: number; maxX: number; minZ: number; maxZ: number };
   pillars: readonly Pillar[];
+  blocks: readonly Block[];
 }
 
 /** Halber Umfang einer Figur. */
@@ -23,11 +32,11 @@ const TABLE_R = 0.345;
 const stool = (x: number, z: number): Pillar => ({ x, z, r: STOOL_R });
 
 /**
- * Grundriss der Kneipe, wie ihn `tools/blender/room.py` baut. `tests/barRoom.test.mjs` vergleicht ihn mit der gebauten Datei.
+ * Grundriss der Kneipe, wie ihn `tools/blender/room.py` und `bar_teile.py` bauen. `tests/barRoom.test.mjs` vergleicht ihn mit der gebauten Datei.
  * Hinter die Theke kommt niemand, dort ist es für die Kamera zu eng.
  */
 export const PUB: FloorPlan = {
-  area: { minX: -4.3, maxX: 4.3, minZ: 0.02, maxZ: 4.65 },
+  area: { minX: -4.16, maxX: 4.16, minZ: 0.02, maxZ: 4.65 },
   pillars: [
     stool(-2.829, 4.48),
     stool(-1.911, 4.48),
@@ -40,19 +49,57 @@ export const PUB: FloorPlan = {
     stool(3.3, 3.65),
     stool(2.65, 4.17),
     { x: -2.75, z: 3.55, r: TABLE_R },
-    { x: 2.75, z: 3.55, r: TABLE_R }
+    { x: 2.75, z: 3.55, r: TABLE_R },
+    // Stammtisch
+    { x: -3.2, z: 0.98, r: 0.31 }
+  ],
+  blocks: [
+    // Bank
+    { minX: -4.4, maxX: -2.085, minZ: -0.1, maxZ: 0.525 },
+    // Musikbox
+    { minX: 1.745, maxX: 2.555, minZ: -0.1, maxZ: 0.5 }
   ]
 };
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 const distance = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** Abstand zu einem eckigen Hindernis, negativ mittendrin. */
+const toBlock = ({ minX, maxX, minZ, maxZ }: Block, { x, z }: Spot): number => {
+  const [dx, dz] = [Math.max(minX - x, x - maxX), Math.max(minZ - z, z - maxZ)];
+  return Math.max(dx, dz) <= 0 ? Math.max(dx, dz) : Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+};
+
+/** Abstand eines Punkts von einer Strecke. */
+const toLine = (at: Spot, from: Spot, to: Spot): number => {
+  const [dx, dz] = [to.x - from.x, to.z - from.z];
+  const length = dx * dx + dz * dz;
+  const t = length > 0 ? clamp(((at.x - from.x) * dx + (at.z - from.z) * dz) / length, 0, 1) : 0;
+  return Math.hypot(at.x - from.x - dx * t, at.z - from.z - dz * t);
+};
+
+/** Läuft die Strecke durch ein Rechteck? */
+const crosses = (from: Spot, to: Spot, { minX, maxX, minZ, maxZ }: Block): boolean => {
+  let [enter, leave] = [0, 1];
+  for (const [at, step, min, max] of [[from.x, to.x - from.x, minX, maxX], [from.z, to.z - from.z, minZ, maxZ]]) {
+    if (Math.abs(step) < 1e-9) {
+      if (at <= min || at >= max) return false;
+      continue;
+    }
+    const [a, b] = [(min - at) / step, (max - at) / step];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter < leave;
+};
+
 /** Abstand vom Umfang einer Figur zum nächsten Hindernis. Negativ heißt, sie steckt darin. */
-export const clearance = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): number =>
-  Math.min(at.x - area.minX, area.maxX - at.x, at.z - area.minZ, area.maxZ - at.z, ...pillars.map((pillar) => distance(pillar, at) - pillar.r)) - body;
+export const clearance = ({ area, pillars, blocks }: FloorPlan, at: Spot, body = BODY_R): number =>
+  Math.min(at.x - area.minX, area.maxX - at.x, at.z - area.minZ, area.maxZ - at.z, ...pillars.map((pillar) => distance(pillar, at) - pillar.r), ...blocks.map((block) => toBlock(block, at))) - body;
 
 /** Schiebt eine Figur aus Wänden und Hindernissen heraus. So gleitet sie an ihnen entlang, statt hängen zu bleiben. */
-export const pushOut = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): Spot => {
+export const pushOut = (plan: FloorPlan, at: Spot, body = BODY_R): Spot => {
+  const { area, pillars, blocks } = plan;
   let { x, z } = at;
   // In Ecken schiebt ein Hindernis ins nächste, nach wenigen Runden ist Ruhe.
   for (let round = 0; round < 6; round += 1) {
@@ -66,6 +113,19 @@ export const pushOut = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): 
       z = pillar.z + nz * want;
       moved = true;
     }
+    for (const block of blocks) {
+      const far = toBlock(block, { x, z });
+      if (far >= body - 1e-6) continue;
+      if (far > 1e-6) {
+        const [nx, nz] = [x - clamp(x, block.minX, block.maxX), z - clamp(z, block.minZ, block.maxZ)];
+        x += (nx / far) * (body - far);
+        z += (nz / far) * (body - far);
+      } else {
+        // Möbel stehen an der Scheibenwand, frei ist es nur davor.
+        z = block.maxZ + body;
+      }
+      moved = true;
+    }
     const inside = { x: clamp(x, area.minX + body, area.maxX - body), z: clamp(z, area.minZ + body, area.maxZ - body) };
     moved ||= inside.x !== x || inside.z !== z;
     ({ x, z } = inside);
@@ -77,7 +137,7 @@ export const pushOut = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): 
     for (let i = 0; i < steps; i += 1) {
       const a = (i / steps) * 2 * Math.PI;
       const near = { x: x + Math.sin(a) * far, z: z + Math.cos(a) * far };
-      if (clearance({ area, pillars }, near, body) >= 0) return near;
+      if (clearance(plan, near, body) >= 0) return near;
     }
   }
   return { x, z };
@@ -85,15 +145,19 @@ export const pushOut = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): 
 
 /** Lässt sich die Strecke gerade gehen? */
 export const isStraight = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): boolean => {
-  const { area, pillars } = plan;
+  const { area, pillars, blocks } = plan;
   // Der Boden ist ein Rechteck. Liegen beide Enden darin, liegt auch alles dazwischen darin.
   for (const { x, z } of [from, to]) if (x < area.minX || x > area.maxX || z < area.minZ || z > area.maxZ) return false;
-  const [dx, dz] = [to.x - from.x, to.z - from.z];
-  const length = dx * dx + dz * dz;
-  return pillars.every((pillar) => {
-    const t = length > 0 ? clamp(((pillar.x - from.x) * dx + (pillar.z - from.z) * dz) / length, 0, 1) : 0;
-    return Math.hypot(pillar.x - from.x - dx * t, pillar.z - from.z - dz * t) >= pillar.r + body - 1e-6;
-  });
+  const free = body - 1e-6;
+  return (
+    pillars.every((pillar) => toLine(pillar, from, to) >= pillar.r + free) &&
+    blocks.every((block) => {
+      const { minX, maxX, minZ, maxZ } = block;
+      // Der Umfang der Figur rundet die Ecken ab, deshalb zwei gestreckte Rechtecke und vier Kreise.
+      if (crosses(from, to, { minX: minX - free, maxX: maxX + free, minZ, maxZ }) || crosses(from, to, { minX, maxX, minZ: minZ - free, maxZ: maxZ + free })) return false;
+      return [minX, maxX].every((x) => [minZ, maxZ].every((z) => toLine({ x, z }, from, to) >= free));
+    })
+  );
 };
 
 /** Maschenweite für die Wegsuche. */
@@ -173,8 +237,11 @@ export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): 
 /** Von `from` höchstens `far` Meter in eine Richtung, aber nicht weiter als bis zur Wand oder Theke. */
 export const untilWall = ({ area }: FloorPlan, from: Spot, heading: number, far: number, body = BODY_R): Spot => {
   const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
+  const [minX, maxX, minZ, maxZ] = [area.minX + body, area.maxX - body, area.minZ + body, area.maxZ - body];
+  // Die Kamera kommt näher an die Wand als eine Figur. Von dort geht es an der Wand entlang statt gar nicht.
   const along = (at: number, step: number, min: number, max: number): number =>
-    step > 1e-6 ? (max - body - at) / step : step < -1e-6 ? (min + body - at) / step : Infinity;
-  const way = Math.max(Math.min(far, along(from.x, dx, area.minX, area.maxX), along(from.z, dz, area.minZ, area.maxZ)), 0);
-  return { x: from.x + dx * way, z: from.z + dz * way };
+    step > 1e-6 && at < max ? (max - at) / step : step < -1e-6 && at > min ? (min - at) / step : Infinity;
+  const way = Math.min(far, along(from.x, dx, minX, maxX), along(from.z, dz, minZ, maxZ));
+  const go = Number.isFinite(way) ? way : 0;
+  return { x: clamp(from.x + dx * go, minX, maxX), z: clamp(from.z + dz * go, minZ, maxZ) };
 };

@@ -24,7 +24,9 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { guestsOf } from './bar/guests';
+import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -126,13 +128,15 @@ export class GameApp {
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
-  private venue: RoomId = 'kneipe';
+  private venue: Exclude<RoomId, 'kneipe-bar'> = 'kneipe';
   private newVersion: (() => void) | null = null;
   private readonly install = browserInstall();
   private readonly awake = browserAwake();
   private readonly governor = new QualityGovernor(startTier());
   /** Die Bar misst für sich. Sechs Figuren sagen nichts über das Tempo im Match. */
   private barGovernor: QualityGovernor | null = null;
+  private barVisit = 0;
+  private onBarReady: () => void = () => undefined;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -161,7 +165,8 @@ export class GameApp {
         tap: (at) => this.scene.bar.tap(at),
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
         steer: (steering) => this.scene.bar.steer(steering),
-        onJump: (run) => run()
+        onJump: (run) => run(),
+        onReady: () => undefined
       },
       reset: () => {
         // Sonst bucht das Schließen des Matches die offene Aufnahme in den frischen Stand.
@@ -198,6 +203,7 @@ export class GameApp {
       handedness: this.save.owner.handedness
     });
     this.scene.bar.onJump = (run) => port.bar.onJump(run);
+    this.onBarReady = () => port.bar.onReady();
     this.scene.onGraphics = (there) => {
       this.input.cancel();
       if (there) this.clock.resume('graphics');
@@ -406,15 +412,24 @@ export class GameApp {
   // --- Bar -------------------------------------------------------------------
 
   private enterBar(): void {
-    this.setVenue(null);
+    this.venue = 'kneipe';
+    this.applySpace();
     this.barGovernor = new QualityGovernor(this.governor.tier);
-    this.scene.enterBar(this.figureOf('owner'));
+    const visit = (this.barVisit += 1);
+    const { legsWon, legsLost } = this.save.stats;
+    const next = openMatches(this.save.career)[0]?.opponent.id;
+    void this.scene.enterBar(this.figureOf('owner'), guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null)).then(() => {
+      // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
+      if (visit === this.barVisit) this.onBarReady();
+    });
   }
 
   private leaveBar(): void {
     if (!this.barGovernor) return;
     this.barGovernor = null;
+    this.barVisit += 1;
     this.scene.leaveBar();
+    void this.scene.setRoom(this.venue);
     // Im Match gilt wieder, was im Match gemessen wurde.
     setMeasuredTier(this.governor.tier);
     this.scene.layout();
@@ -1079,7 +1094,7 @@ export class GameApp {
   /** Ort des Matches mit seinem Klang. `?halle` zeigt die Halle immer. */
   private setVenue(match: CareerMatch | null): void {
     this.venue = FORCE_HALL ? 'halle' : venueOf(match);
-    this.scene.setRoom(this.venue);
+    void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();
   }

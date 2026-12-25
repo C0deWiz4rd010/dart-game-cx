@@ -5,6 +5,7 @@ import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
+import type { FigureId } from '../characters/figures';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
 import type { FigureSpec } from '../characters/types';
@@ -86,6 +87,9 @@ export class BoardScene {
   private readonly confetti = new Confetti();
   private room: Room | null = null;
   private roomId: RoomId | null = null;
+  /** Welcher Raum wirklich zu sehen ist, `null` beim Ersatzraum. */
+  private shownRoom: RoomId | null = null;
+  private roomReady: Promise<void> = Promise.resolve();
   private cheerMs = 0;
   private cheerLevel = 0;
   private frames = 0;
@@ -150,28 +154,52 @@ export class BoardScene {
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
-    this.setRoom('kneipe');
+    void this.setRoom('kneipe');
   }
 
   /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
-  setRoom(id: RoomId): void {
-    if (id === this.roomId) return;
-    this.roomId = id;
-    void loadRoom(id).then((loaded) => {
-      if (this.roomId !== id) return loaded.dispose();
-      this.room?.dispose();
-      this.room = loaded;
-      this.scene.add(loaded.group);
-      const { key, rim, rimPower } = ROOM_LIGHT[id];
-      this.keyLight.color.set(key);
-      this.rimLight.color.set(rim);
-      this.rimLight.intensity = rimPower;
-      this.render();
-    });
+  setRoom(id: RoomId): Promise<void> {
+    if (id !== this.roomId) {
+      this.roomId = id;
+      this.roomReady = this.swapRoom(id);
+    }
+    return this.roomReady;
   }
 
-  /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. */
-  enterBar(spec: FigureSpec): void {
+  private async swapRoom(id: RoomId): Promise<void> {
+    const loaded = await loadRoom(id);
+    if (this.roomId !== id) return loaded.dispose();
+    if (!loaded.isFallback) return this.showRoom(id, loaded);
+    // Beide Fassungen der Kneipe können füreinander einspringen, das ist besser als der schlichte Ersatzraum.
+    const pub = this.shownRoom === 'kneipe' || this.shownRoom === 'kneipe-bar';
+    if (id !== 'halle' && pub) {
+      loaded.dispose();
+      // Beim nächsten Mal darf es wieder versucht werden.
+      this.roomId = this.shownRoom;
+      return;
+    }
+    if (id === 'kneipe-bar') {
+      loaded.dispose();
+      return this.setRoom('kneipe');
+    }
+    this.showRoom(null, loaded);
+    this.roomId = null;
+  }
+
+  private showRoom(id: RoomId | null, room: Room): void {
+    this.room?.dispose();
+    this.room = room;
+    this.shownRoom = id;
+    this.scene.add(room.group);
+    const { key, rim, rimPower } = ROOM_LIGHT[id ?? 'kneipe'];
+    this.keyLight.color.set(key);
+    this.rimLight.color.set(rim);
+    this.rimLight.intensity = rimPower;
+    this.render();
+  }
+
+  /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
+  async enterBar(spec: FigureSpec, guests: readonly FigureId[]): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -181,7 +209,9 @@ export class BoardScene {
     this.clearPortrait();
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
-    void this.bar.enter(spec, resolveQuality(this.options.quality));
+    const ready = this.setRoom('kneipe-bar');
+    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, ready);
+    await ready;
   }
 
   leaveBar(): void {

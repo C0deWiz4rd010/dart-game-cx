@@ -40,4 +40,6 @@ export interface BarPort {
   steer(steering: Steering): void;
   /** Bei „Weniger Bewegung“: Der Bildschirm blendet ab, ruft `run` auf und blendet wieder auf. */
   onJump: (run: () => void) => void;
+  /** Der Raum steht, die Blende darf auf. */
+  onReady: () => void;
 }

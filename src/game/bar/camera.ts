@@ -4,17 +4,29 @@ import { angleTo } from './Walker';
 
 /** Darin bleibt die Kamera: vor Wänden, Theke, Deckenbalken und Hängelampen. */
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
+/** Musikbox, Lampe über dem Stammtisch und Tischplatten samt Gläsern, mit etwas Luft. Hocker und Bank erreicht die Kamera nicht. */
+const SOLID = [
+  { minX: 1.62, maxX: 2.68, minY: 0, maxY: 1.52, minZ: -0.1, maxZ: 0.62 },
+  { minX: -3.45, maxX: -2.95, minY: 2.02, maxY: 3, minZ: 0.73, maxZ: 1.23 },
+  { minX: -3.58, maxX: -2.82, minY: 0.6, maxY: 1, minZ: 0.6, maxZ: 1.36 },
+  { minX: -3.17, maxX: -2.33, minY: 0.95, maxY: 1.4, minZ: 3.13, maxZ: 3.97 },
+  { minX: 2.33, maxX: 3.17, minY: 0.95, maxY: 1.4, minZ: 3.13, maxZ: 3.97 }
+];
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
 const DISTANCE = 2.15;
 const TALK_YAW = 0.36;
 /** So weit steht die Kamera neben der Figur. Auf schmalen Bildschirmen weniger, sonst rutscht sie aus dem Bild. */
 const SHOULDER = { wide: 0.5, tall: 0.26 };
+const SHOULDER_STEPS = 16;
+/** Ein freier Meter hinter der Kamera zählt so viel wie dieser Anteil an Schulterbreite. */
+const SHOULDER_WORTH = 0.6;
 /** Näher dran füllt die Figur das Bild, dann verschwindet sie. */
 const HIDE_AT = 0.95;
 /** Nach dem Ziehen gehört der Blick so lange dem Spieler. */
 const HANDS_OFF_MS = 1400;
 /** Rückt die Wand heran, muss die Kamera sofort weichen. Zurück darf sie sich Zeit lassen. */
 const EASE_OUT = 3;
+const EASE_SIDE = 5;
 
 export interface Eye {
   eye: Vec3;
@@ -31,7 +43,20 @@ export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22,
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
 const reach = (from: Vec3, dir: Vec3): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
-  return Math.max(Math.min(along(from.x, dir.x, BOX.minX, BOX.maxX), along(from.y, dir.y, BOX.minY, BOX.maxY), along(from.z, dir.z, BOX.minZ, BOX.maxZ)), 0);
+  const solid = SOLID.map((box) => {
+    let [enter, leave] = [-Infinity, Infinity];
+    for (const [at, step, min, max] of [[from.x, dir.x, box.minX, box.maxX], [from.y, dir.y, box.minY, box.maxY], [from.z, dir.z, box.minZ, box.maxZ]]) {
+      if (Math.abs(step) < 1e-6) {
+        if (at < min || at > max) return Infinity;
+        continue;
+      }
+      const [a, b] = [(min - at) / step, (max - at) / step];
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    }
+    return enter < leave && leave > 0 ? Math.max(enter, 0) : Infinity;
+  });
+  return Math.max(Math.min(...solid, along(from.x, dir.x, BOX.minX, BOX.maxX), along(from.y, dir.y, BOX.minY, BOX.maxY), along(from.z, dir.z, BOX.minZ, BOX.maxZ)), 0);
 };
 
 /** Kamera hinter der Figur. `yaw` zählt wie die Blickrichtung der Figur: 0 schaut zur Theke. */
@@ -40,6 +65,7 @@ export class FollowCamera {
   talking = false;
   pitch = PITCH.start;
   private distance = DISTANCE;
+  private shoulder: number | null = null;
   private quietMs = HANDS_OFF_MS;
 
   constructor(public yaw: number) {}
@@ -66,6 +92,7 @@ export class FollowCamera {
     this.yaw = heading + this.aside;
     this.pitch = PITCH.start;
     this.distance = DISTANCE;
+    this.shoulder = null;
   }
 
   /** Dreht sich langsam hinter die gehende Figur. Kommt sie auf die Kamera zu, bleibt der Blick stehen. */
@@ -82,10 +109,24 @@ export class FollowCamera {
     const dir = { x: Math.sin(this.yaw) * Math.cos(this.pitch), y: Math.sin(this.pitch), z: Math.cos(this.yaw) * Math.cos(this.pitch) };
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
-    const side = reach({ x: at.x, y: 1, z: at.z }, { x: right.x, y: 0, z: right.z });
-    const shoulder = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);
-    const pivot = { x: at.x + right.x * shoulder, y: headY + 0.06, z: at.z + right.z * shoulder };
-    const free = Math.min(reach(pivot, { x: -dir.x, y: -dir.y, z: -dir.z }), DISTANCE);
+    const y = headY + 0.06;
+    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z });
+    const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
+    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }), DISTANCE);
+    // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
+    const most = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);
+    let best = 0;
+    for (let i = 1, top = freeAt(0); i <= SHOULDER_STEPS; i += 1) {
+      const shoulder = (most * i) / SHOULDER_STEPS;
+      const worth = freeAt(shoulder) + shoulder * SHOULDER_WORTH;
+      if (worth > top) [best, top] = [shoulder, worth];
+    }
+    const now = this.shoulder ?? best;
+    this.shoulder = Math.min(now + (best - now) * (1 - Math.exp((-EASE_SIDE * dtMs) / 1000)), most);
+    // Während die Schulter nachrückt, darf der Weg nach hinten nicht kurz zuschnappen.
+    if (freeAt(this.shoulder) < freeAt(best) - 0.05) this.shoulder = best;
+    const pivot = pivotAt(this.shoulder);
+    const free = freeAt(this.shoulder);
     this.distance = free < this.distance ? free : this.distance + (free - this.distance) * (1 - Math.exp((-EASE_OUT * dtMs) / 1000));
     const eye = { x: pivot.x - dir.x * this.distance, y: pivot.y - dir.y * this.distance, z: pivot.z - dir.z * this.distance };
     return { eye, target: ahead(eye), showsSelf: Math.hypot(eye.x - at.x, eye.z - at.z) > HIDE_AT };

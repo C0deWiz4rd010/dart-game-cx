@@ -51,12 +51,12 @@ const see = (meshes, eye, to) => {
 const EYE = [-0.8, 1.5, 0.39];
 
 describe('Gebaute Räume', () => {
-  it.each(['kneipe', 'halle'])('%s hält das Budget ein und hat beide Bilder', (id) => {
+  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
     const meshes = load(id);
     const triangles = meshes.reduce((sum, { index }) => sum + index.length / 3, 0);
     expect(triangles).toBeLessThan(48000);
-    expect(meshes.map(({ name }) => name).filter((name) => ['wand', 'raum'].includes(name)).sort()).toEqual(['raum', 'wand']);
-    for (const atlas of ['wand', 'raum']) expect(statSync(at(`${id}-${atlas}.webp`)).size).toBeLessThan(600 * 1024);
+    expect(meshes.map(({ name }) => name).filter((name) => ['wand', 'raum', 'vorn'].includes(name)).sort()).toEqual(atlases);
+    for (const atlas of atlases) expect(statSync(at(`${id}-${atlas}.webp`)).size).toBeLessThan(600 * 1024);
   });
 
   it('von der Scheibe aus sind Theke und LED-Wand von vorn zu sehen', () => {

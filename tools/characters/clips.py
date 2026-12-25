@@ -371,6 +371,66 @@ def walk(frames, stride, lift=0.075, calm=1.0):
     return {**clip(frames, keys, loop=True), "stride": stride}
 
 
+# Haltungen in der Bar. Das Glas steckt in der Hand, seine Achse zeigt zum Daumen.
+ROUND = (0.35, 0.42, 0.45, 0.5)
+
+
+def grip(base, up, d, e):
+    """Rechte Hand um ein Glas mit dem Boden bei `base`. Dieselben Abstände wie in src/game/three/BarGuest.ts."""
+    up = unit(up)
+    d = unit(vec(*d) - up * (vec(*d) @ up))
+    n = np.cross(up, d)
+    return dict(p=tuple(vec(*base) - d * 0.094 - n * 0.069 + up * 0.075), d=tuple(d), n=tuple(n), e=e, curl=ROUND)
+
+
+#: Höhe und Abstand des Mundes beim mittleren Gesicht
+LIPS = (0.0, -0.18, 1.42)
+GLASS = grip((-0.09, -0.35, 0.97), (0, 0, 1), (0.55, -0.83, 0), (-0.8, 0.5, -0.7))
+SIP = grip((0.0, LIPS[1] - 0.11, LIPS[2] - 0.172), (0, 0.45, 1), (0.8, -0.6, 0), (-1, -0.1, -0.75))
+SIP_UP = grip((0.0, LIPS[1] - 0.18, LIPS[2] - 0.1), (0, 1.0, 0.75), (0.8, -0.6, 0), (-1, -0.2, -0.6))
+WAVE = dict(p=(-0.36, -0.14, 1.5), d=(-0.15, -0.1, 1), n=(0.15, -1, 0), e=(-1, 0.3, -0.5), curl="open")
+#: Auf dem Hocker: Oberschenkel fast waagerecht, Unterschenkel hängen. Das Spiel setzt die Figur so hoch, dass sie aufsitzt.
+SEATED = {
+    "shift": vec(0, 0, 0), "hips": vec(-3, 0, 0), "spine": vec(6, 0, 0), "chest": vec(3, 0, 0), "neck": vec(-2, 0, 0), "head": vec(-2, 0, 0),
+    "footR": np.array([-0.075, -0.3, 0.335, -14.0, 8.0]), "footL": np.array([0.075, -0.27, 0.33, 14.0, 4.0]),
+}
+KNEE = dict(p=(-0.15, -0.2, 0.865), d=(0.2, -0.9, -0.3), n=(0.1, 0.2, -1), e=(-1, 0.4, 0), curl=(0.1, 0.22, 0.26, 0.3))
+#: Angelehnt: Becken vorn, Rücken an der Kante, ein Fuß übergeschlagen.
+LEAN = {
+    "shift": vec(0.0, -0.035, -0.03), "hips": vec(-7, 0, 0), "spine": vec(-1, 0, 0), "chest": vec(-1, 0, 0), "neck": vec(4, 0, 0), "head": vec(5, 0, 0),
+    "footR": np.array([0.13, -0.15, 0, 12.0, 12.0]), "footL": np.array([-0.01, -0.09, 0, 14.0, 0]),
+}
+
+
+def sip(base, still):
+    """Ein Schluck: ansetzen, Kopf zurück, absetzen, kurz genießen."""
+    h, c = base["head"], base["chest"]
+    return clip(100, [
+        (0, merged(base, still)),
+        (22, merged(arm("R", **SIP), {"head": h + vec(-2, 0, 0), "clavR": np.array([5.0, 6])})),
+        (38, merged(arm("R", **SIP_UP), {"head": h + vec(-14, 0, 0), "chest": c + vec(-4, 0, 0)})),
+        (56, {"head": h + vec(-15, 0, 0)}),
+        (76, merged(base, still, {"head": h + vec(3, 2, 0)})),
+        (99, merged(base, still)),
+    ], spring=0.1)
+
+
+def wave(base, still):
+    """Gruß mit der linken Hand, die rechte hält das Glas."""
+    h, c = base["head"], base["chest"]
+    left = lambda x, tip: arm("L", p=(-0.36 - x, -0.14, 1.5), d=(-0.15 - tip, -0.1, 1))
+    return clip(60, [
+        (0, merged(base, still)),
+        (12, merged(arm("L", **WAVE), {"head": h + vec(-3, -5, 0), "chest": c + vec(-2, -2, 0), "clavL": np.array([5.0, 0])})),
+        (19, left(0.05, 0.3)), (26, left(-0.02, -0.15)), (33, left(0.05, 0.3)), (40, left(-0.02, -0.15)),
+        (59, merged(base, still)),
+    ], spring=0.2)
+
+
+SIT_STILL = merged(arm("L", **KNEE), arm("R", **GLASS))
+HOLD_BASE = {k: v for k, v in BASE.items() if not k.startswith("pinch")}
+HOLD_STILL = merged(arm("L", **HIP), arm("R", **GLASS))
+
 CLIPS = {
     "idle": clip(120, [
         (0, STAND),
@@ -534,6 +594,42 @@ CLIPS = {
         (104, merged(both(p=(-0.42, -0.12, 1.33)), {"head": vec(-10, 0, -8)})),
     ], spring=0.2),
 }
+
+CLIPS.update({
+    "sit": clip(150, [
+        (0, merged(STAND, SEATED, SIT_STILL)),
+        (40, {"spine": vec(8, 0, 0), "chest": vec(2, 2, 3), "head": vec(-3, 2, 8)}),
+        (75, {"spine": vec(6, 0, 0), "chest": vec(4, 0, 0), "head": vec(0, 0, 0)}),
+        (112, {"spine": vec(7, 0, 0), "chest": vec(2, -2, -3), "head": vec(-3, -2, -9)}),
+        (150, SEATED),
+    ], loop=True),
+    "sitSip": sip(merged(STAND, SEATED), SIT_STILL),
+    "sitWave": wave(merged(STAND, SEATED), SIT_STILL),
+    "hold": clip(140, [
+        (0, merged(STAND, HOLD_STILL, {"shift": vec(0.016, 0, -0.01), "hips": vec(0, 1.5, 0)})),
+        (50, {"chest": vec(2, -1, 3), "head": vec(1, 0, 7)}),
+        (95, {"chest": vec(0, -1, -2), "head": vec(-1, 2, -6)}),
+        (140, {"chest": BASE["chest"], "head": BASE["head"]}),
+    ], loop=True),
+    "sip": sip(merged(STAND, {"shift": vec(0.016, 0, -0.01), "hips": vec(0, 1.5, 0)}), HOLD_STILL),
+    "wave": wave(merged(STAND, {"shift": vec(0.016, 0, -0.01), "hips": vec(0, 1.5, 0)}), HOLD_STILL),
+    "lean": clip(130, [
+        (0, merged(STAND, LEAN, arm("R", **CROSS_R), arm("L", **CROSS_L))),
+        (45, {"head": vec(6, 2, 7), "chest": vec(0, 0, 1)}),
+        (90, {"head": vec(4, -1, -6), "chest": vec(-2, 0, -1)}),
+        (130, {"head": LEAN["head"], "chest": LEAN["chest"]}),
+    ], loop=True),
+    "leanNod": clip(40, [
+        (0, merged(STAND, LEAN, arm("R", **CROSS_R), arm("L", **CROSS_L))),
+        (9, {"head": vec(-7, 3, 0), "chest": vec(-3, 0, 0)}),
+        (19, {"head": vec(12, 0, 0)}),
+        (39, {"head": LEAN["head"], "chest": LEAN["chest"]}),
+    ], spring=0.2),
+    # Kalle poliert ein Glas: links halten, rechts kreist das Tuch.
+    "polish": clip(48, [(i * 6, merged(STAND, arm("L", **grip((-0.03, -0.35, 0.98), (0, 0, 1), (0.55, -0.83, 0), (-0.8, 0.5, -0.7))),
+        arm("R", p=(-0.09 - 0.02 * np.cos(i * np.pi / 2), -0.34 - 0.02 * np.sin(i * np.pi / 2), 1.13 + 0.02 * np.sin(i * np.pi / 2)), d=(0.7, -0.65, 0.1), n=(0.6, 0.7, -0.3), e=(-1, 0.4, -0.5), curl=(0.4, 0.55, 0.6, 0.65)),
+        {"head": vec(10 + 1.5 * np.sin(i * np.pi / 4), 0, 4), "chest": vec(3, 0, 1.5 * np.cos(i * np.pi / 2))})) for i in range(9)], loop=True),
+})
 
 CHANNELS = [k for k in merged(STAND, STANCE) if k != "space"]
 

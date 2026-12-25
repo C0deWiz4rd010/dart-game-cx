@@ -100,6 +100,10 @@ const HANG: Pose = { upperArm_R: [0, 0, 38], upperArm_L: [0, 0, -38], foreArm_R:
 const AIM: Pose = { ...HANG, hips: [0, -40, 0], head: [0, 36, 0], upperArm_R: [-70, 20, 30], foreArm_R: [-125, 0, 0] };
 const UP: Pose = { ...HANG, upperArm_R: [0, 0, -105], upperArm_L: [0, 0, 105] };
 const BOW: Pose = { ...HANG, chest: [16, 0, 0], head: [22, 0, 0] };
+const HOLD: Pose = { ...HANG, upperArm_R: [-20, 0, 38], foreArm_R: [-80, 0, 0] };
+const DRINK: Pose = { ...HOLD, upperArm_R: [-50, 0, 30], foreArm_R: [-110, 0, 0] };
+const LEGS: Pose = { thigh_R: [-85, 0, 0], thigh_L: [-85, 0, 0], shin_R: [80, 0, 0], shin_L: [80, 0, 0] };
+const FOLD: Pose = { ...HANG, foreArm_R: [-90, 0, 0], foreArm_L: [-90, 0, 0] };
 const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   idle: [HANG, { ...HANG, chest: [3, 0, 0] }, HANG],
   watch: [HANG, { ...HANG, head: [0, 8, 0] }, HANG],
@@ -123,7 +127,16 @@ const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   bellyPat: [HANG, { ...HANG, foreArm_R: [-90, 0, 0], foreArm_L: [-90, 0, 0] }, HANG],
   flex: [HANG, UP, UP],
   glasses: [HANG, { ...HANG, upperArm_R: [-60, 0, 20], foreArm_R: [-110, 0, 0] }, HANG],
-  bow: [UP, { ...BOW, hips: [30, 0, 0] }, UP]
+  bow: [UP, { ...BOW, hips: [30, 0, 0] }, UP],
+  sit: [{ ...HOLD, ...LEGS }, { ...HOLD, ...LEGS, head: [0, 8, 0] }, { ...HOLD, ...LEGS }],
+  sitSip: [{ ...HOLD, ...LEGS }, { ...DRINK, ...LEGS }, { ...HOLD, ...LEGS }],
+  sitWave: [{ ...HOLD, ...LEGS }, { ...HOLD, ...LEGS, upperArm_L: [0, 0, 105] }, { ...HOLD, ...LEGS }],
+  hold: [HOLD, { ...HOLD, head: [0, 8, 0] }, HOLD],
+  sip: [HOLD, DRINK, HOLD],
+  wave: [HOLD, { ...HOLD, upperArm_L: [0, 0, 105] }, HOLD],
+  lean: [FOLD, { ...FOLD, head: [0, 8, 0] }, FOLD],
+  leanNod: [FOLD, { ...FOLD, head: [14, 0, 0] }, FOLD],
+  polish: [FOLD, { ...FOLD, foreArm_R: [-100, 0, 0] }, FOLD]
 };
 
 /** Ganz einfache Bewegungen, falls auch die Clip-Datei fehlt. Dauer und Loslassen stimmen trotzdem. */

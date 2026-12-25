@@ -3,6 +3,10 @@
 Atlas „wand“ ist das Stück Wand hinter der Scheibe, Atlas „raum“ alles hinter der Wurflinie.
 Alle Orte stehen in Spielkoordinaten: x nach rechts, y nach oben, z von der Scheibe zum Spieler, in Metern.
 Mit --preview entstehen nur Ansichten aus den Kameras des Spiels.
+
+Mit --bar entsteht statt dessen die begehbare Fassung `kneipe-bar`: derselbe Raum mit Tür, Stammtisch, Musikbox und heller
+Scheibenseite aus bar_teile.py, von jedem begehbaren Punkt aus geschlossen. Sie ersetzt im Spiel den Match-Raum, solange man in
+der Bar ist. Was hier ohne `opt.bar` steht, gilt für beide.
 """
 import os
 import sys
@@ -12,14 +16,19 @@ from raumkit import *  # noqa: E402,F403
 
 rng = np.random.default_rng(7)
 BACK_Z, SIDE_X, CEIL_Y = 6.4, 4.4, 3.0
+FRONT = "vorn" if opt.bar else "raum"
+if opt.bar:
+    # Der Glanz auf den Dielen wandert beim Gehen nicht mit, deshalb bekommen sie weniger davon.
+    M["floor"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6
+    seams(M["floor"], 0.14, 1.7)
 
 # --- Wand mit der Scheibe ---------------------------------------------------------
 # Das Mittelstück bekommt den eigenen Atlas, weil die Zielkamera so nah davor steht.
 box(0, 1.73, WALL_Z - 0.05, 2.4, 1.9, 0.1, "brick", "wand", 1.0)
-box(-(1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", detail=0.35)
-box((1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", detail=0.35)
-box(0, 0.39, WALL_Z - 0.05, 2.4, 0.78, 0.1, "brick", detail=0.35)
-box(0, 2.84, WALL_Z - 0.05, 2.4, 0.32, 0.1, "brick", detail=0.35)
+box(-(1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", FRONT, 0.8 if opt.bar else 0.35)
+box((1.2 + SIDE_X) / 2, 1.5, WALL_Z - 0.05, SIDE_X - 1.2, 3.0, 0.1, "brick", FRONT, 0.8 if opt.bar else 0.35)
+box(0, 0.39, WALL_Z - 0.05, 2.4, 0.78, 0.1, "brick", FRONT, 0.8 if opt.bar else 0.35)
+box(0, 2.84, WALL_Z - 0.05, 2.4, 0.32, 0.1, "brick", FRONT, 0.8 if opt.bar else 0.35)
 # Auffangring: grüner Filz mit Messingleiste und Polsternägeln im Holzrahmen. Nichts ragt über die Scheibe, sonst steckten Fehlwürfe darin.
 hoop(0, 1.73, [(0.205, -0.043), (0.232, -0.043), (0.234, -0.014), (0.242, -0.012)], "black")
 hoop(0, 1.73, [(0.2405, -0.014), (0.241, -0.007), (0.2435, -0.004), (0.2475, -0.004), (0.25, -0.007), (0.2505, -0.014)], "brass", detail=2.5)
@@ -48,7 +57,12 @@ for side in (-1, 1):
     x = side * (SIDE_X + 0.05)
     box(x, 2.05, 3.2, 0.1, 1.9, 6.6, "green", detail=0.55)
     box(x, 0.55, 3.2, 0.14, 1.1, 6.6, "walnut", detail=0.55)
-    box(x - side * 0.09, 1.12, 3.2, 0.08, 0.05, 6.6, "rail", detail=0.6)
+    if opt.bar and side == 1:
+        # Die Leiste macht Platz für die Tür.
+        box(x - side * 0.09, 1.12, 0.17, 0.08, 0.05, 0.42, "rail", detail=0.6)
+        box(x - side * 0.09, 1.12, 3.98, 0.08, 0.05, 5.04, "rail", detail=0.6)
+    else:
+        box(x - side * 0.09, 1.12, 3.2, 0.08, 0.05, 6.6, "rail", detail=0.6)
 box(0, 2.05, BACK_Z + 0.05, SIDE_X * 2, 1.9, 0.1, "green", detail=1.0)
 box(0, 0.55, BACK_Z + 0.05, SIDE_X * 2, 1.1, 0.14, "walnut", detail=0.5)
 
@@ -131,10 +145,15 @@ for x in (-2.7, -0.9, 0.9, 2.7):
     lamp(x, 2.07, 5.0, 26, "#ffb566", 0.05)
 
 
-def stool(x, z, h=0.76):
+#: In der Bar sitzen Figuren darauf. Mit ihren kurzen Beinen wären sie auf den hohen Hockern größer als im Stehen.
+STOOL = (0.56, 0.17) if opt.bar else (0.76, 0.28)
+
+
+def stool(x, z):
+    h, ring = STOOL
     lathe(x, h, z, [(0.0, 0), (0.17, 0.0), (0.185, 0.03), (0.17, 0.075), (0.0, 0.085)], "leather", 14, detail=1.0)
     lathe(x, 0.0, z, [(0.19, 0), (0.18, 0.02), (0.03, 0.04), (0.026, h)], "steel", 10, detail=0.7)
-    lathe(x, 0.28, z, [(0.15, 0), (0.158, 0.012), (0.15, 0.024)], "brass", 14, detail=0.7)
+    lathe(x, ring, z, [(0.15, 0), (0.158, 0.012), (0.15, 0.024)], "brass", 14, detail=0.7)
 
 
 for x in (-2.8, -1.9, -0.75, 0.75, 1.75, 2.75):
@@ -145,11 +164,15 @@ for side in (-1, 1):
     x, z = side * 2.75, 3.55
     lathe(x, 1.05, z, [(0.0, 0), (0.33, 0.0), (0.345, 0.018), (0.33, 0.04), (0, 0.04)], "counter", 20, detail=1.3)
     lathe(x, 0, z, [(0.26, 0), (0.24, 0.025), (0.04, 0.05), (0.035, 1.05)], "black", 10, detail=0.6)
-    pint(x + 0.12, 1.09, z - 0.08)
-    pint(x - 0.15 * side, 1.09, z + 0.05, 0.4)
-    lathe(x - 0.02, 1.09, z - 0.18, [(0.035, 0), (0.04, 0.05), (0.03, 0.055)], "cream", 10, detail=1.3)
-    lathe(x - 0.02, 1.145, z - 0.18, [(0.006, 0), (0.008, 0.012), (0, 0.03)], "bulb", 6, detail=1.3)
-    lamp(x - 0.02, 1.2, z - 0.18, 2.2, "#ff9a45", 0.02)
+    # Auf dem rechten Tisch liegt in der Bar der Dartkoffer.
+    case = opt.bar and side == 1
+    if not case:
+        pint(x + 0.12, 1.09, z - 0.08)
+        pint(x - 0.15 * side, 1.09, z + 0.05, 0.4)
+    cx, cz = (x - 0.17, z - 0.17) if case else (x - 0.02, z - 0.18)
+    lathe(cx, 1.09, cz, [(0.035, 0), (0.04, 0.05), (0.03, 0.055)], "cream", 10, detail=1.3)
+    lathe(cx, 1.145, cz, [(0.006, 0), (0.008, 0.012), (0, 0.03)], "bulb", 6, detail=1.3)
+    lamp(cx, 1.2, cz, 2.2, "#ff9a45", 0.02)
     stool(x + side * 0.55, z + 0.1)
     stool(x - side * 0.1, z + 0.62)
 
@@ -163,7 +186,8 @@ def frame(side, y, z, w, h, art):
 # Bilder, Wimpel und Fenster an den Seitenwänden
 for side in (-1, 1):
     for y, z, w, h, art in ((1.75, 3.9, 0.5, 0.65, "cream"), (1.85, 4.55, 0.36, 0.46, "leather"), (1.5, 4.55, 0.36, 0.2, "slate"), (1.8, 5.3, 0.6, 0.44, "green")):
-        frame(side, y, z, w, h, art)
+        # Aus der Nähe überdeckt das große Bild das kleine Schild darunter.
+        frame(side, y - 0.09 if opt.bar and art == "slate" else y, z, w, h, art)
     x = side * (SIDE_X - 0.01)
     box(x, 1.9, 2.3, 0.06, 1.15, 1.5, "rail", detail=0.8, bevel=0.012)
     for dz in (-0.35, 0.35):
@@ -174,14 +198,15 @@ for side in (-1, 1):
 for side in (-1, 1):
     x = side * 3.85
     box(x, 1.8, BACK_Z - 0.1, 0.7, 0.03, 0.22, "counter", detail=1.0)
-    for dx, h in ((-0.2, 0.2), (0.0, 0.3), (0.2, 0.17)):
+    # Auf dem linken Bord stehen einmal die Pokale des Spielers, bis dahin ist es leer.
+    for dx, h in ((-0.2, 0.2), (0.0, 0.3), (0.2, 0.17)) if side == 1 else ():
         lathe(x + dx, 1.815, BACK_Z - 0.1, [(0.05, 0), (0.05, 0.03), (0.014, 0.05), (0.012, h * 0.45), (0.05, h * 0.62), (0.06, h), (0.05, h), (0.0, h * 0.7)], "brass", 12, detail=1.5)
     box(x, 2.3, BACK_Z - 0.02, 0.62, 0.44, 0.03, "rail", detail=1.0, bevel=0.01)
     box(x, 2.3, BACK_Z - 0.04, 0.55, 0.37, 0.006, "slate", detail=1.4)
 text("Heute:", 3.85, 2.38, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
 text("Dart-Abend", 3.85, 2.27, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
 text("Bestes Leg", -3.85, 2.38, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
-text("9 Darts", -3.85, 2.27, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
+box(-3.85, 2.25, BACK_Z - 0.045, 0.3, 0.005, 0.002, "chalk", detail=2.0)
 
 # --- Licht ------------------------------------------------------------------------
 # Weiches Deckenlicht vor der Theke, sonst verschwinden Holz und Hocker im Schwarz.
@@ -193,4 +218,24 @@ for side in (-1, 1):
     lamp(side * 2.75, 2.7, 3.5, 22, "#ffb870", 0.1, "SPOT", (side * 2.75, 1.0, 3.55), 80)
     lamp(side * (SIDE_X - 0.5), 2.7, 4.4, 20, "#ffbf80", 0.08, "SPOT", (side * SIDE_X, 1.7, 4.4), 95)
 
-finish("kneipe", exposure=2.6, world_colour=(0.01, 0.014, 0.02))
+if opt.bar:
+    from bar_teile import furnish
+
+    furnish()
+    # Die Ecken des Raums, in dem die Kamera bleibt (BOX in src/game/bar/camera.ts). Was von keiner aus zu sehen ist, sieht man nirgends.
+    corners = [(x, y, z) for x in (-4.2, 4.2) for y in (0.3, 2.65) for z in (0.1, 4.75)]
+    views = {
+        "scheibe": ((0, 1.6, 4.4), (0, 1.3, 0), 60),
+        "stammtisch": ((-1.3, 1.6, 2.7), (-3.4, 1.2, 0.2), 58),
+        "tuer": ((1.2, 1.6, 2.9), (3.6, 1.15, 0.3), 58),
+        "musikbox": ((1.7, 1.5, 1.9), (2.3, 1.1, 0), 58),
+        "fenster": ((-1.8, 1.6, 2.6), (-4.4, 1.5, 2.6), 58),
+        "koffer": ((1.9, 1.75, 3.1), (2.9, 1.1, 3.6), 50),
+        "klappe": ((2.6, 1.7, 3.2), (4.1, 0.9, 5.1), 58),
+        "theke": ((0.5, 1.6, 0.6), (0, 1.2, 5), 58),
+    }
+    if opt.only:
+        views = {title: views[title] for title in opt.only.split(",")}
+    finish("kneipe-bar", exposure=2.6, world_colour=(0.01, 0.014, 0.02), wall_gain=1.0, eyes=corners, views=views)
+else:
+    finish("kneipe", exposure=2.6, world_colour=(0.01, 0.014, 0.02))

@@ -24,16 +24,19 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
   const held = new Set<string>();
   const stage = h('div', { class: 'bar__stage', tabindex: '0', role: 'application', 'aria-label': barDe.stage });
   const hint = h('p', { class: 'bar__hint', role: 'status' });
-  const fade = h('div', { class: 'bar__fade', 'aria-hidden': 'true' });
+  // Schon beim Öffnen dunkel, sonst sähe man kurz den Match-Raum.
+  const fade = h('div', { class: 'bar__fade is-on', 'aria-hidden': 'true' });
   const el = h(
     'section',
     { class: 'screen screen--bar' },
     stage,
+    fade,
     h('header', { class: 'bar__top' }, h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')), h('h1', { class: 'sr-only' }, barDe.title)),
-    hint,
-    fade
+    hint
   );
   let timer = 0;
+  /** Vorher ist nichts zu sehen, also auch nichts anzutippen. */
+  let ready = false;
 
   const steer = (): void => {
     const on = (name: string): number => ([...held].some((code) => KEYS[code] === name) ? 1 : 0);
@@ -55,7 +58,7 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
   // Ein Klick soll den Rahmen für die Tastatur nicht einschalten.
   stage.addEventListener('mousedown', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !ready) return;
     try {
       stage.setPointerCapture(event.pointerId);
     } catch {
@@ -83,7 +86,7 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     // Loslassen zählt immer, auch mit gedrückter Strg-Taste. Sonst liefe die Figur von allein weiter.
     if (event.type === 'keyup') held.delete(event.code);
     else {
-      if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
+      if (!ready || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
       held.add(event.code);
       quiet();
     }
@@ -91,11 +94,17 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     steer();
   };
 
+  app.bar.onReady = () => {
+    ready = true;
+    fade.classList.remove('is-on');
+    hint.classList.add('is-on');
+    timer = window.setTimeout(quiet, HINT_MS);
+  };
   app.bar.onJump = (run) => {
     fade.classList.add('is-on');
     window.setTimeout(() => {
       run();
-      fade.classList.remove('is-on');
+      if (ready) fade.classList.remove('is-on');
     }, FADE_MS);
   };
 
@@ -104,15 +113,15 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     view: stage,
     enter: () => {
       hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barDe.touch : barDe.mouse;
-      hint.classList.add('is-on');
-      window.clearTimeout(timer);
-      timer = window.setTimeout(quiet, HINT_MS);
       window.addEventListener('keydown', onKey);
       window.addEventListener('keyup', onKey);
       window.addEventListener('blur', letGo);
     },
     leave: () => {
       letGo();
+      ready = false;
+      fade.classList.add('is-on');
+      quiet();
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
