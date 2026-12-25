@@ -112,7 +112,13 @@ describe('Gehen', () => {
     expect(spot.x).toBeCloseTo(0.8 - Math.tan(0.35) * (spot.z - 0.4), 5);
     expect(untilWall(PUB, { x: 0, z: 1 }, 0, 1.5).z).toBeCloseTo(2.5, 5);
     // Kamera vor der Theke, Blick zur Theke: nicht weiter hinaus.
-    expect(untilWall(PUB, { x: 0, z: 4.6 }, 0, Infinity).z).toBeCloseTo(4.6, 5);
+    expect(untilWall(PUB, { x: 0, z: 4.6 }, 0, Infinity).z).toBeCloseTo(PUB.area.maxZ - BODY_R, 5);
+    // Kamera dicht an der Seitenwand, Blick leicht zu ihr hin: voraus, nicht zurück unter die Kamera.
+    for (const side of [-1, 1]) {
+      const along = untilWall(PUB, { x: 4 * side, z: 4.1 }, Math.PI - 0.05 * side, 3.2);
+      expect(along.z).toBeCloseTo(4.1 - 3.2 * Math.cos(0.05), 5);
+      expect(Math.abs(along.x)).toBeCloseTo(PUB.area.maxX - BODY_R, 5);
+    }
   });
 
   it('dreht sich erst um und erreicht dann das volle Tempo', () => {
@@ -145,6 +151,33 @@ describe('Gehen', () => {
 });
 
 describe('Kamera in der Bar', () => {
+  it('behält an der Musikbox und an Wänden Abstand, solange hinter der Figur Platz ist', () => {
+    const DEG = Math.PI / 180;
+    for (const [x, z, from, to] of [[2.15, 0.8, 262, 282], [1.45, 0.6, 172, 188], [3.7, 2, 172, 192], [-3.7, 2, 168, 188]]) {
+      let last: number | null = null;
+      for (let yaw = from; yaw <= to; yaw += 0.5) {
+        const camera = new FollowCamera(yaw * DEG);
+        const { eye, showsSelf } = camera.place({ x, z }, 1.4, 1.78, 16);
+        const far = Math.hypot(eye.x - x, eye.z - z);
+        expect(showsSelf, `${x} ${z} ${yaw}`).toBe(true);
+        if (last !== null) expect(Math.abs(far - last)).toBeLessThan(0.35);
+        last = far;
+      }
+    }
+  });
+
+  it('steckt nie in einer Tischplatte, auch nicht beim Blick nach oben', () => {
+    const random = mulberry(8);
+    const camera = new FollowCamera(0);
+    for (let i = 0; i < 6000; i += 1) {
+      camera.turn((random() - 0.5) * 3, (random() - 0.4) * 0.8);
+      const { eye } = camera.place(pushOut(PUB, { x: -4 + random() * 8, z: 0.4 + random() * 4 }), 1.4, 1.78, 16);
+      for (const [x, z, r, low, high] of [[-3.2, 0.98, 0.31, 0.69, 0.92], [-2.75, 3.55, 0.345, 1.04, 1.28], [2.75, 3.55, 0.345, 1.04, 1.38]]) {
+        expect(Math.hypot(eye.x - x, eye.z - z) < r && eye.y > low && eye.y < high).toBe(false);
+      }
+    }
+  });
+
   it('steckt auch nicht in der Musikbox oder der Lampe über dem Stammtisch', () => {
     const random = mulberry(33);
     const camera = new FollowCamera(0);

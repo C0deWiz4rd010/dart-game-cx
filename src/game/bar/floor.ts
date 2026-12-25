@@ -237,8 +237,11 @@ export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): 
 /** Von `from` höchstens `far` Meter in eine Richtung, aber nicht weiter als bis zur Wand oder Theke. */
 export const untilWall = ({ area }: FloorPlan, from: Spot, heading: number, far: number, body = BODY_R): Spot => {
   const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
+  const [minX, maxX, minZ, maxZ] = [area.minX + body, area.maxX - body, area.minZ + body, area.maxZ - body];
+  // Die Kamera kommt näher an die Wand als eine Figur. Von dort geht es an der Wand entlang statt gar nicht.
   const along = (at: number, step: number, min: number, max: number): number =>
-    step > 1e-6 ? (max - body - at) / step : step < -1e-6 ? (min + body - at) / step : Infinity;
-  const way = Math.max(Math.min(far, along(from.x, dx, area.minX, area.maxX), along(from.z, dz, area.minZ, area.maxZ)), 0);
-  return { x: from.x + dx * way, z: from.z + dz * way };
+    step > 1e-6 && at < max ? (max - at) / step : step < -1e-6 && at > min ? (min - at) / step : Infinity;
+  const way = Math.min(far, along(from.x, dx, minX, maxX), along(from.z, dz, minZ, maxZ));
+  const go = Number.isFinite(way) ? way : 0;
+  return { x: clamp(from.x + dx * go, minX, maxX), z: clamp(from.z + dz * go, minZ, maxZ) };
 };

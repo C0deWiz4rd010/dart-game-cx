@@ -24,7 +24,9 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { guestsOf } from './bar/guests';
+import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -133,6 +135,7 @@ export class GameApp {
   private readonly governor = new QualityGovernor(startTier());
   /** Die Bar misst für sich. Sechs Figuren sagen nichts über das Tempo im Match. */
   private barGovernor: QualityGovernor | null = null;
+  private barVisit = 0;
   private onBarReady: () => void = () => undefined;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
@@ -412,12 +415,19 @@ export class GameApp {
     this.venue = 'kneipe';
     this.applySpace();
     this.barGovernor = new QualityGovernor(this.governor.tier);
-    void this.scene.enterBar(this.figureOf('owner')).then(() => this.onBarReady());
+    const visit = (this.barVisit += 1);
+    const { legsWon, legsLost } = this.save.stats;
+    const next = openMatches(this.save.career)[0]?.opponent.id;
+    void this.scene.enterBar(this.figureOf('owner'), guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null)).then(() => {
+      // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
+      if (visit === this.barVisit) this.onBarReady();
+    });
   }
 
   private leaveBar(): void {
     if (!this.barGovernor) return;
     this.barGovernor = null;
+    this.barVisit += 1;
     this.scene.leaveBar();
     void this.scene.setRoom(this.venue);
     // Im Match gilt wieder, was im Match gemessen wurde.

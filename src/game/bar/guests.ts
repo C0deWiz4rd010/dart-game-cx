@@ -1,0 +1,62 @@
+import type { FigureId } from '../characters/figures';
+import type { ClipId } from '../characters/types';
+import type { Pillar, Spot } from './floor';
+
+/** Haltung eines Gasts: was er dauernd tut, was zwischendurch und wie er grüßt. */
+export interface Pose {
+  rest: ClipId;
+  /** Ab und zu dazwischen, etwa ein Schluck. */
+  now: ClipId | null;
+  greet: ClipId | null;
+  glass: 'R' | 'L' | null;
+}
+
+export type PoseId = 'bar' | 'sit' | 'hold' | 'lean';
+
+export const POSES: Record<PoseId, Pose> = {
+  bar: { rest: 'polish', now: null, greet: null, glass: 'L' },
+  sit: { rest: 'sit', now: 'sitSip', greet: 'sitWave', glass: 'R' },
+  hold: { rest: 'hold', now: 'sip', greet: 'wave', glass: 'R' },
+  lean: { rest: 'lean', now: null, greet: 'leanNod', glass: null }
+};
+
+/** Platz eines Gasts und wo man sich hinstellt, um mit ihm zu reden. */
+export interface Place extends Spot {
+  pose: PoseId;
+  heading: number;
+  meet: Spot;
+  /** Höhe der Sitzfläche. */
+  seat?: number;
+  /** Hinter der Theke liegt ein Podest, sonst schaute Kalle kaum darüber. */
+  up?: number;
+}
+
+/** Oberkanten aus `room.py` und `bar_teile.py`. */
+export const STOOL_Y = 0.645;
+export const BENCH_Y = 0.485;
+
+export const KALLE: Place = { x: 0.02, z: 5.74, heading: Math.PI, pose: 'bar', meet: { x: 0.02, z: 4.36 }, up: 0.2 };
+
+/** Wer vorn steht, wird zuerst besetzt. Schwache Geräte zeigen nur die ersten zwei. */
+export const PLACES: readonly Place[] = [
+  { x: -0.719, z: 4.48, heading: Math.PI + 0.25, pose: 'sit', seat: STOOL_Y, meet: { x: -0.95, z: 3.5 } },
+  { x: 2.12, z: 3.2, heading: 3.7, pose: 'hold', meet: { x: 1.62, z: 2.4 } },
+  { x: -2.62, z: 0.3, heading: 0.12, pose: 'sit', seat: BENCH_Y, meet: { x: -2.3, z: 1.35 } },
+  { x: -4.17, z: 2.55, heading: Math.PI / 2, pose: 'lean', meet: { x: -3.2, z: 2.55 } }
+];
+
+const REGULARS: readonly FigureId[] = ['heinz', 'mia', 'bruno', 'selma', 'rex'];
+
+/** Wer heute da ist. `day` zählt gespielte Partien: Nach jeder wechselt einer. `wanted` ist auf jeden Fall dabei, etwa der nächste Gegner der Karriere. */
+export const guestsOf = (day: number, wanted: FigureId | null = null): FigureId[] => {
+  const turn = REGULARS.map((_, i) => REGULARS[(i + day) % REGULARS.length]);
+  const others = turn.filter((id) => id !== wanted);
+  return (wanted && wanted !== 'kalle' ? [wanted, ...others] : others).slice(0, PLACES.length);
+};
+
+const GUEST_R = 0.27;
+/** Platz am Boden. Sitzende brauchen vorn mehr, dort sind die Knie. */
+export const footprint = ({ x, z, heading, pose }: Place): Pillar => {
+  const ahead = pose === 'sit' ? 0.2 : 0;
+  return { x: x + Math.sin(heading) * ahead, z: z + Math.cos(heading) * ahead, r: GUEST_R };
+};

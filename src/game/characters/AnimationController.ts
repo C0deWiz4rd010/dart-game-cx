@@ -5,7 +5,8 @@ import type { ClipId, PlayOptions } from './types';
 const FADE_MS = 180;
 /** Von hier an ruht die Figur nach einem einmaligen Clip. */
 const REST: Partial<Record<ClipId, ClipId>> = {
-  throwCalm: 'stance', throwHard: 'stance', throwLob: 'stance', reload: 'aim', good: 'idle', c180: 'idle', miss: 'idle', bust: 'idle', intro: 'idle'
+  throwCalm: 'stance', throwHard: 'stance', throwLob: 'stance', reload: 'aim', good: 'idle', c180: 'idle', miss: 'idle', bust: 'idle', intro: 'idle',
+  sitSip: 'sit', sitWave: 'sit', sip: 'hold', wave: 'hold', leanNod: 'lean'
 };
 
 /** Weiche Übergänge zwischen Clips. Fehlt einer, bleibt die Figur einfach stehen. */

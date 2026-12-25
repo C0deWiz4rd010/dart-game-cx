@@ -86,10 +86,11 @@ export const createFootShadow = (): THREE.Mesh => {
 export const loadRoom = async (id: RoomId): Promise<Room> => {
   const [gltf, ...maps] = await Promise.all([
     loadGltf(`room/${id}.glb`, TIMEOUT_MS),
-    ...ATLASES[id].map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true }))
+    ...ATLASES[id].map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true, timeoutMs: TIMEOUT_MS }))
   ]);
   if (!gltf || maps.some((map) => map === null)) {
     maps.forEach((map) => map?.dispose());
+    if (gltf) gltf.scene.traverse((node) => node instanceof THREE.Mesh && node.geometry.dispose());
     return createFallbackRoom();
   }
   const group = new THREE.Group();

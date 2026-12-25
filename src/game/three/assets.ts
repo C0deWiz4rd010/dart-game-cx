@@ -11,12 +11,27 @@ export interface TextureOptions {
   srgb?: boolean;
   repeat?: boolean;
   anisotropy?: number;
+  /** Danach gilt die Datei als fehlend. Bei abgerissenem Funknetz meldet der Browser sonst minutenlang nichts. */
+  timeoutMs?: number;
 }
+
+/** Bricht das Warten ab. Kommt die Datei doch noch, räumt `drop` sie weg. */
+const inTime = <T>(load: Promise<T>, ms: number | undefined, drop: (late: T) => void): Promise<T> => {
+  if (ms === undefined) return load;
+  return new Promise((resolve, reject) => {
+    let over = false;
+    const timer = setTimeout(() => {
+      over = true;
+      reject(new Error('Zeit überschritten'));
+    }, ms);
+    load.then((value) => (over ? drop(value) : resolve(value)), reject).finally(() => clearTimeout(timer));
+  });
+};
 
 /** Lädt eine Textur. Fehlt sie, ist das Ergebnis null und das Spiel nutzt den Ersatz aus Code. */
 export const loadTexture = async (path: string, options: TextureOptions = {}): Promise<THREE.Texture | null> => {
   try {
-    const texture = await textures.loadAsync(assetUrl(path));
+    const texture = await inTime(textures.loadAsync(assetUrl(path)), options.timeoutMs, (late) => late.dispose());
     texture.colorSpace = options.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.anisotropy = options.anisotropy ?? 4;
     if (options.repeat) {
@@ -32,16 +47,10 @@ export const loadTexture = async (path: string, options: TextureOptions = {}): P
 
 /** Lädt ein Modell samt Animationen. Fehler oder Zeitüberschreitung ergeben null, nie eine Ausnahme. */
 export const loadGltf = async (path: string, timeoutMs: number): Promise<GLTF | null> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Zeit überschritten')), timeoutMs);
-    });
-    return await Promise.race([models.loadAsync(assetUrl(path)), timeout]);
+    return await inTime(models.loadAsync(assetUrl(path)), timeoutMs, () => undefined);
   } catch {
     console.info(`Modell fehlt, Ersatz wird genutzt: ${path}`);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 };

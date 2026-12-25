@@ -23,6 +23,15 @@
     "bellyPat": {"frames": 90, "loop": false},
     "flex": {"frames": 96, "loop": false},
     "glasses": {"frames": 84, "loop": false},
-    "bow": {"frames": 105, "loop": false}
+    "bow": {"frames": 105, "loop": false},
+    "sit": {"frames": 150, "loop": true},
+    "sitSip": {"frames": 100, "loop": false},
+    "sitWave": {"frames": 60, "loop": false},
+    "hold": {"frames": 140, "loop": true},
+    "sip": {"frames": 100, "loop": false},
+    "wave": {"frames": 60, "loop": false},
+    "lean": {"frames": 130, "loop": true},
+    "leanNod": {"frames": 40, "loop": false},
+    "polish": {"frames": 48, "loop": true}
   }
 }

@@ -275,17 +275,29 @@ def pose_sheet(scene, name, spec, rig, m, poses, cols=6, angle=28):
     """Vorschaubogen: dieselbe Figur in mehreren Augenblicken."""
     solver = Solver(rig, Solver().pinch_pose)
     socket = socket_places(solver)["socket_dart_R"]
+    reference = Solver()
     for k, (clip, frame_no) in enumerate(poses):
-        frames = sample(solver, CLIPS[clip])
+        # Wie im Spiel: Die Drehungen stammen von der Referenzfigur, nur die Hüfte folgt der Beinlänge.
+        frames = sample(reference, CLIPS[clip])
         g, shift = frames[min(frame_no, len(frames) - 1)]
         open_eyes(g)
-        rot, pos = rig.solve(g, shift)
+        rot, pos = rig.solve(g, shift * rig.leg)
         co = skin(m["co"], m["joints"], m["weights"], rig, rot, pos)
         ob = preview_object(f"{clip}-{frame_no}", m, co, spec)
         place = Vector(((k % cols) * 1.0, 0, -(k // cols) * 2.05))
         turn = np.radians(angle)
         ob.rotation_euler.z = turn
         ob.location = place
+        side = GLASS_HAND.get(clip, "R") if (clip, frame_no) in BAR else None
+        if side:
+            p, d = glass_at(rig, rot, pos, side, spec.get("handScale", 1))
+            pint = to_mesh("glas", Field([cone(p, p + d * 0.19, 0.032, 0.045, "root")]), 0.004, 300)
+            mesh = bpy.data.meshes.new("glas")
+            mesh.from_pydata(pint[0].tolist(), [], pint[1].tolist())
+            o = bpy.data.objects.new("glas", mesh)
+            o.rotation_euler.z = turn
+            o.location = place
+            bpy.context.scene.collection.objects.link(o)
         if CLIPS[clip]["release"] is None and clip not in ("aim", "stance") or (CLIPS[clip]["release"] or 99) <= frame_no:
             continue
         r = rot["hand_R"]
@@ -314,6 +326,21 @@ SHEET = [("idle", 30), ("watch", 0), ("walk", 0), ("walk", 7), ("stance", 0), ("
 GESTURES = [("capTip", 14), ("capTip", 32), ("airGuitar", 28), ("airGuitar", 36), ("airGuitar", 78), ("bellyPat", 18),
             ("bellyPat", 62), ("flex", 21), ("flex", 57), ("glasses", 22), ("glasses", 48), ("glasses", 83),
             ("bow", 14), ("bow", 45), ("bow", 72), ("bow", 104), ("flex", 95), ("bellyPat", 89)]
+
+
+#: Haltungen der Gäste. Das Glas liegt wie in src/game/three/BarGuest.ts in der Hand.
+BAR = [("sit", 0), ("sitSip", 24), ("sitSip", 48), ("sitWave", 19), ("hold", 50), ("sip", 24),
+       ("sip", 48), ("wave", 26), ("lean", 0), ("leanNod", 19), ("polish", 0), ("polish", 6)]
+GLASS_HAND = {"polish": "L", "lean": None, "leanNod": None}
+
+
+def glass_at(rig, rot, pos, side, size):
+    """Achse und Boden des Glases in der Hand."""
+    s = -1 if side == "R" else 1
+    r = rot[f"hand_{side}"]
+    along, palm = np.array([s, 0, -1.0]) / np.sqrt(2), np.array([-s, 0, -1.0]) / np.sqrt(2)
+    base = along * 0.082 * size + palm * (0.034 * size + 0.03) + np.array([0, 0.075, 0])
+    return pos[f"hand_{side}"] + r @ base, r @ np.array([0, -1.0, 0])
 
 
 def portrait(scene, name, spec, rig, m):
@@ -408,7 +435,7 @@ def avatar_sheet(scene, combos, path, angles=(20,), head=False, pose=("idle", 30
 
 
 def main():
-    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}), ("--arm-grips", {"action": "store_true"}))
+    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--bar", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}), ("--arm-grips", {"action": "store_true"}))
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
@@ -432,16 +459,16 @@ def main():
             os.makedirs(BUILD, exist_ok=True)
             pickle.dump((m, rig), open(cache, "wb"))
         say(name, f"{len(m['faces'])} Dreiecke, Höhe {m['co'][:, 2].max():.2f} m, {time.time() - started:.1f} s")
-        if not a.portrait and not a.form and not a.gestures:
+        if not a.portrait and not a.form and not a.gestures and not a.bar:
             export(name + suffix, spec, rig, m, solver)
             write_maps(name + suffix, m)
         row.append((name, spec, rig, m))
     if a.portrait:
         for name, spec, rig, m in row:
             portrait(scene, name, spec, rig, m)
-    elif a.poses or a.gestures:
+    elif a.poses or a.gestures or a.bar:
         for name, spec, rig, m in row:
-            pose_sheet(scene, name, spec, rig, m, GESTURES if a.gestures else SHEET)
+            pose_sheet(scene, name, spec, rig, m, GESTURES if a.gestures else BAR if a.bar else SHEET)
     elif a.preview and row and row[0][0] != "arm":
         views = [(0, 0), (35, 0.9), (90, 1.8), (180, 2.7)] if len(row) == 1 else [(18, 0)]
         x = 0.0
