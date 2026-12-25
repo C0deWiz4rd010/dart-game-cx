@@ -122,6 +122,7 @@ export const careerDe = {
   achievements: {
     title: 'Erfolge',
     unlocked: (id: string): string => `Erfolg: ${careerDe.achievements.list[id]?.[0] ?? id}`,
+    summary: (ids: readonly string[]): string => `${ids.length > 1 ? 'Erfolge' : 'Erfolg'}: ${ids.map((id) => careerDe.achievements.list[id]?.[0] ?? id).join(', ')}`,
     since: (day: string) => `Seit dem ${day.split('-').reverse().join('.')}`,
     reached: 'Erreicht',
     open: 'Noch offen',

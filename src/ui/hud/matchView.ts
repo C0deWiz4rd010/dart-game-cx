@@ -9,6 +9,7 @@ import { threeDartAverage } from '../../game/rules/average';
 import { fieldById, type FieldId } from '../../game/rules/board';
 import { bestRoute, setupTarget } from '../../game/rules/checkout';
 import { de, fieldName } from '../strings.de';
+import type { Settled } from '../../game/throw/settleLanding';
 import type { Message } from './messageQueue';
 
 export interface HudSide {
@@ -100,6 +101,19 @@ export const hudModel = (state: MatchState): HudModel => ({
   tip: finishTip(state),
   tally: tallyOf(state)
 });
+
+export interface HitPop {
+  text: string;
+  /** 0 einfach, 1 Doppel oder Triple, 2 ab 50 Punkten */
+  level: 0 | 1 | 2;
+}
+
+/** Was am Einschlag kurz aus der Scheibe springt. Fehlwürfe und Überwerfen erklärt schon die Meldung. */
+export const hitPop = ({ kind, field, score }: Settled, state: MatchState): HitPop | null => {
+  if (kind !== 'stuck' || field.ring === 'miss' || state.outcome?.verdict.kind === 'bust') return null;
+  const points = countsPoints(state.format.mode) || state.format.mode === 'finish';
+  return { text: points ? String(score) : shortField(field.id), level: score >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
+};
 
 const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? de.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
 

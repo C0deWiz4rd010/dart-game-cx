@@ -317,8 +317,8 @@ class Shape:
                 c = a - up * size * 0.8
                 lines.append(groove([c - r @ S * size * 0.8, c, c + r @ S * size * 0.8], 0.0013, 0.0007))
         # Handlinien
-        lines.append(groove([local(p) for p in ((0.072, 0.034, 0.014), (0.056, 0.016, 0.019), (0.030, 0.004, 0.020))], 0.0016, 0.0008))
-        lines.append(groove([local(p) for p in ((0.066, -0.040, 0.014), (0.064, -0.012, 0.018), (0.076, 0.012, 0.016))], 0.0016, 0.0008))
+        lines.append(groove([local(p) for p in ((0.066, 0.020, 0.018), (0.054, 0.012, 0.019), (0.030, 0.004, 0.020))], 0.0016, 0.0008))
+        lines.append(groove([local(p) for p in ((0.064, -0.030, 0.018), (0.063, -0.012, 0.018), (0.072, 0.006, 0.017))], 0.0016, 0.0008))
         relief = total(*lines)
         tendons = [(local((0.016, joints[0][1] * 0.35, -0.018)), joints[0] + vec(-0.004, 0, 0.010)) for name, (joints, _, _) in self.fingers.items() if name != "thumb"]
 
@@ -373,7 +373,7 @@ class Shape:
         """Rosa mit hellem Rand"""
         _, along = self.nail_field(self.back(p))
         tip = np.clip((along - 0.66) / 0.07, 0, 1)[:, None]
-        return np.array([1.0, 0.80, 0.74]) * (1 - tip) + np.array([1.0, 0.96, 0.90]) * tip
+        return np.array([1.0, 0.72, 0.64]) * (1 - tip) + np.array([1.0, 0.93, 0.86]) * tip
 
 
 def grips(axes):

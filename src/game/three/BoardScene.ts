@@ -280,6 +280,14 @@ export class BoardScene {
     return { x: ((ndc.x + 1) / 2) * size.x, y: ((1 - ndc.y) / 2) * size.y };
   }
 
+  /** Wo ein Punkt der Scheibe gerade im Fenster zu sehen ist. `null`, solange die Kamera eine Figur zeigt. */
+  onScreen(p: PointMm): { x: number; y: number } | null {
+    if (this.shot && this.shot.kind !== 'impact' && this.shot.kind !== 'board') return null;
+    const ndc = boardToWorld(p, new THREE.Vector3()).project(this.camera);
+    const { left, top, width, height } = this.host.getBoundingClientRect();
+    return { x: left + ((ndc.x + 1) / 2) * width, y: top + ((1 - ndc.y) / 2) * height };
+  }
+
   /** Punkt auf der Scheibenebene unter einem Bildpunkt des Fensters. */
   boardAt(clientX: number, clientY: number): PointMm | null {
     const rect = this.host.getBoundingClientRect();

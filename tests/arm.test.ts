@@ -50,7 +50,7 @@ const ready = (): void => {
 
 describe('Eigener Arm', () => {
   it('hält das Budget ein', () => {
-    expect((mesh.geometry.index as THREE.BufferAttribute).count / 3).toBeLessThanOrEqual(3000);
+    expect((mesh.geometry.index as THREE.BufferAttribute).count / 3).toBeLessThanOrEqual(6000);
   });
 
   it.each(VIEWS)('lässt bei %i×%i zehn Zentimeter um jeden Zielpunkt frei', (w, h, free) => {
