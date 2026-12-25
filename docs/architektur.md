@@ -148,7 +148,7 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 
 Erreichbar über `?bar`, Plan und Etappen in [plan-bar.md](plan-bar.md).
 
-- `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Schulterblick und eigene Augen), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
+- `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Blick über die Schulter, bleibt vor Wänden), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
 - `tests/barRoom.test.mjs` vergleicht den Grundriss mit `kneipe.glb`. Wer in `room.py` Hocker oder Tische verschiebt, muss `PUB` in `floor.ts` anpassen.
 - `src/game/three/BarStage.ts` hält Figur, Gäste, Licht und Kamera. `BoardScene.enterBar` räumt dafür Gegner, Wurfarm und ungenutzte Darts weg, `leaveBar` stellt das Match-Licht wieder her.
 - `CharacterLibrary.create(spec, look, size)`: `guest` verkleinert die Bilder beim Laden, `self` nur den Mund, `full` gilt fürs Match. Die Größe gehört zum Schlüssel im Zwischenspeicher.

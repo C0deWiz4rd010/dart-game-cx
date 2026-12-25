@@ -178,14 +178,10 @@ describe('Kamera in der Bar', () => {
     expect(camera.yaw).toBeCloseTo(2, 1);
   });
 
-  it('hält beim Wechsel der Ansicht das Gesicht gegenüber im Bild', () => {
+  it('steht im Gespräch weiter seitlich', () => {
     const camera = new FollowCamera(0);
     camera.talking = true;
     camera.snap(1);
-    expect(camera.yaw).toBeGreaterThan(1.2);
-    expect(camera.toggle()).toBe('eyes');
-    expect(camera.yaw).toBeCloseTo(1, 5);
-    expect(camera.toggle()).toBe('shoulder');
     expect(camera.yaw).toBeGreaterThan(1.2);
   });
 
@@ -200,18 +196,16 @@ describe('Gehen mit Tasten', () => {
     for (let t = 0; t < ms; t += 16) stroll.step(16, false);
   };
 
-  it.each(['shoulder', 'eyes'] as const)('seitwärts geht seitwärts und nicht im Kreis (%s)', (kind) => {
+  it('seitwärts geht seitwärts und nicht im Kreis', () => {
     const stroll = new Stroll(PUB, { x: 1.5, z: 2 }, 0);
-    stroll.look.kind = kind;
     hold(stroll, 0, 1, 2000);
     expect(stroll.look.yaw).toBeCloseTo(0, 5);
     expect(stroll.walker.at.x).toBeLessThan(-0.3);
     expect(stroll.walker.at.z).toBeCloseTo(2, 1);
   });
 
-  it.each(['shoulder', 'eyes'] as const)('rückwärts und loslassen dreht den Blick nicht um (%s)', (kind) => {
+  it('rückwärts und loslassen dreht den Blick nicht um', () => {
     const stroll = new Stroll(PUB, { x: 0, z: 3.4 }, 0);
-    stroll.look.kind = kind;
     hold(stroll, -1, 0, 800);
     hold(stroll, 0, 0, 3000);
     expect(stroll.look.yaw).toBeCloseTo(0, 5);

@@ -128,7 +128,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Klang | 17,3 MB sind auf 1,3 MB verkleinert: kurze Schleifen aus ganzen Takten, 24 kHz, MP3 mit 40 bis 80 kbit/s | MP3 spielt jeder Browser. Opus wäre noch kleiner, läuft aber auf älteren iPhones nicht | `CLIPS` in `tools/audio/clips.mjs` | Klingt die Musik zu dumpf? Dann `rate` und `kbit` erhöhen |
 | Klang | Beim Werfen spielt die Musik leise, im Menü und beim Auftritt lauter | Einschlag und Ring sollen die Hauptrolle behalten | `LEVELS` in `src/game/audio/Ambience.ts` | Passt die Lautstärke? |
 | Klang | Der Jubel läuft langsamer und damit tiefer | Aufgenommen sind Jugendliche | `crowd` in `src/game/GameApp.ts` | |
-| Bar B1 | Ansicht über die Schulter ist eingestellt, eigene Augen per Knopf | Der Avatar bekommt einen Auftritt. Beides steht zum Vergleich bereit | `src/game/bar/camera.ts` | Welche Ansicht soll bleiben? |
+| Bar B1 | Es bleibt beim Blick über die Schulter. Die Ansicht durch die eigenen Augen ist entfernt, sie liegt noch in Git (69bd230) | Von John am 25.12.2026 entschieden | `src/game/bar/camera.ts` | |
 | Bar B1 | Gehtempo 1,25 m/s | Entspanntes Gehen, der Raum ist nur fünf Meter tief | `WALK_SPEED` in `src/game/bar/Walker.ts` | Zu langsam oder zu schnell? |
 | Bar B1 | Ziehen schiebt den Raum: Wer nach rechts zieht, sieht mehr von links | Wie auf Karten am Handy | `TURN_PER_WIDTH` in `src/ui/screens/bar.ts` | Richtig herum? |
 | Bar B1 | Ein Tipp darf 400 ms dauern statt der geplanten 250 | Langsame Tipps gingen sonst verloren, Ziehen erkennt schon der Weg | `TAP_MS` in `src/game/bar/TapGesture.ts` | |

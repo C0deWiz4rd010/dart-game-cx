@@ -158,13 +158,9 @@ export class GameApp {
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
       bar: {
-        get view() {
-          return app.scene.bar.view;
-        },
         tap: (at) => this.scene.bar.tap(at),
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
         steer: (steering) => this.scene.bar.steer(steering),
-        toggleView: () => this.scene.bar.toggleView(),
         onJump: (run) => run()
       },
       reset: () => {

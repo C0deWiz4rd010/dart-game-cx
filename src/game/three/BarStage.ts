@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fovOf, type ViewKind } from '../bar/camera';
+import { fovOf } from '../bar/camera';
 import { PUB, untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
@@ -107,10 +107,6 @@ export class BarStage {
     return this.stroll.idleMs > 500;
   }
 
-  get view(): ViewKind {
-    return this.look.kind;
-  }
-
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. */
   async enter(spec: FigureSpec, tier: Tier): Promise<void> {
     this.planned = GUEST_COUNT[tier];
@@ -168,11 +164,6 @@ export class BarStage {
   turn(yaw: number, pitch: number): void {
     this.look.turn(yaw, pitch);
     this.stroll.idleMs = 0;
-  }
-
-  /** Wechselt zwischen Schulterblick und eigenen Augen. */
-  toggleView(): ViewKind {
-    return this.look.toggle();
   }
 
   /** Tipp an einer Stelle des Bildes, gemessen von links oben. */
@@ -304,7 +295,7 @@ export class BarStage {
       const { place, view } = guest;
       guest.owedMs += dtMs;
       const far = Math.hypot(eye.x - place.x, eye.z - place.z);
-      const blocks = far <= TOO_CLOSE_M || (this.look.kind === 'shoulder' && toLine(place, eye, at) < IN_LINE_M);
+      const blocks = far <= TOO_CLOSE_M || toLine(place, eye, at) < IN_LINE_M;
       const seen = !blocks && this.frustum.intersectsSphere(sphere.set(point.set(place.x, 0.9, place.z), 1.05));
       view.root.visible = guest.shadow.visible = seen;
       if (!seen || (far > FAR_M && (this.frames + i) % FAR_EVERY !== 0)) return;

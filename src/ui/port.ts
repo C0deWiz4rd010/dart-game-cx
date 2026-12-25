@@ -3,7 +3,6 @@ import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
-import type { ViewKind } from '../game/bar/camera';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { MatchRequest } from './screens/setup';
@@ -36,11 +35,9 @@ export interface AppPort {
 
 /** Bedienung der begehbaren Bar. */
 export interface BarPort {
-  readonly view: ViewKind;
   tap(at: Pixel): void;
   turn(yaw: number, pitch: number): void;
   steer(steering: Steering): void;
-  toggleView(): ViewKind;
   /** Bei „Weniger Bewegung“: Der Bildschirm blendet ab, ruft `run` auf und blendet wieder auf. */
   onJump: (run: () => void) => void;
 }

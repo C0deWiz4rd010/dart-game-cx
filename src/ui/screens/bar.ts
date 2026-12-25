@@ -18,23 +18,18 @@ const TURN_PER_WIDTH = 2.3;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
-/** Bildschirm der begehbaren Bar: oben Zurück und Ansicht, der Rest gehört dem Raum. */
+/** Bildschirm der begehbaren Bar: oben Zurück, der Rest gehört dem Raum. */
 export const createBar = (router: Router, app: AppPort): FramedScreen => {
   const gesture = new TapGesture();
   const held = new Set<string>();
   const stage = h('div', { class: 'bar__stage', tabindex: '0', role: 'application', 'aria-label': barDe.stage });
   const hint = h('p', { class: 'bar__hint', role: 'status' });
   const fade = h('div', { class: 'bar__fade', 'aria-hidden': 'true' });
-  const viewButton = h('button', { type: 'button', class: 'bar__view', onclick: () => {
-    app.bar.toggleView();
-    label();
-  } });
-  const label = (): void => viewButton.replaceChildren(barDe.view[app.bar.view]);
   const el = h(
     'section',
     { class: 'screen screen--bar' },
     stage,
-    h('header', { class: 'bar__top' }, h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')), h('h1', { class: 'sr-only' }, barDe.title), viewButton),
+    h('header', { class: 'bar__top' }, h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')), h('h1', { class: 'sr-only' }, barDe.title)),
     hint,
     fade
   );
@@ -108,7 +103,6 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     el,
     view: stage,
     enter: () => {
-      label();
       hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barDe.touch : barDe.mouse;
       hint.classList.add('is-on');
       window.clearTimeout(timer);

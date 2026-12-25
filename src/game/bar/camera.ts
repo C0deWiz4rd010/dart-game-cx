@@ -2,9 +2,6 @@ import type { Vec3 } from '../throw/flightPath';
 import type { Spot } from './floor';
 import { angleTo } from './Walker';
 
-/** Über die Schulter oder durch die eigenen Augen. */
-export type ViewKind = 'shoulder' | 'eyes';
-
 /** Darin bleibt die Kamera: vor Wänden, Theke, Deckenbalken und Hängelampen. */
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
@@ -39,7 +36,6 @@ const reach = (from: Vec3, dir: Vec3): number => {
 
 /** Kamera hinter der Figur. `yaw` zählt wie die Blickrichtung der Figur: 0 schaut zur Theke. */
 export class FollowCamera {
-  kind: ViewKind = 'shoulder';
   /** Im Gespräch steht die Kamera weiter seitlich, sonst verdeckt der eigene Kopf das Gesicht gegenüber. */
   talking = false;
   pitch = PITCH.start;
@@ -48,17 +44,9 @@ export class FollowCamera {
 
   constructor(public yaw: number) {}
 
-  /** Wechselt die Ansicht. Im Gespräch bleibt das Gesicht gegenüber im Bild. */
-  toggle(): ViewKind {
-    this.yaw = angleTo(0, this.yaw - this.aside);
-    this.kind = this.kind === 'eyes' ? 'shoulder' : 'eyes';
-    this.yaw = angleTo(0, this.yaw + this.aside);
-    return this.kind;
-  }
-
   /** So weit schaut die Kamera an der eigenen Figur vorbei. */
   private get aside(): number {
-    return this.talking && this.kind === 'shoulder' ? TALK_YAW : 0;
+    return this.talking ? TALK_YAW : 0;
   }
 
   /** Der Spieler dreht den Blick, Winkel im Bogenmaß. */
@@ -85,19 +73,14 @@ export class FollowCamera {
     this.quietMs += dtMs;
     if (!going || this.quietMs < HANDS_OFF_MS) return;
     const off = angleTo(this.yaw, heading + this.aside);
-    if (this.kind === 'shoulder' && Math.abs(off) > 2.7) return;
-    const rate = this.kind === 'eyes' ? 4.5 : 2.4;
-    this.yaw = angleTo(0, this.yaw + off * (1 - Math.exp((-rate * dtMs) / 1000)));
+    if (Math.abs(off) > 2.7) return;
+    this.yaw = angleTo(0, this.yaw + off * (1 - Math.exp((-2.4 * dtMs) / 1000)));
     this.pitch += (PITCH.start - this.pitch) * (1 - Math.exp((-0.8 * dtMs) / 1000));
   }
 
   place(at: Spot, headY: number, aspect: number, dtMs: number): Eye {
     const dir = { x: Math.sin(this.yaw) * Math.cos(this.pitch), y: Math.sin(this.pitch), z: Math.cos(this.yaw) * Math.cos(this.pitch) };
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
-    if (this.kind === 'eyes') {
-      const eye = { x: at.x, y: headY + 0.02, z: at.z };
-      return { eye, target: ahead(eye), showsSelf: false };
-    }
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
     const side = reach({ x: at.x, y: 1, z: at.z }, { x: right.x, y: 0, z: right.z });
     const shoulder = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);

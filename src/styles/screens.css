@@ -1758,7 +1758,7 @@
   margin: 0;
 }
 
-/* Begehbare Bar: Die Szene füllt alles, darüber liegen nur Zurück, Ansicht und ein Hinweis. */
+/* Begehbare Bar: Die Szene füllt alles, darüber liegen nur Zurück und ein Hinweis. */
 .screen--bar {
   display: block;
   padding: 0;

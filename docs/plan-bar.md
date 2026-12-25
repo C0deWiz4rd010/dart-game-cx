@@ -34,7 +34,7 @@ Probebild aus dem laufenden Spiel mit den heutigen Modellen, von Hand gestellt u
 
 | Frage | Vorschlag | Grund |
 |---|---|---|
-| Ansicht | Von hinten, leicht seitlich über die Schulter | Der Avatar bekommt einen Auftritt, und die Bildmitte bleibt frei. In der Ich-Ansicht wird einem auf dem Handy leichter schwindlig. B1 zeigt beide zum Vergleich |
+| Ansicht | Von hinten, leicht seitlich über die Schulter | Der Avatar bekommt einen Auftritt, und die Bildmitte bleibt frei. In der Ich-Ansicht wird einem auf dem Handy leichter schwindlig. **Von John entschieden am 25.12.2026** |
 | Steuerung | Auf eine Stelle, eine Person oder ein Ding tippen, die Figur geht hin. Ziehen dreht den Blick. Am Rechner auch WASD und Pfeiltasten | Ein Finger genügt, wie beim Werfen |
 | Rolle | Zusätzlich zur Startseite | Wer nur werfen will, verliert keine Zeit |
 | Gäste | Höchstens fünf zugleich, Kalle eingerechnet, wechselnd nach Karrierestand | Bildspeicher und Übersicht |
@@ -86,7 +86,7 @@ Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 ist die 
 - Laufen in der heutigen Kneipe, noch mit ihren Lücken.
 - Neuer Gang mit längeren Schritten für etwa 1,2 m/s, dazu Losgehen, Anhalten und Drehen. Das Tempo der Schritte folgt der Beinlänge.
 - Licht für Figuren im ganzen Raum. Es ist nur in der Bar an, damit Scheibe und Darts im Match gleich aussehen.
-- Kamera mit Wandabstand, beide Ansichten zum Umschalten.
+- Kamera mit Wandabstand. Die Ansicht durch die eigenen Augen war zum Vergleich dabei und ist wieder entfernt.
 - Tippen und Ziehen klar getrennt: bis 8 Punkte Weg und 400 ms ist es ein Tipp, sonst dreht es den Blick. Ziele sind mindestens 44 Punkte groß und gehen vor dem Boden.
 - Fünf einfache Gäste zum Messen. Die automatische Grafikstufe misst auch in der Bar, bisher tut sie das nur im Match.
 
@@ -94,7 +94,7 @@ Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 ist die 
 
 Gemessen in B1 mit fünf Gästen: höchstens 18 Zeichenaufrufe und 65.000 Dreiecke, rund 62 MB Bilder in der Szene. Die Bildrate am Handy ist noch offen.
 
-**Danach Halt.** Du probierst es am Handy und entscheidest über Ansicht, Steuerung und Tempo. Fühlt sich das Gehen nicht gut an, ist hier Schluss, bevor der große Teil beginnt.
+**Danach Halt.** Du probierst es am Handy und entscheidest über Steuerung und Tempo. Die Ansicht steht fest. Fühlt sich das Gehen nicht gut an, ist hier Schluss, bevor der große Teil beginnt.
 
 ### B2. Die ganze Kneipe
 
