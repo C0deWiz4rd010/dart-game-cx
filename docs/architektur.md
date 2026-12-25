@@ -95,6 +95,12 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - Bildschirme (`src/ui/screens/*`) kennen das Spiel nur über `AppPort` aus `src/ui/port.ts`. `GameApp` erfüllt ihn. Ein neuer Bildschirm braucht eine Kennung in `ScreenId` und einen Eintrag in `Shell.ts`.
 - Optionen und Hilfe über einem Match halten nur die Uhr an. Jeder andere Bildschirm schließt das Match. „Weiterspielen“ öffnet es aus dem gesicherten Stand, der nach jedem Dart geschrieben wird.
 
+## Oberfläche
+
+- Farben und Formen stehen in `src/styles/tokens.css`, `base.css` enthält Knöpfe und Kacheln. Jeder Knopf hat eine Fläche (`--top`) und einen Fuß (`--foot`).
+- `createFrame` baut jeden Menübildschirm. Mit `stage` legt ein Bildschirm Bedienung über die Szene, so macht es die Startseite mit Namensschild und Pfeilen.
+- Bildsymbole, Logo und App-Symbole kommen aus `tools/blender/icons.py`: `node tools/blender/build.mjs icons --only=pokal,logo`, ohne `--only` alle in etwa 40 Sekunden. Im Code liefert sie `picture(id)`. `tools/icons.mjs` ist der alte Zeichner und wird nicht mehr gebraucht.
+
 ## Raum
 
 - `tools/blender/room.py` baut die Kneipe, `halle.py` die Stadthalle. Beide nutzen `raumkit.py`: Materialien, Formen und das Backen des Cycles-Lichts in zwei Bilder (`wand` um die Scheibe, `raum` für den Rest) nach `public/assets/room/`. Neu backen: `node tools/blender/build.mjs room halle --samples=96`, etwa fünf Minuten je Raum. `--preview --samples=14` zeigt in 20 Sekunden Ansichten in `assets-src/.build/raum/`.

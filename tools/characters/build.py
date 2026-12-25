@@ -18,7 +18,7 @@ from common import args, beauty, camera, reset, save_image, say, srgb, studio, u
 from clips import CLIPS, HANDS, Solver, aim_pose, sample, to_quat
 from figure import SLOTS, Body, build_logos, build_parts
 from glb import Glb, rot_gl
-from rig import ROOT, Rig, skin
+from rig import HEAD_DROP, HEAD_SCALE, ROOT, Rig, skin
 from sdf import Field, cone, euler, to_mesh
 
 BUILD = os.path.join(ROOT, "assets-src/.build/figuren")
@@ -72,7 +72,8 @@ def build_figure(spec, scale, size, form=False):
     rig = Rig(spec.get("legScale", 1), spec.get("armScale", 1), spec.get("handScale", 1))
     names = rig.deform
     items = shape_parts(spec, rig, scale)
-    casters = [item for other in spec.get("casters", []) for item in shape_parts(other, Rig(1, 1, spec.get("handScale", 1)), 0.5)]
+    # Dasselbe Skelett, sonst stehen die Schattenwerfer in anderer Höhe und schneiden Flächen weg.
+    casters = [item for other in spec.get("casters", []) for item in shape_parts(other, rig, 0.5)]
     drop_hidden(items, casters)
     for item in items:
         part, co = item["part"], item["co"]
@@ -86,7 +87,7 @@ def build_figure(spec, scale, size, form=False):
         item["uv"] = uv[offset:offset + len(item["faces"])]
         offset += len(item["faces"])
     flat = np.ones((4, 4, 3))
-    normal_map, colour_map = (flat * (0.5, 0.5, 1), flat) if form else bake(bpy.context.scene, items, size, casters, spec.get("deepest", 0.3))
+    normal_map, colour_map = (flat * (0.5, 0.5, 1), flat) if form else bake(bpy.context.scene, items, size, casters, spec.get("deepest", 0.62))
 
     m = {k: [] for k in ("co", "normal", "slot", "joints", "weights", "uv", "faces")}
     start = 0
@@ -112,7 +113,28 @@ def build_figure(spec, scale, size, form=False):
     if logos:
         logos["joints"], logos["weights"] = limit_weights(names, logos.pop("weights_by_bone"), len(logos["co"]))
     m["logo"] = logos
+    enlarge_head(spec, rig, m)
     return rig, m
+
+
+HEAD_BONES = ("head", "socket_head", "eye_", "lidUp_", "lidLow_", "brow_")
+
+
+def enlarge_head(spec, rig, m):
+    """Großer Kopf auf kurzem Hals: Erst nach dem Backen gestreckt, so bleiben alle Maße im Kopf beim Alten."""
+    scale, drop = spec.get("headScale", HEAD_SCALE), spec.get("headDrop", HEAD_DROP)
+    pivot = rig.head["head"].copy()
+    names = rig.deform
+    is_head = np.array([n.startswith(HEAD_BONES) for n in names], float)
+    is_neck = np.array([n == "neck" for n in names], float)
+    for part in (m, m["face"]):
+        if part:
+            head = (part["weights"] * is_head[part["joints"]]).sum(1)[:, None]
+            neck = (part["weights"] * is_neck[part["joints"]]).sum(1)[:, None]
+            part["co"] = part["co"] + head * (scale - 1) * (part["co"] - pivot) - (head + 0.5 * neck) * np.array([0, 0, drop])
+    for name in rig.names:
+        if name.startswith(HEAD_BONES):
+            rig.head[name] = pivot + scale * (rig.head[name] - pivot) - (0, 0, drop)
 
 
 def face_patch(item, rig):
@@ -243,7 +265,7 @@ def write_grips(solver):
         file.write("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in out.items()) + "\n}\n")
 
 
-def open_eyes(g, up=30, low=26):
+def open_eyes(g, up=39, low=36):
     """Lider für Vorschaubilder öffnen, im Spiel macht das die Mimik."""
     for side in "RL":
         g[f"lidUp_{side}"] = g["head"] @ euler(-up, 0, 0)
@@ -437,7 +459,7 @@ def main():
         if a.head:
             top = row[0][3]["co"][:, 2].max()
             camera(scene, (width / 2 - 0.45, -9, top - 0.1), (width / 2 - 0.45, 0, top - 0.33), ortho=1.75)
-            beauty(scene, path.replace(".png", "-kopf.png"), 1600, 700, 48)
+            beauty(scene, path.replace(".png", "-kopf.png"), 1100, 481, 20)
         else:
             camera(scene, (width / 2, -9, 1.0), (width / 2, 0, 0.88), ortho=width + 1.1)
             beauty(scene, path, 1600, int(1600 * 1.95 / (width + 1.1)), 32)

@@ -37,7 +37,7 @@ const render = async () => {
     const view = await library.create(avatarSpec({ ...DEFAULT_AVATAR, logo: null, ...change }, 'right'));
     scene.add(view.root);
     view.setExpression('smile');
-    view.lookAt(new THREE.Vector3(0.5, 1.62, 3));
+    view.lookAt(new THREE.Vector3(0.5, 1.5, 3));
     for (let i = 0; i < 12; i += 1) view.update(50);
     const distance = half / Math.tan(THREE.MathUtils.degToRad(10));
     camera.position.set(Math.sin(side) * distance, y + 0.03, Math.cos(side) * distance);
@@ -51,11 +51,11 @@ const render = async () => {
   const each = async (count, run) => {
     for (let i = 0; i < count; i += 1) await run(i);
   };
-  await each(AVATAR_COUNTS.head, (i) => shoot(`kopf-${i}`, { head: i }, [1.56, 0.21, 0.25]));
-  await each(AVATAR_COUNTS.hair, (i) => shoot(`haar-${i}`, { hair: i }, [1.57, 0.235, 0.6]));
-  await each(AVATAR_COUNTS.outfit, (i) => shoot(`outfit-${i}`, { outfit: i }, [1.17, 0.36, 0.35]));
-  await shoot('zubehoer-ohne', {}, [1.56, 0.23, 0.35]);
-  await each(AVATAR_COUNTS.accessory, (i) => shoot(`zubehoer-${i}`, { accessory: i }, [i === 2 ? 1.47 : 1.58, i === 2 ? 0.26 : 0.23, 0.35]));
+  await each(AVATAR_COUNTS.head, (i) => shoot(`kopf-${i}`, { head: i }, [1.44, 0.275, 0.25]));
+  await each(AVATAR_COUNTS.hair, (i) => shoot(`haar-${i}`, { hair: i }, [1.46, 0.31, 0.6]));
+  await each(AVATAR_COUNTS.outfit, (i) => shoot(`outfit-${i}`, { outfit: i }, [1.04, 0.38, 0.35]));
+  await shoot('zubehoer-ohne', {}, [1.44, 0.3, 0.35]);
+  await each(AVATAR_COUNTS.accessory, (i) => shoot(`zubehoer-${i}`, { accessory: i }, [i === 2 ? 1.33 : 1.46, i === 2 ? 0.34 : 0.3, 0.35]));
   return images;
 };
 

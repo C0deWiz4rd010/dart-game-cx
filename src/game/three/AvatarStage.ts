@@ -5,13 +5,13 @@ import { ModelStage } from './ModelStage';
 
 /** Ausschnitt: Höhe der Mitte und halbe Bildgröße in Metern. */
 const VIEWS = {
-  body: { y: 0.87, w: 0.5, h: 0.96 },
-  party: { y: 0.95, w: 0.62, h: 1.04 },
-  head: { y: 1.55, w: 0.27, h: 0.27 },
-  chest: { y: 1.22, w: 0.42, h: 0.42 }
+  body: { y: 0.84, w: 0.5, h: 0.93 },
+  party: { y: 0.93, w: 0.64, h: 1.04 },
+  head: { y: 1.43, w: 0.34, h: 0.34 },
+  chest: { y: 1.09, w: 0.42, h: 0.42 }
 } as const;
 /** Blick zum Betrachter, wie er am Anfang steht. */
-const FRONT = new Vector3(0.9, 1.65, 2.6);
+const FRONT = new Vector3(0.9, 1.5, 2.6);
 export type AvatarViewId = keyof typeof VIEWS;
 
 /** Der eigene Avatar im Editor, drehbar mit Finger oder Maus. */

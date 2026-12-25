@@ -4,11 +4,13 @@ Aufruf: node tools/blender/build.mjs icons [--only=pokal,logo]
 """
 import math
 import os
+import sys
 
 import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import args, beauty, camera, principled, reset, srgb, studio
 
 CREAM, RED, GREEN, INK = "#f4e6c6", "#c4271f", "#137a45", "#1b1a1c"
@@ -132,8 +134,16 @@ def text(line, size, material, at, depth=0.1, bevel=0.02, turn=(90, 0, 0)):
     curve.align_x, curve.align_y = "CENTER", "CENTER"
     if os.path.exists(FONT):
         curve.font = bpy.data.fonts.load(FONT, check_existing=True)
-    ob = bpy.data.objects.new("text", curve)
-    ob.data.materials.append(mat(material))
+    flat = curve.copy()
+    flat.bevel_depth = 0
+    reach = [v.co.y for v in bpy.data.meshes.new_from_object(bpy.data.objects.new("flach", flat)).vertices]
+    shape = bpy.data.meshes.new_from_object(bpy.data.objects.new("rund", curve))
+    # An spitzen Ecken schießt die Rundung weit über den Buchstaben hinaus.
+    for v in shape.vertices:
+        v.co.y = min(max(v.co.y, min(reach) - bevel), max(reach) + bevel)
+    shape.materials.clear()
+    shape.materials.append(mat(material))
+    ob = bpy.data.objects.new("text", shape)
     ob.matrix_world = Matrix.Translation(at) @ Euler([math.radians(a) for a in turn]).to_matrix().to_4x4()
     bpy.context.collection.objects.link(ob)
     return ob
@@ -242,13 +252,13 @@ def blitz():
 
 
 def logo():
-    board(1.32, (0, 0.5, 0.1), 0.2)
+    board(1.2, (0, 0.5, 0.1), 0.2)
     for line, size, z, colour in (("DART", 1.12, 0.5, "cream"), ("STRIKE", 1.12, -0.5, "red")):
         text(line, size, "ink", (0, 0.1, z), 0.1, 0.085)
         text(line, size, "brass", (0, 0.0, z), 0.08, 0.05)
         text(line, size, colour, (0, -0.12, z), 0.05, 0.012)
-    dart((1.22, 0.2, 0.2), (0.5, -0.62, 0.42), 1.15, "green")
-    return (0.12, 0, 0.08), 3.75
+    dart((0.62, 0.4, 1.0), (0.7, -0.6, 0.12), 1.15, "green")
+    return (0.04, 0, 0.1), 4.2
 
 
 def app():
@@ -281,7 +291,7 @@ def shot(root_path, name, motif, size, fill, ground):
         back = principled("grund", srgb("#1f5540"), 0.9)
         wall = mesh([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [(0, 1, 2, 3)])
         wall.data.materials.append(back)
-        wall.matrix_world = Matrix.Translation(Vector(target) - offset.normalized() * 1.6) @ cam.matrix_world.to_3x3().to_4x4()
+        wall.matrix_world = Matrix.Translation(Vector(target) - offset.normalized() * 1.6) @ cam.rotation_euler.to_matrix().to_4x4()
     beauty(scene, os.path.join(root_path, name), *size, 40, alpha=not ground)
 
 

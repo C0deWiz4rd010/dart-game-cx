@@ -107,8 +107,8 @@ export class FaceController {
       const pitch = this.gaze.pitch + this.drift.y - (look.pupil?.y ?? 0) * 12 * DEG;
       bones.eye.rotation.set(pitch, this.gaze.yaw + this.drift.x + (look.pupil?.x ?? 0) * 14 * DEG, 0);
       // Das Oberlid folgt dem Blick ein Stück, wie bei echten Augen.
-      bones.lidUp.rotation.x = (12 - 47 * s.open) * DEG + pitch * 0.4 * s.open;
-      bones.lidLow.rotation.x = (12 + 24 * Math.min(s.open, 1) * (1 - 1.3 * s.low)) * DEG;
+      bones.lidUp.rotation.x = (12 - 62 * s.open) * DEG + pitch * 0.4 * s.open;
+      bones.lidLow.rotation.x = (12 + 30 * Math.min(s.open, 1) * (1 - 1.3 * s.low)) * DEG;
       bones.brow.position.set(bones.browRest.x, bones.browRest.y + s.lift * 0.001, bones.browRest.z);
       bones.brow.rotation.z = (side === 'R' ? -1 : 1) * s.tilt * 0.62;
     }
