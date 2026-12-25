@@ -3,6 +3,7 @@ export type MessageKind =
   | 'legWin'
   | 'bust'
   | 'oneEighty'
+  | 'feat'
   | 'finishChance'
   | 'bounceOut'
   | 'visitTotal'
@@ -29,6 +30,7 @@ export const RULES: Record<MessageKind, MessageRule> = {
   legWin: { priority: 95, minMs: 2200, maxMs: 4000, ttlMs: null },
   bust: { priority: 90, minMs: 1600, maxMs: 2200, ttlMs: null },
   oneEighty: { priority: 80, minMs: 2000, maxMs: 2600, ttlMs: 2500 },
+  feat: { priority: 70, minMs: 1600, maxMs: 2600, ttlMs: 8000 },
   finishChance: { priority: 60, minMs: 1200, maxMs: 2400, ttlMs: 1500 },
   bounceOut: { priority: 50, minMs: 900, maxMs: 1600, ttlMs: 1000 },
   visitTotal: { priority: 40, minMs: 1000, maxMs: 1800, ttlMs: 1500 },

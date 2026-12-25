@@ -4,7 +4,7 @@ import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { assetUrl } from '../../game/three/assets';
 import { DartStage } from '../../game/three/DartStage';
 import { prefersReducedMotion } from '../a11y/motion';
-import { button, centreChecked, h } from '../dom';
+import { button, centreChecked, h, facts } from '../dom';
 import { formatName } from '../hud/matchView';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -18,9 +18,6 @@ const signed = (n: number): string => (n === 0 ? '±0' : n > 0 ? `+${n}` : `−$
 
 /** Unter 40 und über 90 wirkt ein Wert nicht mehr, der Balken zeigt genau diesen Bereich. */
 const share = (value: number): string => `${((value - 40) / 50) * 100}%`;
-
-const facts = (entries: readonly (readonly [string, string])[]): HTMLElement =>
-  h('dl', { class: 'facts' }, ...entries.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value))));
 
 const values = (set: DartSet, worn: DartSet): HTMLElement => {
   const compare = set !== worn;

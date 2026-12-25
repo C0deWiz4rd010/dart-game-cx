@@ -66,3 +66,7 @@ export const textField = (label: string, value: string, maxLength: number, onPic
   const input = h('input', { type: 'text', maxLength, value, autocomplete: 'off', onchange: () => onPick(input.value.trim()) });
   return h('label', { class: 'field' }, h('span', {}, label), input);
 };
+
+/** Liste aus Bezeichnung und Wert. */
+export const facts = (entries: readonly (readonly [string, string])[]): HTMLElement =>
+  h('dl', { class: 'facts' }, ...entries.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value))));

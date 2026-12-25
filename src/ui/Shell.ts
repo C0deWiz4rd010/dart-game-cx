@@ -11,6 +11,7 @@ import { createModes } from './screens/modes';
 import { createOpponents } from './screens/opponents';
 import { createSettings } from './screens/settings';
 import { DEFAULT_CHOICE } from './screens/setup';
+import { createStats } from './screens/stats';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
 
@@ -46,6 +47,7 @@ export class Shell {
       ['career', createCareer(router, app)],
       ['workshop', createWorkshop(router, app)],
       ['avatar', createAvatar(router, app)],
+      ['stats', createStats(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)]
     ];

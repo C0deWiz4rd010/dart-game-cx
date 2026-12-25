@@ -22,8 +22,8 @@ import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, type CareerBooking, type CareerMatch } from './career/career';
-import { emptied, isDue, record, startRecorder, type Recorder } from './career/stats';
+import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
@@ -112,6 +112,8 @@ export class GameApp {
   private entrance: Promise<void> = Promise.resolve();
   /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
   private featCoins = 0;
+  /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
+  private news: string[] = [];
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -338,8 +340,15 @@ export class GameApp {
     } else {
       this.closeMatch();
       this.clock.resume('menu');
+      this.syncDay();
     }
     this.scene.setFreeArea(view);
+  }
+
+  /** Neuer Tag, neues Ziel. Nie während eines Matches. */
+  private syncDay(): void {
+    const next = withDaily(this.save, localDay());
+    if (next.daily !== this.save.daily) this.store.update((save) => void (save.daily = next.daily));
   }
 
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
@@ -429,6 +438,7 @@ export class GameApp {
     this.career = null;
     this.booking = null;
     this.featCoins = 0;
+    this.news = [];
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
@@ -477,10 +487,16 @@ export class GameApp {
     this.scene.portraitWanted = rivalSeat >= 0;
     this.scene.clearPortrait();
     begin(this.runner);
-    this.recorder = this.runner.state && startRecorder(this.runner.state, { day: localDay(), goalId: null, assist: this.save.owner.assist });
+    this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : seats[seat] ? this.scene.selfPortrait : null));
     this.syncHud();
     this.ui.router.go('match');
+  }
+
+  private recorderSetup(): RecorderSetup {
+    this.syncDay();
+    const { daily, owner } = this.save;
+    return { day: localDay(), goalId: daily && !daily.done ? daily.goalId : null, assist: owner.assist };
   }
 
   /** Bucht eigene Aufnahmen und Legs, sobald sie zu Ende sind. */
@@ -493,10 +509,18 @@ export class GameApp {
   private book(rec: Recorder): void {
     this.store.update((save) => {
       const booking = bookRecord(save, rec);
-      this.featCoins += booking.coins;
+      this.featCoins += booking.coins - (booking.dailyDone ? COINS.daily : 0);
+      this.announce(booking.achievements, booking.dailyDone);
       Object.assign(save, booking.save);
     });
     this.recorder = emptied(rec);
+  }
+
+  private announce(achievements: readonly string[], dailyDone = false): void {
+    const lines = [...achievements.map(careerDe.achievements.unlocked), ...(dailyDone ? [careerDe.daily.reached(COINS.daily)] : [])];
+    for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
+    if (lines.length > 0) this.audio.play('ui');
+    this.news.push(...lines);
   }
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
@@ -504,7 +528,9 @@ export class GameApp {
     if (!this.career) return;
     this.store.update((save) => {
       this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay());
-      if (this.booking) Object.assign(save, this.booking.save);
+      if (!this.booking) return;
+      this.announce(this.booking.achievements);
+      Object.assign(save, this.booking.save);
     });
   }
 
@@ -788,7 +814,8 @@ export class GameApp {
       lines: [
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(best ? [de.card.best] : []),
-        ...careerLines(this.booking, this.featCoins)
+        ...careerLines(this.booking, this.featCoins),
+        ...this.news
       ],
       table: {
         head: values((i) => (duel ? seats[i].name : '')),

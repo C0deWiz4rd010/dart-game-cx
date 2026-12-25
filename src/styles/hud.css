@@ -444,6 +444,11 @@
   background: #5a1f1a;
 }
 
+.toast[data-kind='feat'] {
+  background: #20352f;
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+
 .toast[data-kind='oneEighty'],
 .toast[data-kind='legWin'],
 .toast[data-kind='matchWin'] {

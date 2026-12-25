@@ -1,0 +1,98 @@
+import { ACHIEVEMENTS } from '../../game/career/achievements';
+import { COINS } from '../../game/career/career';
+import { threeDartAverage } from '../../game/rules/average';
+import { button, facts, h } from '../dom';
+import type { AppPort } from '../port';
+import type { Router } from '../router';
+import { de } from '../strings.de';
+import { careerDe } from '../texts/career.de';
+import { createFrame, type FramedScreen } from './frame';
+import { achievementRows, bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendTop, type TrendPoint } from './statsView';
+
+const t = careerDe.stats;
+const SVG = 'http://www.w3.org/2000/svg';
+const W = 320;
+const H = 110;
+const PAD = { left: 28, right: 8, top: 10, bottom: 8 };
+
+const shape = (tag: string, attrs: Record<string, string | number>, text = ''): SVGElement => {
+  const el = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+  el.textContent = text;
+  return el;
+};
+
+/** Verlauf des Schnitts. Gewonnene Legs sind gefüllt, verlorene hohl. */
+const chart = (points: TrendPoint[]): HTMLElement => {
+  const top = trendTop(points);
+  const x = (i: number): number => PAD.left + (i * (W - PAD.left - PAD.right)) / Math.max(points.length - 1, 1);
+  const y = (value: number): number => H - PAD.bottom - (value / top) * (H - PAD.top - PAD.bottom);
+  const svg = shape('svg', { viewBox: `0 0 ${W} ${H}`, class: 'trend__chart', role: 'img', 'aria-label': t.trendText(points.map(({ average }) => Math.round(average))) });
+  for (const value of [0, top / 2, top]) {
+    svg.append(shape('line', { x1: PAD.left, x2: W - PAD.right, y1: y(value), y2: y(value), class: 'trend__grid' }), shape('text', { x: PAD.left - 6, y: y(value) + 3.5, 'text-anchor': 'end', class: 'trend__label' }, String(value)));
+  }
+  svg.append(shape('polyline', { points: points.map(({ average }, i) => `${x(i).toFixed(1)},${y(average).toFixed(1)}`).join(' '), class: 'trend__line' }));
+  points.forEach(({ average, won }, i) => {
+    const dot = shape('circle', { cx: x(i).toFixed(1), cy: y(average).toFixed(1), r: 3.6, class: won ? 'trend__dot' : 'trend__dot trend__dot--lost' });
+    dot.append(shape('title', {}, `${de.number(average)}, ${won ? t.won : t.lost}`));
+    svg.append(dot);
+  });
+  return h('figure', { class: 'trend' }, svg, h('figcaption', { class: 'note' }, t.trend(points.length)));
+};
+
+/** Das Ziel des Tages mit Fortschritt. Auch auf der Startseite zu sehen. */
+export const dailyCard = (app: AppPort): HTMLElement | null => {
+  const daily = dailyView(app.save);
+  if (!daily) return null;
+  const { text, progress, target, done } = daily;
+  return h(
+    'section',
+    { class: done ? 'daily daily--done' : 'daily' },
+    h('h2', {}, careerDe.daily.title),
+    h('p', {}, done ? careerDe.daily.done : text),
+    h('span', { class: 'daily__value' }, done ? `+${careerDe.coins(COINS.daily)}` : careerDe.daily.progress(progress, target)),
+    h('progress', { max: target, value: progress, 'aria-label': careerDe.daily.title })
+  );
+};
+
+/** Alles, was man bisher geschafft hat. */
+export const createStats = (router: Router, app: AppPort): FramedScreen =>
+  createFrame(
+    router,
+    'stats',
+    t.title,
+    () => {
+      const { save } = app;
+      const { stats } = save;
+      const points = trendOf(save.tuningLog);
+      const rows = achievementRows(save);
+      const block = (title: string, entries: [string, string][]): (Node | null)[] => (entries.length > 0 ? [h('h2', {}, title), facts(entries)] : []);
+      const numbers =
+        stats.darts === 0
+          ? [h('p', { class: 'note' }, t.empty), button(t.start, () => router.go('opponents'), 'primary')]
+          : [
+              h('p', { class: 'big' }, h('strong', {}, de.number(threeDartAverage([{ points: stats.points, dartsThrown: stats.darts }]))), h('span', {}, t.averageText)),
+              points.length > 1 ? chart(points) : null,
+              facts(lifetimeRows(save))
+            ];
+      return [
+        h(
+          'div',
+          { class: 'stack' },
+          dailyCard(app),
+          ...numbers,
+          ...block(t.bests, bestRows(save)),
+          ...block(t.modes, modeRows(save)),
+          h('h2', {}, careerDe.achievements.title, h('small', {}, careerDe.achievements.count(rows.filter(({ day }) => day !== null).length, ACHIEVEMENTS.length))),
+          h(
+            'ul',
+            { class: 'awards' },
+            ...rows.map(({ name, text, day }) =>
+              h('li', { class: day ? 'awards__item awards__item--done' : 'awards__item' }, h('span', { class: 'awards__medal', 'aria-hidden': 'true' }, day ? '★' : ''), h('strong', {}, name), h('small', {}, day ? careerDe.achievements.since(day) : text), h('span', { class: 'sr-only' }, day ? careerDe.achievements.reached : careerDe.achievements.open))
+            )
+          )
+        )
+      ];
+    },
+    { onEnter: () => app.preview(null) }
+  );

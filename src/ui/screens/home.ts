@@ -12,6 +12,7 @@ import { careerDe } from '../texts/career.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
+import { dailyCard } from './stats';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.home;
@@ -67,8 +68,10 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
               router.go('opponents');
             }),
             tile(t.workshop, t.workshopText, go('workshop')),
-            tile(avatarDe.title, avatarDe.tile, go('avatar'), { class: 'tile tile--wide' })
+            tile(avatarDe.title, avatarDe.tile, go('avatar')),
+            tile(careerDe.stats.title, careerDe.stats.tile, go('stats'))
           ),
+          dailyCard(app),
           h('nav', { class: 'row', 'aria-label': t.more }, button(de.nav.settings, go('settings'), 'ghost'), button(de.nav.help, go('help'), 'ghost'))
         )
       ];

@@ -105,6 +105,7 @@ export const careerDe = {
   },
   daily: {
     title: 'Tagesziel',
+    reached: (coins: number) => `Tagesziel geschafft: +${coins} Münzen`,
     done: 'Geschafft! Morgen wartet das nächste.',
     progress: (n: number, target: number) => `${n} von ${target}`,
     goals: {
@@ -120,6 +121,10 @@ export const careerDe = {
   },
   achievements: {
     title: 'Erfolge',
+    unlocked: (id: string): string => `Erfolg: ${careerDe.achievements.list[id]?.[0] ?? id}`,
+    since: (day: string) => `Seit dem ${day.split('-').reverse().join('.')}`,
+    reached: 'Erreicht',
+    open: 'Noch offen',
     count: (n: number, all: number) => `${n} von ${all}`,
     list: {
       erstesLeg: ['Erstes Leg', 'Gewinne ein Leg gegen einen Gegner'],
@@ -136,6 +141,18 @@ export const careerDe = {
   },
   stats: {
     title: 'Statistik',
+    tile: 'Schnitt, Bestwerte und Erfolge',
+    averageText: 'Punkte im Schnitt mit drei Darts',
+    trend: (n: number) => `Schnitt der letzten ${n} Legs. Gefüllt heißt gewonnen.`,
+    trendText: (values: number[]) => `Verlauf des Schnitts, ältestes Leg zuerst: ${values.join(', ')}`,
+    won: 'gewonnen',
+    lost: 'nicht gewonnen',
+    ofLegs: (won: number, all: number) => `${won} von ${all}`,
+    solved: (n: number) => `${n} von 10 geschafft`,
+    played: (n: number, won: number) => `${n}-mal gespielt${won > 0 ? `, ${won}-mal gewonnen` : ''}`,
+    bests: 'Bestwerte',
+    modes: 'Spiele',
+    start: 'Gegner wählen',
     average: 'Schnitt',
     darts: 'Darts',
     legs: 'Legs gewonnen',
