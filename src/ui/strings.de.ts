@@ -140,6 +140,7 @@ export const de = {
     assist: 'Wurfhilfe',
     assists: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig (ohne Timing)' },
     sound: 'Ton',
+    music: 'Musik',
     vibration: 'Vibration',
     aimGain: 'Zielgeschwindigkeit',
     pressToThrow: 'Tippen statt Halten',
@@ -152,6 +153,23 @@ export const de = {
     quality: 'Grafik',
     qualities: { auto: 'Automatisch', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
     reset: 'Alles zurücksetzen'
+  },
+  credits: {
+    title: 'Mitwirkende',
+    music: 'Musik',
+    sounds: 'Aufnahmen',
+    rest: 'Alle übrigen Klänge berechnet das Spiel selbst.',
+    by: (author: string) => `von ${author}`,
+    changed: 'Gekürzt, zur Schleife geschnitten und verkleinert.',
+    trimmed: 'Gekürzt und verkleinert.',
+    source: 'Quelle',
+    list: {
+      kneipe: 'In der Kneipe',
+      finale: 'In der Halle',
+      stimmen: 'Stimmengewirr',
+      jubel: 'Jubel',
+      glas: 'Anstoßen'
+    }
   },
   reset: {
     title: 'Alles zurücksetzen?',

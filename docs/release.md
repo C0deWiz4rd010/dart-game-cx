@@ -8,7 +8,8 @@
 - [ ] 20 Legs gegen verschiedene Gegner gespielt, Stärke angepasst (`src/game/ai/roster.ts`)
 - [ ] Offene Fragen in [entscheidungen.md](entscheidungen.md) durchgesehen
 - [ ] Lizenz gewählt
-- [ ] Schrift und Musik entschieden
+- [x] Musik entschieden
+- [ ] Schrift entschieden
 
 ## Release
 

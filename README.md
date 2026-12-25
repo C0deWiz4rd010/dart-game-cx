@@ -55,6 +55,7 @@ Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also n
 
 ```bash
 node tools/blender/build.mjs board dart room halle            # --preview zeigt nur Ansichten
+node tools/audio/clips.mjs                                    # Musik und Aufnahmen, Quellen stehen im Skript
 npm run characters -- kalle mia                               # Figuren
 ```
 
@@ -63,7 +64,7 @@ npm run characters -- kalle mia                               # Figuren
 | Ordner | Inhalt |
 |---|---|
 | `src/game/rules`, `flow`, `ai`, `throw`, `career`, `darts` | Regeln und Ablauf, ohne DOM, ohne Three.js, ohne echten Zufall |
-| `src/game/three`, `characters`, `audio` | Darstellung, Figuren, berechnete Klänge |
+| `src/game/three`, `characters`, `audio` | Darstellung, Figuren, berechnete Klänge und Musik |
 | `src/game/save` | Spielstand und offene Matches |
 | `src/ui` | Menüs, Anzeige und alle Texte |
 | `tools` | Bauen der Modelle mit Blender |

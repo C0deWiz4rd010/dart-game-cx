@@ -31,6 +31,14 @@ describe('Übernahme alter Spielstände', () => {
 });
 
 describe('Speicher', () => {
+  it('ältere Stände ohne Musikschalter hören Musik, ein ausgeschalteter bleibt aus', () => {
+    const old = JSON.parse(JSON.stringify(defaultSave()));
+    delete old.settings.music;
+    expect(parseSave(old)?.settings.music).toBe(true);
+    old.settings.music = false;
+    expect(parseSave(old)?.settings.music).toBe(false);
+  });
+
   it('liest den alten Stand einmal ein und lässt ihn unverändert', () => {
     const kv = memory({ [KEYS.v1]: V1 });
     const store = new SaveStore(kv);

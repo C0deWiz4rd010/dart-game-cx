@@ -59,3 +59,5 @@ $RECYCLE.BIN/
 # Zwischenstände der Blender-Werkstatt, jederzeit neu erzeugbar
 assets-src/.build/
 __pycache__/
+# Geladene Originale der Klänge, 17 MB. Quellen und Prüfsummen stehen in tools/audio/clips.mjs
+assets-src/klang/

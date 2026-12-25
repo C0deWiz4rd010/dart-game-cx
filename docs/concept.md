@@ -34,7 +34,7 @@ Warme Kneipe mit Holz, Messing und Neon, dagegen die kühle Halle der Stadtmeist
 
 ## Klang
 
-Jeder Klang wird im Browser berechnet, es gibt keine Klangdateien. Einschläge richten sich nach Tempo, Gewicht und Trefferort. Musik fehlt bewusst, bis passende freie Stücke ausgesucht sind.
+Alles, was der Spieler auslöst, wird im Browser berechnet: Einschläge richten sich nach Tempo, Gewicht und Trefferort. Musik, Stimmengewirr, Jubel und Gläser sind freie Aufnahmen, zusammen 1,3 MB. In der Kneipe läuft ruhiger Jazz, in der Halle Rock. Solange geworfen wird, tritt die Musik zurück.
 
 ## Grenzen auf dem Handy
 

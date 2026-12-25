@@ -11,8 +11,6 @@ export interface ThrowInputPort {
   canHold(): boolean;
   boardAt(clientX: number, clientY: number): PointMm | null;
   pressToThrow(): boolean;
-  /** Jede Berührung und jeder Tastendruck, damit der Ton freigeschaltet werden kann. */
-  onGesture(): void;
   onThrow(aim: PointMm, holdMs: number, kind: InputKind): void;
   onAbort(reason: 'early' | 'cancel'): void;
 }
@@ -72,7 +70,6 @@ export class ThrowInput {
   }
 
   private pointerDown(event: PointerEvent): void {
-    this.port.onGesture();
     if (!this.port.canAim() || event.button !== 0) return;
     if (this.latched) {
       this.latched = false;
@@ -115,7 +112,6 @@ export class ThrowInput {
   }
 
   private pointerUp(event: PointerEvent): void {
-    this.port.onGesture();
     if (event.pointerId !== this.pointerId) return;
     this.pointerId = null;
     if (this.port.pressToThrow() && this.machine.state === 'holding') {
@@ -138,7 +134,6 @@ export class ThrowInput {
   }
 
   private keyDown(event: KeyboardEvent): boolean {
-    this.port.onGesture();
     if (!this.port.canAim() || isControl(event.target) || event.ctrlKey || event.altKey || event.metaKey) return false;
     if (event.key === 'Escape') {
       if (this.machine.state !== 'holding') return false;

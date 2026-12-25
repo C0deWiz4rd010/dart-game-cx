@@ -20,6 +20,7 @@ import { Shell } from '../ui/Shell';
 import { planBotDart } from './ai/botPlanner';
 import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById } from './ai/roster';
+import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
@@ -72,6 +73,8 @@ const OCHE_M = 2.37;
 /** Zum Ansehen ohne Karriere. */
 const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 const PULL_GAP_MS = 110;
+/** So lange nach dem Sieg stoßen die Gäste an. */
+const TOAST_MS = 700;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
 /** In Werkstatt und Editor steht die Kneipe still, dort zählt das Modell im Vordergrund. */
@@ -94,7 +97,8 @@ export class GameApp {
   private readonly store = new SaveStore(browserStorage());
   private readonly saveStatus = this.store.load();
   private readonly saved = new OpenMatches(browserStorage());
-  private readonly audio = new AudioBus();
+  private readonly ambience = new Ambience();
+  private readonly audio = new AudioBus({ onStart: (outlets) => this.ambience.start(outlets) });
   private readonly ui: Shell;
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
@@ -198,7 +202,6 @@ export class GameApp {
       canHold: () => this.canHold,
       boardAt: (x, y) => this.scene.boardAt(x, y),
       pressToThrow: () => this.save.settings.pressToThrow,
-      onGesture: () => this.audio.unlock(),
       onThrow: (aim, holdMs, kind) => this.throwDart(aim, holdMs, kind),
       onAbort: (reason) => this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
     });
@@ -270,6 +273,8 @@ export class GameApp {
         this.audio.resume();
       }
     });
+    // Musik gibt es schon im Menü. Welche Geste den Ton freigibt, ist je Browser verschieden.
+    for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(type, () => this.audio.unlock(), { capture: true, passive: true });
     this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
     this.applySave();
     this.ui.router.start();
@@ -370,7 +375,7 @@ export class GameApp {
     this.awake.set(id === 'match');
     if (id === 'match') {
       this.clock.resume('menu');
-    } else if (this.runner && (id === 'settings' || id === 'help')) {
+    } else if (this.runner && ['settings', 'help', 'credits'].includes(id)) {
       this.clock.pause('menu');
     } else {
       this.closeMatch();
@@ -378,6 +383,7 @@ export class GameApp {
       this.syncDay();
     }
     this.scene.setFreeArea(view);
+    this.setMood();
   }
 
   /** Neuer Tag, neues Ziel. Nie während eines Matches. */
@@ -676,6 +682,7 @@ export class GameApp {
     if (!id) return;
     this.audio.play(id);
     if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
+    if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
     if (kind === 'matchWin' && own && this.venue === 'halle') this.scene.setConfetti(true);
     if (!own) return;
     buzz(id, this.save.settings.vibration);
@@ -685,6 +692,7 @@ export class GameApp {
   private onPhase(state: MatchState, bot: boolean): void {
     const { hud } = this.ui;
     this.pace(null);
+    this.setMood();
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
     // Während der eigene Dart fliegt, darf man schon weiterzielen.
     if (bot || !['aiming', 'flight', 'landed'].includes(state.phase)) this.input.cancel(true);
@@ -1013,6 +1021,8 @@ export class GameApp {
     const { settings } = this.save;
     applyMotion(prefersReducedMotion(settings.reducedMotion));
     this.audio.setEnabled(settings.sound);
+    this.ambience.setEnabled(settings.sound);
+    this.setMood();
     this.applySpace();
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
@@ -1028,6 +1038,14 @@ export class GameApp {
     this.venue = FORCE_HALL ? 'halle' : venueOf(match);
     this.scene.setRoom(this.venue);
     this.applySpace();
+    this.setMood();
+  }
+
+  /** Musik und Stimmen richten sich danach, ob gerade geworfen wird. */
+  private setMood(): void {
+    const phase = this.match?.phase;
+    const mood = this.ui.router.current !== 'match' ? 'menu' : phase && ['intro', 'unitEnd', 'result'].includes(phase) ? 'show' : 'play';
+    this.ambience.set(this.venue, mood, this.save.settings.music);
   }
 
   /** Zwischen zwei Zügen, damit sich das Bild nie beim Zielen ändert. */
@@ -1047,6 +1065,8 @@ export class GameApp {
   /** In der Halle reagiert das Publikum, in der Kneipe klatschen nur die Gäste am Tresen. */
   private crowd(level: number): void {
     this.audio.play('applause', { gain: level });
+    // Etwas tiefer abgespielt klingen die jungen Stimmen erwachsen.
+    this.ambience.shot('jubel', 0.5 * level, 0.86);
     if (this.venue !== 'halle') return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));
