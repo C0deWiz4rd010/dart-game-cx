@@ -1,0 +1,23 @@
+{
+  "kneipe": {
+    "lead": 0.15,
+    "period": 69.818208,
+    "rate": 24000
+  },
+  "finale": {
+    "lead": 0.15,
+    "period": 56.470583,
+    "rate": 24000
+  },
+  "stimmen": {
+    "lead": 0.15,
+    "period": 24,
+    "rate": 24000
+  },
+  "jubel": {
+    "rate": 32000
+  },
+  "glas": {
+    "rate": 44100
+  }
+}

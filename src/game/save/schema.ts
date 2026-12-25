@@ -44,6 +44,8 @@ export interface PlayerProfile {
 
 export interface SettingsV2 {
   sound: boolean;
+  /** Fehlt in älteren Ständen, dann ist sie an. */
+  music: boolean;
   vibration: boolean;
   quality: QualitySetting;
   aimGain: number;
@@ -141,7 +143,7 @@ export const defaultSave = (): SaveV2 => ({
   version: 2,
   revision: 0,
   updatedAt: '',
-  settings: { sound: true, vibration: true, quality: 'auto', aimGain: 1, reducedMotion: 'system', palette: 'classic', pressToThrow: false },
+  settings: { sound: true, music: true, vibration: true, quality: 'auto', aimGain: 1, reducedMotion: 'system', palette: 'classic', pressToThrow: false },
   tutorialVersion: 0,
   owner: defaultProfile('Du'),
   guest: defaultProfile('Gast'),
@@ -284,6 +286,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     updatedAt: asText(raw.updatedAt, 40, ''),
     settings: {
       sound: asBool(settings.sound, base.settings.sound),
+      music: asBool(settings.music, base.settings.music),
       vibration: asBool(settings.vibration, base.settings.vibration),
       quality: asOneOf(settings.quality, ['auto', 'low', 'medium', 'high'], base.settings.quality),
       aimGain: asNumber(settings.aimGain, 0.7, 1.3, base.settings.aimGain),

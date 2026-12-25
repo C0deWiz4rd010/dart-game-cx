@@ -37,11 +37,13 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
         h('h2', {}, t.senses),
         toggleField(t.sound, settings.sound, set('sound')),
+        toggleField(t.music, settings.music, set('music')),
         toggleField(t.vibration, settings.vibration, set('vibration')),
         selectField(t.palette, t.palettes, settings.palette, set('palette')),
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),
         ...installPart(app, refresh),
+        button(de.credits.title, () => router.go('credits'), 'ghost'),
         button(t.reset, () => void reset(), 'danger')
       )
     ];

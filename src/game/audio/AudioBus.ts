@@ -12,7 +12,16 @@ export interface PlayOptions {
   pan?: number;
 }
 
+/** Anschlüsse für Aufnahmen. `bed` umgeht den Begrenzer, sonst pumpte die Musik bei jedem Einschlag. */
+export interface Outlets {
+  ctx: AudioContext;
+  bed: GainNode;
+  room: GainNode;
+}
+
 export interface AudioBusOptions {
+  /** Einmal, sobald der Browser Ton erlaubt. */
+  onStart?: (outlets: Outlets) => void;
   createContext?: () => AudioContext;
   /** Ruft die Arbeit später wieder auf. Tests setzen hier ihre eigene Uhr ein. */
   schedule?: (work: () => void, delayMs: number) => void;
@@ -45,6 +54,7 @@ export class AudioBus {
   private readonly schedule: (work: () => void, delayMs: number) => void;
   private readonly nowMs: () => number;
   private readonly createContext: () => AudioContext;
+  private readonly onStart: (outlets: Outlets) => void;
   private readonly rng = createRng(1);
   private readonly ready = new Map<SoundId, AudioBuffer[]>();
   private readonly last = new Map<SoundId, AudioBuffer>();
@@ -64,6 +74,7 @@ export class AudioBus {
     this.createContext = options.createContext ?? (() => new AudioContext());
     this.schedule = options.schedule ?? ((work, delayMs) => setTimeout(work, delayMs));
     this.nowMs = options.nowMs ?? (() => performance.now());
+    this.onStart = options.onStart ?? (() => undefined);
   }
 
   get state(): 'off' | 'locked' | 'running' {
@@ -79,6 +90,12 @@ export class AudioBus {
         this.graph = this.build(this.createContext());
         for (const id of SOUND_IDS) this.enqueue(id);
         this.applySpace();
+        const { ctx, master, room } = this.graph;
+        this.safely(() => {
+          const bed = ctx.createGain();
+          bed.connect(master);
+          this.onStart({ ctx, bed, room });
+        });
       } catch {
         this.broken = true;
         this.graph = null;

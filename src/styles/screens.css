@@ -423,6 +423,24 @@
   color: var(--muted);
 }
 
+.credit small {
+  color: var(--brass);
+}
+
+.credit p {
+  display: flex;
+  gap: 1.4rem;
+  margin: 0;
+}
+
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
 .bio {
   display: grid;
   gap: 0.2rem;
