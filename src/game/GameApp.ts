@@ -320,7 +320,9 @@ export class GameApp {
     this.input.frame(now, dtMs);
     if (this.tutorial && this.canHold) this.teach({ t: 'aim', aim: this.input.machine.aim, dtMs });
     this.lastFrame = now;
+    const before = this.clock.renderMs;
     this.clock.frame(now);
+    if (this.barGovernor) this.scene.strollBar(this.clock.renderMs - before);
     this.showAim(now);
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);

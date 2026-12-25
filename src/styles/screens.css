@@ -1831,3 +1831,8 @@
 .bar__fade.is-on {
   opacity: 1;
 }
+
+/* Die Blende ersetzt bei „Weniger Bewegung“ den Weg durch den Raum. Ohne Übergang wäre sie ein Blitz. */
+[data-motion='reduced'] .bar__fade {
+  transition: opacity 0.15s !important;
+}

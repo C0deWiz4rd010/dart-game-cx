@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FollowCamera, fovOf } from '../src/game/bar/camera';
-import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, type FloorPlan, type Spot } from '../src/game/bar/floor';
+import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, untilWall, type FloorPlan, type Spot } from '../src/game/bar/floor';
 import { TapGesture, pickTarget } from '../src/game/bar/TapGesture';
-import { WALK_SPEED, Walker, angleTo } from '../src/game/bar/Walker';
+import { Stroll } from '../src/game/bar/Stroll';
+import { WALK_SPEED, Walker, angleTo, headingTo } from '../src/game/bar/Walker';
 import { mulberry } from './helpers';
 
 const randomSpot = (random: () => number, plan: FloorPlan): Spot => {
@@ -81,6 +82,39 @@ describe('Gehen', () => {
     expect(walker.gait).toBe('stand');
   });
 
+  it('gleitet an einer Wand entlang, statt daran festzukleben', () => {
+    for (const degrees of [30, 45, 60]) {
+      const heading = (degrees * Math.PI) / 180;
+      const walker = new Walker(PUB, { x: -3, z: 0.6 }, Math.PI - heading);
+      walker.steer(Math.PI - heading);
+      run(walker, 1200);
+      const from = walker.at.x;
+      run(walker, 1000);
+      expect(walker.at.x - from).toBeGreaterThan(WALK_SPEED * Math.sin(heading) * 0.85);
+      expect(walker.gait).toBe('walk');
+    }
+  });
+
+  it('schaut den Gast auch an, wenn der Platz vor ihm verstellt ist', () => {
+    const mia = { x: 2.1, z: 3.28 };
+    const plan = { ...PUB, pillars: [...PUB.pillars, { ...mia, r: 0.27 }] };
+    const walker = new Walker(plan, { x: 3.92, z: 3.76 }, 0);
+    walker.goTo({ x: 3.02, z: 3.52 }, mia);
+    run(walker, 9000);
+    expect(walker.isBusy).toBe(false);
+    expect(Math.abs(angleTo(walker.heading, headingTo(walker.at, mia)))).toBeLessThan(0.03);
+  });
+
+  it('nimmt bei einem Tipp hinter die Wand den Punkt davor', () => {
+    // Von der Wurflinie schräg zur Theke, der Strahl endet sonst weit hinter dem Regal.
+    const spot = untilWall(PUB, { x: 0.8, z: 0.4 }, -0.35, Infinity);
+    expect(spot.z).toBeCloseTo(PUB.area.maxZ - BODY_R, 5);
+    expect(spot.x).toBeCloseTo(0.8 - Math.tan(0.35) * (spot.z - 0.4), 5);
+    expect(untilWall(PUB, { x: 0, z: 1 }, 0, 1.5).z).toBeCloseTo(2.5, 5);
+    // Kamera vor der Theke, Blick zur Theke: nicht weiter hinaus.
+    expect(untilWall(PUB, { x: 0, z: 4.6 }, 0, Infinity).z).toBeCloseTo(4.6, 5);
+  });
+
   it('dreht sich erst um und erreicht dann das volle Tempo', () => {
     const walker = new Walker(PUB, { x: 0, z: 0.5 }, Math.PI);
     walker.goTo({ x: 0, z: 3.8 });
@@ -157,6 +191,40 @@ describe('Kamera in der Bar', () => {
 
   it('zeigt im Hochformat mehr', () => {
     expect(fovOf(0.46)).toBeGreaterThan(fovOf(1.78));
+  });
+});
+
+describe('Gehen mit Tasten', () => {
+  const hold = (stroll: Stroll, ahead: number, side: number, ms: number): void => {
+    stroll.keys = { ahead, side, turn: 0 };
+    for (let t = 0; t < ms; t += 16) stroll.step(16, false);
+  };
+
+  it.each(['shoulder', 'eyes'] as const)('seitwärts geht seitwärts und nicht im Kreis (%s)', (kind) => {
+    const stroll = new Stroll(PUB, { x: 1.5, z: 2 }, 0);
+    stroll.look.kind = kind;
+    hold(stroll, 0, 1, 2000);
+    expect(stroll.look.yaw).toBeCloseTo(0, 5);
+    expect(stroll.walker.at.x).toBeLessThan(-0.3);
+    expect(stroll.walker.at.z).toBeCloseTo(2, 1);
+  });
+
+  it.each(['shoulder', 'eyes'] as const)('rückwärts und loslassen dreht den Blick nicht um (%s)', (kind) => {
+    const stroll = new Stroll(PUB, { x: 0, z: 3.4 }, 0);
+    stroll.look.kind = kind;
+    hold(stroll, -1, 0, 800);
+    hold(stroll, 0, 0, 3000);
+    expect(stroll.look.yaw).toBeCloseTo(0, 5);
+    expect(stroll.walker.at.z).toBeLessThan(3);
+  });
+
+  it('nach einem Tipp folgt die Kamera wieder', () => {
+    const stroll = new Stroll(PUB, { x: 0, z: 1 }, 0);
+    hold(stroll, 0, 1, 500);
+    stroll.keys = { ahead: 0, side: 0, turn: 0 };
+    stroll.goTo({ x: 3, z: 1 }, null);
+    for (let t = 0; t < 5000; t += 16) stroll.step(16, false);
+    expect(stroll.look.yaw).toBeCloseTo(Math.PI / 2, 1);
   });
 });
 

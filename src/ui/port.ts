@@ -5,7 +5,7 @@ import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
 import type { ViewKind } from '../game/bar/camera';
 import type { Pixel } from '../game/bar/TapGesture';
-import type { Steering } from '../game/three/BarStage';
+import type { Steering } from '../game/bar/Stroll';
 import type { MatchRequest } from './screens/setup';
 
 /** Was die Bildschirme vom Spiel wissen und verlangen dürfen. */

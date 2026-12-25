@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { FollowCamera, fovOf, type ViewKind } from '../bar/camera';
-import { PUB, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
+import { fovOf, type ViewKind } from '../bar/camera';
+import { PUB, untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
+import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
-import { Walker, headingTo, type Gait } from '../bar/Walker';
+import type { Gait } from '../bar/Walker';
 import type { CharacterLibrary } from '../characters/CharacterLibrary';
 import { FIGURES, type FigureId } from '../characters/figures';
 import { walkPace } from '../characters/timing';
@@ -40,8 +41,8 @@ const FAR_EVERY = 3;
 /** So nah an der Kamera oder an ihrer Sichtlinie zur eigenen Figur würde ein Gast das Bild verstellen. */
 const TOO_CLOSE_M = 0.5;
 const IN_LINE_M = 0.42;
-/** Nach der Ankunft dreht sich die Kamera noch so lange mit. */
-const SETTLE_MS = 1700;
+/** Weiter weg grüßt niemand, etwa wenn der Weg versperrt war. */
+const GREET_M = 1.7;
 const MARK_MS = 700;
 const CLIP: Record<Gait, ClipId> = { stand: 'idle', turn: 'turn', walk: 'walk' };
 const EYE_SHARE = 0.86;
@@ -58,13 +59,6 @@ interface Guest {
 
 type TargetId = FigureId | 'scheibe';
 
-/** Tasten: vorwärts, seitwärts und Blick drehen, je −1 bis 1. */
-export interface Steering {
-  ahead: number;
-  side: number;
-  turn: number;
-}
-
 /** Die begehbare Kneipe: eigene Figur, Gäste, Licht und Kamera in der Szene des Spiels. */
 export class BarStage {
   /** Statt durch den Raum zu gehen, ist man gleich da. Der Bildschirm blendet dabei über. */
@@ -72,19 +66,18 @@ export class BarStage {
   onJump: (run: () => void) => void = (run) => run();
   private readonly group = new THREE.Group();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.06, 20);
-  private readonly look = new FollowCamera(START.heading);
-  private readonly walker = new Walker(PUB, START.at, START.heading);
+  private readonly stroll = new Stroll(PUB, START.at, START.heading);
+  private readonly walker = this.stroll.walker;
+  private readonly look = this.stroll.look;
   private readonly shadow = createFootShadow();
   private readonly lamp = new THREE.DirectionalLight('#ffdcb0', 1.35);
   private readonly mark: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private self: CharacterView | null = null;
   private guests: Guest[] = [];
-  private steering: Steering = { ahead: 0, side: 0, turn: 0 };
-  private tier: Tier = 'high';
+  /** So viele Gäste sind bei diesem Besuch vorgesehen, auch wenn sie noch laden. */
+  private planned = 0;
   private visit = 0;
   private frames = 0;
-  private idleMs = 0;
-  private settleMs = 0;
   private markMs = 0;
   private talkTo: FigureId | null = null;
   private size = { w: 1, h: 1 };
@@ -111,7 +104,7 @@ export class BarStage {
 
   /** Niemand geht oder dreht gerade den Blick. Nur dann darf sich die Bildschärfe ändern. */
   get isResting(): boolean {
-    return this.idleMs > 500;
+    return this.stroll.idleMs > 500;
   }
 
   get view(): ViewKind {
@@ -120,11 +113,11 @@ export class BarStage {
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. */
   async enter(spec: FigureSpec, tier: Tier): Promise<void> {
-    this.tier = tier;
+    this.planned = GUEST_COUNT[tier];
     this.visit += 1;
     const { visit } = this;
     this.scene.add(this.group);
-    this.steering = { ahead: 0, side: 0, turn: 0 };
+    this.stroll.keys = NO_KEYS;
     this.replan();
     const self = await this.library.create(spec, {}, 'self');
     if (visit !== this.visit) return self.dispose();
@@ -132,9 +125,15 @@ export class BarStage {
     this.group.add(self.root);
     this.play(self, 'idle');
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
-    for (const place of GUESTS.slice(0, GUEST_COUNT[this.tier])) {
+    for (const [i, place] of GUESTS.entries()) {
+      if (i >= this.planned) return;
       const view = await this.library.create(FIGURES[place.id], {}, 'guest');
       if (visit !== this.visit) return view.dispose();
+      // Während des Ladens kann das Gerät als zu langsam aufgefallen sein.
+      if (i >= this.planned) {
+        view.dispose();
+        return void this.library.trim();
+      }
       this.seat(place, view);
     }
   }
@@ -153,22 +152,22 @@ export class BarStage {
 
   /** Schwache Geräte bekommen weniger Gäste. Wer schon weg ist, kommt erst beim nächsten Besuch wieder. */
   setTier(tier: Tier): void {
-    this.tier = tier;
-    if (this.guests.length <= GUEST_COUNT[tier]) return;
-    this.keepGuests(GUEST_COUNT[tier]);
+    if (this.planned <= GUEST_COUNT[tier]) return;
+    this.planned = GUEST_COUNT[tier];
+    this.keepGuests(this.planned);
     this.replan();
     void this.library.trim();
   }
 
   steer(steering: Steering): void {
-    this.steering = steering;
-    this.idleMs = 0;
+    this.stroll.keys = steering;
+    this.stroll.idleMs = 0;
   }
 
   /** Blick drehen, Winkel im Bogenmaß. */
   turn(yaw: number, pitch: number): void {
     this.look.turn(yaw, pitch);
-    this.idleMs = 0;
+    this.stroll.idleMs = 0;
   }
 
   /** Wechselt zwischen Schulterblick und eigenen Augen. */
@@ -188,25 +187,13 @@ export class BarStage {
     if (spot) this.go(spot, null);
   }
 
+  /** Einmal je Bild, `dtMs` ist Spielzeit. */
   update(dtMs: number): void {
-    const { walker, look } = this;
+    const { walker } = this;
     this.frames += 1;
-    const { ahead, side, turn } = this.steering;
-    if (turn !== 0) look.turn(-turn * 0.0021 * dtMs, 0);
-    if (ahead !== 0 || side !== 0) {
-      this.talkTo = null;
-      look.talking = false;
-      walker.steer(look.yaw + Math.atan2(-side, ahead));
-    } else {
-      walker.steer(null);
-    }
-    const busy = walker.isBusy;
-    walker.step(dtMs);
-    this.settleMs = busy ? SETTLE_MS : Math.max(this.settleMs - dtMs, 0);
-    this.idleMs = busy || turn !== 0 ? 0 : this.idleMs + dtMs;
-    // Rückwärts mit der Taste soll sich der Blick nicht im Kreis drehen.
-    if (!this.calm && ahead >= 0) look.follow(dtMs, walker.heading, this.settleMs > 0 && turn === 0);
-    if (busy && !walker.isBusy) this.greet();
+    const { ahead, side } = this.stroll.keys;
+    if (ahead !== 0 || side !== 0) this.talkTo = null;
+    if (this.stroll.step(dtMs, this.calm)) this.greet();
     this.moveSelf(dtMs);
     this.moveGuests(dtMs);
     this.markMs = Math.max(this.markMs - dtMs, 0);
@@ -235,22 +222,20 @@ export class BarStage {
     view.play(clip, { fadeMs: 170 });
   }
 
-  private go(to: Spot, face: number | null): void {
+  private go(to: Spot, face: number | Spot | null): void {
     const show = (goal: Spot): void => {
       this.mark.position.x = goal.x;
       this.mark.position.z = goal.z;
       this.markMs = MARK_MS;
     };
-    this.look.release();
     if (this.calm) {
       this.onJump(() => {
-        this.walker.jumpTo(to, face);
-        this.look.snap(this.walker.heading);
+        this.stroll.jumpTo(to, face);
         this.greet();
       });
       return;
     }
-    show(this.walker.goTo(to, face) ?? this.walker.at);
+    show(this.stroll.goTo(to, face) ?? this.walker.at);
   }
 
   private approach({ place }: Guest): void {
@@ -259,7 +244,8 @@ export class BarStage {
     this.look.talking = true;
     const far = Math.max(Math.hypot(at.x - place.x, at.z - place.z), 0.01);
     const meet = place.meet ?? { x: place.x + ((at.x - place.x) / far) * TALK_M, z: place.z + ((at.z - place.z) / far) * TALK_M };
-    this.go(meet, headingTo(meet, place));
+    // Ist der Platz verstellt, steht man woanders und schaut trotzdem den Gast an.
+    this.go(meet, { x: place.x, z: place.z });
   }
 
   /** Angekommen: Der Gast, zu dem man wollte, grüßt. */
@@ -267,12 +253,15 @@ export class BarStage {
     const guest = this.guests.find(({ place }) => place.id === this.talkTo);
     if (!guest) return;
     this.talkTo = null;
+    const { at } = this.walker;
+    if (Math.hypot(at.x - guest.place.x, at.z - guest.place.z) > GREET_M) return;
     guest.view.setExpression('smile', 2600);
     guest.view.talk(1100);
   }
 
+  /** Plätze zählen schon, bevor der Gast geladen ist. Sonst erschiene er mitten in der eigenen Figur. */
   private replan(): void {
-    const pillars: Pillar[] = [...PUB.pillars, ...this.guests.map(({ place: { x, z } }) => ({ x, z, r: GUEST_R }))];
+    const pillars: Pillar[] = [...PUB.pillars, ...GUESTS.slice(0, this.planned).map(({ x, z }) => ({ x, z, r: GUEST_R }))];
     const plan: FloorPlan = { ...PUB, pillars };
     this.walker.setPlan(plan);
   }
@@ -287,7 +276,6 @@ export class BarStage {
     shadow.position.set(place.x, 0.008, place.z);
     this.guests.push({ place, view, shadow, owedMs: 0 });
     this.group.add(view.root, shadow);
-    this.replan();
   }
 
   private keepGuests(count: number): void {
@@ -361,8 +349,8 @@ export class BarStage {
     const { origin, direction } = this.ray.ray;
     const flat = Math.hypot(direction.x, direction.z);
     if (flat < 1e-3) return null;
-    const along = direction.y < -1e-3 ? Math.min((-origin.y / direction.y) * flat, 12) : 12;
-    return { x: origin.x + (direction.x / flat) * along, z: origin.z + (direction.z / flat) * along };
+    const far = direction.y < -1e-3 ? (-origin.y / direction.y) * flat : Infinity;
+    return untilWall(PUB, origin, Math.atan2(direction.x, direction.z), far);
   }
 }
 

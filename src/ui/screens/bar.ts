@@ -84,10 +84,11 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
   stage.addEventListener('pointercancel', () => gesture.cancel());
 
   const onKey = (event: KeyboardEvent): void => {
-    if (!(event.code in KEYS) || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!(event.code in KEYS)) return;
+    // Loslassen zählt immer, auch mit gedrückter Strg-Taste. Sonst liefe die Figur von allein weiter.
     if (event.type === 'keyup') held.delete(event.code);
     else {
-      if (document.querySelector('dialog[open]')) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
       held.add(event.code);
       quiet();
     }

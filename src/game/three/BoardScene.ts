@@ -483,12 +483,14 @@ export class BoardScene {
     this.particles.burst(boardToWorld(point, this.position), count, color);
   }
 
+  /** Die Bar bewegt sich einmal je Bild statt in den festen Schritten der Spieluhr, das spart Rechenzeit und ruckelt nicht. */
+  strollBar(dtMs: number): void {
+    this.bar.calm = this.options.reducedMotion;
+    this.bar.update(dtMs);
+  }
+
   animate(dtMs: number): void {
-    if (this.bar.isOpen) {
-      this.bar.calm = this.options.reducedMotion;
-      this.bar.update(dtMs);
-      return;
-    }
+    if (this.bar.isOpen) return;
     this.particles.update(dtMs);
     this.confetti.update(dtMs);
     this.moveCrowd(dtMs);

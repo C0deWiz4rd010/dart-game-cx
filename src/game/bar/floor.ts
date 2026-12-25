@@ -169,3 +169,12 @@ export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): 
   }
   return path;
 };
+
+/** Von `from` höchstens `far` Meter in eine Richtung, aber nicht weiter als bis zur Wand oder Theke. */
+export const untilWall = ({ area }: FloorPlan, from: Spot, heading: number, far: number, body = BODY_R): Spot => {
+  const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
+  const along = (at: number, step: number, min: number, max: number): number =>
+    step > 1e-6 ? (max - body - at) / step : step < -1e-6 ? (min + body - at) / step : Infinity;
+  const way = Math.max(Math.min(far, along(from.x, dx, area.minX, area.maxX), along(from.z, dz, area.minZ, area.maxZ)), 0);
+  return { x: from.x + dx * way, z: from.z + dz * way };
+};

@@ -23,12 +23,15 @@ export const headingTo = (from: Spot, to: Spot): number => Math.atan2(to.x - fro
 
 /** Bewegt eine Figur über den Boden, entweder einen Weg entlang oder in eine gehaltene Richtung. */
 export class Walker {
+  /** So schnell kommt sie wirklich voran. Danach richten sich die Schritte. */
   speed = 0;
+  /** So schnell will sie gehen. Getrennt gehalten, sonst bremst sie an einer Wand entlang bis zum Stillstand. */
+  private pace = 0;
   gait: Gait = 'stand';
   private path: Spot[] = [];
   private push: number | null = null;
-  /** Blickrichtung nach der Ankunft. */
-  private face: number | null = null;
+  /** Blickrichtung nach der Ankunft, oder der Punkt, den sie dort anschaut. */
+  private face: number | Spot | null = null;
   private stuckMs = 0;
 
   constructor(
@@ -44,7 +47,7 @@ export class Walker {
   }
 
   get isBusy(): boolean {
-    return this.path.length > 0 || this.push !== null || this.face !== null || this.speed > 0;
+    return this.path.length > 0 || this.push !== null || this.face !== null || this.pace > 0;
   }
 
   /** Ein Gast kam dazu oder ging. */
@@ -53,8 +56,8 @@ export class Walker {
     if (this.goal) this.path = findPath(plan, this.at, this.goal, this.body);
   }
 
-  /** Geht zu einem Punkt, oder so nah heran, wie es geht. `face` ist die Blickrichtung am Ziel. */
-  goTo(to: Spot, face: number | null = null): Spot | null {
+  /** Geht zu einem Punkt, oder so nah heran, wie es geht. `face` ist die Blickrichtung am Ziel oder der Punkt, den sie dort anschaut. */
+  goTo(to: Spot, face: number | Spot | null = null): Spot | null {
     this.push = null;
     this.path = findPath(this.plan, this.at, to, this.body);
     this.face = face;
@@ -63,7 +66,7 @@ export class Walker {
   }
 
   /** Setzt sie ohne Weg ans Ziel. */
-  jumpTo(to: Spot, face: number | null = null): void {
+  jumpTo(to: Spot, face: number | Spot | null = null): void {
     const path = findPath(this.plan, this.at, to, this.body);
     const from = path[path.length - 2] ?? this.at;
     const end = path[path.length - 1];
@@ -72,7 +75,7 @@ export class Walker {
       this.at = end;
     }
     this.stop();
-    if (face !== null) this.heading = face;
+    this.heading = this.facing(face) ?? this.heading;
   }
 
   /** Geht in eine Richtung, solange sie gehalten wird. `null` lässt los. */
@@ -88,6 +91,7 @@ export class Walker {
     this.path = [];
     this.push = null;
     this.face = null;
+    this.pace = 0;
     this.speed = 0;
     this.gait = 'stand';
   }
@@ -97,10 +101,14 @@ export class Walker {
     for (let left = Math.min(dtMs, 250); left > 0; left -= 20) this.slice(Math.min(left, 20) / 1000);
   }
 
+  private facing(face: number | Spot | null): number | null {
+    return face !== null && typeof face === 'object' ? headingTo(this.at, face) : face;
+  }
+
   private slice(dt: number): void {
     while (this.path.length > 0 && Math.hypot(this.path[0].x - this.at.x, this.path[0].z - this.at.z) < (this.path.length > 1 ? 0.06 : ARRIVED)) this.path.shift();
     const next = this.path[0] ?? null;
-    const wanted = next ? headingTo(this.at, next) : (this.push ?? this.face);
+    const wanted = next ? headingTo(this.at, next) : (this.push ?? this.facing(this.face));
     const off = wanted === null ? 0 : angleTo(this.heading, wanted);
     const turned = Math.sign(off) * Math.min(Math.abs(off), TURN_SPEED * dt);
     this.heading = angleTo(0, this.heading + turned);
@@ -110,12 +118,12 @@ export class Walker {
     const facing = Math.abs(off) > TURN_FIRST ? 0 : Math.cos(off);
     let top = going ? WALK_SPEED * facing : 0;
     if (next && this.path.length === 1) top = Math.min(top, Math.sqrt(2 * SLOW_DOWN * 0.5 * Math.hypot(next.x - this.at.x, next.z - this.at.z)));
-    this.speed = top > this.speed ? Math.min(this.speed + SPEED_UP * dt, top) : Math.max(this.speed - SLOW_DOWN * dt, top);
+    this.pace = top > this.pace ? Math.min(this.pace + SPEED_UP * dt, top) : Math.max(this.pace - SLOW_DOWN * dt, top);
     if (!going && this.face !== null && Math.abs(off) < 0.01) this.face = null;
 
     // Auf dem Weg zählt die Richtung zum Ziel, die Drehung des Körpers holt auf.
     const along = next ? headingTo(this.at, next) : this.heading;
-    const far = next ? Math.min(this.speed * dt, Math.hypot(next.x - this.at.x, next.z - this.at.z)) : this.speed * dt;
+    const far = next ? Math.min(this.pace * dt, Math.hypot(next.x - this.at.x, next.z - this.at.z)) : this.pace * dt;
     const before = this.at;
     const free = { x: before.x + Math.sin(along) * far, z: before.z + Math.cos(along) * far };
     const pushed = pushOut(this.plan, free, this.body);
@@ -123,8 +131,8 @@ export class Walker {
     if (Math.hypot(pushed.x - before.x, pushed.z - before.z) < far + 0.02 || clearance(this.plan, before, this.body) < -0.005) this.at = pushed;
     const moved = Math.hypot(this.at.x - before.x, this.at.z - before.z);
     // Gegen eine Wand läuft niemand weiter: Das Tempo folgt dem, was wirklich vorangeht.
-    if (this.push !== null && far > 0) this.speed = Math.min(this.speed, Math.max(moved / dt, 0));
-    this.stuckMs = going && this.speed > 0.2 && moved < far * 0.2 ? this.stuckMs + dt * 1000 : 0;
+    this.speed = Math.min(this.pace, moved / dt);
+    this.stuckMs = going && this.pace > 0.2 && moved < far * 0.2 ? this.stuckMs + dt * 1000 : 0;
     if (this.stuckMs > 400) this.path = [];
     this.gait = this.speed > 0.12 ? 'walk' : Math.abs(off) > 0.12 ? 'turn' : 'stand';
   }
