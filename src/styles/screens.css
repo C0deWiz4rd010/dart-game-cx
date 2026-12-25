@@ -76,6 +76,8 @@
 
 .screen--home .screen__view {
   grid-area: view;
+  /* Über dem Kopf bleibt im Motiv immer Luft, dort darf das Schild hineinragen. */
+  margin-top: -2.2rem;
 }
 
 .screen--home .screen__panel {
@@ -100,7 +102,7 @@
 
 .marquee img {
   width: auto;
-  height: clamp(74px, 17dvh, 150px);
+  height: clamp(70px, 13dvh, 130px);
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
   font: 700 2.4rem/1.4 var(--font-display);
 }
@@ -598,6 +600,10 @@
     grid-template-rows: auto auto minmax(10.5rem, 1fr) auto;
   }
 
+  .screen--home .screen__view {
+    margin-top: 0;
+  }
+
   .screen--home .screen__panel {
     max-height: 50dvh;
   }
@@ -622,6 +628,25 @@
 }
 
 @media (max-width: 359px) {
+  .screen--home .marquee {
+    justify-self: start;
+    margin-left: 46px;
+  }
+
+  .modes input:not(:checked) + .modes__card {
+    padding-left: 3.7rem;
+  }
+
+  .modes input:not(:checked) + .modes__card strong {
+    font-size: 1rem;
+  }
+
+  .modes input:not(:checked) + .modes__card .picture {
+    left: 0.5rem;
+    width: 44px;
+    height: 44px;
+  }
+
   .split--play .tile strong {
     font-size: 1.3rem;
   }
@@ -668,6 +693,10 @@
 
   .screen--home {
     grid-template: 'sign over' auto 'panel view' minmax(0, 1fr) / min(46vw, 460px) minmax(0, 1fr);
+  }
+
+  .screen--home .screen__view {
+    margin-top: 0;
   }
 
   .screen--home .screen__panel {
@@ -1493,6 +1522,24 @@
 
   .modes__item:has(input:checked) {
     grid-column: 1 / -1;
+  }
+
+  .modes input:not(:checked) + .modes__card {
+    align-content: center;
+    min-height: 68px;
+    padding: 0.5rem 0.6rem 0.6rem 4.5rem;
+  }
+
+  .modes input:not(:checked) + .modes__card strong {
+    font-size: 1.1rem;
+  }
+
+  .modes input:not(:checked) + .modes__card .picture {
+    top: 50%;
+    left: 0.6rem;
+    width: 54px;
+    height: 54px;
+    translate: 0 -50%;
   }
 
   .modes input:not(:checked) + .modes__card span {
