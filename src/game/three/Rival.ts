@@ -8,7 +8,7 @@ import { RIVAL_Z, type Subject } from './shots';
 import { BULL_WORLD } from './units';
 
 const PORTRAIT_DISTANCE = 1;
-const PORTRAIT_HALF_M = 0.2;
+const PORTRAIT_HALF_M = 0.290;
 
 /** Eine Figur an der Wurflinie: der Gegner, der Gast oder man selbst. Fehlt das Modell, steht dort die Ersatzfigur. */
 export class Rival {
@@ -106,7 +106,7 @@ export class Rival {
   aimPortrait(): THREE.PerspectiveCamera | null {
     if (!this.head) return null;
     const at = this.head.getWorldPosition(new THREE.Vector3());
-    at.y += 0.11;
+    at.y += 0.14;
     if (this.face.lengthSq() === 0) this.face.copy(at);
     this.face.lerp(at, 0.35);
     const { side } = this.subject;

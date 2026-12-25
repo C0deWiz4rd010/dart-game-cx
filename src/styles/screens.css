@@ -110,6 +110,7 @@
 .topbar {
   grid-area: over;
   z-index: 3;
+  align-self: start;
   display: flex;
   align-items: center;
   gap: 0.5rem;
