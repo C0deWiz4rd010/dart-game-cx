@@ -190,6 +190,8 @@ export class GameApp {
       else this.clock.pause('graphics');
       this.ui.setGraphicsLost(!there);
     };
+    // Die Punkte kleben am Einschlag. Nach einem Schnitt stünden sie irgendwo im Bild.
+    this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',

@@ -219,6 +219,10 @@ export class Hud {
     hit.hidden = false;
   }
 
+  clearHit(): void {
+    this.hit.hidden = true;
+  }
+
   setMessage(message: Message | null): void {
     if (message === this.message) return;
     this.message = message;

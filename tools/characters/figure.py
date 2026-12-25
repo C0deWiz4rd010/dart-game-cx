@@ -1126,7 +1126,7 @@ class Body:
         self.logo(0, 1.1, 0.09, grow, back=True)
         self.bare_arms(0.5, 1080)
 
-    def leather_sleeves(self, sides="RL", tris=540):
+    def leather_sleeves(self, sides="RL", tris=500):
         spots = self.sleeve_folds()
         for side in sides:
             a = self.j(f"upperArm_{side}")
@@ -1136,7 +1136,10 @@ class Body:
             seam = groove([a + axis * 0.02 + (0, 0.066, 0), self.j(f"foreArm_{side}") + (0, 0.062, 0), self.j(f"hand_{side}") + (0, 0.05, 0)], 0.0045, 0.0024)
             end, along, _ = self.sleeve_end(side, 1.76)
             cut = [plane(end, along, 0.006)] if sides != "RL" else [plane(end, along, 0.006), plane(a + axis * 0.034, unit((-sx, 0, 0.35)), 0.004)]
-            self.add(f"sleeve_{side}", "white", Field(prims, 0.0265, cut, limit(self.folds(spots), lambda p: smooth(0.05, 0.12, np.linalg.norm(p - a, axis=-1)))), 0.0045, tris, 0.025, kind="leather", fine=total(self.creases(1.5), seam))
+            folds = limit(self.folds(spots), lambda p, a=a: smooth(0.05, 0.12, np.linalg.norm(p - a, axis=-1)))
+            # An der Schulter schlüpft der Ärmel unter die Jacke. Auf gleicher Höhe fransen beide ineinander aus.
+            tuck = (lambda p, a=a, axis=axis: -0.011 * (1 - smooth(0.062, 0.088, (p - a) @ axis))) if sides == "RL" else None
+            self.add(f"sleeve_{side}", "white", Field(prims, 0.0265, cut, total(folds, tuck)), 0.0045, tris, 0.025, kind="leather", fine=total(self.creases(1.5), seam))
 
     def striped_cuffs(self, sides="RL", tris=130):
         self.cuffs("trim", 1.74, 0.0185, 0.15, sides=sides, tris=tris)
@@ -1149,12 +1152,12 @@ class Body:
 
     def outfit_college(self):
         """College-Jacke: Lederärmel, Strickbund mit Streifen, Druckknöpfe, darunter ein helles Shirt."""
-        self.trousers(under=0.85)
+        self.trousers(under=0.85, tris=970)
         self.shoes()
-        self.shirt("vest", 0.0075, 0.5, 0.86, neck=0.004, tris=380, tucked=True)
+        self.shirt("vest", 0.0075, 0.5, 0.86, neck=0.004, tris=270, tucked=True)
         self.collar("vest", 0.0085, rib=True)
         grow, gap, flare = 0.022, 0.022, 0.12
-        shell = self.jacket("shirt", 0.872, 0.3, grow=grow, gap=gap, flare=flare, kind="wool", tris=1080, crease=0.8)
+        shell = self.jacket("shirt", 0.872, 0.3, grow=grow, gap=gap, flare=flare, kind="wool", tris=1000, crease=0.8)
         self.leather_sleeves()
         self.striped_cuffs()
         lift = self.lift
@@ -1176,9 +1179,9 @@ class Body:
             a0, a1 = (np.radians(-52 + 284 * k / n) for k in (i, i + 1))
             p0, p1 = (self.at(nr * np.cos(a), nr * np.sin(a) * 1.02 + 0.008, 1.272 + 0.02 * np.sin(a) - 0.012 * (np.sin(a) < 0) * np.sin(a) ** 2) for a in (a0, a1))
             ringed.append(cone(p0, p1, 0.0155, 0.0155, "chest", 0.01))
-        self.add("collarband", "trim", Field(ringed), 0.0042, 300, 0.04, kind="knit", fine=lambda p: 0.0014 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 58))
+        self.add("collarband", "trim", Field(ringed), 0.0042, 260, 0.04, kind="knit", fine=lambda p: 0.0014 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 58))
         snaps = [self.on_front(shell, gap + flare * max(z - 0.9, 0) + 0.014, z) for z in (1.14, 1.05, 0.96, 0.88)]
-        self.add("snaps", "metal", Field([ball(q, (0.0085, 0.005, 0.0085), self.torso_weights, 0.001) for q in snaps]), 0.0024, 130, 0.05, kind="metal")
+        self.add("snaps", "metal", Field([ball(q, (0.0085, 0.005, 0.0085), self.torso_weights, 0.001) for q in snaps]), 0.0024, 104, 0.05, kind="metal")
         self.logo(0.098, 1.12, 0.036, grow)
         self.logo(0, 1.09, 0.098, grow, back=True)
         self.bare_arms(1.7, 940)

@@ -282,10 +282,12 @@ STANCE = {
     "footR": np.array([0.03, -0.13, 0, 28.0, 0]), "footL": np.array([-0.0, 0.155, 0, 52.0, 9.0]),
     "clavR": np.array([4.0, 0]), "clavL": np.array([-3.0, 0]),
 }
-AIM_R = dict(p=(-0.1, -0.345, 1.475), d=(0.02, 0.12, 1), n=(0.5, -0.85, 0.1), e=(-0.15, -1, -0.35), curl="hold", pinch=1)
-DRAW_R = dict(p=(-0.085, -0.255, 1.475), d=(0.02, 0.55, 0.9), n=(0.5, -0.8, 0.45), e=(-0.15, -1, -0.2), curl="hold", pinch=1)
-GO_R = dict(p=(-0.1, -0.47, 1.455), d=(0.0, -0.55, 0.8), n=(0.35, -0.85, -0.5), e=(-0.15, -0.6, -1), curl="hold", pinch=1)
-OUT_R = dict(p=(-0.1, -0.6, 1.31), d=(0.02, -1, -0.12), n=(0.1, -0.12, -1), e=(-0.2, -0.1, -1), curl="open", pinch=0)
+#: So weit neben der Nase hält die Figur den Dart. Näher am Kopf verdeckt die Hand die großen Augen.
+AX, AZ = -0.225, 1.435
+AIM_R = dict(p=(AX, -0.36, AZ), d=(0.02, 0.12, 1), n=(0.5, -0.85, 0.1), e=(-0.15, -1, -0.35), curl="hold", pinch=1)
+DRAW_R = dict(p=(AX - 0.005, -0.275, AZ), d=(0.02, 0.55, 0.9), n=(0.5, -0.8, 0.45), e=(-0.15, -1, -0.2), curl="hold", pinch=1)
+GO_R = dict(p=(AX + 0.01, -0.47, AZ - 0.01), d=(0.0, -0.55, 0.8), n=(0.35, -0.85, -0.5), e=(-0.15, -0.6, -1), curl="hold", pinch=1)
+OUT_R = dict(p=(AX + 0.04, -0.6, 1.3), d=(0.02, -1, -0.12), n=(0.1, -0.12, -1), e=(-0.2, -0.1, -1), curl="open", pinch=0)
 BACK_L = dict(p=(-0.24, -0.01, 0.95), d=(0.5, -0.4, -0.7), n=(0.8, 0.5, 0.2), e=(-1, 0.6, 0), curl=(0.2, 0.4, 0.45, 0.5))
 
 
@@ -305,9 +307,9 @@ def throw(frames, release, lean=0.0, wind=1.0, late=0, end_reach=1.0, dip=0.0):
         (0, aim),
         (max(r - 5 - late, 1), merged(arm("R", **draw), {"chest": vec(3 - lean * 0.4, 0, 14), "head": vec(-3, 0, -37)})),
         (r - 1.4, merged(arm("R", **GO_R), {"clavR": np.array([8.0, 6])})),
-        (r, arm("R", p=(-0.1, -0.53, 1.44), d=(0, -0.85, 0.5), n=(0.2, -0.5, -0.85), e=(-0.2, -0.3, -1), curl="open", pinch=0.35)),
+        (r, arm("R", p=(AX + 0.015, -0.53, AZ - 0.02), d=(0, -0.85, 0.5), n=(0.2, -0.5, -0.85), e=(-0.2, -0.3, -1), curl="open", pinch=0.35)),
         (r + 2.5, merged(arm("R", **out), {"chest": vec(4 + lean, 0, 7), "clavR": np.array([5.0, 12]), "shift": vec(-0.03, -0.09 - lean * 0.0015, -0.03), "head": vec(-3 - lean * 0.7, 0, -30)})),
-        (r + 7, arm("R", p=(-0.1, -0.585 * end_reach, 1.27 + dip * 0.7), d=(0.02, -0.9, -0.45), n=(0.1, 0.4, -0.9))),
+        (r + 7, arm("R", p=(AX + 0.04, -0.585 * end_reach, 1.27 + dip * 0.7), d=(0.02, -0.9, -0.45), n=(0.1, 0.4, -0.9))),
         (frames - 1, merged(aim, arm("R", p=(-0.17, -0.34, 1.12), d=(0.1, -0.9, 0.2), n=(0.6, 0, -0.75), e=(-0.6, 0.2, -1), curl="relax", pinch=0))),
     ], space=("world", "chest"), spring=0.35, release=release)
 
@@ -345,9 +347,9 @@ CLIPS = {
     ], loop=True, space=("world", "chest")),
     "aim": clip(60, [
         (0, merged(STANCE, arm("R", **AIM_R), arm("L", **BACK_L))),
-        (18, arm("R", p=(-0.1, -0.33, 1.477), d=(0.02, 0.2, 1))),
-        (34, arm("R", p=(-0.1, -0.355, 1.474), d=(0.02, 0.06, 1))),
-        (48, arm("R", p=(-0.1, -0.335, 1.477), d=(0.02, 0.17, 1))),
+        (18, arm("R", p=(AX, -0.345, AZ + 0.002), d=(0.02, 0.2, 1))),
+        (34, arm("R", p=(AX, -0.37, AZ - 0.001), d=(0.02, 0.06, 1))),
+        (48, arm("R", p=(AX, -0.35, AZ + 0.002), d=(0.02, 0.17, 1))),
         (60, arm("R", **AIM_R)),
     ], loop=True, space=("world", "chest")),
     "throwCalm": throw(36, 14, lean=2),
@@ -413,9 +415,13 @@ CLIPS = {
     ], spring=0.2),
     "intro": clip(75, [
         (0, STAND),
-        (12, merged(both(p=(-0.13, -0.27, 1.12), d=(0.55, -0.5, 0.65), n=(0.85, 0.2, -0.4), e=(-1, 0.3, -0.5), curl="fist"), {"head": vec(6, 0, 0), "chest": vec(4, 0, 0)})),
-        (20, merged(arm("R", p=(-0.09, -0.27, 1.12), curl="open"), {"chest": vec(4, 0, 6), "head": vec(4, 5, 4)})),
-        (28, merged(arm("R", p=(-0.13, -0.27, 1.12), curl="fist"), arm("L", p=(-0.09, -0.27, 1.12), curl="open"), {"chest": vec(4, 0, -6), "head": vec(4, -5, -4)})),
+        # Faust in die offene Hand, zweimal
+        (11, merged(arm("L", p=(-0.045, -0.29, 1.03), d=(0.1, -0.3, 0.95), n=(1, 0.15, 0), e=(-1, 0.3, -0.6), curl=(0.1, 0.12, 0.14, 0.18)),
+                    arm("R", p=(-0.25, -0.3, 1.1), d=(0.95, -0.2, 0.0), n=(0.1, 1, -0.2), e=(-1, 0.3, -0.4), curl="fist"), {"head": vec(5, 0, 0), "chest": vec(3, 0, -5)})),
+        (15, merged(arm("R", p=(-0.105, -0.31, 1.1)), {"chest": vec(5, 0, 5), "head": vec(7, 0, 0)})),
+        (21, merged(arm("R", p=(-0.24, -0.3, 1.1)), {"chest": vec(3, 0, -4), "head": vec(3, 4, 3)})),
+        (25, merged(arm("R", p=(-0.105, -0.31, 1.1)), {"chest": vec(5, 0, 6), "head": vec(7, 2, 2)})),
+        (31, merged(arm("R", p=(-0.13, -0.31, 1.1)), {"chest": vec(4, 0, 3)})),
         (42, merged(arm("R", p=(-0.19, -0.36, 1.32), d=(0.1, -1, 0.1), n=(0.7, 0, -0.7), e=(-0.8, 0.2, -0.8), curl="point"), arm("L", **HIP), {"chest": vec(0, 0, 12), "head": vec(-3, 6, -8), "shift": vec(0.015, -0.02, -0.02)})),
         (52, arm("R", p=(-0.19, -0.39, 1.33))),
         (74, merged(STAND, arm("L", **HIP), arm("R", **HIP))),

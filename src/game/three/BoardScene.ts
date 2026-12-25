@@ -86,6 +86,8 @@ export class BoardScene {
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
   private shot: Shot | null = null;
+  /** Die Kamera springt in eine andere Einstellung. */
+  onCut: () => void = () => {};
   private shotMs = 0;
   private readonly rack = new ArmRack((next, before) => this.changeArm(next, before));
   /** Dart, der in der Hand liegen soll. */
@@ -344,6 +346,7 @@ export class BoardScene {
 
   /** Einstellung im Zug des Gegners, `null` ist die Ansicht zum Zielen. Wechsel sind harte Schnitte. */
   setShot(shot: Shot | null): void {
+    if (shot !== this.shot) this.onCut();
     this.shot = shot;
     const side = shot?.kind === 'duel' ? DUEL_X : 0;
     // Die Kamera schaut von der Scheibe her. So steht man selbst links, wie in der Anzeige.
