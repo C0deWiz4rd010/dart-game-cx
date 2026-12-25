@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 bis B5 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
+Stand 25.12.2026. **B1 bis B7 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
@@ -143,6 +143,10 @@ Gebaut: Die Stücke stehen im Licht der Kneipe, jedes an einem festen Platz. Um 
 ### B7. Partie der Gäste
 
 Die beiden stehenden Gäste spielen ab und zu gegeneinander an der Scheibe. Will man selbst werfen, machen sie Platz.
+
+Gebaut: Sie werfen 170 mit derselben Stärke wie gegen den Spieler, holen ihre Darts, wechseln sich ab und schreiben den Stand an die rechte Tafel. Wer in der Bahn steht, wird gewarnt, nach sieben Sekunden bekommt er die Scheibe. Man kann einen der beiden mitten in der Partie ansprechen und herausfordern. Auf schwachen Geräten steht nur ein Gast, dort und bei „Weniger Bewegung“ gibt es keine Partie.
+
+*Fertig, wenn* niemand durch den Spieler wirft oder geht und die Scheibe jederzeit für ihn frei wird.
 
 ### B8. Die Halle
 

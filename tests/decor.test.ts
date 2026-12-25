@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DECOR, decorKey, ownedDecor, withDecor } from '../src/game/bar/decor';
 import { PUB, clearance, findPath, pushOut } from '../src/game/bar/floor';
 import { PLACES, footprint } from '../src/game/bar/guests';
+import { DUEL, GAME } from '../src/game/bar/oche';
 import { BAR_PLACES } from '../src/game/bar/places';
 import { UNLOCKS, buy } from '../src/game/career/career';
 import { defaultSave } from '../src/game/save/schema';
@@ -30,7 +31,7 @@ describe('Einrichtung', () => {
   });
 
   it('verstellt weder Orte noch Gäste, auch wenn alles gekauft ist', () => {
-    const goals = [...BAR_PLACES.map(({ stand }) => stand), ...PLACES.map(({ meet }) => meet), ...DECOR.map(({ stand }) => stand)];
+    const goals = [...BAR_PLACES.map(({ stand }) => stand), ...PLACES.map(({ meet }) => meet), ...DECOR.map(({ stand }) => stand), DUEL.self, DUEL.rival, GAME.oche, GAME.fetch, ...GAME.wait];
     for (const goal of goals) {
       expect(clearance(crowded, goal), `${goal.x} ${goal.z}`).toBeGreaterThanOrEqual(-1e-6);
       const way = findPath(crowded, { x: 0.55, z: 2.45 }, goal);

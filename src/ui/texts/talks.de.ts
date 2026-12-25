@@ -21,3 +21,11 @@ export const talks: readonly Talk[] = [
   { who: ['rex', 'selma'], lines: [[0, 'Statistik ist was für Verlierer.'], [1, 'Dann lies mal deine.']] },
   { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] }
 ];
+
+/** Sprüche, wenn zwei Gäste gegeneinander werfen. */
+export const pubGameDe = {
+  ask: ['Kurze Runde? 170!', 'Wer verliert, zahlt.', 'Komm, eine Partie.', 'Zeig mal, was du kannst.'],
+  lane: ['Achtung, Wurfbahn!', 'Moment, da steht wer in der Bahn.', 'Vorsicht, hier fliegt gleich was.'],
+  room: ['Bitte, du bist dran.', 'Wir machen Platz.', 'Die Scheibe gehört dir.'],
+  win: ['Und aus!', 'Das war’s. Revanche?', 'Aufschreiben, Kalle!']
+} as const;

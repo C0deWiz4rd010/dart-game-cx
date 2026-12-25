@@ -17,7 +17,7 @@ export class BarDecor {
   private dog: THREE.Mesh | null = null;
   private ms = 0;
   private wanted: readonly Decor[] = [];
-  /** Lädt nur einmal je Besuch, und nur wenn es etwas zu zeigen gibt. */
+  /** Lädt nur einmal je Besuch und nur, wenn es etwas zu zeigen gibt. */
   private loading: Promise<void> | null = null;
   private visit = 0;
 
@@ -60,6 +60,8 @@ export class BarDecor {
     if (!map || meshes.length === 0 || visit !== this.visit) {
       map?.dispose();
       for (const { geometry } of meshes) geometry.dispose();
+      // Beim nächsten Ansehen oder Kauf darf es wieder versucht werden.
+      if (visit === this.visit) this.loading = null;
       return;
     }
     map.flipY = false;
