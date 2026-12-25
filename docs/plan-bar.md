@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 bis B7 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
+Stand 25.12.2026. **B1 bis B8 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
@@ -151,6 +151,10 @@ Gebaut: Sie werfen 170 mit derselben Stärke wie gegen den Spieler, holen ihre D
 ### B8. Die Halle
 
 Ab der Stadtmeisterschaft führt die Tür auch in die begehbare Halle.
+
+Gebaut: Man steht auf der Bühne vor vollen Rängen. An der Wand hängt der Turnierplan mit den echten Paarungen, daneben stehen die Teilnehmer, die noch im Turnier sind. Das Turnier beginnt an der Scheibe oder am Plan, der nächste Gegner geht mit zur Linie. Dazu gibt es Einwerfen vor Publikum, den Pokal und ein Winken, auf das die Ränge jubeln. Nach einem Turniermatch steht man wieder in der Halle, von der Startseite aus beginnt es immer in der Kneipe.
+
+*Fertig, wenn* man das ganze Turnier spielen kann, ohne die Halle über ein Menü zu verlassen.
 
 ## Umsetzung im Code
 

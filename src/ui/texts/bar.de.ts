@@ -8,7 +8,11 @@ const places: Record<PlaceId, string> = {
   koffer: 'Dartkoffer',
   spiegel: 'Spiegel',
   musikbox: 'Musikbox',
-  tuer: 'Ausgang'
+  tuer: 'Ausgang',
+  turnierplan: 'Turnierplan',
+  pokal: 'Pokal',
+  publikum: 'Publikum',
+  ausgang: 'Ausgang'
 };
 
 /** Name und ein Satz von Kalle. */
@@ -23,7 +27,7 @@ const decor: Record<DecorId, readonly [string, string]> = {
 
 export const barDe = {
   title: 'Zum Pfeil',
-  stage: 'Die Kneipe. Pfeil hoch und runter gehen, Pfeil links und rechts drehen den Blick, Enter benutzt, was vor dir ist.',
+  stage: 'Pfeil hoch und runter gehen, Pfeil links und rechts drehen den Blick, Enter benutzt, was vor dir ist.',
   touch: 'Tippe dorthin, wo du hinwillst. Ziehen dreht den Blick.',
   mouse: 'Klicken geht hin, Ziehen dreht den Blick. Auch mit WASD und Pfeiltasten.',
   enter: 'Reingehen',
@@ -77,5 +81,14 @@ export const barDe = {
   darts: { text: 'Deine Pfeile und was es sonst noch gibt.', go: 'Koffer öffnen' },
   mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
-  door: { text: 'Drinnen ist es wärmer.', go: 'Rausgehen' }
+  door: { text: 'Drinnen ist es wärmer.', locked: 'Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe' },
+  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle' },
+  hall: {
+    noCup: 'Das nächste Turnier wartet auf dich.',
+    ready: 'Die Bühne gehört dir. Fordere die Stadt heraus.',
+    out: 'Turnier ist gerade keins. Aber die Scheibe hängt.',
+    crowd: 'Volles Haus. Sie warten nur auf ein Zeichen von dir.',
+    wave: 'Winken',
+    cup: 'Den bekommt, wer drei Runden übersteht.'
+  }
 } as const;

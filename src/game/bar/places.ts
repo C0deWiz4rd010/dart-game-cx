@@ -1,7 +1,7 @@
 import type { FigureId } from '../characters/figures';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer';
+export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang';
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
@@ -30,7 +30,17 @@ export const BAR_PLACES: readonly BarPlace[] = [
   { id: 'tuer', at: { x: 4.4, y: 1.3, z: 0.92 }, r: 0.5, sign: 1.98, stand: { x: 3.5, z: 0.95 } }
 ];
 
-export const isPlace = (id: TargetId): id is PlaceId => BAR_PLACES.some((place) => place.id === id);
+/** Lage wie in `halle.py` und `halle_teile.py`. */
+export const HALL_PLACES: readonly BarPlace[] = [
+  { id: 'scheibe', at: { x: 0, y: 1.73, z: 0 }, r: 0.32, sign: 2.16, stand: { x: 0, z: 2.57 } },
+  { id: 'turnierplan', at: { x: -2.1, y: 1.62, z: 0 }, r: 0.6, sign: 2.52, stand: { x: -2.1, z: 1.5 }, low: true },
+  { id: 'pokal', at: { x: 1.75, y: 1.2, z: 3.35 }, r: 0.3, sign: 1.72, stand: { x: 1.1, z: 2.75 }, low: true },
+  { id: 'publikum', at: { x: -0.9, y: 0.9, z: 5 }, r: 0.7, sign: 1.55, stand: { x: -0.9, z: 3.2 } },
+  { id: 'ausgang', at: { x: -5, y: 1.2, z: 0 }, r: 0.55, sign: 2.6, stand: { x: -5, z: 1.1 } }
+];
+
+const PLACE_IDS: ReadonlySet<string> = new Set([...BAR_PLACES, ...HALL_PLACES].map(({ id }) => id));
+export const isPlace = (id: TargetId): id is PlaceId => PLACE_IDS.has(id);
 
 /** So nah am Standpunkt lässt sich etwas ohne weiteren Weg benutzen. */
 const NEAR_M = 0.8;

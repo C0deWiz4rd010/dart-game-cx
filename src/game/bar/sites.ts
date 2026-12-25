@@ -1,0 +1,87 @@
+import { PUB_VIEW, type ViewSpace } from './camera';
+import { PUB, type FloorPlan, type Spot } from './floor';
+import { BENCH_Y, KALLE, PLACES, type Place } from './guests';
+import { BAR_PLACES, HALL_PLACES, type BarPlace } from './places';
+
+export type SiteId = 'kneipe' | 'halle';
+
+/** Ein Ort, durch den man gehen kann. */
+export interface Site {
+  plan: FloorPlan;
+  /** Wo die Kamera hindarf. */
+  view: ViewSpace;
+  places: readonly BarPlace[];
+  /** Wer immer da ist, in der Kneipe Kalle. */
+  host: Place | null;
+  /** Plätze der übrigen Gäste, vorn die wichtigsten. */
+  seats: readonly Place[];
+  /** Hier steht man, wenn man vom anderen Ort herüberkommt. */
+  door: { at: Spot; heading: number };
+  /** Licht auf den Figuren: von oben, vom Boden und die Lampe hinter der Kamera. */
+  light: { sky: string; ground: string; power: number; lamp: string };
+}
+
+const TABLE_R = 0.21;
+
+/** Die Bühne der Stadthalle, Lage wie in `halle.py` und `halle_teile.py`. `tests/barRoom.test.mjs` vergleicht sie mit der gebauten Datei. */
+export const HALL: FloorPlan = {
+  area: { minX: -6.9, maxX: 6.9, minZ: 0.1, maxZ: 3.58 },
+  pillars: [
+    // Tisch mit dem Pokal
+    { x: 1.75, z: 3.35, r: TABLE_R },
+    // Fernsehkamera
+    { x: 4.9, z: 3, r: 0.36 }
+  ],
+  blocks: [
+    // Transportkisten
+    { minX: -7, maxX: -6.17, minZ: 0.24, maxZ: 1.2 },
+    // Spielerbank
+    { minX: 3.68, maxX: 5.72, minZ: -0.1, maxZ: 0.52 },
+    // Lautsprecher
+    { minX: -6.62, maxX: -5.98, minZ: 3.04, maxZ: 3.56 },
+    { minX: 5.98, maxX: 6.62, minZ: 3.04, maxZ: 3.56 }
+  ]
+};
+
+const HALL_VIEW: ViewSpace = {
+  box: { minX: -6.6, maxX: 6.6, minY: 0.4, maxY: 2.9, minZ: 0.24, maxZ: 4.35 },
+  solids: [
+    { minX: -7, maxX: -6.07, minY: 0, maxY: 1.1, minZ: 0.14, maxZ: 1.3 },
+    { minX: 1.5, maxX: 2, minY: 0, maxY: 1.55, minZ: 3.1, maxZ: 3.6 },
+    { minX: 4.5, maxX: 5.25, minY: 0, maxY: 1.72, minZ: 2.65, maxZ: 3.4 },
+    { minX: -6.75, maxX: -5.85, minY: 0, maxY: 1.8, minZ: 2.9, maxZ: 3.7 },
+    { minX: 5.85, maxX: 6.75, minY: 0, maxY: 1.8, minZ: 2.9, maxZ: 3.7 },
+    // Lampe über dem Turnierplan
+    { minX: -2.8, maxX: -1.4, minY: 2.15, maxY: 2.45, minZ: 0, maxZ: 0.3 }
+  ]
+};
+
+/** Vorn wartet der nächste Gegner, er geht von dort mit zur Scheibe. */
+const HALL_SEATS: readonly Place[] = [
+  { x: 2.55, z: 1.75, heading: -0.75, pose: 'hold', meet: { x: 1.9, z: 2.45 } },
+  { x: -3.35, z: 1.5, heading: 0.9, pose: 'hold', meet: { x: -2.75, z: 2.25 } },
+  { x: 4.35, z: 0.3, heading: -0.12, pose: 'sit', seat: BENCH_Y, meet: { x: 4.1, z: 1.4 } },
+  { x: -4, z: 0.24, heading: 0.1, pose: 'lean', meet: { x: -3.95, z: 1.2 } }
+];
+
+export const SITES: Record<SiteId, Site> = {
+  kneipe: {
+    plan: PUB,
+    view: PUB_VIEW,
+    places: BAR_PLACES,
+    host: KALLE,
+    seats: PLACES,
+    door: { at: { x: 3.5, z: 0.95 }, heading: -1.2 },
+    light: { sky: '#ffdcae', ground: '#4a2c18', power: 1.15, lamp: '#ffdcb0' }
+  },
+  halle: {
+    plan: HALL,
+    view: HALL_VIEW,
+    places: HALL_PLACES,
+    host: null,
+    seats: HALL_SEATS,
+    // Man kommt aus dem Bühnenausgang und schaut über die Bühne ins Publikum.
+    door: { at: { x: -4.6, z: 1.35 }, heading: 1.05 },
+    light: { sky: '#e6dcff', ground: '#2a2436', power: 1.2, lamp: '#fff0d8' }
+  }
+};

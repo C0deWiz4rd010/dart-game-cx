@@ -1,19 +1,21 @@
 import * as THREE from 'three';
+import type { SiteId } from '../bar/sites';
 import { loadGltf, loadTexture } from './assets';
 import { OCHE_Z } from './units';
 
 const TIMEOUT_MS = 10000;
-/** `kneipe-bar` ist die begehbare Fassung der Kneipe. */
-export type RoomId = 'kneipe' | 'halle' | 'kneipe-bar';
+/** Mit `-bar` heißen die begehbaren Fassungen. */
+export type RoomId = SiteId | `${SiteId}-bar`;
 
-/** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in der Bar dazu die ganze Scheibenseite. */
-const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'] };
+/** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in den begehbaren Räumen dazu die ganze Scheibenseite. */
+const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'] };
 
 /** Licht auf Figuren und Darts, passend zum gebackenen Licht des Raums. */
 export const ROOM_LIGHT: Record<RoomId, { key: string; rim: string; rimPower: number }> = {
   kneipe: { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
   'kneipe-bar': { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
-  halle: { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2 }
+  halle: { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2 },
+  'halle-bar': { key: '#fff1de', rim: '#8f6bff', rimPower: 1.6 }
 };
 
 export interface Room {

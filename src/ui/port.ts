@@ -6,7 +6,8 @@ import type { SaveV2 } from '../game/save/schema';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { DecorId } from '../game/bar/decor';
-import type { CardId, TargetId } from '../game/bar/places';
+import type { CardId, PlaceId, TargetId } from '../game/bar/places';
+import type { SiteId } from '../game/bar/sites';
 import type { Sign } from '../game/bar/signs';
 import type { FigureId } from '../game/characters/figures';
 import type { MatchRequest } from './screens/setup';
@@ -56,6 +57,16 @@ export interface BarPort {
   hurry(): void;
   /** Bricht ihn ab, der Gast geht zurück. */
   stay(): void;
+  /** Wo man gerade herumgeht. */
+  readonly site: SiteId;
+  /** Orte dort, in der Reihenfolge der Liste. */
+  readonly places: readonly PlaceId[];
+  /** Hinüber zum anderen Ort. Der Bildschirm ist dabei schon dunkel, danach kommt `onReady`. */
+  travel(site: SiteId): void;
+  /** Beginnt ein Turnier. Die Gegner kommen dazu auf die Bühne, also ebenfalls nur im Dunkeln. */
+  startCup(): void;
+  /** Dem Publikum zuwinken. */
+  wave(): void;
   /** Wer heute da ist. */
   readonly present: readonly FigureId[];
   turn(yaw: number, pitch: number): void;

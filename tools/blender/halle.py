@@ -1,12 +1,17 @@
 """Die Stadthalle, Bühne der Stadtmeisterschaft. Aufbau und Backen wie bei der Kneipe, siehe raumkit.py.
 
 Das Publikum bekommt die Gruppen 1 bis 3, damit das Spiel es jubeln lassen kann.
+Mit --bar entsteht die begehbare Fassung: Auf der Bühne stehen dann Ausgang, Turnierplan, Spielerbank und Technik.
 """
 import os
 import sys
 
 sys.path.append(os.path.dirname(__file__))
 from raumkit import *  # noqa: E402,F403
+
+if opt.bar:
+    # Zuerst, denn die Halle überschreibt danach einige Materialien der Kneipe.
+    import halle_teile
 
 rng = np.random.default_rng(21)
 BACK_Z, SIDE_X, CEIL_Y = 10.4, 7.0, 5.2
@@ -55,7 +60,9 @@ box(0, 3.24, WALL_Z - 0.05, 2.4, 1.12, 0.1, "panel", detail=0.35)
 box(0, 4.6, WALL_Z - 0.1, 6.2, 1.6, 0.1, "dark", detail=0.2)
 
 # --- Bühne ---------------------------------------------------------------------------
-box(0, -0.05, STAGE_Z / 2, SIDE_X * 2, 0.1, STAGE_Z, "stage", detail=0.8)
+# In der begehbaren Fassung ist alles auf der Bühne nah an der Kamera und bekommt ein eigenes Bild.
+NEAR = "vorn" if opt.bar else "raum"
+box(0, -0.05, STAGE_Z / 2, SIDE_X * 2, 0.1, STAGE_Z, "stage", NEAR, 0.8)
 box(0, 0.006, 1.35, 0.72, 0.012, 2.7, "rubber", detail=1.0)
 box(0, 0.02, 2.385, 0.72, 0.04, 0.035, "gold", detail=1.0)
 for side in (-1, 1):
@@ -67,15 +74,15 @@ for x in (-2.3, -0.85, 0.85, 2.3):
     box(x, 0.11, STAGE_Z - 0.25, 0.46, 0.22, 0.3, "dark", detail=0.9, bevel=0.03)
 
 # Tisch mit dem Pokal, je einer auf jeder Seite, damit ihn jede Kamera sieht
-for side in (-1, 1):
+for side in (1,) if opt.bar else (-1, 1):
     x, z = side * 1.75, 3.35
-    lathe(x, 0, z, [(0.2, 0), (0.2, 0.02), (0.15, 0.05), (0.15, 0.86), (0.2, 0.9), (0.2, 0.93), (0, 0.93)], "dark", 16, detail=1.0)
-    lathe(x, 0.3, z, [(0.154, 0), (0.158, 0.01), (0.154, 0.02)], "gold", 16, detail=0.8)
-    lathe(x, 0.93, z, [(0.09, 0), (0.09, 0.05), (0.03, 0.08), (0.02, 0.2), (0.05, 0.25), (0.12, 0.36), (0.135, 0.5), (0.12, 0.5), (0.0, 0.3)], "brass", 20, detail=2.0)
+    lathe(x, 0, z, [(0.2, 0), (0.2, 0.02), (0.15, 0.05), (0.15, 0.86), (0.2, 0.9), (0.2, 0.93), (0, 0.93)], "dark", 16, atlas=NEAR, detail=1.0)
+    lathe(x, 0.3, z, [(0.154, 0), (0.158, 0.01), (0.154, 0.02)], "gold", 16, atlas=NEAR, detail=0.8)
+    lathe(x, 0.93, z, [(0.09, 0), (0.09, 0.05), (0.03, 0.08), (0.02, 0.2), (0.05, 0.25), (0.12, 0.36), (0.135, 0.5), (0.12, 0.5), (0.0, 0.3)], "brass", 20, atlas=NEAR, detail=2.0)
     for turn in (-1, 1):
-        box(x + turn * 0.15, 1.33, z, 0.02, 0.16, 0.02, "brass", detail=1.6, bevel=0.004)
-        box(x + turn * 0.13, 1.41, z, 0.05, 0.02, 0.02, "brass", detail=1.6)
-        box(x + turn * 0.12, 1.25, z, 0.07, 0.02, 0.02, "brass", detail=1.6)
+        box(x + turn * 0.15, 1.33, z, 0.02, 0.16, 0.02, "brass", atlas=NEAR, detail=1.6, bevel=0.004)
+        box(x + turn * 0.13, 1.41, z, 0.05, 0.02, 0.02, "brass", atlas=NEAR, detail=1.6)
+        box(x + turn * 0.12, 1.25, z, 0.07, 0.02, 0.02, "brass", atlas=NEAR, detail=1.6)
 
 # --- Halle ------------------------------------------------------------------------------
 ROWS = [(5.0, -0.55), (5.9, -0.2), (6.8, 0.2), (7.7, 0.62), (8.6, 1.05)]
@@ -253,6 +260,19 @@ for side in (-1, 1):
     lamp(side * 5.6, 3.2, 1.6, 40, "#8a5cff", 0.4, "SPOT", (side * 4.6, 1.5, 0), 100)
 for x in (-3.6, 0.0, 3.6):
     lamp(x, 4.7, 9.9, 330, "#ffb45e" if x == 0 else "#4fb8ff", 0.6, "AREA", (x * 0.7, 1.2, 5.6))
+
+if opt.bar:
+    halle_teile.furnish(SIDE_X, STAGE_Z)
+    # Die Ecken des Raums, in dem die Kamera bleibt (HALL in src/game/bar/sites.ts).
+    corners = [(x, y, z) for x in (-6.6, 6.6) for y in (0.3, 2.95) for z in (0.1, 4.4)]
+    finish("halle-bar", exposure=2.2, world_colour=(0.006, 0.008, 0.018), wall_gain=0.8, eyes=corners, views={title: shot for title, shot in {
+        "scheibe": ((0, 1.7, 4.3), (0, 1.4, 0), 60),
+        "links": ((-1.2, 1.7, 3.9), (-4.0, 1.2, 0), 60),
+        "rechts": ((1.2, 1.7, 3.9), (4.4, 1.1, 0), 60),
+        "publikum": ((0, 1.7, 0.5), (0, 1.2, 5), 60),
+        "ecke": ((3.0, 1.7, 1.0), (6.4, 1.0, 3.4), 60),
+    }.items() if not opt.only or title in opt.only.split(",")})
+    sys.exit(0)
 
 EYES_WINNER = [(sx * x, y, z) for sx in (-1, 1) for x, y, z in ((1.36, 1.1, 0.58), (0.9, 1.3, 0.5), (0.4, 1.45, 0.45))]
 finish("halle", exposure=2.2, world_colour=(0.006, 0.008, 0.018), wall_gain=0.8, eyes=EYES + EYES_WINNER)

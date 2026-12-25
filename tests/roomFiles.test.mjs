@@ -52,7 +52,7 @@ const see = (meshes, eye, to) => {
 const EYE = [-0.8, 1.5, 0.39];
 
 describe('Gebaute Räume', () => {
-  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
+  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']], ['halle-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
     const meshes = load(id);
     const triangles = meshes.reduce((sum, { index }) => sum + index.length / 3, 0);
     expect(triangles).toBeLessThan(48000);
@@ -66,8 +66,8 @@ describe('Gebaute Räume', () => {
     expect(see(load('halle'), EYE, [3.9, 4.4, 10.22])).toBeCloseTo(1, 1);
   });
 
-  it('das Publikum besteht aus drei Gruppen auf den Rängen', () => {
-    const crowd = load('halle').filter(({ name }) => name.startsWith('publikum'));
+  it.each(['halle', 'halle-bar'])('%s: das Publikum besteht aus drei Gruppen auf den Rängen', (id) => {
+    const crowd = load(id).filter(({ name }) => name.startsWith('publikum'));
     expect(crowd.map(({ name }) => name).sort()).toEqual(['publikum1', 'publikum2', 'publikum3']);
     for (const { index, point } of crowd) {
       const heights = index.map((i) => point(i)[1]);

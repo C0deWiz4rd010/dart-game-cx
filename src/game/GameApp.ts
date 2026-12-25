@@ -17,7 +17,7 @@ import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { quips } from '../ui/texts/quips.de';
-import { pubGameDe, talks } from '../ui/texts/talks.de';
+import { hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -28,9 +28,12 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { COINS, bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { cupPlan, hallGuests } from './career/hall';
+import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
 import { guestsOf } from './bar/guests';
+import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
@@ -60,9 +63,9 @@ import { QualityGovernor } from './systems/QualityGovernor';
 import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline } from '../pwa';
+import type { BarCall } from './three/BarStage';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow, guestSpec } from './three/RivalShow';
-import type { RoomId } from './three/room';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
@@ -136,7 +139,9 @@ export class GameApp {
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
-  private venue: Exclude<RoomId, 'kneipe-bar'> = 'kneipe';
+  private venue: SiteId = 'kneipe';
+  /** Wo man herumgeht. Von der Startseite aus beginnt es immer in der Kneipe. */
+  private site: SiteId = 'kneipe';
   private newVersion: (() => void) | null = null;
   private readonly install = browserInstall();
   private readonly awake = browserAwake();
@@ -169,7 +174,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchById(this.save.career, matchId);
-        void this.unlessOpen(() => this.withRival(match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
+        void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
       },
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
@@ -192,6 +197,21 @@ export class GameApp {
           const owned = ownedDecor(this.save.wallet.unlocked);
           const old = owned.find((decor) => decor.id === id);
           if (old) this.scene.bar.furnish(owned, old);
+        },
+        get site() {
+          return app.site;
+        },
+        get places() {
+          return app.scene.bar.places;
+        },
+        travel: (site) => this.travel(site),
+        startCup: () => {
+          this.change((save) => void (save.career = startCup(save.career)));
+          this.travel('halle');
+        },
+        wave: () => {
+          this.scene.bar.wave();
+          this.crowd(1);
         },
         halt: () => this.scene.bar.halt(),
         hurry: () => this.scene.bar.hurry(),
@@ -465,6 +485,7 @@ export class GameApp {
       this.syncDay();
     }
     this.scene.setFreeArea(view);
+    if (id === 'home') this.site = 'kneipe';
     if (id === 'bar') this.enterBar();
     this.setMood();
   }
@@ -472,19 +493,55 @@ export class GameApp {
   // --- Bar -------------------------------------------------------------------
 
   private enterBar(): void {
-    this.venue = 'kneipe';
+    const { career } = this.save;
+    // Nach dem Zurücksetzen ist die Halle wieder zu.
+    if (!tierReached(career, 'stadt')) this.site = 'kneipe';
+    this.venue = this.site;
     this.applySpace();
     this.barGovernor = new QualityGovernor(this.governor.tier);
     const visit = (this.barVisit += 1);
-    const { legsWon, legsLost } = this.save.stats;
-    const next = openMatches(this.save.career)[0]?.opponent.id;
-    const guests = guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null);
-    const best = bestLeg(this.save);
-    const honours = { cups: this.save.career.cupsWon, best: best && barDe.slate(best.start, best.darts) };
-    void this.scene.enterBar(this.figureOf('owner'), guests, honours, ownedDecor(this.save.wallet.unlocked), { talks, game: pubGameDe }).then(() => {
+    void this.scene.enterBar(this.site, this.figureOf('owner'), this.site === 'halle' ? this.hallCall() : this.pubCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit === this.barVisit) this.onBarReady();
     });
+  }
+
+  private pubCall(): BarCall {
+    const { career, stats, wallet } = this.save;
+    const next = openMatches(career)[0]?.opponent.id;
+    const guests = guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null);
+    const best = bestLeg(this.save);
+    return {
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })),
+      talks,
+      game: pubGameDe,
+      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
+      decor: ownedDecor(wallet.unlocked),
+      cup: null
+    };
+  }
+
+  private hallCall(): BarCall {
+    const { career } = this.save;
+    const guests = hallGuests(career).map((opponent) => {
+      const id = opponent.baseId as FigureId;
+      return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
+    });
+    const { title, rounds, you } = careerDe.cup;
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup } };
+  }
+
+  /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
+  private travel(site: SiteId): void {
+    if (!this.barGovernor) return;
+    const isNew = site !== this.site;
+    this.site = site;
+    this.barVisit += 1;
+    this.scene.leaveBar();
+    this.enterBar();
+    this.setMood();
+    // Das Publikum begrüßt, wer auf die Bühne kommt.
+    if (isNew && site === 'halle') this.clock.after(TOAST_MS, () => this.crowd(0.5));
   }
 
   private leaveBar(): void {
@@ -1178,7 +1235,10 @@ export class GameApp {
 
   /** Ort des Matches mit seinem Klang. `?halle` zeigt die Halle immer. */
   private setVenue(match: CareerMatch | null): void {
-    this.venue = FORCE_HALL ? 'halle' : venueOf(match);
+    const { current } = this.ui.router;
+    // Ein freies Spiel findet dort statt, wo man gerade ist.
+    const here = current === 'bar' ? this.site : current === 'match' ? this.venue : 'kneipe';
+    this.venue = FORCE_HALL ? 'halle' : match ? venueOf(match) : here;
     void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();

@@ -3,7 +3,13 @@ import type { Solid } from './decor';
 import type { Spot } from './floor';
 import { angleTo } from './Walker';
 
-/** Darin bleibt die Kamera: vor Wänden, Theke, Deckenbalken und Hängelampen. */
+/** Wo die Kamera hindarf: ein Quader und die Körper darin, um die sie herummuss. */
+export interface ViewSpace {
+  box: Solid;
+  solids: readonly Solid[];
+}
+
+/** Vor Wänden, Theke, Deckenbalken und Hängelampen. */
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
 /** Musikbox, Lampe über dem Stammtisch und Tischplatten samt Gläsern, mit etwas Luft. Hocker und Bank erreicht die Kamera nicht. */
 const SOLID: readonly Solid[] = [
@@ -13,6 +19,7 @@ const SOLID: readonly Solid[] = [
   { minX: -3.17, maxX: -2.33, minY: 0.95, maxY: 1.4, minZ: 3.13, maxZ: 3.97 },
   { minX: 2.33, maxX: 3.17, minY: 0.95, maxY: 1.4, minZ: 3.13, maxZ: 3.97 }
 ];
+export const PUB_VIEW: ViewSpace = { box: BOX, solids: SOLID };
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
 const DISTANCE = 2.15;
 const TALK_YAW = 0.36;
@@ -42,7 +49,7 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22, 46, 68);
 
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
-const reach = (from: Vec3, dir: Vec3, solids: readonly Solid[]): number => {
+const reach = (from: Vec3, dir: Vec3, { box: room, solids }: ViewSpace): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
   const solid = solids.map((box) => {
     let [enter, leave] = [-Infinity, Infinity];
@@ -57,7 +64,7 @@ const reach = (from: Vec3, dir: Vec3, solids: readonly Solid[]): number => {
     }
     return enter < leave && leave > 0 ? Math.max(enter, 0) : Infinity;
   });
-  return Math.max(Math.min(...solid, along(from.x, dir.x, BOX.minX, BOX.maxX), along(from.y, dir.y, BOX.minY, BOX.maxY), along(from.z, dir.z, BOX.minZ, BOX.maxZ)), 0);
+  return Math.max(Math.min(...solid, along(from.x, dir.x, room.minX, room.maxX), along(from.y, dir.y, room.minY, room.maxY), along(from.z, dir.z, room.minZ, room.maxZ)), 0);
 };
 
 /** Kamera hinter der Figur. `yaw` zählt wie die Blickrichtung der Figur: 0 schaut zur Theke. */
@@ -65,16 +72,16 @@ export class FollowCamera {
   /** Im Gespräch steht die Kamera weiter seitlich, sonst verdeckt der eigene Kopf das Gesicht gegenüber. */
   talking = false;
   pitch = PITCH.start;
-  private solids = SOLID;
+  private space = PUB_VIEW;
   private distance = DISTANCE;
   private shoulder: number | null = null;
   private quietMs = HANDS_OFF_MS;
 
   constructor(public yaw: number) {}
 
-  /** Was außer den festen Möbeln noch im Raum steht. */
-  furnish(extra: readonly Solid[]): void {
-    this.solids = [...SOLID, ...extra];
+  /** In welchem Raum man ist und was außer den festen Möbeln noch darin steht. */
+  furnish({ box, solids }: ViewSpace, extra: readonly Solid[]): void {
+    this.space = { box, solids: [...solids, ...extra] };
   }
 
   /** So weit schaut die Kamera an der eigenen Figur vorbei. */
@@ -117,9 +124,9 @@ export class FollowCamera {
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
     const y = headY + 0.06;
-    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.solids);
+    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.space);
     const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
-    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, this.solids), DISTANCE);
+    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, this.space), DISTANCE);
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
     const most = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);
     let best = 0;

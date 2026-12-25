@@ -5,16 +5,14 @@ import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
-import type { FigureId } from '../characters/figures';
-import type { Decor } from '../bar/decor';
-import type { Honours } from './BarTrophies';
+import type { SiteId } from '../bar/sites';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
 import type { FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { ArmRack } from './ArmRack';
-import { BarStage, type Smalltalk } from './BarStage';
+import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
 import { PALETTES } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
@@ -47,6 +45,8 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
+const siteOf = (id: RoomId): SiteId => (id.startsWith('halle') ? 'halle' : 'kneipe');
+
 /** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
 const KEY_POWER = 2.6;
 const BAR_KEY = 0.45;
@@ -172,17 +172,17 @@ export class BoardScene {
     const loaded = await loadRoom(id);
     if (this.roomId !== id) return loaded.dispose();
     if (!loaded.isFallback) return this.showRoom(id, loaded);
-    // Beide Fassungen der Kneipe können füreinander einspringen, das ist besser als der schlichte Ersatzraum.
-    const pub = this.shownRoom === 'kneipe' || this.shownRoom === 'kneipe-bar';
-    if (id !== 'halle' && pub) {
+    // Beide Fassungen eines Orts können füreinander einspringen, das ist besser als der schlichte Ersatzraum.
+    const site = siteOf(id);
+    if (this.shownRoom && siteOf(this.shownRoom) === site) {
       loaded.dispose();
       // Beim nächsten Mal darf es wieder versucht werden.
       this.roomId = this.shownRoom;
       return;
     }
-    if (id === 'kneipe-bar') {
+    if (id !== site) {
       loaded.dispose();
-      return this.setRoom('kneipe');
+      return this.setRoom(site);
     }
     this.showRoom(null, loaded);
     this.roomId = null;
@@ -201,7 +201,7 @@ export class BoardScene {
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
-  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours, decor: readonly Decor[], smalltalk: Smalltalk): Promise<void> {
+  async enterBar(site: SiteId, spec: FigureSpec, call: BarCall): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -211,8 +211,8 @@ export class BoardScene {
     this.clearPortrait();
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
-    const ready = this.setRoom('kneipe-bar');
-    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, decor, smalltalk, ready);
+    const ready = this.setRoom(`${site}-bar`);
+    void this.bar.enter(site, spec, resolveQuality(this.options.quality), call, ready);
     await ready;
   }
 
@@ -521,6 +521,7 @@ export class BoardScene {
   strollBar(dtMs: number): void {
     this.bar.calm = this.options.reducedMotion;
     this.bar.update(dtMs);
+    this.moveCrowd(dtMs);
   }
 
   animate(dtMs: number): void {

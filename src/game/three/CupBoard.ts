@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import type { PlanPair } from '../career/hall';
+
+/** Lage der Tafel aus `halle_teile.py`. */
+const BOARD = { x: -2.1, y: 1.62, z: 0.013, w: 1.44, h: 1 };
+const PIXELS = { w: 864, h: 600 };
+const TOP = 104;
+const COLUMN = PIXELS.w / 3;
+const FONT = '"Segoe UI", system-ui, sans-serif';
+
+/** Was auf der Tafel steht. */
+export interface CupNotice {
+  title: string;
+  rounds: readonly string[];
+  plan: readonly (readonly PlanPair[])[] | null;
+  /** Statt des Plans, wenn kein Turnier läuft. */
+  empty: string;
+}
+
+/** Turnierplan an der Bühnenwand mit den echten Paarungen. */
+export class CupBoard {
+  readonly object: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly canvas = document.createElement('canvas');
+
+  constructor() {
+    const map = new THREE.CanvasTexture(this.canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    this.object = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    this.object.position.set(BOARD.x, BOARD.y, BOARD.z);
+    this.object.visible = false;
+  }
+
+  /** Gibt auch den Bildspeicher frei, die Tafel gibt es nur in der Halle. */
+  clear(): void {
+    this.object.visible = false;
+    this.object.material.map?.dispose();
+  }
+
+  show({ title, rounds, plan, empty }: CupNotice): void {
+    this.canvas.width = PIXELS.w;
+    this.canvas.height = PIXELS.h;
+    const pen = this.canvas.getContext('2d');
+    if (!pen) return;
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillStyle = '#ffd27a';
+    pen.font = `700 44px ${FONT}`;
+    pen.fillText(title, PIXELS.w / 2, 40);
+    if (!plan) {
+      pen.fillStyle = '#c9d6f2';
+      pen.font = `600 40px ${FONT}`;
+      pen.fillText(empty, PIXELS.w / 2, PIXELS.h / 2, PIXELS.w - 60);
+    }
+    plan?.forEach((pairs, round) => {
+      const room = (PIXELS.h - TOP) / pairs.length;
+      pen.textAlign = 'center';
+      pen.fillStyle = '#8fa8d8';
+      pen.font = `600 25px ${FONT}`;
+      pen.fillText(rounds[round], COLUMN * (round + 0.5), 86, COLUMN - 20);
+      pairs.forEach((pair, i) => this.drawPair(pen, pair, COLUMN * round + 14, TOP + room * (i + 0.5), round < plan.length - 1 ? room / 2 : 0, i % 2 === 0));
+    });
+    (this.object.material.map as THREE.CanvasTexture).needsUpdate = true;
+    this.object.visible = true;
+  }
+
+  /** Zwei Namen übereinander, dazu die Linie zur nächsten Runde. */
+  private drawPair(pen: CanvasRenderingContext2D, { names, winner, own }: PlanPair, x: number, y: number, reach: number, isUpper: boolean): void {
+    const [w, h] = [COLUMN - 44, 45];
+    names.forEach((name, seat) => {
+      const top = y - h + seat * h;
+      pen.fillStyle = own === seat ? '#7a5312' : '#1c2c50';
+      pen.fillRect(x, top + 2, w, h - 4);
+      pen.textAlign = 'left';
+      pen.fillStyle = winner === seat ? '#ffd98a' : winner !== null ? '#7486ab' : name === null ? '#5f7096' : '#f2f5ff';
+      pen.font = `${winner === seat || own === seat ? 700 : 500} 31px ${FONT}`;
+      pen.fillText(name ?? '…', x + 14, top + h / 2 + 1, w - 26);
+    });
+    if (reach === 0) return;
+    pen.strokeStyle = '#5f7fb8';
+    pen.lineWidth = 3;
+    pen.beginPath();
+    pen.moveTo(x + w, y);
+    pen.lineTo(x + w + 15, y);
+    pen.lineTo(x + w + 15, y + (isUpper ? reach : -reach));
+    pen.lineTo(x + w + 30, y + (isUpper ? reach : -reach));
+    pen.stroke();
+  }
+}

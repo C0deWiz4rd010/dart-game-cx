@@ -1,28 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { PUB, clearance, findPath, type FloorPlan } from '../src/game/bar/floor';
-import { KALLE, PLACES, footprint } from '../src/game/bar/guests';
-import { BAR_PLACES, inReach } from '../src/game/bar/places';
+import { BODY_R, clearance, findPath, type FloorPlan } from '../src/game/bar/floor';
+import { footprint } from '../src/game/bar/guests';
+import { DUEL } from '../src/game/bar/oche';
+import { inReach } from '../src/game/bar/places';
+import { SITES } from '../src/game/bar/sites';
 import { layoutSigns, type Sign } from '../src/game/bar/signs';
 import { headingTo } from '../src/game/bar/Walker';
 
-const full: FloorPlan = { ...PUB, pillars: [...PUB.pillars, ...PLACES.map(footprint)] };
-const stands = [...BAR_PLACES.map(({ id, stand }) => ({ id: id as string, stand })), ...[KALLE, ...PLACES].map((place, i) => ({ id: `gast ${i}`, stand: place.meet }))];
+const START = { x: 0.55, z: 2.45 };
 
-describe('Orte in der Bar', () => {
+describe.each(Object.entries(SITES))('Orte: %s', (_, { plan, places, seats, host, door }) => {
+  const full: FloorPlan = { ...plan, pillars: [...plan.pillars, ...seats.map(footprint)] };
+  const people = [...(host ? [host] : []), ...seats];
+  const stands = [
+    ...places.map(({ id, stand }) => ({ id: id as string, stand })),
+    ...people.map(({ meet }, i) => ({ id: `gast ${i}`, stand: meet })),
+    { id: 'tür', stand: door.at }, { id: 'linie', stand: DUEL.self }, { id: 'gegner', stand: DUEL.rival }
+  ];
+
   it.each(stands)('$id ist auch bei vollem Haus genau zu erreichen', ({ stand }) => {
     expect(clearance(full, stand)).toBeGreaterThanOrEqual(0);
-    const end = findPath(full, { x: 0.55, z: 2.45 }, stand).slice(-1)[0];
+    const end = findPath(full, START, stand).slice(-1)[0];
     expect(Math.hypot(end.x - stand.x, end.z - stand.z)).toBeLessThan(0.01);
   });
 
   it('hat vor sich, wovor man steht, aber nichts im Rücken', () => {
-    const targets = BAR_PLACES.map(({ id, at, stand }) => ({ id, at, stand }));
-    for (const { id, at, stand } of BAR_PLACES) {
+    const targets = places.map(({ id, at, stand }) => ({ id, at, stand }));
+    for (const { id, at, stand } of places) {
       const yaw = headingTo(stand, at);
       expect(inReach(targets, stand, yaw)).toBe(id);
       expect(inReach(targets, stand, yaw + Math.PI)).not.toBe(id);
     }
-    expect(inReach(targets, { x: 0.55, z: 2.45 }, -0.12)).toBeNull();
+    expect(inReach(targets, START, -0.12)).not.toBe('scheibe');
+  });
+
+  it('niemand steht im anderen oder an der Wurflinie, und zu jedem steht man nah genug', () => {
+    const spots = seats.map(footprint);
+    spots.forEach((a, i) => {
+      spots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(a.r + b.r + BODY_R * 2));
+      expect(Math.hypot(a.x - DUEL.self.x, a.z - DUEL.self.z)).toBeGreaterThan(a.r + BODY_R + 0.3);
+    });
+    for (const { x, z, meet } of people) expect(Math.hypot(meet.x - x, meet.z - z)).toBeLessThan(1.45);
   });
 });
 

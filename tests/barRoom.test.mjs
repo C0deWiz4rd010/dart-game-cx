@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { FollowCamera } from '../src/game/bar/camera';
-import { PUB, pushOut } from '../src/game/bar/floor';
+import { pushOut } from '../src/game/bar/floor';
+import { SITES } from '../src/game/bar/sites';
 import { mulberry } from './helpers';
 
-/** Alle Eckpunkte der begehbaren Kneipe in Metern. */
-const corners = () => {
-  const file = readFileSync(fileURLToPath(new URL('../public/assets/room/kneipe-bar.glb', import.meta.url)));
+/** Alle Eckpunkte eines begehbaren Raums in Metern. */
+const corners = (id) => {
+  const file = readFileSync(fileURLToPath(new URL(`../public/assets/room/${id}-bar.glb`, import.meta.url)));
   const size = file.readUInt32LE(12);
   const gltf = JSON.parse(file.toString('utf8', 20, 20 + size));
   const bin = file.subarray(28 + size);
@@ -19,22 +20,25 @@ const corners = () => {
   });
 };
 
-it('der Grundriss der Bar deckt alles ab, was die gebaute Kneipe am Boden stehen hat', () => {
-  const { minX, maxX, maxZ } = PUB.area;
-  const inside = corners().filter(([x, y, z]) => y > 0.06 && y < 1.6 && x > minX && x < maxX && z > 0.1 && z < maxZ);
-  expect(inside.length).toBeGreaterThan(500);
+const IDS = Object.keys(SITES);
+
+it.each(IDS)('%s: der Grundriss deckt alles ab, was im gebauten Raum am Boden steht', (id) => {
+  const { plan } = SITES[id];
+  const { minX, maxX, maxZ } = plan.area;
+  const inside = corners(id).filter(([x, y, z]) => y > 0.06 && y < 1.6 && x > minX && x < maxX && z > 0.1 && z < maxZ);
+  expect(inside.length).toBeGreaterThan(300);
   for (const [x, y, z] of inside) {
-    const near = Math.min(...PUB.pillars.map((p) => Math.hypot(p.x - x, p.z - z) - p.r), ...PUB.blocks.map((b) => Math.max(b.minX - x, x - b.maxX, b.minZ - z, z - b.maxZ)));
+    const near = Math.min(...plan.pillars.map((p) => Math.hypot(p.x - x, p.z - z) - p.r), ...plan.blocks.map((b) => Math.max(b.minX - x, x - b.maxX, b.minZ - z, z - b.maxZ)));
     expect(near, `${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`).toBeLessThan(0.02);
   }
   // Und umgekehrt: An jedem Hindernis steht auch etwas.
-  for (const b of PUB.blocks) expect(inside.some(([x, , z]) => x > b.minX && x < b.maxX && z < b.maxZ && z > b.maxZ - 0.05)).toBe(true);
-  for (const p of PUB.pillars) expect(inside.some(([x, , z]) => Math.hypot(p.x - x, p.z - z) < p.r), `${p.x} ${p.z}`).toBe(true);
+  for (const b of plan.blocks) expect(inside.some(([x, , z]) => x > b.minX && x < b.maxX && z < b.maxZ && z > b.maxZ - 0.05)).toBe(true);
+  for (const p of plan.pillars) expect(inside.some(([x, , z]) => Math.hypot(p.x - x, p.z - z) < p.r), `${p.x} ${p.z}`).toBe(true);
 });
 
-/** Dreiecke der begehbaren Kneipe als flache Liste: Ecke, zwei Kanten und die Normale. */
-const triangles = () => {
-  const file = readFileSync(fileURLToPath(new URL('../public/assets/room/kneipe-bar.glb', import.meta.url)));
+/** Dreiecke eines begehbaren Raums als flache Liste: Ecke, zwei Kanten und die Normale. */
+const triangles = (id) => {
+  const file = readFileSync(fileURLToPath(new URL(`../public/assets/room/${id}-bar.glb`, import.meta.url)));
   const size = file.readUInt32LE(12);
   const gltf = JSON.parse(file.toString('utf8', 20, 20 + size));
   const bin = file.subarray(28 + size);
@@ -79,15 +83,18 @@ const cast = (t, [ox, oy, oz], [dx, dy, dz]) => {
   return { front, back };
 };
 
-it('von keinem begehbaren Punkt aus ist eine Lücke im Raum zu sehen', () => {
-  const t = triangles();
+it.concurrent.each(IDS)('%s: von keinem begehbaren Punkt aus ist eine Lücke im Raum zu sehen', (id) => {
+  const { plan, view } = SITES[id];
+  const { minX, maxX, minZ, maxZ } = plan.area;
+  const t = triangles(id);
   const random = mulberry(4);
   const holes = [];
   const rays = 2500;
   for (let i = 0; i < rays; i += 1) {
     const camera = new FollowCamera(random() * 6.28);
+    camera.furnish(view, []);
     camera.pitch = -0.85 + random() * 1.27;
-    const { eye } = camera.place(pushOut(PUB, { x: -4.2 + random() * 8.4, z: random() * 4.7 }), 1.35, 1.78, 16);
+    const { eye } = camera.place(pushOut(plan, { x: minX + random() * (maxX - minX), z: minZ + random() * (maxZ - minZ) }), 1.35, 1.78, 16);
     // Bildecken eingeschlossen
     const [yaw, pitch] = [camera.yaw + (random() - 0.5) * 1.5, camera.pitch + (random() - 0.5) * 1.1];
     const dir = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];

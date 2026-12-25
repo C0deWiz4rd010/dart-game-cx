@@ -1,5 +1,5 @@
 import type { DecorId } from '../../game/bar/decor';
-import { BAR_PLACES, isPlace, type CardId, type TargetId } from '../../game/bar/places';
+import { isPlace, type CardId, type TargetId } from '../../game/bar/places';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
@@ -29,7 +29,7 @@ const FADE_MS = 160;
 export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const gesture = new TapGesture();
   const held = new Set<string>();
-  const stage = h('div', { class: 'bar__stage', tabindex: '0', role: 'application', 'aria-label': barDe.stage });
+  const stage = h('div', { class: 'bar__stage', tabindex: '0', role: 'application' });
   const hint = h('p', { class: 'bar__hint', role: 'status' });
   // Schon beim Öffnen dunkel, sonst sähe man kurz den Match-Raum.
   const fade = h('div', { class: 'bar__fade is-on', 'aria-hidden': 'true' });
@@ -38,11 +38,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => near && openCard(near) });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
+  const title = h('h1', { class: 'sr-only' });
   const top = h(
     'header',
     { class: 'bar__top' },
     h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')),
-    h('h1', { class: 'sr-only' }, barDe.title),
+    title,
     where,
     round('gear', de.nav.settings, () => router.go('settings')),
     round('help', de.nav.help, () => router.go('help'))
@@ -59,6 +60,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     panel
   );
   let timer = 0;
+  let leaving = 0;
   let hinted = false;
   /** Vorher ist nichts zu sehen, also auch nichts anzutippen. */
   let ready = false;
@@ -109,17 +111,38 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     (panel.querySelector<HTMLElement>('.primary, .bar__goal, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop });
+    const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+      close();
+      app.bar.wave();
+    } });
     show(id, title, note, [
       says ? h('p', { class: 'bar__says' }, `„${says}“`) : null,
       text ? h('p', {}, text) : null,
       ...extra,
-      h(
+      actions.length > 0 ? h(
         'div',
         { class: actions.length > 2 ? 'bar__actions bar__actions--many' : 'bar__actions' },
         ...actions.map((action, i) => h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: action.run }, h('strong', {}, action.label), action.text !== undefined && h('span', {}, action.text)))
-      )
+      ) : null
     ]);
+  };
+  /** Erst wird es dunkel, dann wechselt der Raum. `onReady` macht wieder hell. */
+  const leaveFor = (go: () => void): void => {
+    close();
+    letGo();
+    ready = false;
+    fade.classList.add('is-on');
+    leaving = window.setTimeout(() => {
+      go();
+      arrive();
+    }, FADE_MS);
+  };
+  /** Schilder und Überschrift gehören zum Ort. In der Halle heißen dieselben Figuren anders. */
+  const arrive = (): void => {
+    title.textContent = barDe.sites[app.bar.site];
+    stage.setAttribute('aria-label', `${barDe.sites[app.bar.site]}. ${barDe.stage}`);
+    for (const { el: plate } of boards.values()) plate.remove();
+    boards.clear();
   };
   /** Nach dem Kauf steht man vor dem neuen Stück. */
   const openShop = (): void => {
@@ -141,15 +164,15 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       h('div', { class: 'bar__goals' }, ...ids.map((id) => h('button', { type: 'button', class: 'bar__goal', onclick: () => {
         close();
         app.bar.visit(id);
-      } }, nameOf(id))))
+      } }, nameOf(app, id))))
     ];
-    show('liste', barDe.where, barDe.whereText, [...goals(barDe.things, BAR_PLACES.map(({ id }) => id)), ...goals(barDe.guests, app.bar.present)]);
+    show('liste', barDe.where, barDe.whereText, [...goals(barDe.things, app.bar.places), ...goals(barDe.guests, app.bar.present)]);
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {
     let board = boards.get(id);
     if (!board) {
-      const plate = h('span', { class: isPlace(id) ? 'bar__sign' : 'bar__sign bar__sign--guest' }, nameOf(id));
+      const plate = h('span', { class: isPlace(id) ? 'bar__sign' : 'bar__sign bar__sign--guest' }, nameOf(app, id));
       signs.append(plate);
       board = { el: plate, size: { w: plate.offsetWidth, h: plate.offsetHeight } };
       boards.set(id, board);
@@ -285,7 +308,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   app.bar.onSigns = (list, now) => {
     if (now !== near) {
       near = now;
-      use.textContent = now ? nameOf(now) : '';
+      use.textContent = now ? nameOf(app, now) : '';
       if (now && !saying) quiet();
     }
     use.hidden = !ready || near === null || shown !== null || walking;
@@ -304,6 +327,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     view: stage,
     initialFocus: () => stage,
     enter: () => {
+      arrive();
       sizes.observe(stage);
       sizes.observe(panel);
       measure();
@@ -320,6 +344,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       fade.classList.add('is-on');
       quiet();
       window.clearTimeout(timer);
+      window.clearTimeout(leaving);
       sizes.disconnect();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
