@@ -492,7 +492,8 @@ export class GameApp {
 
   // --- Bar -------------------------------------------------------------------
 
-  private enterBar(): void {
+  /** Mit `isWelcome` begrüßt das Publikum, wer auf die Bühne kommt. */
+  private enterBar(isWelcome = false): void {
     const { career } = this.save;
     // Nach dem Zurücksetzen ist die Halle wieder zu.
     if (!tierReached(career, 'stadt')) this.site = 'kneipe';
@@ -502,7 +503,9 @@ export class GameApp {
     const visit = (this.barVisit += 1);
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.site === 'halle' ? this.hallCall() : this.pubCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
-      if (visit === this.barVisit) this.onBarReady();
+      if (visit !== this.barVisit) return;
+      this.onBarReady();
+      if (isWelcome) this.crowd(0.5);
     });
   }
 
@@ -534,14 +537,12 @@ export class GameApp {
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
   private travel(site: SiteId): void {
     if (!this.barGovernor) return;
-    const isNew = site !== this.site;
+    const isWelcome = site === 'halle' && this.site !== 'halle';
     this.site = site;
     this.barVisit += 1;
     this.scene.leaveBar();
-    this.enterBar();
+    this.enterBar(isWelcome);
     this.setMood();
-    // Das Publikum begrüßt, wer auf die Bühne kommt.
-    if (isNew && site === 'halle') this.clock.after(TOAST_MS, () => this.crowd(0.5));
   }
 
   private leaveBar(): void {

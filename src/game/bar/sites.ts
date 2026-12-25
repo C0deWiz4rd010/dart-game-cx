@@ -58,8 +58,8 @@ const HALL_VIEW: ViewSpace = {
 
 /** Vorn wartet der nächste Gegner, er geht von dort mit zur Scheibe. */
 const HALL_SEATS: readonly Place[] = [
-  { x: 2.55, z: 1.75, heading: -0.75, pose: 'hold', meet: { x: 1.9, z: 2.45 } },
-  { x: -3.35, z: 1.5, heading: 0.9, pose: 'hold', meet: { x: -2.75, z: 2.25 } },
+  { x: 2.7, z: 1.5, heading: -1.45, pose: 'hold', meet: { x: 1.8, z: 1.62 } },
+  { x: -4.2, z: 2.85, heading: 2.24, pose: 'hold', meet: { x: -3.5, z: 2.3 } },
   { x: 4.35, z: 0.3, heading: -0.12, pose: 'sit', seat: BENCH_Y, meet: { x: 4.1, z: 1.4 } },
   { x: -4, z: 0.24, heading: 0.1, pose: 'lean', meet: { x: -3.95, z: 1.2 } }
 ];

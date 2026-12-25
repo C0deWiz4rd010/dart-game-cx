@@ -33,7 +33,7 @@ export const BAR_PLACES: readonly BarPlace[] = [
 /** Lage wie in `halle.py` und `halle_teile.py`. */
 export const HALL_PLACES: readonly BarPlace[] = [
   { id: 'scheibe', at: { x: 0, y: 1.73, z: 0 }, r: 0.32, sign: 2.16, stand: { x: 0, z: 2.57 } },
-  { id: 'turnierplan', at: { x: -2.1, y: 1.62, z: 0 }, r: 0.6, sign: 2.52, stand: { x: -2.1, z: 1.5 }, low: true },
+  { id: 'turnierplan', at: { x: -2.1, y: 1.62, z: 0 }, r: 0.6, sign: 2.52, stand: { x: -1.6, z: 2.1 }, low: true },
   { id: 'pokal', at: { x: 1.75, y: 1.2, z: 3.35 }, r: 0.3, sign: 1.72, stand: { x: 1.1, z: 2.75 }, low: true },
   { id: 'publikum', at: { x: -0.9, y: 0.9, z: 5 }, r: 0.7, sign: 1.55, stand: { x: -0.9, z: 3.2 } },
   { id: 'ausgang', at: { x: -5, y: 1.2, z: 0 }, r: 0.55, sign: 2.6, stand: { x: -5, z: 1.1 } }
