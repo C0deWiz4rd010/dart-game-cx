@@ -2,15 +2,108 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Darts in 3D im Browser: zielen, halten, loslassen. Mit Karriere, sechs Gegnern und fünf Spielarten." />
+    <meta name="theme-color" content="#0c0d0f" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%231b1a1c%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27none%27 stroke=%27%23c4271f%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273.5%27 fill=%27%2311713f%27/%3E%3C/svg%3E" />
     <title>Dart Strike</title>
+    <style>
+      #laden {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.1rem;
+        padding: 1.5rem;
+        background: radial-gradient(circle at 50% 38%, #34302a, #16171a 48%, #0c0d0f);
+        color: #f3efe6;
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        text-align: center;
+        transition: opacity 0.35s;
+      }
+      #laden.laden--fertig {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #laden strong {
+        font: 700 2.4rem/1 Bahnschrift, 'Arial Narrow', system-ui, sans-serif;
+      }
+      #laden p {
+        max-width: 22rem;
+        margin: 0;
+        color: #b3b5b3;
+      }
+      #laden progress {
+        width: 12rem;
+        height: 6px;
+        border: 0;
+        border-radius: 3px;
+        overflow: hidden;
+        background: #30343a;
+        appearance: none;
+      }
+      #laden progress::-webkit-progress-bar {
+        background: #30343a;
+      }
+      #laden progress::-webkit-progress-value {
+        background: #dcae5c;
+        transition: width 0.2s;
+      }
+      #laden progress::-moz-progress-bar {
+        background: #dcae5c;
+      }
+      #laden button {
+        min-height: 48px;
+        padding: 0 1.4rem;
+        border: 0;
+        border-radius: 12px;
+        background: #dcae5c;
+        color: #1d1509;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #laden,
+        #laden progress::-webkit-progress-value {
+          transition: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="laden" role="status">
+      <svg width="84" height="84" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" fill="#1b1a1c" />
+        <circle cx="16" cy="16" r="10" fill="none" stroke="#c4271f" stroke-width="3" />
+        <circle cx="16" cy="16" r="3.5" fill="#11713f" />
+      </svg>
+      <strong>Dart Strike</strong>
+      <progress max="1" value="0" aria-label="Lädt"></progress>
+      <noscript><p>Dart Strike braucht JavaScript. Bitte schalte es im Browser ein.</p></noscript>
+    </div>
+    <script>
+      // Läuft vor allem anderen und meldet sich, wenn das Spiel gar nicht erst startet.
+      window.ladefehler = function (text) {
+        var box = document.getElementById('laden');
+        if (!box || box.dataset.fehler) return;
+        box.dataset.fehler = '1';
+        box.querySelector('progress').remove();
+        var p = document.createElement('p');
+        p.textContent = text || 'Das Spiel konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.';
+        var again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = 'Erneut versuchen';
+        again.onclick = function () { location.reload(); };
+        box.append(p, again);
+      };
+      addEventListener('error', function (event) {
+        if (event.target && event.target.tagName === 'SCRIPT') window.ladefehler();
+      }, true);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

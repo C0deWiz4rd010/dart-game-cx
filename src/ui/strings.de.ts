@@ -61,6 +61,12 @@ export const de = {
     selma: { title: 'Rechnet jeden Wurf aus', text: 'Kühl, genau, immer gleich gut. Fehler macht sie selten, Pausen nie.' },
     rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' }
   } as Record<string, { title: string; text: string }>,
+  graphics: {
+    lost: 'Die Grafik wurde unterbrochen',
+    lostText: 'Sie kommt gleich zurück. Dein Spiel ist gesichert.',
+    reload: 'Neu laden',
+    missing: 'Dein Browser kann hier keine 3D-Grafik anzeigen. Aktualisiere ihn oder schalte die Hardwarebeschleunigung ein.'
+  },
   msg: {
     ready: 'Zielen, halten, loslassen',
     points: (field: string, points: number) => `${field} · ${points} Punkte`,

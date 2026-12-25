@@ -29,6 +29,13 @@ export class Shell {
   readonly canvasHost = h('div', { class: 'canvas-host' });
   readonly hud: Hud;
   readonly router: Router;
+  private readonly lost = h(
+    'div',
+    { class: 'lost', role: 'alert', hidden: true },
+    h('h2', {}, de.graphics.lost),
+    h('p', {}, de.graphics.lostText),
+    button(de.graphics.reload, () => window.location.reload(), 'primary')
+  );
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
     this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial());
@@ -54,7 +61,7 @@ export class Shell {
     this.hud.root.append(
       h('nav', { class: 'foot' }, button(de.nav.menu, () => router.home()), button(de.nav.settings, () => router.go('settings')), button(de.nav.help, () => router.go('help')))
     );
-    this.root.append(this.canvasHost, this.hud.root);
+    this.root.append(this.canvasHost, this.hud.root, this.lost);
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });
     for (const [id, screen] of screens) {
       views.set(id, screen.view);
@@ -66,5 +73,10 @@ export class Shell {
 
   setHand(hand: 'left' | 'right'): void {
     this.root.dataset.handedness = hand;
+  }
+
+  /** Der Browser hat die Grafik weggenommen oder zurückgegeben. */
+  setGraphicsLost(lost: boolean): void {
+    this.lost.hidden = !lost;
   }
 }

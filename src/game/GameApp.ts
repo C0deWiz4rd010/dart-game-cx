@@ -47,7 +47,8 @@ import type { ClipId, FigureSpec } from './characters/types';
 import type { PlayerProfile, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
-import { resolveQuality } from './systems/responsive';
+import { QualityGovernor } from './systems/QualityGovernor';
+import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import type { RoomId } from './three/room';
@@ -118,6 +119,7 @@ export class GameApp {
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private venue: RoomId = 'kneipe';
+  private readonly governor = new QualityGovernor(startTier());
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -172,6 +174,12 @@ export class GameApp {
       reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion),
       handedness: this.save.owner.handedness
     });
+    this.scene.onGraphics = (there) => {
+      this.input.cancel();
+      if (there) this.clock.resume('graphics');
+      else this.clock.pause('graphics');
+      this.ui.setGraphicsLost(!there);
+    };
     this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
@@ -267,6 +275,7 @@ export class GameApp {
   tick(now: number): void {
     this.debug?.begin();
     const dtMs = Math.min(now - this.lastFrame, 100);
+    if (this.runner && !this.clock.paused) this.governor.frame(now - this.lastFrame, !document.hidden);
     this.input.frame(now, dtMs);
     if (this.tutorial && this.canHold) this.teach({ t: 'aim', aim: this.input.machine.aim, dtMs });
     this.lastFrame = now;
@@ -674,6 +683,7 @@ export class GameApp {
         break;
       }
       case 'aiming':
+        if (state.dartInVisit === 0) this.tuneQuality();
         this.applyThrower();
         this.show.watch();
         this.scene.beginAim(this.dartOf(false));
@@ -989,6 +999,15 @@ export class GameApp {
   private setVenue(match: CareerMatch | null): void {
     this.venue = FORCE_HALL ? 'halle' : venueOf(match);
     this.scene.setRoom(this.venue);
+    this.applySpace();
+  }
+
+  /** Zwischen zwei Zügen, damit sich das Bild nie beim Zielen ändert. */
+  private tuneQuality(): void {
+    const tier = this.governor.decide();
+    if (!tier || this.save.settings.quality !== 'auto') return;
+    setMeasuredTier(tier);
+    this.scene.layout();
     this.applySpace();
   }
 

@@ -93,3 +93,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | X | Gewinnst du in der Halle, fällt Konfetti. Bei „Weniger Bewegung“ entfallen Konfetti und Hüpfen | | `src/game/three/Confetti.ts` | |
 | X | Der Schalter „Musik“ bleibt ausgeblendet | Es gibt keine Musikdateien | | Soll ich freie Stücke vorschlagen? |
 | X | Kneipe neu gebacken: Beim Aussortieren fehlten seit Q die Vorderseiten von Theke, Regal und Wänden | Fehler in der Werkstatt, ein Test prüft es jetzt | `tools/blender/raumkit.py` (`cull`) | |
+| Y | „Automatisch“ misst im Match die Bildzeit und wechselt nur zwischen zwei Zügen die Stufe. Nach oben geht es höchstens einmal zurück. Bringt weniger Auflösung nichts, bleibt das gute Bild | Kein Pendeln, und Stromsparmodi mit festen 30 Bildern verschlechtern das Bild nicht | `src/game/systems/QualityGovernor.ts` | Läuft es auf deinem Handy flüssig? |
+| Y | Ladebildschirm mit Balken, höchstens neun Sekunden. Was dann fehlt, ersetzt das Spiel durch einfachere Formen. Startet es gar nicht, erscheint „Erneut versuchen“ | Auch ein langsames Netz soll niemanden aussperren | `index.html`, `src/ui/loading.ts` | |
+| Y | Nimmt der Browser die Grafik weg, hält das Spiel an und macht danach an derselben Stelle weiter | Kommt auf Handys beim Wechsel zwischen Apps vor | `src/game/three/BoardScene.ts` (`onGraphics`) | |

@@ -68,6 +68,8 @@ export class BoardScene {
   readonly selfPortrait = document.createElement('canvas');
   private selfDrawn: unknown = null;
   portraitWanted = false;
+  /** Der Browser hat die Grafik weggenommen (`false`) oder zurückgegeben. */
+  onGraphics: ((there: boolean) => void) | null = null;
   /** Noch kein Gesicht gezeichnet, seit der Gegner gewechselt hat. */
   private portraitEmpty = true;
   private readonly portraitInk = this.portrait.getContext('2d');
@@ -112,12 +114,20 @@ export class BoardScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
-    this.scene.environmentIntensity = 0.45;
-    room.dispose();
-    pmrem.dispose();
+    this.lightUp();
+    this.renderer.domElement.addEventListener('webglcontextlost', (event) => {
+      // Nur so gibt der Browser die Grafik später zurück.
+      event.preventDefault();
+      this.onGraphics?.(false);
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      // Modelle und Bilder lädt Three.js selbst neu hoch, nur das berechnete Umgebungslicht ist weg.
+      this.lightUp();
+      this.clearPortrait();
+      this.layout();
+      this.render();
+      this.onGraphics?.(true);
+    });
 
     const { keyLight: key, rimLight: rim } = this;
     key.position.set(0.7, 3.2, 1.6);
@@ -173,6 +183,17 @@ export class BoardScene {
     this.room?.crowd.forEach((group, i) => {
       group.position.y = (group.userData.y as number) + height * Math.abs(Math.sin(t * (6.4 + i * 0.7) + i * 2.1));
     });
+  }
+
+  /** Spiegelungen auf Metall und Haut. */
+  private lightUp(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    this.scene.environmentIntensity = 0.45;
+    if (this.arm) this.arm.scene.environment = this.scene.environment;
+    room.dispose();
+    pmrem.dispose();
   }
 
   private get arm(): FirstPersonArm | null {
