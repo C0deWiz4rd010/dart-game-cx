@@ -104,6 +104,7 @@ const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   idle: [HANG, { ...HANG, chest: [3, 0, 0] }, HANG],
   watch: [HANG, { ...HANG, head: [0, 8, 0] }, HANG],
   walk: [{ ...HANG, thigh_R: [-22, 0, 0], thigh_L: [22, 0, 0] }, { ...HANG, thigh_R: [22, 0, 0], thigh_L: [-22, 0, 0] }, { ...HANG, thigh_R: [-22, 0, 0], thigh_L: [22, 0, 0] }],
+  turn: [HANG, HANG, HANG],
   stance: [AIM, AIM, AIM],
   aim: [AIM, { ...AIM, foreArm_R: [-122, 0, 0] }, AIM],
   throwCalm: [AIM, { ...AIM, foreArm_R: [-60, 0, 0] }, AIM],

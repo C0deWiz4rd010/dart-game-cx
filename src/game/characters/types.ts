@@ -8,7 +8,7 @@ export const EXPRESSIONS = [
 export type Expression = (typeof EXPRESSIONS)[number];
 
 export const CLIP_IDS = [
-  'idle', 'watch', 'walk', 'stance', 'aim', 'throwCalm', 'throwHard', 'throwLob',
+  'idle', 'watch', 'walk', 'turn', 'stance', 'aim', 'throwCalm', 'throwHard', 'throwLob',
   'reload', 'good', 'c180', 'miss', 'bust', 'win', 'lose', 'intro',
   'capTip', 'airGuitar', 'bellyPat', 'flex', 'glasses', 'bow'
 ] as const;

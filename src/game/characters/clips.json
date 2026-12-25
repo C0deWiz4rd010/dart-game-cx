@@ -3,7 +3,8 @@
   "clips": {
     "idle": {"frames": 120, "loop": true},
     "watch": {"frames": 120, "loop": true},
-    "walk": {"frames": 30, "loop": true},
+    "walk": {"frames": 30, "loop": true, "stride": 1.1},
+    "turn": {"frames": 24, "loop": true},
     "stance": {"frames": 90, "loop": true},
     "aim": {"frames": 60, "loop": true},
     "throwCalm": {"frames": 36, "loop": false, "release": 14},

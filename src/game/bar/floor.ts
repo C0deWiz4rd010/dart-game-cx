@@ -1,0 +1,171 @@
+/** Ein Punkt auf dem Boden der Kneipe in Metern. x nach rechts, z von der Scheibe zur Theke. */
+export interface Spot {
+  x: number;
+  z: number;
+}
+
+/** Rundes Hindernis: Hocker, Tischfuß oder ein Gast. */
+export interface Pillar extends Spot {
+  r: number;
+}
+
+export interface FloorPlan {
+  /** Hier darf sich die Mitte einer Figur aufhalten, noch ohne ihren eigenen Umfang. */
+  area: { minX: number; maxX: number; minZ: number; maxZ: number };
+  pillars: readonly Pillar[];
+}
+
+/** Halber Umfang einer Figur. */
+export const BODY_R = 0.24;
+
+const STOOL_R = 0.19;
+const TABLE_R = 0.345;
+const stool = (x: number, z: number): Pillar => ({ x, z, r: STOOL_R });
+
+/**
+ * Grundriss der Kneipe, wie ihn `tools/blender/room.py` baut. `tests/barRoom.test.mjs` vergleicht ihn mit der gebauten Datei.
+ * Hinter die Theke kommt niemand, dort ist es für die Kamera zu eng.
+ */
+export const PUB: FloorPlan = {
+  area: { minX: -4.3, maxX: 4.3, minZ: 0.02, maxZ: 4.65 },
+  pillars: [
+    stool(-2.829, 4.48),
+    stool(-1.911, 4.48),
+    stool(-0.719, 4.48),
+    stool(0.739, 4.48),
+    stool(1.796, 4.48),
+    stool(2.8, 4.48),
+    stool(-3.3, 3.65),
+    stool(-2.65, 4.17),
+    stool(3.3, 3.65),
+    stool(2.65, 4.17),
+    { x: -2.75, z: 3.55, r: TABLE_R },
+    { x: 2.75, z: 3.55, r: TABLE_R }
+  ]
+};
+
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
+const distance = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Abstand vom Umfang einer Figur zum nächsten Hindernis. Negativ heißt, sie steckt darin. */
+export const clearance = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): number =>
+  Math.min(at.x - area.minX, area.maxX - at.x, at.z - area.minZ, area.maxZ - at.z, ...pillars.map((pillar) => distance(pillar, at) - pillar.r)) - body;
+
+/** Schiebt eine Figur aus Wänden und Hindernissen heraus. So gleitet sie an ihnen entlang, statt hängen zu bleiben. */
+export const pushOut = ({ area, pillars }: FloorPlan, at: Spot, body = BODY_R): Spot => {
+  let { x, z } = at;
+  // In Ecken schiebt ein Hindernis ins nächste, nach wenigen Runden ist Ruhe.
+  for (let round = 0; round < 6; round += 1) {
+    let moved = false;
+    for (const pillar of pillars) {
+      const far = Math.hypot(x - pillar.x, z - pillar.z);
+      const want = pillar.r + body;
+      if (far >= want - 1e-6) continue;
+      const [nx, nz] = far > 1e-6 ? [(x - pillar.x) / far, (z - pillar.z) / far] : [0, -1];
+      x = pillar.x + nx * want;
+      z = pillar.z + nz * want;
+      moved = true;
+    }
+    const inside = { x: clamp(x, area.minX + body, area.maxX - body), z: clamp(z, area.minZ + body, area.maxZ - body) };
+    moved ||= inside.x !== x || inside.z !== z;
+    ({ x, z } = inside);
+    if (!moved) return { x, z };
+  }
+  // Eingeklemmt, etwa zwischen Hocker und Theke: der nächste Platz, auf den man passt.
+  for (let far = 0.05; far < 9; far += 0.05) {
+    const steps = Math.ceil(far * 40);
+    for (let i = 0; i < steps; i += 1) {
+      const a = (i / steps) * 2 * Math.PI;
+      const near = { x: x + Math.sin(a) * far, z: z + Math.cos(a) * far };
+      if (clearance({ area, pillars }, near, body) >= 0) return near;
+    }
+  }
+  return { x, z };
+};
+
+/** Lässt sich die Strecke gerade gehen? */
+export const isStraight = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): boolean => {
+  const { area, pillars } = plan;
+  // Der Boden ist ein Rechteck. Liegen beide Enden darin, liegt auch alles dazwischen darin.
+  for (const { x, z } of [from, to]) if (x < area.minX || x > area.maxX || z < area.minZ || z > area.maxZ) return false;
+  const [dx, dz] = [to.x - from.x, to.z - from.z];
+  const length = dx * dx + dz * dz;
+  return pillars.every((pillar) => {
+    const t = length > 0 ? clamp(((pillar.x - from.x) * dx + (pillar.z - from.z) * dz) / length, 0, 1) : 0;
+    return Math.hypot(pillar.x - from.x - dx * t, pillar.z - from.z - dz * t) >= pillar.r + body - 1e-6;
+  });
+};
+
+/** Maschenweite für die Wegsuche. */
+const CELL = 0.1;
+/** Etwas mehr Abstand als nötig, damit der Weg nicht an den Hindernissen schrammt. */
+const SPARE = 0.03;
+
+/**
+ * Weg von `from` nach `to` als Folge von Eckpunkten ohne den Start. Ist das Ziel verstellt, endet der Weg am nächsten freien Platz,
+ * den man auch erreicht. Leer heißt, man steht schon da.
+ */
+export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): Spot[] => {
+  const { area } = plan;
+  const wide = body + SPARE;
+  const start = pushOut(plan, from, body);
+  if (clearance(plan, to, body) >= 0 && isStraight(plan, start, to, body)) return distance(start, to) < 0.02 ? [] : [to];
+
+  const cols = Math.floor((area.maxX - area.minX) / CELL) + 1;
+  const rows = Math.floor((area.maxZ - area.minZ) / CELL) + 1;
+  const spot = (i: number): Spot => ({ x: area.minX + (i % cols) * CELL, z: area.minZ + Math.floor(i / cols) * CELL });
+  const free = Uint8Array.from({ length: cols * rows }, (_, i) => (clearance(plan, spot(i), wide) >= 0 ? 1 : 0));
+  const cost = new Float64Array(cols * rows).fill(Infinity);
+  const came = new Int32Array(cols * rows).fill(-1);
+  const done = new Uint8Array(cols * rows);
+  const open: number[] = [];
+  // Der Start liegt selten genau auf einer Masche. Alle nahen, die man gerade erreicht, sind Anfänge.
+  for (let i = 0; i < free.length; i += 1) {
+    if (!free[i] || distance(spot(i), start) > 0.45 || !isStraight(plan, start, spot(i), body)) continue;
+    cost[i] = distance(spot(i), start);
+    open.push(i);
+  }
+  let best = -1;
+  let bestFar = distance(start, to);
+  while (open.length > 0) {
+    let pick = 0;
+    for (let k = 1; k < open.length; k += 1) if (cost[open[k]] < cost[open[pick]]) pick = k;
+    const [i] = open.splice(pick, 1);
+    if (done[i]) continue;
+    done[i] = 1;
+    const far = distance(spot(i), to);
+    if (far < bestFar - 1e-6) [best, bestFar] = [i, far];
+    const [c, r] = [i % cols, Math.floor(i / cols)];
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        const [nc, nr] = [c + dc, r + dr];
+        if ((dc === 0 && dr === 0) || nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+        const next = nr * cols + nc;
+        // Schräg nur, wenn beide Nachbarn frei sind, sonst ginge der Weg durch eine Ecke.
+        if (!free[next] || done[next] || (dc !== 0 && dr !== 0 && (!free[r * cols + nc] || !free[nr * cols + c]))) continue;
+        const price = cost[i] + Math.hypot(dc, dr) * CELL;
+        if (price >= cost[next]) continue;
+        cost[next] = price;
+        came[next] = i;
+        open.push(next);
+      }
+    }
+  }
+  if (best < 0) return [];
+  const steps: Spot[] = [];
+  for (let i = best; i >= 0; i = came[i]) steps.unshift(spot(i));
+  // Das letzte Stück bis genau zum Ziel, wenn dort Platz ist.
+  const last = steps[steps.length - 1];
+  if (clearance(plan, to, body) >= 0 && isStraight(plan, last, to, body)) steps.push(to);
+  // Ecken weglassen, die man abkürzen kann.
+  const path: Spot[] = [];
+  let at = start;
+  for (let i = 0; i < steps.length; ) {
+    let k = steps.length - 1;
+    while (k > i && !isStraight(plan, at, steps[k], body)) k -= 1;
+    at = steps[k];
+    path.push(at);
+    i = k + 1;
+  }
+  return path;
+};

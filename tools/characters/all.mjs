@@ -1,4 +1,5 @@
 // Baut Bewegungen und Figuren. Aufruf: npm run characters -- [kalle mia avatar …] [--fine] [--poses] [--gestures] [--draft] [--form]
+// `--clips` ohne Namen baut nur die Bewegungen, das dauert Sekunden.
 // `avatar` steht für alle Bausteine des Avatars. Zusammengesetzt ansehen: npm run characters -- --sheet=0-1-2-n,1-0-0-1 --out=bogen
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +19,7 @@ const names = args.filter((a) => !a.startsWith('--')).flatMap((name) => (name ==
 const flags = args.filter((a) => a.startsWith('--') && a !== '--clips');
 const script = '../characters/build.py';
 const sheet = args.some((a) => a.startsWith('--sheet'));
-const jobs = sheet ? [['--root', ROOT, ...flags]] : (names.length ? names : all).map((id) => ['--root', ROOT, '--id', id, ...flags]);
+const jobs = sheet ? [['--root', ROOT, ...flags]] : (names.length ? names : args.includes('--clips') ? [] : all).map((id) => ['--root', ROOT, '--id', id, ...flags]);
 if (sheet) await runBlender(script, jobs.shift());
 else if (names.length === 0 || args.includes('--clips')) jobs.unshift(['--root', ROOT, '--clips']);
 // Zwei Läufe gleichzeitig, jeder mit einem Viertel der Kerne.

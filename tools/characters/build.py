@@ -244,11 +244,11 @@ def build_clips():
     slow = {"idle", "watch", "stance", "aim"}
     # Jeder Jubel läuft einmal je Match und verträgt halb so viele Bilder.
     party = {name for name, _ in GESTURES}
-    glb.animations(solver.rig, frames, lambda name: 3 if name in slow else 2 if name in party else 1)
+    glb.animations(solver.rig, frames, lambda name: 3 if name in slow else 2 if name in party or name == "turn" else 1)
     path = os.path.join(ROOT, "public/assets/characters/clips.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     say("clips.glb", f"{len(CLIPS)} Clips", f"{glb.save(path) / 1024:.0f} KB")
-    info = {name: {"frames": c["frames"], "loop": c["loop"], **({"release": c["release"]} if c["release"] else {})} for name, c in CLIPS.items()}
+    info = {name: {"frames": c["frames"], "loop": c["loop"], **({"release": c["release"]} if c["release"] else {}), **({"stride": c["stride"]} if c.get("stride") else {})} for name, c in CLIPS.items()}
     text = '{\n  "fps": 30,\n  "clips": {\n' + ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in info.items()) + "\n  }\n}\n"
     with open(os.path.join(ROOT, "src/game/characters/clips.json"), "w", encoding="utf-8", newline="\n") as out:
         out.write(text)
