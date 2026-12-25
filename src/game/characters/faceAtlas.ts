@@ -29,8 +29,8 @@ export interface Look {
 const eyes = (open: number, low = 0): Pick<Look, 'left' | 'right'> => ({ left: { open, low }, right: { open, low } });
 
 export const LOOKS: Record<Expression, Look> = {
-  neutral: { ...eyes(0.82), brow: [0, 0], mouth: { smile: 0.12 } },
-  blink: { ...eyes(0), brow: [-1, 0], mouth: { smile: 0.12 } },
+  neutral: { ...eyes(0.84), brow: [0, 0], mouth: { smile: 0.5 } },
+  blink: { ...eyes(0), brow: [-1, 0], mouth: { smile: 0.5 } },
   focus: { ...eyes(0.5, 0.25), brow: [-5, 0.22], pupil: { size: 0.9 }, mouth: { smile: -0.05, wide: 0.7 } },
   cheer: { ...eyes(1, 0.1), brow: [9, -0.08], mouth: { smile: 1, open: 1, wide: 1.2, teeth: true, tongue: true } },
   grin: { ...eyes(0.72, 0.35), brow: [4, 0], mouth: { smile: 0.95, open: 0.45, wide: 1.25, teeth: true } },
@@ -147,8 +147,8 @@ const drawMouth = (ctx: Ctx, look: Look, f: FaceFeatures, px: number): void => {
   ctx.translate(skew * 0.4, -f.mouthY * px);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = f.lip ?? '#6d2b22';
-  ctx.lineWidth = px * 0.0042;
+  ctx.strokeStyle = f.lip ?? '#5a2019';
+  ctx.lineWidth = px * 0.0056;
   const [ly, ry] = [-curve * 0.55 + skew * 0.3, -curve * 0.55 - skew * 0.55];
   if (m.open) {
     const depth = m.open * half * 1.05;

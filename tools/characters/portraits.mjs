@@ -43,8 +43,8 @@ const render = async (withBase) => {
       view.update(400);
       view.root.updateMatrixWorld(true);
       const head = view.root.getObjectByName('head').getWorldPosition(new THREE.Vector3());
-      head.y += 0.1;
-      camera.position.set(head.x + 0.5, head.y + 0.04, head.z + 1.45);
+      head.y += 0.14;
+      camera.position.set(head.x + 0.6, head.y + 0.04, head.z + 1.85);
       camera.lookAt(head);
       renderer.render(scene, camera);
       ink.drawImage(renderer.domElement, 0, 0, 256, 256);

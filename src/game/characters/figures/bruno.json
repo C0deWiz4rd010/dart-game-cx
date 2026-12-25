@@ -1,10 +1,10 @@
 {
   "id": "bruno",
   "name": "Bruno Brecher",
-  "legScale": 0.98,
+  "legScale": 0.8134,
   "armScale": 1.08,
   "handScale": 1.42,
-  "footScale": 1.26,
+  "footScale": 1.4616,
   "torso": {
     "chest": [0.265, 0.17],
     "chestZ": 1.14,
@@ -23,8 +23,8 @@
     "upper": [0.088, 0.07],
     "biceps": 1.02,
     "fore": [0.071, 0.045],
-    "thigh": [0.088, 0.066],
-    "shin": [0.064, 0.05]
+    "thigh": [0.095, 0.0713],
+    "shin": [0.0717, 0.056]
   },
   "head": {
     "r": [0.126, 0.136, 0.132],
@@ -60,7 +60,7 @@
     "white": "#e8e2d4",
     "iris": "#4a7196"
   },
-  "height": 1.67,
+  "height": 1.59,
   "hand": "right",
   "throwClip": "throwHard",
   "armSpread": 11,
@@ -74,7 +74,7 @@
       "color": "#8a3a18"
     },
     "mouthY": -0.066,
-    "mouthW": 0.056,
+    "mouthW": 0.0795,
     "scalp": 0.55,
     "eyeX": 0.051
   },

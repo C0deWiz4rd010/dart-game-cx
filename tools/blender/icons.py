@@ -4,11 +4,13 @@ Aufruf: node tools/blender/build.mjs icons [--only=pokal,logo]
 """
 import math
 import os
+import sys
 
 import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import args, beauty, camera, principled, reset, srgb, studio
 
 CREAM, RED, GREEN, INK = "#f4e6c6", "#c4271f", "#137a45", "#1b1a1c"
@@ -132,8 +134,16 @@ def text(line, size, material, at, depth=0.1, bevel=0.02, turn=(90, 0, 0)):
     curve.align_x, curve.align_y = "CENTER", "CENTER"
     if os.path.exists(FONT):
         curve.font = bpy.data.fonts.load(FONT, check_existing=True)
-    ob = bpy.data.objects.new("text", curve)
-    ob.data.materials.append(mat(material))
+    flat = curve.copy()
+    flat.bevel_depth = 0
+    reach = [v.co.y for v in bpy.data.meshes.new_from_object(bpy.data.objects.new("flach", flat)).vertices]
+    shape = bpy.data.meshes.new_from_object(bpy.data.objects.new("rund", curve))
+    # An spitzen Ecken schießt die Rundung weit über den Buchstaben hinaus.
+    for v in shape.vertices:
+        v.co.y = min(max(v.co.y, min(reach) - bevel), max(reach) + bevel)
+    shape.materials.clear()
+    shape.materials.append(mat(material))
+    ob = bpy.data.objects.new("text", shape)
     ob.matrix_world = Matrix.Translation(at) @ Euler([math.radians(a) for a in turn]).to_matrix().to_4x4()
     bpy.context.collection.objects.link(ob)
     return ob
@@ -242,32 +252,57 @@ def blitz():
 
 
 def logo():
-    board(1.32, (0, 0.5, 0.1), 0.2)
+    board(1.2, (0, 0.5, 0.1), 0.2)
     for line, size, z, colour in (("DART", 1.12, 0.5, "cream"), ("STRIKE", 1.12, -0.5, "red")):
         text(line, size, "ink", (0, 0.1, z), 0.1, 0.085)
         text(line, size, "brass", (0, 0.0, z), 0.08, 0.05)
         text(line, size, colour, (0, -0.12, z), 0.05, 0.012)
-    dart((1.22, 0.2, 0.2), (0.5, -0.62, 0.42), 1.15, "green")
-    return (0.12, 0, 0.08), 3.75
+    dart((0.62, 0.4, 1.0), (0.7, -0.6, 0.12), 1.15, "green")
+    return (0.04, 0, 0.1), 4.2
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, logo)}
+def app():
+    """App-Symbol: Scheibe mit Dart, dicht am Rand."""
+    board(0.98)
+    dart((0.03, -0.02, 0.05), (0.62, -0.85, 0.5), 1.35)
+    return (0.03, 0, 0.02), 2.06
+
+
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, logo, app)}
+#: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
+APP_FILES = {
+    "icon-512": ("app", 512, 1.0, False), "icon-192": ("app", 192, 1.0, False), "maskable-512": ("app", 512, 0.72, True), "apple-180": ("app", 180, 0.86, True),
+    "kurz-karriere": ("pokal", 96, 0.8, True), "kurz-modi": ("scheibe", 96, 0.8, True), "kurz-gegner": ("duell", 96, 0.8, True),
+}
+
+
+def shot(root_path, name, motif, size, fill, ground):
+    MATS.clear()
+    scene = reset()
+    target, width = ICONS[motif]()
+    wide = motif == "logo"
+    studio(scene, target, width * 0.62, 0.9)
+    # Metall braucht etwas zum Spiegeln, deshalb ist der Raum warm und hell statt schwarz.
+    scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.34, 0.26, 1)
+    side = -0.1 if wide or motif == "app" else -0.32
+    offset = Vector((side, -1, 0.12 if side == -0.1 else 0.3)).normalized() * 9
+    cam = camera(scene, Vector(target) + offset, target, ortho=width * 1.04 / fill)
+    if ground:
+        back = principled("grund", srgb("#1f5540"), 0.9)
+        wall = mesh([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [(0, 1, 2, 3)])
+        wall.data.materials.append(back)
+        wall.matrix_world = Matrix.Translation(Vector(target) - offset.normalized() * 1.6) @ cam.rotation_euler.to_matrix().to_4x4()
+    beauty(scene, os.path.join(root_path, name), *size, 40, alpha=not ground)
 
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or ICONS:
-        MATS.clear()
-        scene = reset()
-        target, width = ICONS[name]()
-        wide = name == "logo"
-        studio(scene, target, width * 0.62, 0.9)
-        # Metall braucht etwas zum Spiegeln, deshalb ist der Raum warm und hell statt schwarz.
-        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.34, 0.26, 1)
-        offset = Vector((-0.1 if wide else -0.32, -1, 0.12 if wide else 0.3)).normalized() * 9
-        camera(scene, Vector(target) + offset, target, ortho=width * 1.04)
-        size = (840, 504) if wide else (224, 224)
-        beauty(scene, os.path.join(a.root, "public/assets/ui", f"{name}.webp"), *size, 40, alpha=True)
+    for name in [n for n in a.only.split(",") if n] or [*(n for n in ICONS if n != "app"), *APP_FILES]:
+        if name in APP_FILES:
+            motif, edge, fill, ground = APP_FILES[name]
+            shot(os.path.join(a.root, "public/icons"), f"{name}.png", motif, (edge, edge), fill, ground)
+        else:
+            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (224, 224), 1.0, False)
 
 
 main()

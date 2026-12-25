@@ -36,8 +36,8 @@ export function runBlender(script, args = []) {
     const child = spawn(blenderPath(), [
       '--background', '--threads', String(THREADS), '--factory-startup', '--python-exit-code', '1', '--python', join(here, script), '--', ...args
     ], { stdio: ['ignore', 'pipe', 'pipe'] });
-    // Der Rechner soll beim Bauen bedienbar bleiben.
-    if (child.pid) setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
+    // Der Rechner soll beim Bauen bedienbar bleiben. BLENDER_NORMAL=1 hilft, wenn er schon anderweitig ausgelastet ist.
+    if (child.pid && !process.env.BLENDER_NORMAL) setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
     let log = '';
     child.stdout.on('data', (d) => { log += d; });
     child.stderr.on('data', (d) => { log += d; });

@@ -5,7 +5,7 @@ Positives Nicken beugt nach vorn, positives Drehen wendet die rechte Schulter zu
 """
 import numpy as np
 
-from rig import Rig
+from rig import HEAD_DROP, HEAD_SCALE, Rig
 from sdf import euler, unit, vec
 
 FPS = 30
@@ -263,13 +263,18 @@ CROSS_L = dict(p=(-0.03, -0.265, 1.0), d=(1, 0.12, 0.2), n=(0.0, 1, 0.1), e=(-0.
 UP = dict(p=(-0.3, -0.06, 1.62), d=(-0.15, -0.05, 1), n=(0.4, -0.9, 0), e=(-1, 0.35, -0.2), curl="fist")
 FRONT = dict(p=(-0.17, -0.27, 1.1), d=(0.3, -0.8, 0.55), n=(0.75, -0.1, 0.4), e=(-0.8, 0.4, -0.7), curl="relax")
 
-CAP = dict(p=(-0.24, -0.25, 1.57), d=(0.6, -0.05, 0.8), n=(0.55, 0.75, -0.35), e=(-1, 0.1, -0.5), curl=(0.4, 0.35, 0.45, 0.6))
+def at_head(x, y, z):
+    """Griffpunkt am Kopf, für das Skelett gemessen und auf den großen Kopf übertragen."""
+    return (x * HEAD_SCALE, -0.005 + (y + 0.005) * HEAD_SCALE, 1.37 + (z - 1.37) * HEAD_SCALE - HEAD_DROP)
+
+
+CAP = dict(p=at_head(-0.24, -0.25, 1.57), d=(0.6, -0.05, 0.8), n=(0.55, 0.75, -0.35), e=(-1, 0.1, -0.5), curl=(0.4, 0.35, 0.45, 0.6))
 GUITAR = merged(arm("L", p=(-0.44, -0.26, 1.24), d=(0.05, -0.35, 1), n=(0.55, 0.85, 0.25), e=(-0.5, 0.6, -1), curl=(0.45, 0.6, 0.65, 0.7)),
                 arm("R", p=(-0.1, -0.25, 1.0), d=(0.75, -0.35, -0.5), n=(0.1, 1, -0.2), e=(-1, 0.5, 0.1), curl=(0.6, 0.5, 0.6, 0.65)),
                 {"footR": np.array([-0.09, 0, 0, -20.0, 0]), "footL": np.array([0.09, 0, 0, 20.0, 0])})
 BELLY = dict(p=(-0.13, -0.28, 1.0), d=(0.85, -0.25, -0.1), n=(0.1, 1, 0.05), e=(-1, 0.3, -0.5), curl=(0.1, 0.12, 0.14, 0.16))
 BICEPS = dict(p=(-0.29, -0.03, 1.5), d=(0.35, -0.05, 1), n=(0.8, 0.2, -0.3), e=(-1, 0.05, 0.25), curl="fist")
-SPECS = dict(p=(-0.09, -0.32, 1.41), d=(0.2, 0.35, 0.95), n=(0.35, 0.9, -0.25), e=(-0.9, -0.1, -0.9), curl=(0.7, 0.05, 0.9, 1))
+SPECS = dict(p=at_head(-0.09, -0.32, 1.41), d=(0.2, 0.35, 0.95), n=(0.35, 0.9, -0.25), e=(-0.9, -0.1, -0.9), curl=(0.7, 0.05, 0.9, 1))
 
 # Stand an der Wurflinie: rechter Fuß vorn, Körper seitlich, Kopf zur Scheibe.
 STANCE = {
@@ -383,8 +388,8 @@ CLIPS = {
     ], spring=0.3),
     "bust": clip(60, [
         (0, STAND),
-        (7, merged(both(p=(-0.2, -0.17, 1.6), d=(0.7, 0.55, 0.6), n=(0.7, 0.5, -0.5), e=(-1, -0.1, 0.1), curl=(0.1, 0.1, 0.12, 0.15)), {"head": vec(-10, 0, 0), "chest": vec(-7, 0, 0), "shift": vec(0, 0.02, -0.01)})),
-        (20, merged(both(p=(-0.15, -0.15, 1.63)), {"head": vec(18, 0, 0), "chest": vec(9, 0, 0), "spine": vec(8, 0, 0), "shift": vec(0, 0.03, -0.05)})),
+        (7, merged(both(p=at_head(-0.2, -0.17, 1.6), d=(0.7, 0.55, 0.6), n=(0.7, 0.5, -0.5), e=(-1, -0.1, 0.1), curl=(0.1, 0.1, 0.12, 0.15)), {"head": vec(-10, 0, 0), "chest": vec(-7, 0, 0), "shift": vec(0, 0.02, -0.01)})),
+        (20, merged(both(p=at_head(-0.15, -0.15, 1.63)), {"head": vec(18, 0, 0), "chest": vec(9, 0, 0), "spine": vec(8, 0, 0), "shift": vec(0, 0.03, -0.05)})),
         (30, {"head": vec(16, 0, 9)}),
         (38, {"head": vec(16, 0, -9)}),
         (59, STAND),
@@ -459,7 +464,7 @@ CLIPS = {
     "glasses": clip(84, [
         (0, STAND),
         (14, merged(arm("L", **CROSS_L), arm("R", **SPECS), {"head": vec(8, 0, 0), "chest": vec(2, 0, 4)})),
-        (22, merged(arm("R", p=(-0.075, -0.33, 1.44)), {"head": vec(-4, 0, 0)})),
+        (22, merged(arm("R", p=at_head(-0.075, -0.33, 1.44)), {"head": vec(-4, 0, 0)})),
         (34, {"head": vec(-5, 2, -3)}),
         (46, merged(arm("R", p=(-0.3, -0.33, 1.2), d=(-0.35, -0.75, 0.55), n=(0.3, -0.45, 0.85), e=(-0.7, 0.4, -0.8), curl="open"), {"head": vec(3, 5, 6), "chest": vec(1, 0, -4)})),
         (60, merged(arm("R", p=(-0.31, -0.33, 1.18)), {"head": vec(4, 5, 4)})),

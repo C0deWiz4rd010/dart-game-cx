@@ -6,6 +6,9 @@ import numpy as np
 from detail import EMBLEMS, bumps, groove, inside_polygon, limit, ring, stitches, total
 from sdf import BIG, Field, Prim, ball, cone, euler, plane, unit, vec
 
+#: Augen sind bewusst größer als in echt: Aus zwei Metern Abstand trägt sie das ganze Gesicht.
+EYE = 1.52
+
 SLOTS = ["skin", "shirt", "vest", "trousers", "shoes", "hair", "trim", "accent", "metal", "glass", "white", "dark", "iris"]
 
 
@@ -174,7 +177,7 @@ class Body:
     def eye(self, sx):
         """Mitte und Radius des Augapfels. Er sitzt so tief, dass gut ein Drittel vorsteht."""
         f = self.s["features"]
-        r = f["eye"][0] * 1.24
+        r = f["eye"][0] * EYE
         x, z = sx * f.get("eyeX", 0.049), self.hc[2] - 0.012
         if "front" in f:
             # Beim Avatar sitzen die Augen aller Köpfe gleich, sonst passt die Brille nicht.
@@ -184,7 +187,7 @@ class Body:
             y = np.linspace(-0.4, 0, 1600)
             p = np.stack([np.full(1600, abs(x)), y, np.full(1600, z)], -1)
             self._front = y[np.argmax(shell(p) < 0)]
-        return vec(x, self._front + r * 0.5, z), r
+        return vec(x, self._front + r * 0.56, z), r
 
     def build_eyes(self):
         f = self.s["features"]
@@ -195,13 +198,14 @@ class Body:
             front = plane(c + (0, r * 0.35, 0), (0, 1, 0), 0.001)
             self.add(f"eye_{side}", "white", Field([ball(c, r, f"eye_{side}")], 0, [front]), 0.0022, 150, kind="plain", density=0.8)
             look = unit((-sx * 0.05, -1, 0.0))
-            ir = r * f.get("irisSize", 0.56)
+            ir = r * f.get("irisSize", 0.66)
             shell = Field([ball(c, r + 0.0011, f"eye_{side}")], 0, [self.cap(c, look, ir)])
-            self.add(f"iris_{side}", "iris", shell, 0.0016, 70, kind="plain", tint=self.iris_tint(c, look, ir), density=1.6)
-            pupil = Field([ball(c, r + 0.0018, f"eye_{side}")], 0, [self.cap(c, look, ir * 0.55)])
-            self.add(f"pupil_{side}", "dark", pupil, 0.0014, 44, kind="plain", density=0.6)
-            shine = c + unit(look + vec(-0.26, 0, 0.3)) * (r + 0.0012)
-            self.add(f"shine_{side}", "white", Field([ball(shine, r * 0.17, f"eye_{side}")]), 0.0014, 24, kind="plain", density=0.5)
+            self.add(f"iris_{side}", "iris", shell, 0.0014, 120, kind="plain", tint=self.iris_tint(c, look, ir), density=1.6)
+            pupil = Field([ball(c, r + 0.0018, f"eye_{side}")], 0, [self.cap(c, look, ir * 0.6)])
+            self.add(f"pupil_{side}", "dark", pupil, 0.0012, 76, kind="plain", density=0.6)
+            # Ein großer und ein kleiner Lichtpunkt, beide auf derselben Seite wie die Lampe
+            glints = [ball(c + unit(look + vec(x, 0, z)) * (r + 0.0012), r * k, f"eye_{side}", 0.0005) for x, z, k in ((-0.27, 0.32, 0.21), (0.24, -0.28, 0.1))]
+            self.add(f"shine_{side}", "white", Field(glints), 0.0014, 40, kind="plain", density=0.5)
             # Lider als dünne Kugelschalen, die sich um die Augenmitte drehen.
             for lid, up, tris in (("lidUp", 1, 150), ("lidLow", -1, 110)):
                 hollow = ball(c, r * 1.035, f"{lid}_{side}", 0.001, "cut")
@@ -240,18 +244,19 @@ class Body:
         return fn
 
     def lid_tint(self, c, up):
-        shadow = self.s["features"].get("lidShade", 0.12)
+        shadow = self.s["features"].get("lidShade", 0.03)
 
         def fn(p):
             near = np.exp(-(((p[..., 2] - c[2]) / 0.004) ** 2))
-            dark = 0.9 if self.s["features"].get("lashes") and up > 0 else 0.35
+            dark = 0.95 if self.s["features"].get("lashes") and up > 0 else 0.62 if up > 0 else 0.25
             return 1 - (shadow + dark * near)[..., None] * np.array([0.6, 0.85, 0.8])
         return fn
 
     def build_brow(self, side, sx, c, r):
         b = self.s["features"]["brow"]
-        z = self.hc[2] - 0.03 + b["y"]
-        shell = Field(self.skull() + [cone(self.hc + (-0.05, -self.s["head"]["r"][1] * 0.9, 0.034), self.hc + (0.05, -self.s["head"]["r"][1] * 0.9, 0.034), 0.018, 0.018, "head", 0.03)])
+        # Die Brauen rücken mit den größeren Augen nach oben.
+        z = self.hc[2] - 0.03 + b["y"] + (EYE - 1.24) * self.s["features"]["eye"][0] + 0.006
+        shell = Field(self.skull() + [cone(self.hc + (-0.05, -self.s["head"]["r"][1] * 0.9, 0.042), self.hc + (0.05, -self.s["head"]["r"][1] * 0.9, 0.042), 0.013, 0.013, "head", 0.03)])
 
         def at(t):
             x = sx * (0.049 + b["w"] * (t - 0.42))
@@ -261,7 +266,7 @@ class Body:
             return p[np.argmax(shell(p) < 0)] + (0, -b["thick"] * 0.12, 0)
 
         pts = [at(t) for t in (0, 0.3, 0.65, 1.0)]
-        radii = [b["thick"] * k for k in (0.5, 0.58, 0.46, 0.18)]
+        radii = [b["thick"] * k for k in (0.6, 0.7, 0.55, 0.22)]
         bone = f"brow_{side}"
         self.rig.head[bone] = at(0.4)
         prims = [cone(pts[i], pts[i + 1], radii[i], radii[i + 1], bone, 0.004, flat=((0, 1, 0), 0.62)) for i in range(3)]
@@ -311,22 +316,25 @@ class Body:
             prims.append(cone(ear + (sx * 0.004, 0.004, 0.014 * e), ear + (sx * 0.004, 0.006, -0.012 * e), 0.0035, 0.003, "head", 0.005))
             ears.append(ear)
         # Brauenwulst vor den Augenhöhlen, damit die Höhlen darin sitzen.
-        prims.append(cone(c + (-0.05, -ry * 0.9, 0.036), c + (0.05, -ry * 0.9, 0.036), h.get("brow", 0.018), h.get("brow", 0.018), "head", 0.03))
+        ridge = h.get("brow", 0.018) * 0.72
+        prims.append(cone(c + (-0.05, -ry * 0.9, 0.044), c + (0.05, -ry * 0.9, 0.044), ridge, ridge, "head", 0.035))
         for sx in (-1, 1):
             o, r = self.eye(sx)
             wide = self.s["features"].get("socketSize", 1)
-            prims.append(ball(o + (0, -0.006, 0), (r * 1.22 * wide, r * 1.25, r * 1.12 * wide), "head", 0.008, "cut"))
-            folds.append(groove([o + (-sx * r * 0.7, -r * 0.8, -r * 1.22), o + (sx * r * 0.35, -r * 0.9, -r * 1.42), o + (sx * r * 1.15, -r * 0.4, -r * 1.05)], 0.004, self.s["features"].get("bag", 0.0012)))
-        prims.append(cone(base + (0, 0.008, 0.05), tip, nose["r"] * 0.52, nose["r"], "head", 0.016))
+            prims.append(ball(o + (0, -0.006, 0), (r * 1.1 * wide, r * 1.16, r * 1.07 * wide), "head", 0.006, "cut"))
+            folds.append(groove([o + (-sx * r * 0.7, -r * 0.8, -r * 1.22), o + (sx * r * 0.35, -r * 0.9, -r * 1.42), o + (sx * r * 1.15, -r * 0.4, -r * 1.05)], 0.004, self.s["features"].get("bag", 0.0012 if self.s["features"].get("wrinkles") else 0.0)))
+        # Comicnase: schmaler Rücken, dicke runde Spitze, keine Nasenlöcher
+        size = nose["r"] * 1.16
+        prims.append(cone(base + (0, 0.012, 0.034), tip + (0, 0.004, 0.004), size * 0.4, size * 0.72, "head", 0.018))
+        prims.append(ball(tip, (size * 1.08, size, size * 0.94), "head", 0.012))
         for sx in (-1, 1):
             wing = base + (sx * nose["r"] * 0.82, -nose["len"] * 0.42, nose.get("drop", 0) - 0.005)
-            prims.append(ball(wing, nose["r"] * 0.52, "head", 0.008))
-            hole = base + (sx * nose["r"] * 0.42, -nose["len"] * 0.75, nose.get("drop", 0) - nose["r"] * 0.86)
-            folds.append(bumps([hole], nose["r"] * 0.3, -0.005))
-            # Falte von der Nase zum Mundwinkel
+            prims.append(ball(wing, nose["r"] * 0.5, "head", 0.012))
+            if not self.s["features"].get("wrinkles"):
+                continue
+            # Falte von der Nase zum Mundwinkel, nur bei alten Gesichtern
             m = self.mouth()
-            deep = 0.0015 if self.s["features"].get("wrinkles") else 0.0009
-            folds.append(groove([wing + (sx * 0.008, 0.01, 0.0), m + (sx * (self.s["features"]["mouthW"] * 0.62), 0.004, 0.008), m + (sx * self.s["features"]["mouthW"] * 0.66, 0.012, -0.012)], 0.005, deep))
+            folds.append(groove([wing + (sx * 0.008, 0.01, 0.0), m + (sx * (self.s["features"]["mouthW"] * 0.62), 0.004, 0.008), m + (sx * self.s["features"]["mouthW"] * 0.66, 0.012, -0.012)], 0.005, 0.0013))
         if h.get("chin"):
             prims.append(ball(c + (0, -ry * 0.62 - h["chin"][1] * 0.4, -rz - 0.012 + h.get("jawZ", 0)), h["chin"], "head", 0.03))
         nr = self.s["torso"]["neck"]
@@ -334,16 +342,14 @@ class Body:
             for k in range(3):
                 z = 0.075 + 0.014 * k
                 folds.append(groove([c + (x, -ry * 1.0 * np.sqrt(max(1 - (x / rx) ** 2 - (z / rz) ** 2, 0.05)), z + 0.004 * np.sin(x * 60 + k)) for x in np.linspace(-0.055, 0.055, 7)], 0.0042, 0.0016))
-        folds.append(self.lips())
+        if self.s["features"].get("lip"):
+            folds.append(self.lips())
 
         def neck(p):
             t = smooth(1.27, 1.40, p[..., 2] - self.lift)
             return {"chest": np.clip(1 - 2 * t, 0, 1), "neck": 1 - np.abs(2 * t - 1), "head": np.clip(2 * t - 1, 0, 1)}
 
         prims.append(cone(self.at(0, 0.012, 1.24), self.at(0, 0.005, 1.42), nr * 1.12, nr, neck, 0.03))
-        # Halsmuskeln
-        for sx in (-1, 1):
-            prims.append(cone(self.at(sx * nr * 0.95, 0.015, 1.42), self.at(sx * nr * 0.3, -nr * 0.95, 1.27), 0.011, 0.012, neck, 0.02))
 
         def tint(p):
             red = np.zeros(p.shape[0])
@@ -354,10 +360,10 @@ class Body:
             for sx in (-1, 1):
                 o, r = self.eye(sx)
                 d = np.linalg.norm((p - o) * (1, 0.6, 1), axis=-1) / r
-                out *= 1 - self.s["features"].get("socket", 0.3) * np.exp(-((d - 1.15) / 0.35) ** 2)[:, None] * np.array([0.5, 0.9, 0.8])
+                out *= 1 - self.s["features"].get("socket", 0.05) * np.exp(-((d - 1.15) / 0.35) ** 2)[:, None] * np.array([0.5, 0.9, 0.8])
             m, w = self.mouth(), self.s["features"]["mouthW"]
-            lip = np.exp(-(((p[:, 0] - m[0]) / (w * 0.5)) ** 4) - ((p[:, 2] - m[2]) / 0.0075) ** 2) * (p[:, 1] < c[1] - ry * 0.5)
-            out *= 1 - lip[:, None] * np.array([0.04, 0.3, 0.26]) * (1.5 if self.s["features"].get("lip") else 0.8)
+            lip = np.exp(-(((p[:, 0] - m[0]) / (w * 0.5)) ** 4) - ((p[:, 2] - m[2]) / 0.0075) ** 2) * (p[:, 1] < c[1] - ry * 0.5) * bool(self.s["features"].get("lip"))
+            out *= 1 - lip[:, None] * np.array([0.04, 0.3, 0.26]) * 1.4
             stubble = self.s["features"].get("stubble", 0)
             if stubble:
                 zone = smooth(-0.045, -0.075, p[:, 2] - c[2]) * smooth(0.03, -0.02, p[:, 1]) * smooth(-0.2, -0.17, p[:, 2] - c[2]) * (1 - lip)
@@ -415,9 +421,9 @@ class Body:
         c = self.hc
         ry = self.s["head"]["r"][1]
         rx = self.s["head"]["r"][0]
-        puffs = [ball(c + (sx * rx * 0.9, 0.04, -0.01), (0.034, 0.05, 0.05), "head", 0.03) for sx in (-1, 1)]
+        puffs = [ball(c + (sx * rx * 0.88, 0.068, -0.004), (0.036, 0.046, 0.052), "head", 0.03) for sx in (-1, 1)]
         puffs += [ball(c + (sx * rx * 0.55, ry * 0.8, -0.03), (0.05, 0.034, 0.05), "head", 0.03) for sx in (-1, 1)]
-        self.add("hair", "hair", self.skull_shell(0.004, [plane(c + (0, -0.012, 0), (0, -1, 0.25), 0.03), plane(c + (0, 0, 0.055), (0, 0.3, 1), 0.035),
+        self.add("hair", "hair", self.skull_shell(0.004, [plane(c + (0, 0.03, 0), (0, -1, 0.25), 0.02), plane(c + (0, 0, 0.055), (0, 0.3, 1), 0.035),
                  plane(c + (0, ry, -0.1), (0, -0.2, -1), 0.03)], self.strands(0.0042, 24), puffs), 0.0045, 560, kind="hair", fine=self.hairs(0.002, 80, 3))
 
     def hair_zopf(self):
@@ -578,12 +584,12 @@ class Body:
     def face_schnauzer(self):
         c = self.hc
         ry = self.s["head"]["r"][1]
-        m = c + (0, -ry * 1.0 - 0.012, -0.083)
+        m = c + (0, -ry * 1.0 - 0.014, -0.082)
         prims = []
         for sx in (-1, 1):
-            prims.append(cone(m + (sx * 0.006, -0.004, 0.004), m + (sx * 0.045, 0.004, -0.012), 0.016, 0.0165, "head", 0.01))
-            prims.append(cone(m + (sx * 0.045, 0.004, -0.012), m + (sx * 0.078, 0.022, -0.004), 0.0155, 0.007, "head", 0.012))
-            prims.append(cone(m + (sx * 0.078, 0.022, -0.004), m + (sx * 0.088, 0.024, 0.012), 0.007, 0.004, "head", 0.008))
+            prims.append(cone(m + (sx * 0.006, -0.004, 0.004), m + (sx * 0.045, 0.004, -0.014), 0.019, 0.022, "head", 0.01))
+            prims.append(cone(m + (sx * 0.045, 0.004, -0.014), m + (sx * 0.084, 0.024, -0.004), 0.021, 0.0105, "head", 0.012))
+            prims.append(cone(m + (sx * 0.084, 0.024, -0.004), m + (sx * 0.096, 0.026, 0.017), 0.0105, 0.005, "head", 0.008))
 
         def comb(p):
             q = p - m
@@ -1362,8 +1368,8 @@ class Body:
         rim, holes = [], []
         for sx in (-1, 1):
             eye, r = self.eye(sx)
-            o = eye + (0, -r * 1.42, 0.0)
-            w, h = r * 1.42, r * 1.22
+            o = eye + (0, -r * 1.2, 0.0)
+            w, h = r * 1.2, r * 1.14
             n = 18
             # Über 2 wird das Glas eckiger.
             power = 2 / self.s.get("lensPower", 2.0)
@@ -1375,7 +1381,7 @@ class Body:
             hinge = o + (sx * w, 0.004, 0.006)
             rim.append(cone(hinge, c + (sx * (rx + 0.006), 0.0, -0.008), thick, thick * 0.85, "head", 0.002))
             rim.append(cone(c + (sx * (rx + 0.006), 0.0, -0.008), c + (sx * (rx + 0.004), 0.045, -0.03), thick * 0.85, thick * 0.8, "head", 0.002))
-        left, right = (self.eye(sx)[0] + (-sx * r * 1.3, -r * 1.5, 0.006) for sx in (-1, 1))
+        left, right = (self.eye(sx)[0] + (-sx * r * 1.12, -r * 1.27, 0.006) for sx in (-1, 1))
         rim += [cone(left, (left + right) / 2 + (0, -0.002, 0.003), thick, thick, "head", 0.002), cone((left + right) / 2 + (0, -0.002, 0.003), right, thick, thick, "head", 0.002)]
         self.add("glasses", "dark", Field(rim), 0.0024, 560, kind="plain", density=1.1)
 

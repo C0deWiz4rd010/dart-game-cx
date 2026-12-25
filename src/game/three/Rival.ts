@@ -59,8 +59,14 @@ export class Rival {
     this.head = view.root.getObjectByName('head') ?? null;
     this.group.add(view.root);
     this.placeAt(this.x);
-    view.lookAt(new THREE.Vector3(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z));
+    this.watch(null);
     void this.library.trim();
+  }
+
+  /** Schaut einen Punkt an, ohne Punkt die Scheibe. */
+  watch(point: Vec3 | null): void {
+    const { x, y, z } = point ?? BULL_WORLD;
+    this.view?.lookAt(new THREE.Vector3(x, y, z));
   }
 
   /** Steht er hinter der Kamera, muss er nicht gezeichnet werden. Sein Licht bleibt an, sonst wechseln alle Materialien ihr Programm. */
