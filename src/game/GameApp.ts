@@ -370,6 +370,7 @@ export class GameApp {
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
+    this.bustShown = false;
     this.show.watch();
     this.input.cancel();
     this.flights.cancelAll('match');
@@ -612,7 +613,9 @@ export class GameApp {
   /** 180, Überworfen oder Leg-Gewinn eines Spielers bekommt ein Bild von ihm. Liefert die Dauer, 0 ohne Bild. */
   private ownMoment(state: MatchState): number {
     const mood = state.format.mode === 'x01' && !this.isCalm ? humanMood(visitResult(state)) : null;
-    if (!mood) return 0;
+    // Das erste Überwerfen ist ein Auftritt, jedes weitere nur noch Wartezeit. Dafür reicht die Meldung.
+    if (!mood || (mood.clip === 'bust' && this.bustShown)) return 0;
+    this.bustShown ||= mood.clip === 'bust';
     this.scene.lowerArm();
     this.ui.hud.setSkippable(true);
     return this.show.moment(whoOf(state, state.seat), mood);
@@ -708,6 +711,8 @@ export class GameApp {
   }
 
   private isBest = false;
+  /** Das Bild vom Überwerfen gab es in diesem Match schon. */
+  private bustShown = false;
 
   private recordBest(seat: number, darts: number, state: MatchState): void {
     const key = bestKey(state.format);

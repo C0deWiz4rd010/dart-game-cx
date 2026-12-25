@@ -3,8 +3,10 @@ import { LOGOS } from '../../game/characters/logos';
 import { isUnlocked } from '../../game/career/career';
 import type { AvatarConfig } from '../../game/save/schema';
 import { AvatarStage, type AvatarViewId } from '../../game/three/AvatarStage';
+import { assetUrl } from '../../game/three/assets';
 import { prefersReducedMotion } from '../a11y/motion';
-import { centreChecked, chips, h } from '../dom';
+import { button, centreChecked, chips, h } from '../dom';
+import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { avatarDe as t } from '../texts/avatar.de';
@@ -27,6 +29,7 @@ const SWATCHES: Record<ColourKey, readonly string[]> = {
 };
 
 const NONE = 'ohne';
+const pickOne = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Dasselbe Zeichen wie auf dem Shirt. */
@@ -74,10 +77,31 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         store();
         show();
       };
-      const numbers = (names: readonly string[], count: number): [string, string][] => names.slice(0, count).map((name, i) => [String(i), name]);
+      /** Bildkarten: Jede zeigt das Teil an einer Figur. */
+      const cards = (name: string, label: string, entries: readonly { id: string; text: string; image: string; note?: string }[], value: string, onPick: (id: string) => void): HTMLElement =>
+        h(
+          'fieldset',
+          { class: 'looks' },
+          h('legend', { class: 'sr-only' }, label),
+          ...entries.map(({ id, text, image, note }) =>
+            h(
+              'label',
+              { class: note === undefined ? 'looks__item' : 'looks__item looks__item--locked' },
+              h('input', { type: 'radio', name, value: id, checked: id === value, onchange: () => onPick(id) }),
+              h(
+                'span',
+                { class: 'looks__card' },
+                h('img', { src: assetUrl(`portraits/teile/${image}.webp`), alt: '', width: 192, height: 192 }),
+                h('strong', {}, text),
+                note !== undefined && h('small', {}, note)
+              )
+            )
+          )
+        );
+      const numbered = (names: readonly string[], count: number, image: string) => names.slice(0, count).map((text, i) => ({ id: String(i), text, image: `${image}-${i}` }));
 
       const outfits = (): Node[] => {
-        const entries = numbers(t.outfits, AVATAR_COUNTS.outfit).map(([id, name]): [string, string, string?] => (owned(Number(id)) ? [id, name] : [id, name, t.locked]));
+        const entries = numbered(t.outfits, AVATAR_COUNTS.outfit, 'outfit').map((entry) => (owned(Number(entry.id)) ? entry : { ...entry, note: t.locked }));
         const lock = lockBox(router, app, `outfit:${draft.outfit}`, () => {
           store();
           stage?.play('good');
@@ -89,7 +113,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           fill();
           box.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
         };
-        return [chips('outfit', t.tabs.outfit, entries, String(draft.outfit), pick), ...(lock ? [h('p', { class: 'note' }, t.tryOn), lock] : [])];
+        return [cards('outfit', t.tabs.outfit, entries, String(draft.outfit), pick), ...(lock ? [h('p', { class: 'note' }, t.tryOn), lock] : [])];
       };
 
       const colour = (key: ColourKey): HTMLElement => {
@@ -131,41 +155,68 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
       const logos = (): HTMLElement =>
         h(
           'fieldset',
-          { class: 'chips logos' },
-          h('legend', {}, t.tabs.logo),
+          { class: 'looks looks--badges' },
+          h('legend', { class: 'sr-only' }, t.tabs.logo),
           ...[null, ...LOGOS].map((logo) =>
             h(
               'label',
-              {},
+              { class: 'looks__item' },
               h('input', { type: 'radio', name: 'logo', value: logo?.id ?? NONE, checked: draft.logo === (logo?.id ?? null), onchange: () => set({ logo: logo?.id ?? null }) }),
-              h('span', {}, logo ? logoIcon(logo.path, logo.cut) : null, logo?.name ?? t.none)
+              h('span', { class: 'looks__card' }, h('span', { class: 'badge' }, logo && logoIcon(logo.path, logo.cut)), h('strong', {}, logo?.name ?? t.none))
             )
           )
         );
 
       const parts: Record<Tab, () => Node[]> = {
-        head: () => [chips('kopf', t.tabs.head, numbers(t.heads, AVATAR_COUNTS.head), String(draft.head), (id) => set({ head: Number(id) }))],
-        hair: () => [chips('frisur', t.tabs.hair, numbers(t.hairs, AVATAR_COUNTS.hair), String(draft.hair), (id) => set({ hair: Number(id) }))],
+        head: () => [cards('kopf', t.tabs.head, numbered(t.heads, AVATAR_COUNTS.head, 'kopf'), String(draft.head), (id) => set({ head: Number(id) }))],
+        hair: () => [cards('frisur', t.tabs.hair, numbered(t.hairs, AVATAR_COUNTS.hair, 'haar'), String(draft.hair), (id) => set({ hair: Number(id) }))],
         outfit: outfits,
         accessory: () => [
-          chips('extra', t.tabs.accessory, [[NONE, t.none], ...numbers(t.accessories, AVATAR_COUNTS.accessory)], draft.accessory === null ? NONE : String(draft.accessory), (id) =>
+          cards('extra', t.tabs.accessory, [{ id: NONE, text: t.none, image: `zubehoer-${NONE}` }, ...numbered(t.accessories, AVATAR_COUNTS.accessory, 'zubehoer')], draft.accessory === null ? NONE : String(draft.accessory), (id) =>
             set({ accessory: id === NONE ? null : Number(id) })
           )
         ],
         colors: () => (Object.keys(t.colors) as ColourKey[]).map(colour),
         logo: () => [logos()]
       };
-      fill = () => box.replaceChildren(...parts[tab]());
+      fill = () => {
+        box.replaceChildren(...parts[tab]());
+        centreChecked(box.querySelector<HTMLElement>('.looks'));
+      };
 
-      const tabs = chips('teil', t.parts, Object.entries(t.tabs) as [Tab, string][], tab, (id) => {
-        tab = id;
-        stage?.focus(VIEW_OF[id]);
-        centreChecked(tabs);
+      const tabs = h(
+        'fieldset',
+        { class: 'parts' },
+        h('legend', { class: 'sr-only' }, t.parts),
+        ...(Object.keys(t.tabs) as Tab[]).map((id) =>
+          h(
+            'label',
+            {},
+            h('input', {
+              type: 'radio', name: 'teil', value: id, checked: id === tab,
+              onchange: () => {
+                tab = id;
+                stage?.focus(VIEW_OF[id]);
+                fill();
+              }
+            }),
+            h('span', {}, icon(id), t.tabs[id])
+          )
+        )
+      );
+      /** Würfelt nur, was man auch tragen darf. */
+      const surprise = button(t.surprise, () => {
+        const outfits = Array.from({ length: AVATAR_COUNTS.outfit }, (_, i) => i).filter(owned);
+        const any = (count: number): number => pickOne(Array.from({ length: count }, (_, i) => i));
+        const colors = Object.fromEntries((Object.keys(SWATCHES) as ColourKey[]).map((key) => [key, pickOne(SWATCHES[key])])) as AvatarConfig['colors'];
+        set({ head: any(AVATAR_COUNTS.head), hair: any(AVATAR_COUNTS.hair), outfit: pickOne(outfits), accessory: pickOne([null, null, 0, 1, 2]), logo: pickOne([null, ...LOGOS.map(({ id }) => id)]), colors });
+        stage?.play('good');
         fill();
-      });
-      tabs.classList.add('tabs');
+      }, 'ghost');
+      surprise.classList.add('surprise');
+      surprise.prepend(icon('dice'));
       fill();
-      return [tabs, box];
+      return [tabs, box, surprise];
     },
     {
       headEnd: () => {

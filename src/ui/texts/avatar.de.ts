@@ -10,6 +10,7 @@ export const avatarDe = {
   outfits: ['Trikot', 'Hoodie', 'Collegejacke'],
   accessories: ['Brille', 'Kappe', 'Schal'],
   none: 'Ohne',
+  surprise: 'Überrasch mich',
   locked: 'Gesperrt',
   tryOn: 'Nur zur Ansicht. Im Spiel trägst du es erst, wenn es dir gehört.',
   colors: { skin: 'Haut', hair: 'Haare', top: 'Oberteil', bottom: 'Hose', accent: 'Akzent' },

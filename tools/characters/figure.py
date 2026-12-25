@@ -288,7 +288,7 @@ class Body:
         jaw = h["jaw"]
         return [
             ball(c, h["r"], "head", power=2.15),
-            ball(c + (0, -0.022, -0.09 + h.get("jawZ", 0)), jaw, "head", 0.06, power=2.3),
+            ball(c + (0, -0.022, -0.09 + h.get("jawZ", 0)), jaw, "head", 0.06, power=h.get("jawPower", 2.3)),
         ]
 
     def build_head(self):
@@ -314,8 +314,9 @@ class Body:
         prims.append(cone(c + (-0.05, -ry * 0.9, 0.036), c + (0.05, -ry * 0.9, 0.036), h.get("brow", 0.018), h.get("brow", 0.018), "head", 0.03))
         for sx in (-1, 1):
             o, r = self.eye(sx)
-            prims.append(ball(o + (0, -0.006, 0), (r * 1.22, r * 1.25, r * 1.12), "head", 0.008, "cut"))
-            folds.append(groove([o + (-sx * r * 0.7, -r * 0.8, -r * 1.22), o + (sx * r * 0.35, -r * 0.9, -r * 1.42), o + (sx * r * 1.15, -r * 0.4, -r * 1.05)], 0.004, 0.0012))
+            wide = self.s["features"].get("socketSize", 1)
+            prims.append(ball(o + (0, -0.006, 0), (r * 1.22 * wide, r * 1.25, r * 1.12 * wide), "head", 0.008, "cut"))
+            folds.append(groove([o + (-sx * r * 0.7, -r * 0.8, -r * 1.22), o + (sx * r * 0.35, -r * 0.9, -r * 1.42), o + (sx * r * 1.15, -r * 0.4, -r * 1.05)], 0.004, self.s["features"].get("bag", 0.0012)))
         prims.append(cone(base + (0, 0.008, 0.05), tip, nose["r"] * 0.52, nose["r"], "head", 0.016))
         for sx in (-1, 1):
             wing = base + (sx * nose["r"] * 0.82, -nose["len"] * 0.42, nose.get("drop", 0) - 0.005)
@@ -353,7 +354,7 @@ class Body:
             for sx in (-1, 1):
                 o, r = self.eye(sx)
                 d = np.linalg.norm((p - o) * (1, 0.6, 1), axis=-1) / r
-                out *= 1 - 0.3 * np.exp(-((d - 1.15) / 0.35) ** 2)[:, None] * np.array([0.5, 0.9, 0.8])
+                out *= 1 - self.s["features"].get("socket", 0.3) * np.exp(-((d - 1.15) / 0.35) ** 2)[:, None] * np.array([0.5, 0.9, 0.8])
             m, w = self.mouth(), self.s["features"]["mouthW"]
             lip = np.exp(-(((p[:, 0] - m[0]) / (w * 0.5)) ** 4) - ((p[:, 2] - m[2]) / 0.0075) ** 2) * (p[:, 1] < c[1] - ry * 0.5)
             out *= 1 - lip[:, None] * np.array([0.04, 0.3, 0.26]) * (1.5 if self.s["features"].get("lip") else 0.8)

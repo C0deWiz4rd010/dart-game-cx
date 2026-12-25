@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -179,5 +179,18 @@ describe('Avatar im Spielstand', () => {
       expect(wallet).toEqual({ coins: 1000 - price, unlocked: [...save.wallet.unlocked, id] });
       expect(careerDe.unlockName(id)).toBe(avatarDe.outfits[Number(id.split(':')[1])]);
     }
+  });
+});
+
+describe('Bilder im Editor', () => {
+  it('gibt es zu jedem Teil', () => {
+    const names = [
+      ...Array.from({ length: AVATAR_COUNTS.head }, (_, i) => `kopf-${i}`),
+      ...Array.from({ length: AVATAR_COUNTS.hair }, (_, i) => `haar-${i}`),
+      ...Array.from({ length: AVATAR_COUNTS.outfit }, (_, i) => `outfit-${i}`),
+      ...Array.from({ length: AVATAR_COUNTS.accessory }, (_, i) => `zubehoer-${i}`),
+      'zubehoer-ohne'
+    ];
+    expect(names.filter((name) => !existsSync(`public/assets/portraits/teile/${name}.webp`))).toEqual([]);
   });
 });
