@@ -107,6 +107,10 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `QualityGovernor` bekommt im Match jede Bildzeit und wird vor dem ersten Dart einer Aufnahme gefragt. `resolveQuality` liefert danach überall die gemessene Stufe.
 - `index.html` enthält den Ladebildschirm samt Fehlermeldung, `src/ui/loading.ts` blendet ihn aus. Nach einem Grafikverlust baut `BoardScene` nur das Umgebungslicht neu, alles andere lädt Three.js selbst.
 - `src/sw.js` ist eine Vorlage. `vite.config.ts` schreibt beim Bauen die Liste aller Dateien mit Fingerabdruck hinein. Im Dev-Server gibt es keinen Offline-Speicher.
+- `src/appInstall.ts` weiß, ob das Spiel als App läuft und wie es sich ablegen lässt, und hält im Match den Bildschirm an. Android und Rechner liefern ein Angebot des Browsers, auf iPhone und iPad erscheint eine Anleitung. Die Bildschirme fragen `app.install`.
+- `sw.js` meldet beim Auffüllen seinen Stand an die Seite, die Optionen zeigen ihn. Als installierte App füllt es sofort auf, im Browser nach zwölf Sekunden.
+- `./?start=karriere`, `modi` und `gegner` öffnen gleich den passenden Bildschirm, für die Kurzbefehle am App-Symbol.
+- Die Bilder für den Installationsdialog in `public/vorschau/` nimmt `node tools/vorschau.mjs` im Dev-Server auf. Sie gehören nicht zum Offline-Speicher.
 - Prüfen lässt sich das Update nur mit Grafikeinheit oder gedrosselter Bildrate: Zeichnet Chrome ohne Fenster mit dem Prozessor, fragt es `sw.js` nicht neu ab.
 
 ## Darts
