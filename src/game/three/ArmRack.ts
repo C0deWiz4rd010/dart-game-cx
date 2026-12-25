@@ -37,6 +37,14 @@ export class ArmRack {
     return arm;
   }
 
+  /** Gibt alle Arme frei, etwa in der Bar. Der nächste `wear` lädt neu. */
+  clear(): void {
+    this.worn = '';
+    this.current = null;
+    this.arms.forEach((arm) => void arm.then((old) => old.dispose()));
+    this.arms.clear();
+  }
+
   private trim(): void {
     for (const [id, arm] of [...this.arms]) {
       if (this.arms.size <= KEEP) return;

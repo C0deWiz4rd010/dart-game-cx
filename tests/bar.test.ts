@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest';
+import { FollowCamera, fovOf } from '../src/game/bar/camera';
+import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, untilWall, type FloorPlan, type Spot } from '../src/game/bar/floor';
+import { TapGesture, pickTarget } from '../src/game/bar/TapGesture';
+import { Stroll } from '../src/game/bar/Stroll';
+import { WALK_SPEED, Walker, angleTo, headingTo } from '../src/game/bar/Walker';
+import { mulberry } from './helpers';
+
+const randomSpot = (random: () => number, plan: FloorPlan): Spot => {
+  for (;;) {
+    const at = { x: -4.3 + random() * 8.6, z: random() * 4.7 };
+    if (clearance(plan, at) >= 0.001) return at;
+  }
+};
+
+describe('Grundriss der Kneipe', () => {
+  it('schiebt eine Figur aus jedem Hindernis und jeder Wand heraus', () => {
+    const random = mulberry(5);
+    for (let i = 0; i < 400; i += 1) {
+      const at = pushOut(PUB, { x: -6 + random() * 12, z: -2 + random() * 9 });
+      expect(clearance(PUB, at)).toBeGreaterThan(-1e-5);
+    }
+  });
+
+  it('findet von überall nach überall einen Weg, der nirgends anstößt', () => {
+    const random = mulberry(11);
+    for (let i = 0; i < 60; i += 1) {
+      const [from, to] = [randomSpot(random, PUB), randomSpot(random, PUB)];
+      const path = findPath(PUB, from, to);
+      expect(path[path.length - 1]).toEqual(to);
+      [from, ...path].slice(0, -1).forEach((at, k) => expect(isStraight(PUB, at, path[k])).toBe(true));
+    }
+  });
+
+  it('geht bei verstelltem Ziel so nah heran, wie es geht', () => {
+    // Hinter der Theke, mitten im Tisch und hinter der Wand
+    for (const to of [{ x: 0, z: 5.7 }, { x: 2.75, z: 3.55 }, { x: -9, z: 2 }]) {
+      const path = findPath(PUB, { x: 0, z: 2 }, to);
+      const end = path[path.length - 1];
+      expect(clearance(PUB, end)).toBeGreaterThanOrEqual(0);
+      expect(Math.hypot(end.x - to.x, end.z - to.z)).toBeLessThan(to.x < -4.3 ? 5.2 : to.z > 5 ? 1.7 : 0.75);
+    }
+  });
+});
+
+describe('Gehen', () => {
+  const run = (walker: Walker, ms: number, each: () => void = () => undefined): void => {
+    for (let t = 0; t < ms; t += 16) {
+      walker.step(16);
+      each();
+    }
+  };
+
+  it('kommt an, ohne je anzustoßen, und schaut dann in die gewünschte Richtung', () => {
+    const random = mulberry(3);
+    for (let i = 0; i < 25; i += 1) {
+      const walker = new Walker(PUB, randomSpot(random, PUB), random() * 6);
+      const to = randomSpot(random, PUB);
+      walker.goTo(to, 1);
+      run(walker, 14000, () => expect(walker.clearance).toBeGreaterThan(-0.005));
+      expect(Math.hypot(walker.at.x - to.x, walker.at.z - to.z)).toBeLessThan(0.05);
+      expect(Math.abs(angleTo(walker.heading, 1))).toBeLessThan(0.05);
+      expect(walker.gait).toBe('stand');
+      expect(walker.isBusy).toBe(false);
+    }
+  });
+
+  it('kommt mit gehaltener Taste nirgends durch, auch nicht bei Rucklern', () => {
+    const random = mulberry(8);
+    const walker = new Walker(PUB, { x: 0, z: 2 }, 0);
+    for (let i = 0; i < 400; i += 1) {
+      if (i % 12 === 0) walker.steer(random() * 6.28);
+      walker.step(i % 7 === 0 ? 240 : 16 + random() * 60);
+      expect(walker.clearance).toBeGreaterThan(-0.03);
+    }
+  });
+
+  it('läuft nicht auf der Stelle gegen eine Wand', () => {
+    const walker = new Walker(PUB, { x: 0, z: 1 }, Math.PI);
+    walker.steer(Math.PI);
+    run(walker, 3000);
+    expect(walker.gait).toBe('stand');
+  });
+
+  it('gleitet an einer Wand entlang, statt daran festzukleben', () => {
+    for (const degrees of [30, 45, 60]) {
+      const heading = (degrees * Math.PI) / 180;
+      const walker = new Walker(PUB, { x: -3, z: 0.6 }, Math.PI - heading);
+      walker.steer(Math.PI - heading);
+      run(walker, 1200);
+      const from = walker.at.x;
+      run(walker, 1000);
+      expect(walker.at.x - from).toBeGreaterThan(WALK_SPEED * Math.sin(heading) * 0.85);
+      expect(walker.gait).toBe('walk');
+    }
+  });
+
+  it('schaut den Gast auch an, wenn der Platz vor ihm verstellt ist', () => {
+    const mia = { x: 2.1, z: 3.28 };
+    const plan = { ...PUB, pillars: [...PUB.pillars, { ...mia, r: 0.27 }] };
+    const walker = new Walker(plan, { x: 3.92, z: 3.76 }, 0);
+    walker.goTo({ x: 3.02, z: 3.52 }, mia);
+    run(walker, 9000);
+    expect(walker.isBusy).toBe(false);
+    expect(Math.abs(angleTo(walker.heading, headingTo(walker.at, mia)))).toBeLessThan(0.03);
+  });
+
+  it('nimmt bei einem Tipp hinter die Wand den Punkt davor', () => {
+    // Von der Wurflinie schräg zur Theke, der Strahl endet sonst weit hinter dem Regal.
+    const spot = untilWall(PUB, { x: 0.8, z: 0.4 }, -0.35, Infinity);
+    expect(spot.z).toBeCloseTo(PUB.area.maxZ - BODY_R, 5);
+    expect(spot.x).toBeCloseTo(0.8 - Math.tan(0.35) * (spot.z - 0.4), 5);
+    expect(untilWall(PUB, { x: 0, z: 1 }, 0, 1.5).z).toBeCloseTo(2.5, 5);
+    // Kamera vor der Theke, Blick zur Theke: nicht weiter hinaus.
+    expect(untilWall(PUB, { x: 0, z: 4.6 }, 0, Infinity).z).toBeCloseTo(4.6, 5);
+  });
+
+  it('dreht sich erst um und erreicht dann das volle Tempo', () => {
+    const walker = new Walker(PUB, { x: 0, z: 0.5 }, Math.PI);
+    walker.goTo({ x: 0, z: 3.8 });
+    walker.step(16);
+    expect(walker.gait).toBe('turn');
+    let top = 0;
+    run(walker, 6000, () => (top = Math.max(top, walker.speed)));
+    expect(top).toBeCloseTo(WALK_SPEED, 1);
+  });
+
+  it('weicht einem neuen Gast aus, der im Weg steht', () => {
+    const walker = new Walker(PUB, { x: 0, z: 0.5 }, 0);
+    walker.goTo({ x: 0, z: 3.8 });
+    run(walker, 600);
+    const plan = { ...PUB, pillars: [...PUB.pillars, { x: 0, z: 2.4, r: 0.28 }] };
+    walker.setPlan(plan);
+    run(walker, 9000, () => expect(clearance(plan, walker.at)).toBeGreaterThan(-0.005));
+    expect(walker.at.z).toBeCloseTo(3.8, 1);
+  });
+
+  it('springt bei weniger Bewegung gleich ans Ziel', () => {
+    const walker = new Walker(PUB, { x: 0, z: 0.5 }, 0);
+    walker.jumpTo({ x: 1.5, z: 3 }, 2);
+    expect(walker.at).toEqual({ x: 1.5, z: 3 });
+    expect(walker.heading).toBe(2);
+    expect(walker.isBusy).toBe(false);
+  });
+});
+
+describe('Kamera in der Bar', () => {
+  it('steckt nie in einer Wand, der Theke oder einer Lampe', () => {
+    const random = mulberry(21);
+    for (const aspect of [0.46, 1.78]) {
+      const camera = new FollowCamera(0);
+      for (let i = 0; i < 3000; i += 1) {
+        camera.turn((random() - 0.5) * 2, (random() - 0.5) * 0.8);
+        const { eye } = camera.place(randomSpot(random, PUB), 1.4, aspect, 16);
+        expect(Math.abs(eye.x)).toBeLessThan(4.2);
+        expect(eye.y).toBeGreaterThan(0.3);
+        expect(eye.y).toBeLessThan(2.65);
+        expect(eye.z).toBeGreaterThan(0.1);
+        expect(eye.z).toBeLessThan(4.7);
+      }
+    }
+  });
+
+  it('blendet die Figur aus, wenn sie der Kamera zu nah kommt', () => {
+    const camera = new FollowCamera(0);
+    expect(camera.place({ x: 0, z: 3 }, 1.4, 1.78, 16).showsSelf).toBe(true);
+    // Mit dem Rücken zur Theke ist hinter der Figur kein Platz.
+    camera.yaw = Math.PI;
+    expect(camera.place({ x: 0, z: 4.3 }, 1.4, 1.78, 16).showsSelf).toBe(false);
+  });
+
+  it('dreht sich hinter die gehende Figur, aber nicht gegen den Finger', () => {
+    const camera = new FollowCamera(0);
+    camera.turn(0.5, 0);
+    camera.follow(500, 2, true);
+    expect(camera.yaw).toBeCloseTo(0.5, 5);
+    for (let i = 0; i < 300; i += 1) camera.follow(16, 2, true);
+    expect(camera.yaw).toBeCloseTo(2, 1);
+  });
+
+  it('hält beim Wechsel der Ansicht das Gesicht gegenüber im Bild', () => {
+    const camera = new FollowCamera(0);
+    camera.talking = true;
+    camera.snap(1);
+    expect(camera.yaw).toBeGreaterThan(1.2);
+    expect(camera.toggle()).toBe('eyes');
+    expect(camera.yaw).toBeCloseTo(1, 5);
+    expect(camera.toggle()).toBe('shoulder');
+    expect(camera.yaw).toBeGreaterThan(1.2);
+  });
+
+  it('zeigt im Hochformat mehr', () => {
+    expect(fovOf(0.46)).toBeGreaterThan(fovOf(1.78));
+  });
+});
+
+describe('Gehen mit Tasten', () => {
+  const hold = (stroll: Stroll, ahead: number, side: number, ms: number): void => {
+    stroll.keys = { ahead, side, turn: 0 };
+    for (let t = 0; t < ms; t += 16) stroll.step(16, false);
+  };
+
+  it.each(['shoulder', 'eyes'] as const)('seitwärts geht seitwärts und nicht im Kreis (%s)', (kind) => {
+    const stroll = new Stroll(PUB, { x: 1.5, z: 2 }, 0);
+    stroll.look.kind = kind;
+    hold(stroll, 0, 1, 2000);
+    expect(stroll.look.yaw).toBeCloseTo(0, 5);
+    expect(stroll.walker.at.x).toBeLessThan(-0.3);
+    expect(stroll.walker.at.z).toBeCloseTo(2, 1);
+  });
+
+  it.each(['shoulder', 'eyes'] as const)('rückwärts und loslassen dreht den Blick nicht um (%s)', (kind) => {
+    const stroll = new Stroll(PUB, { x: 0, z: 3.4 }, 0);
+    stroll.look.kind = kind;
+    hold(stroll, -1, 0, 800);
+    hold(stroll, 0, 0, 3000);
+    expect(stroll.look.yaw).toBeCloseTo(0, 5);
+    expect(stroll.walker.at.z).toBeLessThan(3);
+  });
+
+  it('nach einem Tipp folgt die Kamera wieder', () => {
+    const stroll = new Stroll(PUB, { x: 0, z: 1 }, 0);
+    hold(stroll, 0, 1, 500);
+    stroll.keys = { ahead: 0, side: 0, turn: 0 };
+    stroll.goTo({ x: 3, z: 1 }, null);
+    for (let t = 0; t < 5000; t += 16) stroll.step(16, false);
+    expect(stroll.look.yaw).toBeCloseTo(Math.PI / 2, 1);
+  });
+});
+
+describe('Tippen und Ziehen', () => {
+  it('erkennt einen Tipp auch mit etwas Zittern', () => {
+    const g = new TapGesture();
+    g.press(1, { x: 100, y: 100 }, 0);
+    expect(g.move(1, { x: 105, y: 103 })).toBeNull();
+    expect(g.lift(1, { x: 105, y: 103 }, 180)).toEqual({ x: 100, y: 100 });
+  });
+
+  it('dreht beim Ziehen ohne Sprung und tippt danach nicht', () => {
+    const g = new TapGesture();
+    g.press(1, { x: 0, y: 0 }, 0);
+    expect(g.move(1, { x: 12, y: 0 })).toBeNull();
+    expect(g.move(1, { x: 20, y: 5 })).toEqual({ x: 8, y: 5 });
+    // Auch wer zum Anfang zurückzieht, hat nicht getippt.
+    g.move(1, { x: 0, y: 0 });
+    expect(g.lift(1, { x: 0, y: 0 }, 200)).toBeNull();
+  });
+
+  it('langes Drücken und ein zweiter Finger sind kein Tipp', () => {
+    const g = new TapGesture();
+    g.press(1, { x: 0, y: 0 }, 0);
+    expect(g.lift(1, { x: 0, y: 0 }, 900)).toBeNull();
+    g.press(1, { x: 0, y: 0 }, 0);
+    g.press(2, { x: 50, y: 0 }, 20);
+    expect(g.lift(2, { x: 50, y: 0 }, 60)).toBeNull();
+    expect(g.lift(1, { x: 0, y: 0 }, 80)).toBeNull();
+    g.press(3, { x: 5, y: 5 }, 100);
+    expect(g.lift(3, { x: 5, y: 5 }, 150)).toEqual({ x: 5, y: 5 });
+  });
+
+  it('kleine Ziele sind für den Finger groß genug, das passendste gewinnt', () => {
+    const targets = [{ id: 'klein', x: 100, y: 100, r: 5, far: 6 }, { id: 'groß', x: 140, y: 100, r: 60, far: 2 }];
+    expect(pickTarget(targets, { x: 82, y: 100 })).toBe('klein');
+    expect(pickTarget(targets, { x: 150, y: 100 })).toBe('groß');
+    expect(pickTarget(targets, { x: 300, y: 300 })).toBeNull();
+  });
+});
+
+it('eine Figur passt zwischen Tisch und Theke hindurch', () => {
+  expect(BODY_R).toBeLessThan(0.3);
+  expect(findPath(PUB, { x: 0, z: 2 }, { x: 3.9, z: 4.3 }).pop()).toEqual({ x: 3.9, z: 4.3 });
+});

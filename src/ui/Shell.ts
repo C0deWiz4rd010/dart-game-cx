@@ -4,6 +4,7 @@ import type { AppPort } from './port';
 import { Router, browserHistory, type ScreenId } from './router';
 import type { FramedScreen } from './screens/frame';
 import { createAvatar } from './screens/avatar';
+import { createBar } from './screens/bar';
 import { createCareer } from './screens/career';
 import { createCredits } from './screens/credits';
 import { createHelp } from './screens/help';
@@ -63,7 +64,8 @@ export class Shell {
       ['stats', createStats(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],
-      ['credits', createCredits(router)]
+      ['credits', createCredits(router)],
+      ['bar', createBar(router, app)]
     ];
     this.hud.root.append(
       h('nav', { class: 'foot' }, footButton('home', de.nav.menu, () => router.home()), footButton('gear', de.nav.settings, () => router.go('settings')), footButton('help', de.nav.help, () => router.go('help')))

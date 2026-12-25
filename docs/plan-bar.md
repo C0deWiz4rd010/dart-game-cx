@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. Noch nichts gebaut, umgesetzt wird erst nach Freigabe. Zwei unabhängige Prüfungen gegen den Code sind eingearbeitet.
+Stand 25.12.2026. **B1 ist gebaut** und unter `?bar` erreichbar. Jetzt ist der Halt: Erst nach dem Test am Handy geht es mit B2 weiter.
 
 ## Ziel
 
@@ -85,12 +85,14 @@ Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 ist die 
 
 - Laufen in der heutigen Kneipe, noch mit ihren Lücken.
 - Neuer Gang mit längeren Schritten für etwa 1,2 m/s, dazu Losgehen, Anhalten und Drehen. Das Tempo der Schritte folgt der Beinlänge.
-- Licht für Figuren im ganzen Raum. Es ist im Match auf null gestellt, damit Scheibe und Darts gleich aussehen.
+- Licht für Figuren im ganzen Raum. Es ist nur in der Bar an, damit Scheibe und Darts im Match gleich aussehen.
 - Kamera mit Wandabstand, beide Ansichten zum Umschalten.
-- Tippen und Ziehen klar getrennt: bis 8 Punkte Weg und 250 ms ist es ein Tipp, sonst dreht es den Blick. Ziele sind mindestens 44 Punkte groß und gehen vor dem Boden.
+- Tippen und Ziehen klar getrennt: bis 8 Punkte Weg und 400 ms ist es ein Tipp, sonst dreht es den Blick. Ziele sind mindestens 44 Punkte groß und gehen vor dem Boden.
 - Fünf einfache Gäste zum Messen. Die automatische Grafikstufe misst auch in der Bar, bisher tut sie das nur im Match.
 
 *Fertig, wenn* man nirgends durch Theke, Tisch oder Wand kommt, die Kamera nie in einer Wand steckt und ein Test bestätigt, dass die Füße nicht rutschen.
+
+Gemessen in B1 mit fünf Gästen: höchstens 18 Zeichenaufrufe und 65.000 Dreiecke, rund 62 MB Bilder in der Szene. Die Bildrate am Handy ist noch offen.
 
 **Danach Halt.** Du probierst es am Handy und entscheidest über Ansicht, Steuerung und Tempo. Fühlt sich das Gehen nicht gut an, ist hier Schluss, bevor der große Teil beginnt.
 
@@ -131,7 +133,7 @@ Die Halle begehen, Gegner spielen im Hintergrund gegeneinander, Einrichtung für
 
 - `src/game/bar/` (neu): Grundriss, Wegsuche, Bewegung und Tippregel ohne DOM und Three.js, damit Tests sie prüfen. Ein Test vergleicht den Grundriss mit dem Blender-Modell.
 - `src/game/three/BarStage.ts` (neu): eigene Figuren mit freier Position und die Folgekamera. `Rival` taugt dafür nicht, es steht fest an der Wurflinie.
-- `BoardScene`: Betriebsart „Bar“, die Einstellungen, Porträt und Wurfarm überspringt. Lampen werden einmal angelegt und nur gedimmt, sonst baut Three.js alle Materialien neu.
+- `BoardScene`: Betriebsart „Bar“, die Einstellungen, Porträt und Wurfarm überspringt. Die Lampen der Bar sind nur dort sichtbar. Im Match kosten sie so nichts und ändern kein Material.
 - `CharacterLibrary`: Die Bildgröße gehört zum Schlüssel. Sonst bekäme das Match die kleinen Bilder eines Gasts. Reihenfolge beim Matchstart: Gäste entfernen, freigeben, Gegner laden.
 - `raumkit.py` und `room.py`: zweiter Durchgang mit eigener Datei `kneipe-bar.glb`.
 - `clips.py`: neuer Gang, Schrittlänge in `clips.json`. Sitzhaltungen ohne die Umrechnung auf die Beinlänge (`scaleHips`).

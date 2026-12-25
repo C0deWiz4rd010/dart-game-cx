@@ -1757,3 +1757,82 @@
 .lost p {
   margin: 0;
 }
+
+/* Begehbare Bar: Die Szene füllt alles, darüber liegen nur Zurück, Ansicht und ein Hinweis. */
+.screen--bar {
+  display: block;
+  padding: 0;
+}
+
+.bar__stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.bar__stage:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: -5px;
+}
+
+.bar__top {
+  position: absolute;
+  inset: calc(var(--safe-t) + 0.6rem) calc(var(--safe-r) + 0.8rem) auto calc(var(--safe-l) + 0.8rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.bar__top button {
+  min-height: 44px;
+  pointer-events: auto;
+}
+
+.bar__top .back {
+  width: 44px;
+}
+
+.bar__hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 1.4rem);
+  width: max-content;
+  max-width: min(88vw, 34rem);
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: rgba(10, 28, 21, 0.86);
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.bar__hint.is-on {
+  opacity: 1;
+}
+
+.bar__fade {
+  position: absolute;
+  inset: 0;
+  background: #0a0705;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.bar__fade.is-on {
+  opacity: 1;
+}
+
+/* Die Blende ersetzt bei „Weniger Bewegung“ den Weg durch den Raum. Ohne Übergang wäre sie ein Blitz. */
+[data-motion='reduced'] .bar__fade {
+  transition: opacity 0.15s !important;
+}

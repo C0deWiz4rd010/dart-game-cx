@@ -64,6 +64,10 @@ export class CharacterActor implements CharacterView {
     this.controller.play(clip, options);
   }
 
+  pace(timeScale: number): void {
+    this.controller.pace(timeScale);
+  }
+
   setExpression(expression: Expression, holdMs?: number): void {
     this.face.set(expression, holdMs);
   }

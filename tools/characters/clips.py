@@ -316,6 +316,61 @@ def throw(frames, release, lean=0.0, wind=1.0, late=0, end_reach=1.0, dip=0.0):
 
 STAND = merged(BASE, both(**HANG))
 
+#: So weit kommt die Referenzfigur mit einem Doppelschritt, in Metern. Das Spiel richtet danach das Tempo der Schritte.
+STRIDE = 1.1
+#: Anteil des Doppelschritts, in dem ein Fuß am Boden ist
+GROUND = 0.56
+
+
+def walk(frames, stride, lift=0.075, calm=1.0):
+    """Gang auf der Stelle, für jedes Bild gerechnet. Ein aufgesetzter Fuß läuft gleichmäßig nach hinten, sonst rutscht er im Spiel.
+
+    Mit `stride` 0 tritt die Figur auf der Stelle, etwa beim Umdrehen.
+    """
+    reach = stride * GROUND / 2
+    heel = vec(0, -0.04, 0.085)
+
+    def foot(p, side):
+        p %= 1.0
+        tip = -17.0 * min(reach / 0.3, 1)
+        push = 38.0 * min(reach / 0.3, 1) if stride else 24.0
+        if p < GROUND:
+            y = -reach + 2 * reach * p / GROUND
+            pitch = np.interp(p, (0, 0.09, 0.3, GROUND), (tip, 0, 0, push * 0.8))
+            up = 0.0
+        else:
+            u = (p - GROUND) / (1 - GROUND)
+            # Mit dem Schwung des Bodens ablösen und wieder aufsetzen, dazwischen nach vorn holen.
+            m = 2 * reach * (1 - GROUND) / GROUND
+            y = reach * (1 + 2 * u) * (1 - u) ** 2 + m * u * (1 - u) ** 2 - reach * u * u * (3 - 2 * u) + m * u * u * (u - 1)
+            pitch = np.interp(u, (0, 0.18, 0.7, 1), (push * 0.8, push, tip * 0.6, tip))
+            up = lift * np.sin(np.pi * u) ** 1.5
+        # Mit erhobener Spitze steht die Figur auf der Ferse, nicht auf dem Knöchel.
+        fix = euler(pitch, 0, 0) @ heel - heel if pitch < 0 else vec(0, 0, 0)
+        return np.array([side * 0.022, y + fix[1], up + fix[2], side * -5.0, pitch])
+
+    keys = []
+    for i in range(frames + 1):
+        p = i / frames
+        w = 2 * np.pi * p
+        c, s = np.cos(w), np.sin(w)
+        # Über dem stehenden Bein am höchsten, bei beiden Füßen am Boden am tiefsten.
+        bob = np.cos(2 * (w - 2 * np.pi * 0.03))
+        over = np.cos(w - 2 * np.pi * GROUND / 2)
+        arms = {}
+        for side, k in (("R", c), ("L", -c)):
+            k = k * calm
+            front = max(-k, 0)
+            arms.update(arm(side, p=(-0.285 + 0.035 * front, -0.045 + 0.2 * k, 0.8 + 0.035 * abs(k) + 0.05 * front), d=(-0.05 + 0.15 * front, -0.2 - 0.5 * front + 0.25 * max(k, 0), -1), n=(1, -0.25, -0.05), e=(-0.5, 1, 0)))
+        keys.append((i, merged(STAND, {
+            "shift": vec(-0.02 * over, -0.012 * calm, -0.04 * calm - 0.008 - 0.026 * calm * bob),
+            "hips": vec(3 * calm, -2.5 * over * calm, 9 * c * calm), "spine": vec(2 + 2 * calm, 1.2 * over * calm, -8 * c * calm), "chest": vec(1 + 1.5 * calm, 1.2 * over * calm, -9 * c * calm),
+            "neck": vec(-2 - 2 * calm, 0, 4 * c * calm), "head": vec(-3 * calm + 1.2 * bob * calm, -0.8 * over * calm, 4 * c * calm),
+            "footR": foot(p, 1), "footL": foot(p + 0.5, -1),
+        }, arms)))
+    return {**clip(frames, keys, loop=True), "stride": stride}
+
+
 CLIPS = {
     "idle": clip(120, [
         (0, STAND),
@@ -330,16 +385,8 @@ CLIPS = {
         (80, {"head": vec(-2, 0, -5), "chest": vec(-3, -1, -1), "shift": vec(0.024, 0, -0.012)}),
         (120, {"shift": vec(0.02, 0, -0.012), "hips": vec(0, 2, 0), "chest": vec(-2, -2, 0), "head": vec(0, 0, 0)}),
     ], loop=True),
-    "walk": clip(30, [
-        (0, merged(STAND, {"shift": vec(0, 0, -0.03), "hips": vec(3, 0, 7), "chest": vec(2, 0, -12), "footR": np.array([0.03, -0.16, 0.0, -4, -14.0]), "footL": np.array([-0.03, 0.17, 0.0, 4, 26.0])},
-                   arm("R", p=(-0.28, 0.14, 0.83)), arm("L", p=(-0.28, -0.2, 0.86)))),
-        (7.5, {"shift": vec(-0.018, 0, -0.004), "hips": vec(3, -2, 0), "chest": vec(2, 2, 0), "footR": np.array([0.03, -0.01, 0, -4, 0.0]), "footL": np.array([-0.03, 0.04, 0.09, 4, 22.0])}),
-        (15, merged({"shift": vec(0, 0, -0.03), "hips": vec(3, 0, -7), "chest": vec(2, 0, 12), "footR": np.array([0.03, 0.17, 0, -4, 26.0]), "footL": np.array([-0.03, -0.16, 0, 4, -14.0])},
-                    arm("R", p=(-0.28, -0.2, 0.86)), arm("L", p=(-0.28, 0.14, 0.83)))),
-        (22.5, {"shift": vec(0.018, 0, -0.004), "hips": vec(3, 2, 0), "chest": vec(2, -2, 0), "footR": np.array([0.03, 0.04, 0.09, -4, 22.0]), "footL": np.array([-0.03, -0.01, 0, 4, 0.0])}),
-        (30, merged({"shift": vec(0, 0, -0.03), "hips": vec(3, 0, 7), "chest": vec(2, 0, -12), "footR": np.array([0.03, -0.16, 0.0, -4, -14.0]), "footL": np.array([-0.03, 0.17, 0.0, 4, 26.0])},
-                    arm("R", p=(-0.28, 0.14, 0.83)), arm("L", p=(-0.28, -0.2, 0.86)))),
-    ], loop=True),
+    "walk": walk(30, stride=STRIDE),
+    "turn": walk(24, stride=0.0, lift=0.045, calm=0.35),
     "stance": clip(90, [
         (0, merged(STANCE, arm("R", p=(-0.17, -0.34, 1.12), d=(0.1, -0.9, 0.3), n=(0.65, 0, -0.7), e=(-0.6, 0.2, -1), curl="hold", pinch=1), arm("L", **BACK_L))),
         (45, {"shift": vec(-0.03, -0.068, -0.034), "chest": vec(4, 0, 12), "head": vec(-4, 0, -34)}),

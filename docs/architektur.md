@@ -143,3 +143,15 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - Fehlt Kopf oder Outfit, erscheint die Ersatzfigur. Fehlende Haare oder Extras entfallen.
 - Bühne: `BoardScene.self` ist der eigene Avatar, `BoardScene.rival` das Gegenüber (Gegner oder Gast). `RivalShow` führt Regie für beide, die Einstellung `duel` zeigt sie nebeneinander.
 - Budget zu zweit gemessen: 11 Zeichenaufrufe, 47.000 Dreiecke, 78 MB Texturen, mit zwei verschiedenen Ärmeln rund 89 MB von 96 MB. Für größere Karten ist kein Platz mehr.
+
+## Bar
+
+Erreichbar über `?bar`, Plan und Etappen in [plan-bar.md](plan-bar.md).
+
+- `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Schulterblick und eigene Augen), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
+- `tests/barRoom.test.mjs` vergleicht den Grundriss mit `kneipe.glb`. Wer in `room.py` Hocker oder Tische verschiebt, muss `PUB` in `floor.ts` anpassen.
+- `src/game/three/BarStage.ts` hält Figur, Gäste, Licht und Kamera. `BoardScene.enterBar` räumt dafür Gegner, Wurfarm und ungenutzte Darts weg, `leaveBar` stellt das Match-Licht wieder her.
+- `CharacterLibrary.create(spec, look, size)`: `guest` verkleinert die Bilder beim Laden, `self` nur den Mund, `full` gilt fürs Match. Die Größe gehört zum Schlüssel im Zwischenspeicher.
+- Der Clip `walk` läuft auf der Stelle. Seine Schrittlänge steht als `stride` in `clips.json`, `walkPace` macht daraus das Tempo, bei dem kein Fuß rutscht (`tests/gait.test.mjs`). `turn` ist das Drehen auf der Stelle.
+- Nur die Clips neu bauen: `node tools/characters/all.mjs --clips`, dauert unter 20 Sekunden.
+- Die Bar misst die Grafikstufe für sich und stellt sie nur um, wenn niemand geht. Beim Verlassen gilt wieder die Stufe aus dem Match.

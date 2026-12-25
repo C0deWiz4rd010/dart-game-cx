@@ -163,9 +163,14 @@ export class DartModelCache {
     return entry;
   }
 
-  private trim(): void {
+  /** Wirft alle weg, die gerade niemand zeigt. */
+  clearUnused(): void {
+    this.trim(0);
+  }
+
+  private trim(keep = KEEP_UNUSED): void {
     const unused = [...this.entries].filter(([, { users }]) => users === 0);
-    for (const [key, entry] of unused.slice(0, Math.max(unused.length - KEEP_UNUSED, 0))) {
+    for (const [key, entry] of unused.slice(0, Math.max(unused.length - keep, 0))) {
       this.entries.delete(key);
       disposeEntry(entry);
       if (![...this.entries.values()].some(({ set }) => set.id === entry.set.id)) this.dropPictures(entry.set.id);

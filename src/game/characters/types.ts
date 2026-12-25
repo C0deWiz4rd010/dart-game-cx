@@ -8,7 +8,7 @@ export const EXPRESSIONS = [
 export type Expression = (typeof EXPRESSIONS)[number];
 
 export const CLIP_IDS = [
-  'idle', 'watch', 'walk', 'stance', 'aim', 'throwCalm', 'throwHard', 'throwLob',
+  'idle', 'watch', 'walk', 'turn', 'stance', 'aim', 'throwCalm', 'throwHard', 'throwLob',
   'reload', 'good', 'c180', 'miss', 'bust', 'win', 'lose', 'intro',
   'capTip', 'airGuitar', 'bellyPat', 'flex', 'glasses', 'bow'
 ] as const;
@@ -70,6 +70,8 @@ export interface CharacterView {
   readonly isFallback: boolean;
   readonly expression: Expression;
   play(clip: ClipId, options?: PlayOptions): void;
+  /** Tempo des laufenden Clips, etwa beim Gehen. */
+  pace(timeScale: number): void;
   setExpression(expression: Expression, holdMs?: number): void;
   lookAt(point: THREE.Vector3 | null): void;
   /** Bewegt den Mund für diese Dauer. */

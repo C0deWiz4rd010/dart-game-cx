@@ -5,6 +5,7 @@ import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
+import { barWanted } from '../ui/screens/bar';
 import { hitPop, hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
 import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
@@ -130,6 +131,8 @@ export class GameApp {
   private readonly install = browserInstall();
   private readonly awake = browserAwake();
   private readonly governor = new QualityGovernor(startTier());
+  /** Die Bar misst für sich. Sechs Figuren sagen nichts über das Tempo im Match. */
+  private barGovernor: QualityGovernor | null = null;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -154,6 +157,16 @@ export class GameApp {
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
+      bar: {
+        get view() {
+          return app.scene.bar.view;
+        },
+        tap: (at) => this.scene.bar.tap(at),
+        turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
+        steer: (steering) => this.scene.bar.steer(steering),
+        toggleView: () => this.scene.bar.toggleView(),
+        onJump: (run) => run()
+      },
       reset: () => {
         // Sonst bucht das Schließen des Matches die offene Aufnahme in den frischen Stand.
         this.recorder = null;
@@ -188,6 +201,7 @@ export class GameApp {
       reducedMotion: prefersReducedMotion(this.save.settings.reducedMotion),
       handedness: this.save.owner.handedness
     });
+    this.scene.bar.onJump = (run) => port.bar.onJump(run);
     this.scene.onGraphics = (there) => {
       this.input.cancel();
       if (there) this.clock.resume('graphics');
@@ -280,6 +294,7 @@ export class GameApp {
     this.ui.router.start();
     const first = startScreen(window.location.search);
     if (first) this.ui.router.go(first);
+    else if (barWanted()) this.ui.router.go('bar');
     this.install.onChange(() => this.ui.refreshInstall());
     if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
     setupOffline((apply) => {
@@ -300,10 +315,14 @@ export class GameApp {
     this.debug?.begin();
     const dtMs = Math.min(now - this.lastFrame, 100);
     if (this.runner && !this.clock.paused) this.governor.frame(now - this.lastFrame, !document.hidden);
+    this.barGovernor?.frame(now - this.lastFrame, !document.hidden);
+    if (this.barGovernor && this.scene.bar.isResting) this.tuneBar(this.barGovernor);
     this.input.frame(now, dtMs);
     if (this.tutorial && this.canHold) this.teach({ t: 'aim', aim: this.input.machine.aim, dtMs });
     this.lastFrame = now;
+    const before = this.clock.renderMs;
     this.clock.frame(now);
+    if (this.barGovernor) this.scene.strollBar(this.clock.renderMs - before);
     this.showAim(now);
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
@@ -372,7 +391,8 @@ export class GameApp {
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
     this.frames = 0;
-    this.awake.set(id === 'match');
+    this.awake.set(id === 'match' || id === 'bar');
+    if (id !== 'bar') this.leaveBar();
     if (id === 'match') {
       this.clock.resume('menu');
     } else if (this.runner && ['settings', 'help', 'credits'].includes(id)) {
@@ -383,7 +403,34 @@ export class GameApp {
       this.syncDay();
     }
     this.scene.setFreeArea(view);
+    if (id === 'bar') this.enterBar();
     this.setMood();
+  }
+
+  // --- Bar -------------------------------------------------------------------
+
+  private enterBar(): void {
+    this.setVenue(null);
+    this.barGovernor = new QualityGovernor(this.governor.tier);
+    this.scene.enterBar(this.figureOf('owner'));
+  }
+
+  private leaveBar(): void {
+    if (!this.barGovernor) return;
+    this.barGovernor = null;
+    this.scene.leaveBar();
+    // Im Match gilt wieder, was im Match gemessen wurde.
+    setMeasuredTier(this.governor.tier);
+    this.scene.layout();
+    this.applyThrower();
+  }
+
+  private tuneBar(governor: QualityGovernor): void {
+    const tier = governor.decide();
+    if (!tier || this.save.settings.quality !== 'auto') return;
+    setMeasuredTier(tier);
+    this.scene.layout();
+    this.scene.bar.setTier(tier);
   }
 
   /** Neuer Tag, neues Ziel. Nie während eines Matches. */
@@ -1080,6 +1127,8 @@ export class GameApp {
       reducedMotion: prefersReducedMotion(settings.reducedMotion),
       handedness: this.thrower.handedness
     });
+    // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
+    if (this.scene.bar.isOpen) return;
     this.scene.wearArm(this.armOf(this.thrower === this.save.guest ? 'guest' : 'owner'));
   }
 

@@ -11,6 +11,7 @@ import type { FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { ArmRack } from './ArmRack';
+import { BarStage } from './BarStage';
 import { createBoard } from './boardFactory';
 import { PALETTES } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
@@ -43,6 +44,9 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
+/** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
+const KEY_POWER = 2.6;
+const BAR_KEY = 0.45;
 /** So lange jubelt das Publikum nach einem großen Moment. */
 const CHEER_MS = 3200;
 /** Jedes wievielte Bild das Porträt neu zeichnet. */
@@ -59,6 +63,8 @@ export class BoardScene {
   private readonly particles = new ImpactParticles();
   private readonly layer = new DartLayer(this.scene, this.darts);
   private readonly library = new CharacterLibrary();
+  /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
+  readonly bar = new BarStage(this.scene, this.library);
   readonly rival = new Rival(this.library);
   /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
   readonly self = new Rival(this.library, false);
@@ -75,7 +81,7 @@ export class BoardScene {
   private readonly portraitInk = this.portrait.getContext('2d');
   private readonly footShadow = createFootShadow();
   private readonly selfShadow = createFootShadow();
-  private readonly keyLight = new THREE.DirectionalLight('#ffffff', 2.6);
+  private readonly keyLight = new THREE.DirectionalLight('#ffffff', KEY_POWER);
   private readonly rimLight = new THREE.DirectionalLight('#ffffff', 0.7);
   private readonly confetti = new Confetti();
   private room: Room | null = null;
@@ -162,6 +168,34 @@ export class BoardScene {
       this.rimLight.intensity = rimPower;
       this.render();
     });
+  }
+
+  /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. */
+  enterBar(spec: FigureSpec): void {
+    if (this.bar.isOpen) return;
+    this.held = null;
+    this.rack.clear();
+    this.darts.clearUnused();
+    void this.rival.load(null);
+    void this.self.load(null);
+    this.clearPortrait();
+    this.keyLight.intensity = KEY_POWER * BAR_KEY;
+    this.showOche(false);
+    void this.bar.enter(spec, resolveQuality(this.options.quality));
+  }
+
+  leaveBar(): void {
+    if (!this.bar.isOpen) return;
+    this.bar.leave();
+    this.keyLight.intensity = KEY_POWER;
+    this.showOche(true);
+  }
+
+  /** Mit der Gruppe des Gegners geht auch seine Lampe aus. */
+  private showOche(on: boolean): void {
+    this.rival.group.visible = this.self.group.visible = on;
+    this.targetMark.object.visible = this.reticle.object.visible = false;
+    this.footShadow.visible = this.selfShadow.visible = false;
   }
 
   /** Das Publikum springt auf, `level` 0..1. */
@@ -449,7 +483,14 @@ export class BoardScene {
     this.particles.burst(boardToWorld(point, this.position), count, color);
   }
 
+  /** Die Bar bewegt sich einmal je Bild statt in den festen Schritten der Spieluhr, das spart Rechenzeit und ruckelt nicht. */
+  strollBar(dtMs: number): void {
+    this.bar.calm = this.options.reducedMotion;
+    this.bar.update(dtMs);
+  }
+
   animate(dtMs: number): void {
+    if (this.bar.isOpen) return;
     this.particles.update(dtMs);
     this.confetti.update(dtMs);
     this.moveCrowd(dtMs);
@@ -531,6 +572,7 @@ export class BoardScene {
   }
 
   render(): void {
+    if (this.bar.isOpen) return this.bar.render(this.renderer);
     this.updatePoses();
     this.drawSelf();
     this.self.setShown(false);
