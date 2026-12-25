@@ -36,5 +36,5 @@ export const tutorialDe = {
   hit: 'Doppel getroffen. Genau so endet ein Spiel.',
   missed: 'Doppel sind schwer, das kommt mit der Übung.',
   first: 'Gegen Heinz spielen',
-  home: 'Zum Start'
+  home: 'Fertig'
 };

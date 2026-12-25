@@ -47,6 +47,15 @@ export const bestRows = ({ bests }: SaveV2): [string, string][] =>
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => [formatName(key), key === 'finish' ? careerDe.stats.solved(value) : de.dart.record.bestDarts(value)]);
 
+/** Bestes X01-Leg für die Kreidetafel, das längste Format zuerst. */
+export const bestLeg = ({ bests }: SaveV2): { start: number; darts: number } | null => {
+  for (const start of [501, 301, 170]) {
+    const darts = Object.entries(bests).flatMap(([key, value]) => (key.startsWith(`x01:${start}:`) && typeof value === 'number' && value > 0 ? [value] : []));
+    if (darts.length > 0) return { start, darts: Math.min(...darts) };
+  }
+  return null;
+};
+
 export const modeRows = ({ stats }: SaveV2): [string, string][] =>
   Object.entries(stats.perMode)
     .filter(([mode, { played }]) => played > 0 && mode in de.modeNames)

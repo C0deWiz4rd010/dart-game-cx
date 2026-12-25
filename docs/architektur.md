@@ -146,7 +146,7 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 
 ## Bar
 
-Erreichbar über `?bar`, Plan und Etappen in [plan-bar.md](plan-bar.md).
+Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit `?bar`. Plan und Etappen in [plan-bar.md](plan-bar.md).
 
 - `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Blick über die Schulter, bleibt vor Wänden), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
 - `tests/barRoom.test.mjs` vergleicht den Grundriss mit `kneipe-bar.glb` und sucht mit Strahlen aus der Kamera nach Lücken. Wer in `room.py` oder `bar_teile.py` Möbel verschiebt, muss `PUB` in `floor.ts` anpassen.
@@ -158,3 +158,7 @@ Erreichbar über `?bar`, Plan und Etappen in [plan-bar.md](plan-bar.md).
 - Der Clip `walk` läuft auf der Stelle. Seine Schrittlänge steht als `stride` in `clips.json`, `walkPace` macht daraus das Tempo, bei dem kein Fuß rutscht (`tests/gait.test.mjs`). `turn` ist das Drehen auf der Stelle.
 - Nur die Clips neu bauen: `node tools/characters/all.mjs --clips`, dauert unter 20 Sekunden.
 - Die Bar misst die Grafikstufe für sich und stellt sie nur um, wenn niemand geht. Beim Verlassen gilt wieder die Stufe aus dem Match.
+- Orte stehen in `src/game/bar/places.ts`, `signs.ts` legt die Schilder ohne Überdeckung ins Bild. Was die Karte eines Orts oder Gasts anbietet, steht in `src/ui/screens/barCards.ts`. `BarTrophies.ts` zeigt Pokale und bestes Leg.
+- Karten liegen über `router.cover` im Verlauf des Browsers, `uncover` nimmt sie weg. Der Browser geht erst einen Augenblick später zurück, bis dahin warten weitere Wechsel im Router. `leave` führt aus Match und Ergebniskarte zurück in die Bar, wenn man von dort kam.
+- Jeder Start eines freien Spiels oder Karriere-Matches aus der Bar läuft durch `GameApp.unlessOpen` (fragt vor dem Überschreiben) und `withRival` (ein stehender Gegner geht mit, `BarStage.walkToBoard`).
+- `Chatter.ts` steuert die Gespräche, die Texte stehen in `src/ui/texts/talks.de.ts`. `Footfall.ts` sagt, wann ein Fuß aufsetzt. `Ambience.place` stellt Stimmen und Musik nach dem Standort ein.

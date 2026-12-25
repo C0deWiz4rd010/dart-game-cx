@@ -77,6 +77,8 @@ export class Ambience {
   private ready = false;
   private enabled = true;
   private wanted: Partial<Record<LoopId, number>> = {};
+  /** Wie laut Stimmen und Musik dort sind, wo man in der Bar steht. 1 ist überall sonst. */
+  private near = { voices: 1, music: 1 };
 
   constructor(options: AmbienceOptions = {}) {
     this.load = options.load ?? fetchClip;
@@ -107,6 +109,17 @@ export class Ambience {
     this.sync();
   }
 
+  /** Beim Gehen durch die Bar. Kleine Änderungen sind nicht zu hören und zählen erst zusammen. */
+  place(voices: number, music: number): void {
+    if (Math.abs(voices - this.near.voices) < 0.04 && Math.abs(music - this.near.music) < 0.04) return;
+    this.near = { voices, music };
+    this.sync();
+  }
+
+  private levelOf(id: LoopId): number {
+    return (this.wanted[id] ?? 0) * (id === 'stimmen' ? this.near.voices : this.near.music);
+  }
+
   shot(id: ShotId, gain: number, rate = 1): void {
     const { out } = this;
     const buffer = this.shots.get(id);
@@ -131,7 +144,7 @@ export class Ambience {
     const { out } = this;
     if (!out || !this.ready) return;
     for (const id of LOOP_IDS) {
-      const level = this.wanted[id] ?? 0;
+      const level = this.levelOf(id);
       const deck = this.decks.get(id);
       if (deck) {
         deck.gain.gain.setTargetAtTime(level, out.ctx.currentTime, FADE_S);
@@ -164,7 +177,7 @@ export class Ambience {
   }
 
   private begin(id: LoopId, buffer: AudioBuffer, { ctx, bed }: Outlets): void {
-    const level = this.wanted[id] ?? 0;
+    const level = this.levelOf(id);
     // Inzwischen ist man vielleicht schon woanders.
     if (level === 0 || this.decks.has(id)) return;
     const { lead, period } = clips[id];

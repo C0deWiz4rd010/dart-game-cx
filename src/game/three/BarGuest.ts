@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Spot } from '../bar/floor';
 import { POSES, type Place } from '../bar/guests';
 import type { FigureId } from '../characters/figures';
 import type { CharacterView } from '../characters/types';
@@ -45,11 +46,16 @@ export const seatOf = (root: THREE.Object3D): number => {
 export class Guest {
   /** Zeit, die noch nicht in der Bewegung steckt. */
   owedMs = 0;
+  /** Wo er gerade steht. Beim Herausfordern verlässt er seinen Platz. */
+  at: Spot;
+  /** Wen er im Gespräch ansieht. */
+  focus: THREE.Vector3 | null = null;
   private readonly glass: THREE.Mesh | null;
   private pauseMs: number;
 
   constructor(readonly id: FigureId, readonly place: Place, readonly view: CharacterView, readonly shadow: THREE.Object3D, private readonly random: () => number) {
     const pose = POSES[place.pose];
+    this.at = { x: place.x, z: place.z };
     view.play(pose.rest, { fadeMs: 0 });
     // Sonst atmen alle im Gleichschritt.
     view.update(random() * 3000);
@@ -74,6 +80,37 @@ export class Guest {
     if (this.pauseMs > 0 || !now || busy) return;
     this.view.play(now);
     this.pauseMs = this.nextPause();
+  }
+
+  get isStanding(): boolean {
+    return this.place.pose === 'hold' || this.place.pose === 'lean';
+  }
+
+  /** Ein Schluck außer der Reihe, etwa beim Anstoßen. */
+  sip(): void {
+    const { now } = POSES[this.place.pose];
+    if (now) this.view.play(now);
+    this.pauseMs = this.nextPause();
+  }
+
+  say(ms: number): void {
+    this.view.talk(Math.min(ms, 2200));
+  }
+
+  /** Zurück auf den eigenen Platz. Nur für Gäste, die stehen. */
+  settle(): void {
+    this.moveTo({ x: this.place.x, z: this.place.z }, this.place.heading);
+    if (this.glass) this.glass.visible = true;
+    this.view.play(POSES[this.place.pose].rest);
+  }
+
+  /** Steht auf freiem Boden. Das Glas bleibt am Platz. */
+  moveTo(at: Spot, heading: number): void {
+    this.at = at;
+    if (this.glass) this.glass.visible = false;
+    this.view.root.position.set(at.x, 0, at.z);
+    this.view.root.rotation.y = heading;
+    this.shadow.position.set(at.x, 0.008, at.z);
   }
 
   greet(): void {
