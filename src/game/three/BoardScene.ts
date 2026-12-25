@@ -6,6 +6,7 @@ import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
 import type { FigureId } from '../characters/figures';
+import type { Honours } from './BarTrophies';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
 import type { FigureSpec } from '../characters/types';
@@ -199,7 +200,7 @@ export class BoardScene {
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
-  async enterBar(spec: FigureSpec, guests: readonly FigureId[]): Promise<void> {
+  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -210,7 +211,7 @@ export class BoardScene {
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
     const ready = this.setRoom('kneipe-bar');
-    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, ready);
+    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, ready);
     await ready;
   }
 

@@ -5,6 +5,9 @@ import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
+import type { TargetId } from '../game/bar/places';
+import type { Sign } from '../game/bar/signs';
+import type { FigureId } from '../game/characters/figures';
 import type { MatchRequest } from './screens/setup';
 
 /** Was die Bildschirme vom Spiel wissen und verlangen dürfen. */
@@ -36,10 +39,20 @@ export interface AppPort {
 /** Bedienung der begehbaren Bar. */
 export interface BarPort {
   tap(at: Pixel): void;
+  /** Bringt die Figur ohne Weg zu einem Ort oder Gast. Danach kommt `onArrive`. */
+  visit(id: TargetId): void;
+  /** So viel verdeckt die Karte am rechten und am unteren Rand, in Bildpunkten. */
+  cover(right: number, bottom: number): void;
+  /** Wer heute da ist. */
+  readonly present: readonly FigureId[];
   turn(yaw: number, pitch: number): void;
   steer(steering: Steering): void;
   /** Bei „Weniger Bewegung“: Der Bildschirm blendet ab, ruft `run` auf und blendet wieder auf. */
   onJump: (run: () => void) => void;
+  /** Man steht davor: Zeit für die Karte. */
+  onArrive: (id: TargetId) => void;
+  /** Einmal je Bild: Schilder in Bildpunkten und was man vor sich hat. */
+  onSigns: (signs: readonly Sign[], near: TargetId | null) => void;
   /** Der Raum steht, die Blende darf auf. */
   onReady: () => void;
 }

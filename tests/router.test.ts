@@ -31,7 +31,7 @@ const setup = (allow?: (id: ScreenId) => ScreenId) => {
   const log: string[] = [];
   const history = fakeHistory();
   const router = new Router(history, allow);
-  const screens = Object.fromEntries((['home', 'opponents', 'match', 'settings'] as const).map((id) => [id, fakeScreen(log, id)]));
+  const screens = Object.fromEntries((['home', 'opponents', 'match', 'settings', 'bar'] as const).map((id) => [id, fakeScreen(log, id)]));
   Object.entries(screens).forEach(([id, screen]) => router.register(id as ScreenId, screen));
   router.start();
   return { router, history, log, screens };
@@ -77,6 +77,49 @@ describe('Router', () => {
     router.backTo('opponents');
     expect(router.current).toBe('opponents');
     expect(history.stack).toHaveLength(2);
+    router.back();
+    expect(router.current).toBe('home');
+  });
+
+  it('backTo und leave überspringen, was dazwischen lag', () => {
+    const { router, log } = setup();
+    router.go('bar');
+    router.go('opponents');
+    router.go('match');
+    router.leave();
+    expect(router.current).toBe('bar');
+    router.back();
+    expect(router.current).toBe('home');
+    router.go('match');
+    router.leave();
+    expect(router.current).toBe('home');
+    expect(log.filter((entry) => entry === '+bar')).toHaveLength(2);
+  });
+
+  it('schließt mit Zurück zuerst die Karte, ohne den Bildschirm neu aufzubauen', () => {
+    const { router, history, log } = setup();
+    const closed: string[] = [];
+    router.go('bar');
+    router.cover(() => closed.push('liste'));
+    router.cover(() => closed.push('karte'));
+    expect(history.stack).toHaveLength(3);
+    router.back();
+    expect([router.current, router.isCovered, closed.join()]).toEqual(['bar', false, 'karte']);
+    expect(log).toEqual(['+home', '-home', '+bar']);
+    router.back();
+    expect(router.current).toBe('home');
+  });
+
+  it('macht aus einer Karte keinen eigenen Schritt, wenn sie woanders hinführt', () => {
+    const { router, history } = setup();
+    let open = true;
+    router.go('bar');
+    router.cover(() => void (open = false));
+    router.go('opponents');
+    expect(open).toBe(false);
+    expect(history.stack).toHaveLength(3);
+    router.back();
+    expect(router.current).toBe('bar');
     router.back();
     expect(router.current).toBe('home');
   });

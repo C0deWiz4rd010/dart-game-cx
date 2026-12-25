@@ -38,6 +38,8 @@ export class Router {
   private entry: Entry = { id: 'home', depth: 0 };
   /** Welcher Bildschirm auf welcher Tiefe lag. */
   private readonly trail: ScreenId[] = [];
+  /** Schließt, was gerade über dem Bildschirm liegt. */
+  private layer: (() => void) | null = null;
 
   constructor(
     private readonly history: HistoryPort,
@@ -66,9 +68,24 @@ export class Router {
 
   go(id: ScreenId): void {
     if (id === this.entry.id) return;
-    const next = { id, depth: this.entry.depth + 1 };
-    this.history.push(next);
+    // Was über dem Bildschirm lag, soll beim Zurückgehen kein eigener Schritt sein.
+    const next = { id, depth: this.entry.depth + (this.layer ? 0 : 1) };
+    if (this.layer) this.history.replace(next);
+    else this.history.push(next);
     this.show(next);
+  }
+
+  /** Legt etwas über den sichtbaren Bildschirm, etwa eine Karte. Zurück schließt zuerst sie. */
+  cover(close: () => void): void {
+    if (this.layer) return void (this.layer = close);
+    this.layer = close;
+    this.entry = { id: this.entry.id, depth: this.entry.depth + 1 };
+    this.trail[this.entry.depth] = this.entry.id;
+    this.history.push(this.entry);
+  }
+
+  get isCovered(): boolean {
+    return this.layer !== null;
   }
 
   back(): void {
@@ -81,10 +98,17 @@ export class Router {
     else this.show({ id: 'home', depth: 0 });
   }
 
+  /** Raus aus Match oder Menü: in die Bar, wenn man von dort kam, sonst zur Startseite. */
+  leave(): void {
+    if (this.cameFrom('bar') > 0) this.backTo('bar');
+    else this.home();
+  }
+
   /** Zurück zu `id`, wenn man von dort kam, sonst tritt `id` an die Stelle des sichtbaren Bildschirms. */
   backTo(id: ScreenId): void {
     const { depth } = this.entry;
-    if (depth > 0 && this.trail[depth - 1] === id) return this.history.go(-1);
+    const steps = this.cameFrom(id);
+    if (steps > 0) return this.history.go(-steps);
     this.history.replace({ id, depth });
     this.show({ id, depth });
   }
@@ -94,9 +118,20 @@ export class Router {
     this.screens.get(this.entry.id)?.enter?.();
   }
 
+  /** Wie viele Schritte `id` zurückliegt, 0 wenn man nicht von dort kam. */
+  private cameFrom(id: ScreenId): number {
+    for (let depth = this.entry.depth - 1; depth >= 0; depth -= 1) if (this.trail[depth] === id) return this.entry.depth - depth;
+    return 0;
+  }
+
   private show(wanted: Entry): void {
+    const { layer } = this;
+    this.layer = null;
+    layer?.();
     const id = this.allow(wanted.id);
     const entry = { id, depth: wanted.depth };
+    // Nur eine Karte ging zu, der Bildschirm darunter läuft weiter.
+    if (id === this.entry.id && id === wanted.id && entry.depth !== this.entry.depth && this.trail[entry.depth] === id) return void (this.entry = entry);
     if (id !== wanted.id) this.history.replace(entry);
     const from = this.entry.id;
     const old = this.screens.get(from);

@@ -57,6 +57,13 @@ export const de = {
     updateText: 'Antippen und mit den Neuerungen weiterspielen',
     more: 'Weiteres'
   },
+  overwrite: {
+    title: 'Ein Spiel ist noch offen',
+    text: (who: string, what: string) => `${who}, ${what}. Ein neues Spiel ersetzt es.`,
+    resume: 'Weiterspielen',
+    fresh: 'Neu beginnen',
+    cancel: 'Abbrechen'
+  },
   app: {
     title: 'Als App installieren',
     text: 'Eigenes Symbol, ohne Browserleiste, auch ohne Netz',

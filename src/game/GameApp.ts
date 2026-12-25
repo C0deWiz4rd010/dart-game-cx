@@ -6,7 +6,10 @@ import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
 import { barWanted } from '../ui/screens/bar';
-import { hitPop, hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
+import { bestLeg } from '../ui/screens/statsView';
+import { openDialog } from '../ui/a11y/dialog';
+import { barDe } from '../ui/texts/bar.de';
+import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin } from '../ui/hud/matchView';
 import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
@@ -75,6 +78,8 @@ const ENTRANCE_WAIT_MS = 1500;
 const OCHE_M = 2.37;
 /** Zum Ansehen ohne Karriere. */
 const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
+/** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
+const CARD_SHIFT = 0.32;
 const PULL_GAP_MS = 110;
 /** So lange nach dem Sieg stoßen die Gäste an. */
 const TOAST_MS = 700;
@@ -137,6 +142,7 @@ export class GameApp {
   private barGovernor: QualityGovernor | null = null;
   private barVisit = 0;
   private onBarReady: () => void = () => undefined;
+  private onBarFrame: () => void = () => undefined;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -155,14 +161,21 @@ export class GameApp {
         return app.save;
       },
       change: (edit) => this.change(edit),
-      play: (request) => this.play(request),
+      play: (request) => void this.unlessOpen(() => this.play(request), request.format.mode === 'practice'),
       learn: () => this.learn(),
-      playCareer: (matchId) => this.playCareer(matchById(this.save.career, matchId)),
+      playCareer: (matchId) => void this.unlessOpen(() => this.playCareer(matchById(this.save.career, matchId)), isCupId(matchId)),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
       bar: {
         tap: (at) => this.scene.bar.tap(at),
+        cover: (right, bottom) => this.scene.bar.shift(right * CARD_SHIFT, bottom * CARD_SHIFT),
+        visit: (id) => this.scene.bar.walkTo(id, true),
+        get present() {
+          return app.scene.bar.present;
+        },
+        onArrive: () => undefined,
+        onSigns: () => undefined,
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),
@@ -192,7 +205,7 @@ export class GameApp {
     };
     this.ui = new Shell(root, port, {
       onSkip: () => this.skip(),
-      onSkipTutorial: () => this.endTutorial(() => this.ui.router.home()),
+      onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
       hasMatch: () => this.runner !== null
     });
@@ -204,6 +217,8 @@ export class GameApp {
     });
     this.scene.bar.onJump = (run) => port.bar.onJump(run);
     this.onBarReady = () => port.bar.onReady();
+    this.scene.bar.onArrive = (id) => port.bar.onArrive(id);
+    this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
     this.scene.onGraphics = (there) => {
       this.input.cancel();
       if (there) this.clock.resume('graphics');
@@ -324,7 +339,10 @@ export class GameApp {
     this.lastFrame = now;
     const before = this.clock.renderMs;
     this.clock.frame(now);
-    if (this.barGovernor) this.scene.strollBar(this.clock.renderMs - before);
+    if (this.barGovernor) {
+      this.scene.strollBar(this.clock.renderMs - before);
+      this.onBarFrame();
+    }
     this.showAim(now);
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
@@ -418,7 +436,10 @@ export class GameApp {
     const visit = (this.barVisit += 1);
     const { legsWon, legsLost } = this.save.stats;
     const next = openMatches(this.save.career)[0]?.opponent.id;
-    void this.scene.enterBar(this.figureOf('owner'), guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null)).then(() => {
+    const guests = guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null);
+    const best = bestLeg(this.save);
+    const honours = { cups: this.save.career.cupsWon, best: best && barDe.slate(best.start, best.darts) };
+    void this.scene.enterBar(this.figureOf('owner'), guests, honours).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit === this.barVisit) this.onBarReady();
     });
@@ -472,6 +493,21 @@ export class GameApp {
     }, matchById(this.save.career, state.matchId));
   }
 
+  /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
+  private async unlessOpen(start: () => void, apart: boolean): Promise<void> {
+    const open = this.saved.list().find(({ matchId }) => !isCupId(matchId));
+    if (apart || !open) return start();
+    const { title, text, resume, fresh, cancel } = de.overwrite;
+    const choice = await openDialog<'resume' | 'fresh' | null>({
+      title,
+      text: text(open.seats.map(({ name }) => name).join(' gegen '), matchTitle(open)),
+      actions: [{ label: resume, value: 'resume', kind: 'primary' }, { label: fresh, value: 'fresh', kind: 'danger' }, { label: cancel, value: null }],
+      cancelValue: null
+    });
+    if (choice === 'resume') this.resume(open.matchId);
+    if (choice === 'fresh') start();
+  }
+
   private play({ format, seats }: MatchRequest): void {
     this.open(format.mode, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
   }
@@ -503,8 +539,8 @@ export class GameApp {
       title: t.done,
       lines: [this.tutorial.finished ? t.hit : t.missed],
       actions: [
-        { label: t.first, primary: true, run: () => this.endTutorial(() => this.play({ format: x01Format(301, 'single'), seats: [humanSeat(this.save.owner.name, 'owner'), botSeat(rivalById('heinz').name, 'heinz')] })) },
-        { label: t.home, run: () => this.endTutorial(() => this.ui.router.home()) }
+        { label: t.first, primary: true, run: () => this.endTutorial(() => void this.unlessOpen(() => this.play({ format: x01Format(301, 'single'), seats: [humanSeat(this.save.owner.name, 'owner'), botSeat(rivalById('heinz').name, 'heinz')] }), false)) },
+        { label: t.home, run: () => this.endTutorial(() => this.ui.router.leave()) }
       ]
     });
   }
@@ -947,7 +983,7 @@ export class GameApp {
             this.open(format.mode, seats, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
           }
         },
-        { label: de.card.modes, run: () => this.ui.router.home() }
+        { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     });
   }

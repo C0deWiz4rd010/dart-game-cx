@@ -239,6 +239,17 @@
   pointer-events: none;
 }
 
+/* Blick in die Kneipe, links dunkel für die Schrift. */
+.tile--bar {
+  min-height: 78px;
+  background: linear-gradient(90deg, #1b100a 30%, rgba(27, 16, 10, 0.45) 52%, transparent 66%), var(--picture) right center / auto 100% no-repeat #1b100a;
+}
+
+.tile--bar span {
+  max-width: 11rem;
+  color: #f3e3cf;
+}
+
 .posters {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1796,6 +1807,157 @@
 
 .bar__top .back {
   width: 44px;
+}
+
+.bar__where {
+  margin-left: auto;
+}
+
+.bar__signs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bar__sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.12rem 0.55rem 0.18rem;
+  border: 1px solid var(--brass);
+  border-radius: 7px;
+  background: rgba(13, 34, 25, 0.88);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-stretch: 75%;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.bar__sign--guest {
+  border-color: transparent;
+  background: rgba(10, 7, 5, 0.72);
+}
+
+.bar__sign.is-on {
+  opacity: 1;
+}
+
+.bar__use {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 1.4rem);
+  min-height: 48px;
+  padding-inline: 1.4rem;
+  transform: translateX(-50%);
+}
+
+.bar__card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 0.8rem);
+  gap: 0.6rem;
+  width: min(420px, calc(100% - 1.6rem));
+  max-height: calc(100% - 5rem - var(--safe-b));
+  padding: 1rem;
+  transform: translateX(-50%);
+}
+
+.bar__card h2 {
+  padding-inline: 2.4rem;
+  font-size: 1.5rem;
+}
+
+.bar__card h2 small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.bar__card h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.bar__card .coins {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+}
+
+/* Quer steht die Karte am Rand, sonst verdeckte sie die Leute. */
+@media (orientation: landscape) {
+  .bar__card {
+    right: calc(var(--safe-r, 0px) + 0.8rem);
+    left: auto;
+    width: min(400px, 46%);
+    transform: none;
+  }
+}
+
+/* Auf dem quer gehaltenen Handy zählt jede Zeile, dort liegt sie auch über den Knöpfen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar__card {
+    max-height: calc(100% - 1rem - var(--safe-b));
+    bottom: calc(var(--safe-b) + 0.5rem);
+    padding: 0.6rem 0.8rem;
+    gap: 0.4rem;
+  }
+}
+
+.bar__says {
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.bar__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.bar__actions,
+.bar__goals {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bar__actions--many,
+.bar__goals {
+  grid-template-columns: 1fr 1fr;
+}
+
+.bar__actions--many > :last-child:nth-child(even),
+.bar__goals > :last-child:nth-child(odd),
+.bar__actions--many .primary:first-child {
+  grid-column: 1 / -1;
+}
+
+.bar__actions button {
+  display: grid;
+  align-content: center;
+  min-height: 52px;
+}
+
+.bar__actions span {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.bar__goal {
+  min-height: 44px;
 }
 
 .bar__hint {

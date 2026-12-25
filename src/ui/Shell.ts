@@ -65,10 +65,10 @@ export class Shell {
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],
       ['credits', createCredits(router)],
-      ['bar', createBar(router, app)]
+      ['bar', createBar(router, app, choice)]
     ];
     this.hud.root.append(
-      h('nav', { class: 'foot' }, footButton('home', de.nav.menu, () => router.home()), footButton('gear', de.nav.settings, () => router.go('settings')), footButton('help', de.nav.help, () => router.go('help')))
+      h('nav', { class: 'foot' }, footButton('home', de.nav.menu, () => router.leave()), footButton('gear', de.nav.settings, () => router.go('settings')), footButton('help', de.nav.help, () => router.go('help')))
     );
     this.root.append(this.canvasHost, this.hud.root, this.lost);
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });
