@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "characters": "node tools/characters/all.mjs"
   },
   "dependencies": {

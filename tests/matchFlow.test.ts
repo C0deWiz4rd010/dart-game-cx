@@ -456,9 +456,12 @@ describe('Zufällige Ereignisse', () => {
         events.add(event.t);
         seen.add(t.state.phase);
         // Der alte Zustand bleibt unberührt und reicht allein zum Weiterspielen.
-        expect(JSON.stringify(before)).toBe(text);
-        const copy = reduce(roundTrip(before), event, t.deps);
-        expect(JSON.stringify(copy.state)).toBe(JSON.stringify(t.state));
+        // expect kostet je Aufruf viel, bei 128.000 Vergleichen also nur bei einer Abweichung.
+        const after = JSON.stringify(before);
+        if (after !== text) expect(after).toBe(text);
+        const copy = JSON.stringify(reduce(roundTrip(before), event, t.deps).state);
+        const own = JSON.stringify(t.state);
+        if (copy !== own) expect(copy).toBe(own);
       }
       const ids = of(t.effects, 'dartScored').map((e) => e.throwId);
       expect(new Set(ids).size).toBe(ids.length);
