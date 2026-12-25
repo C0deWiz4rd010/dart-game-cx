@@ -6,9 +6,19 @@ const TIMEOUT_MS = 10000;
 /** Zwei fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie. */
 const ATLASES = ['wand', 'raum'] as const;
 
+export type RoomId = 'kneipe' | 'halle';
+
+/** Licht auf Figuren und Darts, passend zum gebackenen Licht des Raums. */
+export const ROOM_LIGHT: Record<RoomId, { key: string; rim: string; rimPower: number }> = {
+  kneipe: { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
+  halle: { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2 }
+};
+
 export interface Room {
   readonly group: THREE.Group;
   readonly isFallback: boolean;
+  /** Das Publikum in drei Gruppen, die einzeln hüpfen. In der Kneipe ist es leer. */
+  readonly crowd: readonly THREE.Object3D[];
   dispose(): void;
 }
 
@@ -34,7 +44,7 @@ const createFallbackRoom = (): Room => {
   const floor = panel(9, 6.6, '#1c120b', '#120c08');
   floor.position.set(0, 0, 3.2);
   floor.rotation.x = -Math.PI / 2;
-  return { group, isFallback: true, dispose: () => disposeGroup(group) };
+  return { group, isFallback: true, crowd: [], dispose: () => disposeGroup(group) };
 };
 
 const disposeGroup = (group: THREE.Group): void => {
@@ -70,8 +80,8 @@ export const createFootShadow = (): THREE.Mesh => {
   return mesh;
 };
 
-/** Lädt die Kneipe. Das Licht steckt schon in den Bildern, deshalb kostet der ganze Raum nur zwei Zeichenaufrufe. */
-export const loadRoom = async (id: string): Promise<Room> => {
+/** Lädt einen Raum. Das Licht steckt schon in den Bildern, deshalb kostet er nur zwei Zeichenaufrufe, dazu drei fürs Publikum. */
+export const loadRoom = async (id: RoomId): Promise<Room> => {
   const [gltf, ...maps] = await Promise.all([
     loadGltf(`room/${id}.glb`, TIMEOUT_MS),
     ...ATLASES.map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true }))
@@ -81,6 +91,7 @@ export const loadRoom = async (id: string): Promise<Room> => {
     return createFallbackRoom();
   }
   const group = new THREE.Group();
+  const crowd: THREE.Object3D[] = [];
   ATLASES.forEach((atlas, i) => {
     const mesh = gltf.scene.getObjectByName(atlas);
     const map = maps[i] as THREE.Texture;
@@ -91,6 +102,17 @@ export const loadRoom = async (id: string): Promise<Room> => {
     mesh.updateMatrix();
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
+    if (atlas !== 'raum') return;
+    for (let k = 1; ; k += 1) {
+      const people = gltf.scene.getObjectByName(`publikum${k}`);
+      if (!(people instanceof THREE.Mesh)) break;
+      (people.material as THREE.Material).dispose();
+      people.material = mesh.material;
+      // Der Ursprung liegt nicht am Boden, das Hüpfen setzt darauf auf.
+      people.userData.y = people.position.y;
+      crowd.push(people);
+      group.add(people);
+    }
   });
-  return { group, isFallback: false, dispose: () => disposeGroup(group) };
+  return { group, isFallback: false, crowd, dispose: () => disposeGroup(group) };
 };

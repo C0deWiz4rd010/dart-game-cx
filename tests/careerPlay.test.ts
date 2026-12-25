@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../src/game/ai/roster';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, matchById, nextMatch, openMatches, startCup, UNLOCKS, isAvailable } from '../src/game/career/career';
-import { CUP_GUESTS, opponentAt, tierProgress } from '../src/game/career/ladder';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, matchById, nextMatch, openMatches, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
+import { CUP_GUESTS, opponentAt, opponentOf, tierProgress } from '../src/game/career/ladder';
 import { emptied, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
 import { FIGURES, dressed } from '../src/game/characters/figures';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { GameClock } from '../src/game/flow/GameClock';
 import type { MatchState } from '../src/game/flow/matchFlow';
 import { MatchRunner } from '../src/game/flow/matchRunner';
-import { engineFor, humanSeat } from '../src/game/flow/matchSetup';
+import { engineFor, humanSeat, x01Format } from '../src/game/flow/matchSetup';
 import type { X01State } from '../src/game/flow/modes/x01Mode';
 import { aimPoint, fieldById } from '../src/game/rules/board';
 import { bestRoute } from '../src/game/rules/checkout';
@@ -200,5 +200,16 @@ describe('Laden', () => {
       expect(save.wallet.unlocked).toContain(unlock.id);
     }
     expect(save.wallet.coins).toBe(0);
+  });
+});
+
+describe('Spielort', () => {
+  const at = (id: string, kind: CareerMatch['kind']): string =>
+    venueOf({ id: 'x', kind, opponent: { ...opponentOf(defaultSave().career, id) }, format: x01Format(301, 'single') });
+
+  it('Turnier und Matches gegen den Stadtmeister sind in der Halle, der Rest in der Kneipe', () => {
+    expect(venueOf(null)).toBe('kneipe');
+    expect([at('heinz', 'ladder'), at('selma', 'ladder')]).toEqual(['kneipe', 'kneipe']);
+    expect([at('rex', 'ladder'), at('heinz', 'cup')]).toEqual(['halle', 'halle']);
   });
 });

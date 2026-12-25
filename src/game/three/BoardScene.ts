@@ -17,7 +17,8 @@ import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
-import { createFootShadow, loadRoom } from './room';
+import { Confetti } from './Confetti';
+import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
 import { WINNER_MS } from '../flow/turnShow';
@@ -42,6 +43,8 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
+/** So lange jubelt das Publikum nach einem großen Moment. */
+const CHEER_MS = 3200;
 /** Jedes wievielte Bild das Porträt neu zeichnet. */
 const PORTRAIT_EVERY = { low: 30, medium: 10, high: 5 };
 
@@ -70,6 +73,13 @@ export class BoardScene {
   private readonly portraitInk = this.portrait.getContext('2d');
   private readonly footShadow = createFootShadow();
   private readonly selfShadow = createFootShadow();
+  private readonly keyLight = new THREE.DirectionalLight('#ffffff', 2.6);
+  private readonly rimLight = new THREE.DirectionalLight('#ffffff', 0.7);
+  private readonly confetti = new Confetti();
+  private room: Room | null = null;
+  private roomId: RoomId | null = null;
+  private cheerMs = 0;
+  private cheerLevel = 0;
   private frames = 0;
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
@@ -109,13 +119,12 @@ export class BoardScene {
     room.dispose();
     pmrem.dispose();
 
-    const key = new THREE.DirectionalLight('#ffe9c9', 2.6);
+    const { keyLight: key, rimLight: rim } = this;
     key.position.set(0.7, 3.2, 1.6);
     key.target.position.set(0, BULL_WORLD.y, 0);
-    const rim = new THREE.DirectionalLight('#8db8ff', 0.7);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -123,9 +132,46 @@ export class BoardScene {
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
-    void loadRoom('kneipe').then((loaded) => {
+    this.setRoom('kneipe');
+  }
+
+  /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
+  setRoom(id: RoomId): void {
+    if (id === this.roomId) return;
+    this.roomId = id;
+    void loadRoom(id).then((loaded) => {
+      if (this.roomId !== id) return loaded.dispose();
+      this.room?.dispose();
+      this.room = loaded;
       this.scene.add(loaded.group);
+      const { key, rim, rimPower } = ROOM_LIGHT[id];
+      this.keyLight.color.set(key);
+      this.rimLight.color.set(rim);
+      this.rimLight.intensity = rimPower;
       this.render();
+    });
+  }
+
+  /** Das Publikum springt auf, `level` 0..1. */
+  cheer(level: number): void {
+    if (this.options.reducedMotion) return;
+    this.cheerMs = CHEER_MS;
+    this.cheerLevel = level;
+  }
+
+  /** Konfetti über dem Sieger, `false` räumt es weg. */
+  setConfetti(on: boolean): void {
+    if (!on) this.confetti.stop();
+    else if (!this.options.reducedMotion) this.confetti.start(resolveQuality(this.options.quality) === 'low' ? 0.45 : 1);
+  }
+
+  private moveCrowd(dtMs: number): void {
+    if (this.cheerMs <= 0) return;
+    this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
+    const t = (CHEER_MS - this.cheerMs) / 1000;
+    const height = 0.13 * this.cheerLevel * Math.min(1, this.cheerMs / 900);
+    this.room?.crowd.forEach((group, i) => {
+      group.position.y = (group.userData.y as number) + height * Math.abs(Math.sin(t * (6.4 + i * 0.7) + i * 2.1));
     });
   }
 
@@ -373,6 +419,8 @@ export class BoardScene {
 
   animate(dtMs: number): void {
     this.particles.update(dtMs);
+    this.confetti.update(dtMs);
+    this.moveCrowd(dtMs);
     this.layer.animate(dtMs);
     this.targetMark.calm = this.options.reducedMotion;
     this.targetMark.update(dtMs, this.shot === null);

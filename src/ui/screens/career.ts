@@ -131,7 +131,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       app.change((save) => void (save.career = startCup(save.career)));
       refresh();
       centreChecked(strip());
-      app.preview(shown.opponent);
+      app.preview(shown.opponent, shown);
       screen.el.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
     }, 'primary');
     return h(
@@ -159,7 +159,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
         shown = match;
         box.replaceChildren(...details(match));
         play.textContent = playText(match);
-        app.preview(match.opponent);
+        app.preview(match.opponent, match);
       };
       return [
         steps(career),
@@ -175,7 +175,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       headEnd: () => h('span', { class: 'coins' }, t.coins(app.save.wallet.coins)),
       onEnter: () => {
         centreChecked(strip());
-        app.preview(shown.opponent);
+        app.preview(shown.opponent, shown);
       }
     }
   );

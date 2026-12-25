@@ -1,3 +1,4 @@
+import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
@@ -20,6 +21,6 @@ export interface AppPort {
   /** Verwirft ein offenes Match. Im Turnier ist das eine Niederlage, also vorher fragen. */
   discard(matchId: string): void;
   reset(): void;
-  /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. */
-  preview(who: string | Guise | null): void;
+  /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. Ein Karriere-Match bringt seinen Ort mit. */
+  preview(who: string | Guise | null, match?: CareerMatch): void;
 }

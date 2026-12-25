@@ -51,6 +51,10 @@ export const matchById = (career: CareerState, matchId: string): CareerMatch | n
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
   played.kind === 'cup' ? cupMatch(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
 
+/** Die Stadtmeisterschaft und jedes Match gegen den Stadtmeister finden in der Halle statt, alles andere in der Kneipe. */
+export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' =>
+  match && (match.kind === 'cup' || match.opponent.baseId === 'rex') ? 'halle' : 'kneipe';
+
 /** Der Spieler sitzt immer auf Platz 0. */
 export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number): MatchConfig => {
   const { name, baseId, strength } = match.opponent;

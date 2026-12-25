@@ -97,7 +97,9 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 
 ## Raum
 
-- `tools/blender/room.py` baut die Kneipe, backt das Cycles-Licht in zwei Bilder (`wand` um die Scheibe, `raum` für den Rest) und schreibt `public/assets/room/`. Neu backen: `node tools/blender/build.mjs room --samples=96`.
+- `tools/blender/room.py` baut die Kneipe, `halle.py` die Stadthalle. Beide nutzen `raumkit.py`: Materialien, Formen und das Backen des Cycles-Lichts in zwei Bilder (`wand` um die Scheibe, `raum` für den Rest) nach `public/assets/room/`. Neu backen: `node tools/blender/build.mjs room halle --samples=96`, etwa fünf Minuten je Raum. `--preview --samples=14` zeigt in 20 Sekunden Ansichten in `assets-src/.build/raum/`.
+- Das Publikum trägt im Netz das Merkmal `gruppe` 1 bis 3 und wird nach dem Backen in drei Netze getrennt, damit es im Spiel hüpfen kann.
+- `GameApp.setVenue` wechselt Raum und Klang, der Ort kommt aus `venueOf`. Es liegt immer nur ein Raum im Bildspeicher.
 - `src/game/three/room.ts` lädt ihn unbeleuchtet, also mit zwei Zeichenaufrufen. Fehlt eine Datei, erscheint ein einfacher Raum aus Code.
 
 ## Darts

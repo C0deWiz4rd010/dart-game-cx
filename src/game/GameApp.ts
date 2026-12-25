@@ -22,7 +22,7 @@ import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -50,6 +50,7 @@ import { buzz } from './systems/haptics';
 import { resolveQuality } from './systems/responsive';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow, guestSpec } from './three/RivalShow';
+import type { RoomId } from './three/room';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
@@ -65,6 +66,8 @@ const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
 const OCHE_M = 2.37;
+/** Zum Ansehen ohne Karriere. */
+const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 const PULL_GAP_MS = 110;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
@@ -114,6 +117,7 @@ export class GameApp {
   private featCoins = 0;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
+  private venue: RoomId = 'kneipe';
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -150,8 +154,10 @@ export class GameApp {
         const { match } = app;
         return match?.seats[match.seat].profile === 'guest' ? 'guest' : 'owner';
       },
-      preview: (who) => {
-        if (!this.runner) void this.show.present(who);
+      preview: (who, match) => {
+        if (this.runner) return;
+        this.setVenue(match ?? null);
+        void this.show.present(who);
       }
     };
     this.ui = new Shell(root, port, {
@@ -462,6 +468,7 @@ export class GameApp {
     this.ui.hud.setHistory(this.history);
     this.scene.portraitWanted = false;
     this.scene.lowerArm();
+    this.scene.setConfetti(false);
     this.scene.clearBoard();
   }
 
@@ -470,6 +477,7 @@ export class GameApp {
     this.closeMatch();
     const matchId = career?.id ?? '';
     this.career = career;
+    this.setVenue(career);
     this.runner = new MatchRunner(
       { engine: engineFor(mode), planBotDart },
       this.clock,
@@ -634,7 +642,8 @@ export class GameApp {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
     this.audio.play(id);
-    if (kind === 'oneEighty' || kind === 'matchWin') this.audio.play('applause', { gain: own ? 1 : 0.6 });
+    if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
+    if (kind === 'matchWin' && own && this.venue === 'halle') this.scene.setConfetti(true);
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -677,6 +686,7 @@ export class GameApp {
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
+        if (this.venue === 'halle' && this.visitResult(state).score >= 100 && this.visitResult(state).score < 180) this.crowd(bot ? 0.35 : 0.6);
         this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
@@ -965,8 +975,7 @@ export class GameApp {
     const { settings } = this.save;
     applyMotion(prefersReducedMotion(settings.reducedMotion));
     this.audio.setEnabled(settings.sound);
-    // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
-    this.audio.setSpace(resolveQuality(settings.quality) === 'low' ? 'dry' : 'pub');
+    this.applySpace();
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
     this.applyThrower();
@@ -974,6 +983,27 @@ export class GameApp {
     if (this.runner) void this.show.loadSelf(this.figureOf('owner'));
     this.scene.syncDart(this.dartOf(false));
     this.ui.setHand(this.save.owner.handedness);
+  }
+
+  /** Ort des Matches mit seinem Klang. `?halle` zeigt die Halle immer. */
+  private setVenue(match: CareerMatch | null): void {
+    this.venue = FORCE_HALL ? 'halle' : venueOf(match);
+    this.scene.setRoom(this.venue);
+    this.applySpace();
+  }
+
+  private applySpace(): void {
+    // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
+    this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.venue === 'halle' ? 'arena' : 'pub');
+  }
+
+  /** In der Halle reagiert das Publikum, in der Kneipe klatschen nur die Gäste am Tresen. */
+  private crowd(level: number): void {
+    this.audio.play('applause', { gain: level });
+    if (this.venue !== 'halle') return;
+    this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
+    this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));
+    this.scene.cheer(level);
   }
 
   private applyThrower(): void {
