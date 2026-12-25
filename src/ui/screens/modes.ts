@@ -2,6 +2,7 @@ import { RIVALS } from '../../game/ai/roster';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT } from '../../game/flow/matchSetup';
 import type { MatchFormat } from '../../game/flow/modeEngine';
 import { button, centreChecked, chips, h } from '../dom';
+import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
@@ -14,6 +15,7 @@ type Entry = keyof typeof de.modes.list;
 const FORMATS: Record<Entry, MatchFormat> = {
   cricket: CRICKET_FORMAT, clock: CLOCK_FORMAT, finish: FINISH_FORMAT, challenge: CHALLENGE_FORMAT, practice: PRACTICE_FORMAT
 };
+const PICTURES: Record<Entry, PictureId> = { cricket: 'kreide', clock: 'uhr', finish: 'ziel', challenge: 'blitz', practice: 'scheibe' };
 /** Cricket braucht jemanden, der Zahlen offen lässt. Die übrigen Modi sind für einen allein. */
 const AGAINST: Partial<Record<Entry, { solo: boolean }>> = { cricket: { solo: false }, clock: { solo: true } };
 
@@ -64,7 +66,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
                 stage();
               }
             }),
-            h('span', { class: 'modes__card' }, h('strong', {}, t.list[id].name), h('span', {}, t.list[id].text))
+            h('span', { class: 'modes__card' }, picture(PICTURES[id]), h('strong', {}, t.list[id].name), h('span', {}, t.list[id].text))
           )
         )
       );
