@@ -207,6 +207,18 @@ describe('AudioBus', () => {
     expect(live()).toHaveLength(1);
   });
 
+  it('mit ausgeschaltetem Ton gestartet, klingt es sofort nach dem Einschalten', async () => {
+    const { bus, ctx } = setup();
+    bus.setEnabled(false);
+    bus.unlock();
+    expect(bus.state).toBe('off');
+    bus.setEnabled(true);
+    await Promise.resolve();
+    expect(bus.state).toBe('running');
+    bus.play('ui');
+    expect(ctx.sources).toHaveLength(1);
+  });
+
   it('staut im Hintergrund keine Klänge an', async () => {
     const { bus, ctx, clock } = setup();
     bus.unlock();

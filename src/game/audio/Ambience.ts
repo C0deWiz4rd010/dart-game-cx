@@ -34,6 +34,8 @@ export interface AmbienceOptions {
 interface Deck {
   /** Läuft hörbar oder wird gerade ausgeblendet. */
   on: boolean;
+  /** Zählt die Ausblendungen. Nur die letzte darf das Deck abräumen. */
+  fades: number;
   gain: GainNode;
   sources: AudioBufferSourceNode[];
   nodes: AudioNode[];
@@ -70,6 +72,7 @@ export class Ambience {
   private readonly decks = new Map<LoopId, Deck>();
   private readonly shots = new Map<ShotId, AudioBuffer>();
   private readonly busy = new Set<ClipId>();
+  private readonly ringing = new Set<AudioBufferSourceNode>();
   private out: Outlets | null = null;
   private ready = false;
   private enabled = true;
@@ -94,6 +97,8 @@ export class Ambience {
   /** Ohne Ton wird nichts geladen. */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
+    // Sonst käme der Rest beim Einschalten nach.
+    if (!enabled) this.ringing.forEach((source) => source.stop((this.out?.ctx.currentTime ?? 0) + 0.05));
     this.sync();
   }
 
@@ -114,10 +119,12 @@ export class Ambience {
     source.connect(level);
     level.connect(out.room);
     source.onended = () => {
+      this.ringing.delete(source);
       source.disconnect();
       level.disconnect();
     };
     source.start();
+    this.ringing.add(source);
   }
 
   private sync(): void {
@@ -128,7 +135,12 @@ export class Ambience {
       const deck = this.decks.get(id);
       if (deck) {
         deck.gain.gain.setTargetAtTime(level, out.ctx.currentTime, FADE_S);
-        if (deck.on && level === 0) this.schedule(() => this.release(id), RELEASE_MS);
+        if (deck.on && level === 0) {
+          const fade = (deck.fades += 1);
+          this.schedule(() => {
+            if (deck.fades === fade) this.release(id, deck);
+          }, RELEASE_MS);
+        }
         deck.on = level > 0;
       } else if (level > 0) void this.fetch(id, (buffer) => this.begin(id, buffer, out));
     }
@@ -159,7 +171,7 @@ export class Ambience {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(bed);
-    const deck: Deck = { on: true, gain, sources: [], nodes: [gain] };
+    const deck: Deck = { on: true, fades: 0, gain, sources: [], nodes: [gain] };
     // Stimmen laufen links und rechts versetzt. Das klingt breit und verdeckt die Wiederholung.
     const sides = id === 'stimmen' ? [-0.7, 0.7] : [0];
     sides.forEach((side, i) => {
@@ -183,9 +195,8 @@ export class Ambience {
     gain.gain.setTargetAtTime(level, ctx.currentTime, FADE_S);
   }
 
-  private release(id: LoopId): void {
-    const deck = this.decks.get(id);
-    if (!deck || this.wanted[id]) return;
+  private release(id: LoopId, deck: Deck): void {
+    if (deck.on || this.decks.get(id) !== deck) return;
     this.decks.delete(id);
     deck.sources.forEach((source) => source.stop());
     deck.nodes.forEach((node) => node.disconnect());

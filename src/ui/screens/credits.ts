@@ -17,13 +17,14 @@ const CREDITS: Record<Clip, { title: string; author: string; source: string; lic
   glas: { title: 'Cheers, table glass #1', author: 'Joseph Sardin (bigsoundbank.com)', source: 'https://bigsoundbank.com/cheers-table-glass-1-s1323.html', licence: CC0, looped: false }
 };
 
-const link = (text: string, href: string): HTMLElement => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+/** Fünfmal „Quelle“ wäre beim Vorlesen nicht zu unterscheiden, `label` nennt deshalb das Stück. */
+const link = (text: string, href: string, label: string): HTMLElement => h('a', { href, 'aria-label': label, target: '_blank', rel: 'noopener noreferrer' }, text);
 
 export const createCredits = (router: Router): FramedScreen => {
   const t = de.credits;
   const entry = (id: Clip): HTMLElement => {
     const { title, author, source, licence, looped } = CREDITS[id];
-    return h('div', { class: 'step credit' }, h('small', {}, t.list[id]), h('strong', { lang: 'en' }, title), h('span', {}, t.by(author)), h('span', {}, looped ? t.changed : t.trimmed), h('p', {}, link(t.source, source), link(...licence)));
+    return h('div', { class: 'step credit' }, h('small', {}, t.list[id]), h('strong', { lang: 'en' }, title), h('span', {}, t.by(author)), h('span', {}, looped ? t.changed : t.trimmed), h('p', {}, link(t.source, source, `${t.source}: ${title}`), link(...licence, `${licence[0]}: ${title}`)));
   };
   return createFrame(router, 'credits', t.title, () => [
     h('div', { class: 'stack' }, h('h2', {}, t.music), entry('kneipe'), entry('finale'), h('h2', {}, t.sounds), entry('stimmen'), entry('jubel'), entry('glas'), h('p', { class: 'note' }, t.rest))

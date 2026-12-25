@@ -146,7 +146,11 @@ export class AudioBus {
       if (!enabled) [...this.voices].forEach((voice) => this.release(voice));
       this.graph?.master.gain.setTargetAtTime(enabled ? 1 : 0, this.graph.ctx.currentTime, 0.01);
     });
-    if (!this.graph) return;
+    if (!this.graph) {
+      // Wer den Ton einschaltet, hat gerade getippt. Diese Geste kam noch vor dem Umschalten an.
+      if (enabled && !this.held) this.unlock();
+      return;
+    }
     if (!enabled) {
       this.schedule(() => {
         if (!this.enabled) this.sleep();

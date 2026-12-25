@@ -74,7 +74,7 @@ const setup = () => {
     while (node.targets[0] !== bed) node = node.targets[0];
     return node.gain.value;
   };
-  return { ambience, ctx, room, sources, loads, net, run, playing, level, start: () => ambience.start({ ctx, bed, room } as unknown as Outlets) };
+  return { ambience, queue, ctx, room, sources, loads, net, run, playing, level, start: () => ambience.start({ ctx, bed, room } as unknown as Outlets) };
 };
 
 describe('Ambience', () => {
@@ -142,6 +142,30 @@ describe('Ambience', () => {
     await run();
     expect(playing()).toContain('kneipe');
     expect(level('kneipe')).toBeGreaterThan(0);
+  });
+
+  it('nur die letzte Ausblendung räumt ab, eine ältere schneidet nichts ab', async () => {
+    const { ambience, queue, run, playing, start } = setup();
+    ambience.set('kneipe', 'menu', true);
+    start();
+    await run();
+    for (const music of [false, true, false]) ambience.set('kneipe', 'menu', music);
+    expect(queue).toHaveLength(2);
+    queue.shift()?.();
+    expect(playing()).toContain('kneipe');
+    queue.shift()?.();
+    expect(playing()).not.toContain('kneipe');
+  });
+
+  it('Ausschalten beendet laufende Aufnahmen', async () => {
+    const { ambience, sources, run, start } = setup();
+    ambience.set('kneipe', 'menu', false);
+    start();
+    await run();
+    ambience.shot('jubel', 1);
+    const shot = sources[sources.length - 1];
+    ambience.setEnabled(false);
+    expect(shot.stopped).toBe(true);
   });
 
   it('ohne Ton lädt und spielt nichts, erst beim Einschalten', async () => {
