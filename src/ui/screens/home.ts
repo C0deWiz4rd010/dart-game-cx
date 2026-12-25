@@ -54,6 +54,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         h(
           'div',
           { class: 'stack' },
+          app.update && tile(t.update, t.updateText, app.update),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
           tile(t.quick(rival().name), t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf(quick, names)), { class: open.length > 0 || fresh ? 'tile' : 'tile tile--primary' }),

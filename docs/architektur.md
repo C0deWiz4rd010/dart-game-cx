@@ -102,6 +102,13 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `GameApp.setVenue` wechselt Raum und Klang, der Ort kommt aus `venueOf`. Es liegt immer nur ein Raum im Bildspeicher.
 - `src/game/three/room.ts` lädt ihn unbeleuchtet, also mit zwei Zeichenaufrufen. Fehlt eine Datei, erscheint ein einfacher Raum aus Code.
 
+## Leistung und Offline
+
+- `QualityGovernor` bekommt im Match jede Bildzeit und wird vor dem ersten Dart einer Aufnahme gefragt. `resolveQuality` liefert danach überall die gemessene Stufe.
+- `index.html` enthält den Ladebildschirm samt Fehlermeldung, `src/ui/loading.ts` blendet ihn aus. Nach einem Grafikverlust baut `BoardScene` nur das Umgebungslicht neu, alles andere lädt Three.js selbst.
+- `src/sw.js` ist eine Vorlage. `vite.config.ts` schreibt beim Bauen die Liste aller Dateien mit Fingerabdruck hinein. Im Dev-Server gibt es keinen Offline-Speicher.
+- Prüfen lässt sich das Update nur mit Grafikeinheit oder gedrosselter Bildrate: Zeichnet Chrome ohne Fenster mit dem Prozessor, fragt es `sw.js` nicht neu ab.
+
 ## Darts
 
 - `src/game/darts/catalogue.ts` beschreibt alle Sets als Daten, `form.ts` rechnet daraus den fertigen Umriss. Spielmodell (`three/dartFactory.ts`) und Blender (`tools/blender/dart.py`) nutzen dieselbe Form, sonst passen die gebackenen Bilder nicht. Nach jeder Änderung an Form, Farbe oder Zone neu backen: `node tools/blender/build.mjs dart --sets=<id>`, ohne `--sets` alle in etwa 80 Sekunden.

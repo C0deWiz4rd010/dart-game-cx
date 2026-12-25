@@ -2,7 +2,7 @@
 
 Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für eine neue Session und die technischen Details, die im Plan nur zusammengefasst sind.
 
-**Stand:** Umsetzung A bis Z läuft seit dem 24.12.2026 ohne Halt nach D. Der folgende Startprompt ist damit überholt (Halt nach D, Committen nur auf Ansage). Aktuell gelten [entscheidungen.md](entscheidungen.md) und [architektur.md](architektur.md).
+**Stand:** A bis Z ist seit dem 25.12.2026 umgesetzt. Der folgende Startprompt ist damit erledigt und bleibt nur als Nachweis stehen. Aktuell gelten [entscheidungen.md](entscheidungen.md) und [architektur.md](architektur.md).
 
 ---
 

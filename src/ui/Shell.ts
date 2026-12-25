@@ -29,6 +29,7 @@ export class Shell {
   readonly canvasHost = h('div', { class: 'canvas-host' });
   readonly hud: Hud;
   readonly router: Router;
+  private readonly home: FramedScreen;
   private readonly lost = h(
     'div',
     { class: 'lost', role: 'alert', hidden: true },
@@ -47,8 +48,9 @@ export class Shell {
     );
     const { router } = this;
     const choice = { ...DEFAULT_CHOICE };
+    this.home = createHome(router, app, choice);
     const screens: [ScreenId, FramedScreen][] = [
-      ['home', createHome(router, app, choice)],
+      ['home', this.home],
       ['opponents', createOpponents(router, app, choice)],
       ['modes', createModes(router, app, choice)],
       ['career', createCareer(router, app)],
@@ -73,6 +75,11 @@ export class Shell {
 
   setHand(hand: 'left' | 'right'): void {
     this.root.dataset.handedness = hand;
+  }
+
+  /** Zeigt auf der offenen Startseite, dass eine neue Fassung bereitliegt. */
+  refreshHome(): void {
+    this.home.enter?.();
   }
 
   /** Der Browser hat die Grafik weggenommen oder zurückgegeben. */

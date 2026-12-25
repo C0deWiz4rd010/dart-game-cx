@@ -11,6 +11,8 @@ export interface AppPort {
   readonly turn: 'owner' | 'guest';
   change(edit: (save: SaveV2) => void): void;
   play(request: MatchRequest): void;
+  /** Wechselt auf eine neue Fassung, `null`, solange keine bereitliegt. */
+  readonly update: (() => void) | null;
   /** Startet das Tutorial. */
   learn(): void;
   /** Startet ein Match aus `openMatches`. */

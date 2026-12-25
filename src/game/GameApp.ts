@@ -49,6 +49,7 @@ import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
 import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
+import { setupOffline } from '../pwa';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import type { RoomId } from './three/room';
@@ -119,6 +120,7 @@ export class GameApp {
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private venue: RoomId = 'kneipe';
+  private newVersion: (() => void) | null = null;
   private readonly governor = new QualityGovernor(startTier());
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
@@ -151,6 +153,9 @@ export class GameApp {
         this.saved.clear();
         this.applySave();
         this.ui.router.home();
+      },
+      get update() {
+        return app.newVersion;
       },
       get turn() {
         const { match } = app;
@@ -262,6 +267,10 @@ export class GameApp {
     this.applySave();
     this.ui.router.start();
     if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
+    setupOffline((apply) => {
+      this.newVersion = apply;
+      if (this.ui.router.current === 'home') this.ui.refreshHome();
+    });
     this.loop = this.loop.bind(this);
     window.requestAnimationFrame(this.loop);
   }

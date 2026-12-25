@@ -51,6 +51,8 @@ export const de = {
     duoText: 'Abwechselnd an einem Gerät',
     workshop: 'Deine Darts',
     workshopText: 'Sechzehn Sets und ihre Werte',
+    update: 'Neue Fassung bereit',
+    updateText: 'Antippen und mit den Neuerungen weiterspielen',
     more: 'Weiteres'
   },
   rivals: {

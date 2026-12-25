@@ -1,136 +1,68 @@
 # Dart Strike
 
-Ein hochwertiger Mobile-First-Prototyp fuer ein browserbasiertes Dartspiel mit Three.js, TypeScript und lokaler Progress-Speicherung.
+Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und TypeScript, ohne weitere Bibliotheken zur Laufzeit.
 
-## Produktvision
+**Spielen:** https://c0dewiz4rd010.github.io/dart-game-cx/
 
-`Dart Strike` soll sich wie ein schneller, eleganter Skill-Arcade-Titel anfuehlen: sofort verstaendlich, befriedigend beim ersten Treffer und trotzdem praezise genug, damit gute Wuerfe klar erlernbar sind. Die Steuerung ist fuer Touch optimiert, funktioniert aber auch sauber mit Maus auf Desktop.
+## So wirfst du
 
-## Kurzes Game Design Document
+1. **Zielen:** Mit dem Finger irgendwo über das Bild ziehen, das Fadenkreuz folgt. So verdeckt der Finger nie das Ziel. Mit der Maus zielst du mit dem Zeiger.
+2. **Halten:** Finger kurz ruhen lassen, der Arm holt aus und ein Ring schließt sich.
+3. **Loslassen**, wenn der Ring das Ziel trifft. Zu früh fliegt der Dart zu hoch, zu spät zu tief.
 
-### Core Loop
+Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten kann, schaltet in den Einstellungen „Tippen statt Halten“ ein. Das Tutorial auf der Startseite zeigt alles in fünf kurzen Lektionen.
 
-1. Spieler waehlt Modus.
-2. Spieler zielt per Pull-and-release-Geste.
-3. Wurfstaerke und Richtung werden aus Distanz und Winkel der Geste berechnet.
-4. Ein Fokus-Ring und ein leichter Timing-/Stabilitaetsfaktor erzeugen nachvollziehbare Praezision.
-5. Treffer gibt Score, Feedback, Combo-Qualitaet und Modus-Fortschritt.
-6. Naechster Wurf startet ohne Wartezeit.
+## Was drin ist
 
-### Zielgruppe und Session-Laenge
+- **Sechs Gegner** mit eigenem Wurfstil, eigenen Sprüchen und Stärken von Schnitt 28 bis 75
+- **Karriere** von der Kneipe über den Verein bis zur Stadtmeisterschaft in der Halle
+- **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
+- **Sechzehn Dart-Sets** mit eigenen Werten und eigener Statistik
+- **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
+- **Statistik, Tagesziel und zehn Erfolge**
+- Läuft nach dem ersten Besuch auch **offline** und lässt sich als App installieren
 
-- Casual- bis Midcore-Mobile-Spieler
-- 30 Sekunden bis 3 Minuten pro Session
-- Training fuer Sandbox-Flow, Score-Modi fuer Ziele, Challenge fuer Retention
+Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.
 
-### Spielmodi
+## Entwickeln
 
-- `Freies Training`: unendlich Wuerfe, Trefferhistorie, Fokus auf Flow
-- `301`: drei Wuerfe pro Aufnahme, optional Bust, schnelles Score-Chasing
-- `501`: laengere Session fuer Desktop oder engagierte Mobile-User
-- `Challenge`: zufaellige Zielsegmente mit Zeit- oder Wurflimit
-
-### Game Feel Entscheidungen
-
-- Kurzer Pull statt langer UI-Einrichtung: schneller Einstieg
-- Treffer-Feedback ueber Partikel, Kameraimpuls, HUD-Callout, Sound und Vibration
-- Sehr gute Treffer loesen kurze Zeitdehnung und staerkeren Impact aus
-- Misses bleiben fair, weil Streuung sichtbar aus Timing, Pull-Stabilitaet und Dart-Stats kommt
-
-## UI/UX-Konzept
-
-### Mobile-First Layout
-
-- Oben: kompakte Statusleiste mit Score, Modus, verbleibenden Darts
-- Mitte: grosse 3D-Spielbuehne
-- Unten: Daumenbereich fuer Quick Actions, Wurfhinweise und Menue
-- Drawer-/Sheet-Muster fuer Settings und Customizer statt ueberladener Screens
-
-### Bedienprinzip
-
-- Eine Geste fuer den Kern-Loop: ziehen, loslassen, werfen
-- Touch-Flächen mindestens 44px
-- Linkshaender-Modus spiegelt Action-Zonen und Hilfetexte
-- Onboarding als kurze Karten mit Live-Hinweisen, jederzeit ueberspringbar
-
-### Visual Direction
-
-- Sportlich-edles Interface mit warmem Anthrazit, tiefem Gruen, Messing-/Neon-Akzenten
-- Weiche Glas-Panels statt flacher Default-Cards
-- Deutliche Typo-Hierarchie fuer Score und Treffer-Callouts
-
-## Gameplay-Mechanik-Konzept
-
-### Input
-
-- `Pull-and-release`: Finger/Maus zieht von Ruhepunkt nach hinten
-- Laengere Pull-Distanz = mehr Kraft
-- Winkel der Pull-Richtung = seitliche/vertikale Zielabweichung
-- Stabilitaet des Swipes beeinflusst Streuung leicht
-
-### Praezisionsmodell
-
-- Basisziel ist der Mittelpunkt des Boards
-- Gesture-Vektor verschiebt Zielpunkt
-- Dart-Setup liefert kleine Modifikatoren auf `speed`, `precision`, `stability`, `forgiveness`
-- Fokus-Oszillation erzeugt skill-basiertes Timingfenster
-- Endabweichung = Gestenqualitaet + Fokusphase + Dartstats, nicht reiner Zufall
-
-### Trefferlogik
-
-- Board wird lokal auf XY-Ebene ausgewertet
-- Radius bestimmt `double`, `triple`, `single`, `outer bull`, `bullseye`, `miss`
-- Winkel bestimmt Segment per klassischer Dart-Reihenfolge:
-  `20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5`
-- Score-System ist als reine Funktion testbar und von Rendering getrennt
-
-## Technische Architektur
-
-- `src/main.ts`: App-Bootstrap
-- `src/game/GameApp.ts`: Orchestrierung von Szene, Loop, State, UI und Input
-- `src/game/three/`: Renderer, Kamera, Licht, Board- und Dart-Meshes
-- `src/game/systems/`: Input, Throw, Score, Audio, Storage, Haptics, Responsive, FX
-- `src/game/state/`: serialisierbarer State fuer Spiel, Settings und Customizer
-- `src/ui/`: DOM-basierte HUD-/Panel-Renderer
-- `src/styles/`: Mobile-First Design System und Komponenten
-
-## Dateistruktur
-
-```text
-.
-├─ docs/
-│  └─ concept.md
-├─ src/
-│  ├─ game/
-│  │  ├─ core/
-│  │  ├─ state/
-│  │  ├─ systems/
-│  │  └─ three/
-│  ├─ ui/
-│  ├─ styles/
-│  ├─ main.ts
-│  └─ vite-env.d.ts
-├─ index.html
-├─ package.json
-├─ tsconfig.json
-└─ vite.config.ts
-```
-
-## Features im Prototyp
-
-- Three.js-Szene mit stilisierter 3D-Dartscheibe
-- Touch-/Mouse-Wurfmechanik
-- Treffererkennung mit echten Dart-Zonen
-- Training, 301, 501 und Challenge
-- HUD mit Treffer-Feedback, Historie und verbleibenden Darts
-- Dart-Customizer mit spielgefuehlrelevanten, fairen Stats
-- Settings mit Grafikqualitaet, Sound, Vibration, Sensitivity, Linkshaender-Modus
-- LocalStorage fuer Settings, Bestwerte und Dart-Design
-
-## Entwicklung
+Node 24 oder neuer.
 
 ```bash
-npm install
-npm run dev
-npm run build
+npm ci
+npm run dev        # http://localhost:4173, auch im selben WLAN erreichbar
+npm test           # Vitest
+npm run typecheck
+npm run build      # fertige Seite in dist/
 ```
+
+| Adresse | Wozu |
+|---|---|
+| `?debug` | Bildzeit, Zeichenaufrufe, Speicher, Trefferwolke |
+| `?vitrine` | Alle Modelle drehen und vergleichen |
+| `?halle` | Jedes Match in der Stadthalle |
+
+### Modelle neu bauen
+
+Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also nicht. Zum Ändern: Blender 4.5, Pfad bei Bedarf über `BLENDER_PATH`.
+
+```bash
+node tools/blender/build.mjs board dart room halle            # --preview zeigt nur Ansichten
+npm run characters -- kalle mia                               # Figuren
+```
+
+### Aufbau
+
+| Ordner | Inhalt |
+|---|---|
+| `src/game/rules`, `flow`, `ai`, `throw`, `career`, `darts` | Regeln und Ablauf, ohne DOM, ohne Three.js, ohne echten Zufall |
+| `src/game/three`, `characters`, `audio` | Darstellung, Figuren, berechnete Klänge |
+| `src/game/save` | Spielstand und offene Matches |
+| `src/ui` | Menüs, Anzeige und alle Texte |
+| `tools` | Bauen der Modelle mit Blender |
+
+Mehr dazu: [Konzept](docs/concept.md), [Architektur](docs/architektur.md), [Plan](docs/plan.md), [Entscheidungen und offene Prüfungen](docs/entscheidungen.md).
+
+### Zweige
+
+Gitflow: Gearbeitet wird auf `feature/…`, zusammengeführt nach `develop`. Jeder Stand von `develop`, der die Prüfung besteht, geht automatisch auf GitHub Pages. `main` ist für Veröffentlichungen vorgesehen, die Schritte stehen in der [Release-Checkliste](docs/release.md).

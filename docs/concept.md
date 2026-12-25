@@ -1,40 +1,41 @@
-# Dart Strike Concept
+# Konzept
 
-## Produktentscheidung
+## Worum es geht
 
-Wir bauen keine starre Simulation, sondern ein praezises Arcade-Dartspiel mit glaubwuerdigem Flugbild. Das verbessert Mobile-Spielbarkeit, weil sich jeder Wurf unmittelbar anfuehlt und Spieler die Ursache eines guten oder schlechten Treffers verstehen koennen.
+Dart Strike soll sich anfühlen wie ein Abend in der Kneipe: Man kennt die Leute am Brett, jeder Wurf hat Gewicht, und besser wird man durch Übung. Es ist keine strenge Simulation. Der Flug, die Maße der Scheibe und die Regeln stimmen aber.
 
-## Warum Pull-and-release statt komplexem Aim-Stick
+## Der Wurf
 
-- Einhaendige Bedienung funktioniert natuerlich
-- Die Geste vermittelt physische Spannung
-- Kraft und Richtung lassen sich mit einer Interaktion koppeln
-- Fehler sind erklaerbar, weil sie direkt aus der Eingabe entstehen
+Zielen, halten, loslassen. Ein Finger genügt, auf Handy, Desktop und mit der Tastatur gleich.
 
-## UX-Prioritaeten
+- **Zielen** entscheidet, wohin der Dart soll.
+- **Halten** bringt Schwanken ins Spiel. Bessere Darts und mehr Hilfe machen es ruhiger.
+- **Loslassen** entscheidet über die Höhe. Der Ring zeigt den richtigen Moment.
+- Dazu kommt eine kleine Streuung. Wer daneben wirft, erkennt am Treffer, woran es lag: hoch oder tief ist Timing, seitlich ist Zielen und Schwanken.
 
-1. In unter 10 Sekunden spielbereit sein
-2. Score immer sichtbar halten
-3. Treffer emotional verstaerken, ohne den Spielfluss zu bremsen
-4. Panels als Overlays statt Screen-Wechsel nutzen
+Verworfen wurde das Zurückziehen und Loslassen der ersten Fassung. Der Finger verdeckte die Scheibe, und Kraft, Richtung und Ruhe steckten in einer einzigen Geste, sodass niemand wusste, was er falsch gemacht hatte.
 
-## Visuelle Saeulen
+## Leitlinien
 
-- Hochwertige Materialien: Sisal-Board, Metall-Barrel, Carbon-/Neon-Flights
-- Ruhige, tiefe Farbpalette mit akzentuierten Erfolgsmomenten
-- Kurze, gezielte Motion: Board-Impact, Kamera-Nudge, Score-Pop
+1. Vom Start bis zum ersten Wurf reicht ein Tipp.
+2. Das Ziel ist nie verdeckt, weder vom Finger noch vom Arm noch von der Anzeige.
+3. Was gezeichnet ist, zählt. Scheibe und Wertung kommen aus denselben Zahlen.
+4. Eine Animation hält das Spiel nie auf. Jeder Zug des Gegners lässt sich vorspulen, das Ergebnis bleibt gleich.
+5. Der Gegner schummelt nicht. Er wirft mit derselben Physik und plant wie ein echter Spieler.
+6. Niederlagen kosten nichts. Fortschritt gibt es durchs Spielen, nicht durch Bezahlen.
 
-## Performance-Strategie
+## Barrierefreiheit
 
-- Geringe Geometriekomplexitaet
-- Wiederverwendung von Materialien
-- Begrenztes Device Pixel Ratio
-- Sprite-/CSS-basierte UI statt 3D-Text fuer HUD
-- Effektbudget fuer schwache Geraete ueber Quality-Setting steuerbar
+Vier Hilfestufen, Tippen statt Halten, Farben für Rot-Grün-Schwäche, weniger Bewegung, Links- und Rechtshänder, vollständig mit der Tastatur bedienbar. Wichtiges wird nie allein durch Farbe gezeigt.
 
-## Erweiterbarkeit
+## Aussehen
 
-- Neue Modi nur ueber State + Regeln, nicht ueber neue Renderer
-- Dart-Teile und Stats als Datenobjekte
-- Score-Berechnung als entkoppeltes Modul
-- Audio/Haptik separat aktivierbar
+Warme Kneipe mit Holz, Messing und Neon, dagegen die kühle Halle der Stadtmeisterschaft. Figuren sind stilisiert mit klarer Silhouette. Alle Modelle entstehen per Skript in Blender. Feine Details und das Licht der Räume sind in Bilder gebacken, deshalb rechnet auch ein Handy nur wenig.
+
+## Klang
+
+Jeder Klang wird im Browser berechnet, es gibt keine Klangdateien. Einschläge richten sich nach Tempo, Gewicht und Trefferort. Musik fehlt bewusst, bis passende freie Stücke ausgesucht sind.
+
+## Grenzen auf dem Handy
+
+Höchstens 90 Zeichenaufrufe, 120.000 Dreiecke und 96 MB Bildspeicher. Bei „Automatisch“ misst das Spiel die Bildzeit und senkt zwischen zwei Zügen die Auflösung, falls das Gerät nicht mitkommt.
