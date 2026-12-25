@@ -68,7 +68,7 @@ export class BarGame {
   private ms = between(FIRST_MS);
   private walkMs = 0;
   private laneMs = 0;
-  private flight: { path: FlightPath; dart: PubDart; ms: number } | null = null;
+  private flight: { path: FlightPath; dart: PubDart; set: DartSet; ms: number } | null = null;
   private inHand: DartView | null = null;
   /** Mit wem der Spieler gerade reden will. */
   private asked: GuestWalk | null = null;
@@ -139,12 +139,20 @@ export class BarGame {
     if (!this.has(guest)) return;
     this.putAway();
     this.layer.clear();
+    // Sein Dart ist vielleicht noch in der Luft, und danach gibt es nur noch einen Mitspieler.
+    this.flight = null;
+    this.thrower = 0;
     this.asked = null;
     this.walks = this.walks.filter((walk) => walk.guest !== guest);
     this.walks.forEach((walk) => walk.goHome());
     this.phase = 'home';
     this.ms = 0;
     if (this.walks.length === 0) this.end();
+  }
+
+  /** Wer auf dem Rückweg ist, steht sofort an seinem Platz. */
+  hurryHome(guest: Guest): void {
+    if (this.phase === 'home') this.walks.find((walk) => walk.guest === guest)?.settle();
   }
 
   private rest(dtMs: number, guests: readonly Guest[], plan: FloorPlan, { player, isFree }: PubGuestbook): void {
@@ -269,22 +277,23 @@ export class BarGame {
     const from = guest.view.root.visible ? guest.view.dartSocket.localToWorld(new THREE.Vector3(0, 0, -GRIP_Z)) : new THREE.Vector3(guest.at.x + 0.2, 1.6, guest.at.z - 0.4);
     this.putAway();
     this.flights += 1;
-    this.layer.showFlight(this.flights, this.set);
-    this.flight = { path: { from, to: boardToWorld(dart.thrown.settled.point, new THREE.Vector3()), startDelayMs: 0, durationMs: dart.thrown.flightMs }, dart, ms: 0 };
+    const { set } = this;
+    this.layer.showFlight(this.flights, set);
+    this.flight = { path: { from, to: boardToWorld(dart.thrown.settled.point, new THREE.Vector3()), startDelayMs: 0, durationMs: dart.thrown.flightMs }, dart, set, ms: 0 };
     this.enter('fly', 0);
   }
 
   private fly(dtMs: number): void {
     const { flight, flights } = this;
     if (!flight) return;
-    const { path, dart } = flight;
+    const { path, dart, set } = flight;
     flight.ms += dtMs;
     this.layer.updateFlight(flights, positionAt(path, flight.ms, spot), velocityAt(path, flight.ms, speed));
     if (flight.ms < path.durationMs) return;
     this.flight = null;
     if (dart.thrown.settled.kind === 'stuck') this.layer.stick(flights);
     else this.layer.drop(flights);
-    this.onHit(dart, this.set);
+    this.onHit(dart, set);
     // Inzwischen machen sie vielleicht schon Platz.
     if (this.phase !== 'fly') return;
     if (!dart.visitOver) return this.steady(NEXT_DART_MS);

@@ -188,13 +188,19 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     held.clear();
     steer();
   };
+  /** Eine Nachricht bleibt stehen, auch wenn man gerade vor etwas Neuem ankommt. */
+  let saying = false;
   const say = (text: string): void => {
     window.clearTimeout(timer);
     hint.textContent = text;
     hint.classList.add('is-on');
+    saying = true;
     timer = window.setTimeout(quiet, HINT_MS);
   };
-  const quiet = (): void => void hint.classList.remove('is-on');
+  const quiet = (): void => {
+    saying = false;
+    hint.classList.remove('is-on');
+  };
   const pixel = (event: PointerEvent): { x: number; y: number } => {
     const { left, top } = stage.getBoundingClientRect();
     return { x: event.clientX - left, y: event.clientY - top };
@@ -280,7 +286,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     if (now !== near) {
       near = now;
       use.textContent = now ? nameOf(now) : '';
-      if (now) quiet();
+      if (now && !saying) quiet();
     }
     use.hidden = !ready || near === null || shown !== null || walking;
     hang(ready ? list : []);

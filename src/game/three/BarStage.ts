@@ -105,6 +105,7 @@ export class BarStage {
   private lines: PubLines = { ask: [], lane: [], room: [], win: [] };
   /** Wo gerade Gäste im Weg stehen. Nur bei einer Änderung rechnet die Wegsuche neu. */
   private crowd = '';
+  private owned: readonly Decor[] = [];
   /** Grundriss samt Einrichtung, noch ohne Gäste. */
   private floor: FloorPlan = PUB;
   private readonly mark: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -117,7 +118,7 @@ export class BarStage {
   private frames = 0;
   private readonly steps = new Footfall();
   private chatter: Chatter | null = null;
-  private speech: { id: FigureId; text: string; ms: number } | null = null;
+  private speech: { id: FigureId; text: string; ms: number; isChat: boolean } | null = null;
   private duel: Duel | null = null;
   private readonly shiftTo = new THREE.Vector2();
   private readonly shifted = new THREE.Vector2();
@@ -175,9 +176,7 @@ export class BarStage {
     this.scene.add(this.group);
     this.stroll.keys = NO_KEYS;
     // Hindernisse gelten sofort, zu sehen ist die Einrichtung erst mit dem Raum.
-    this.floor = withDecor(PUB, decor);
-    this.look.furnish(solidsOf(decor));
-    this.replan();
+    this.setDecor(decor);
     const self = await this.library.create(spec, {}, 'self');
     if (visit !== this.visit) return this.drop(self);
     this.self = self;
@@ -185,7 +184,8 @@ export class BarStage {
     this.play(self, 'idle');
     await room;
     if (visit !== this.visit) return;
-    await this.decor.show(decor);
+    // Inzwischen kann etwas dazugekauft sein.
+    await this.decor.show(this.owned);
     if (visit !== this.visit) return;
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
     for (const [i, { id, place }] of this.company.entries()) {
@@ -252,11 +252,16 @@ export class BarStage {
     if (spot) this.go(spot, null, null);
   }
 
-  /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
-  furnish(decor: readonly Decor[], fresh: Decor): void {
+  private setDecor(decor: readonly Decor[]): void {
+    this.owned = decor;
     this.floor = withDecor(PUB, decor);
     this.look.furnish(solidsOf(decor));
     this.replan();
+  }
+
+  /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
+  furnish(decor: readonly Decor[], fresh: Decor): void {
+    this.setDecor(decor);
     void this.decor.show(decor);
     this.forget();
     this.look.talking = fresh.low ?? false;
@@ -287,6 +292,8 @@ export class BarStage {
     this.forget();
     this.endTalk();
     this.game.take(guest);
+    // An der Linie steht jetzt niemand mehr.
+    this.replan();
     const others = this.company.slice(0, this.planned).filter((entry) => entry.id !== id && entry.id !== 'kalle');
     const plan: FloorPlan = { ...this.floor, pillars: [...this.floor.pillars, ...others.map(({ place }) => footprint(place))] };
     this.duel = { walk: new GuestWalk(guest, plan), ms: 0, restMs: 0, done };
@@ -458,17 +465,20 @@ export class BarStage {
     const { at } = this.walker;
     if (!isPlace(id)) {
       if (Math.hypot(at.x - goal.at.x, at.z - goal.at.z) > GREET_M) return;
-      this.guests.find((guest) => guest.id === id)?.greet();
+      const guest = this.guests.find((entry) => entry.id === id);
+      if (guest) {
+        this.game.hurryHome(guest);
+        guest.greet();
+      }
     }
     this.onArrive(id);
   }
 
-  /** Plätze zählen schon, bevor der Gast geladen ist. Sonst erschiene er mitten in der eigenen Figur. */
+  /** Plätze zählen auch, wenn der Gast noch lädt oder gerade spielt. Sonst erschiene er mitten in der eigenen Figur. */
   private replan(): void {
     const { floor, planned } = this;
     const { at } = this.walker;
-    const away = this.guests.filter((guest) => this.game.has(guest)).map(({ place }) => place);
-    const seats = PLACES.slice(0, Math.max(planned - 1, 0)).filter((place) => !away.includes(place)).map(footprint);
+    const seats = PLACES.slice(0, Math.max(planned - 1, 0)).map(footprint);
     const players = this.game.pillars.filter(({ x, z }) => Math.hypot(at.x - x, at.z - z) > ROOM_M);
     this.crowd = this.crowdKey;
     this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...seats, ...players] });
@@ -530,8 +540,8 @@ export class BarStage {
     return { gain: 1 / (1 + 0.35 * Math.hypot(dx, dz)), pan: THREE.MathUtils.clamp((dz * Math.sin(yaw) - dx * Math.cos(yaw)) * 0.25, -0.8, 0.8) };
   }
 
-  private say(id: FigureId, text: string, ms: number): void {
-    this.speech = { id, text, ms };
+  private say(id: FigureId, text: string, ms: number, isChat = false): void {
+    this.speech = { id, text, ms, isChat };
     this.guests.find((guest) => guest.id === id)?.say(ms - 700);
   }
 
@@ -547,13 +557,14 @@ export class BarStage {
       speaker.focus = new THREE.Vector3(listener.at.x, listener.headY, listener.at.z);
       listener.focus = new THREE.Vector3(speaker.at.x, speaker.headY, speaker.at.z);
       listener.view.setExpression('smile', event.ms);
-      this.say(event.speaker, event.text, event.ms);
+      this.say(event.speaker, event.text, event.ms, true);
       return;
     }
     const pair = this.guests.filter(({ id }) => event.who.includes(id));
     if (event.t === 'end') {
       for (const guest of pair) guest.focus = null;
-      this.speech = null;
+      // Was jemand bei der Partie sagt, bleibt stehen.
+      if (this.speech?.isChat) this.speech = null;
       return;
     }
     pair.forEach((guest) => guest.sip());

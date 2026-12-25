@@ -45,6 +45,8 @@ export class GuestWalk {
   goTo(to: Spot, face: number | Spot): void {
     this.task = { to, face };
     this.waitMs = 0;
+    // Dazwischen kann er geworfen oder gegrüßt haben, dann muss der Gang neu beginnen.
+    this.gait = null;
     this.walker.setPlan(this.plan);
     this.walker.goTo(to, face);
   }
@@ -65,6 +67,13 @@ export class GuestWalk {
     const { place } = this.guest;
     this.homeMs = 0;
     this.goTo(pushOut(this.plan, place), place.heading);
+  }
+
+  /** Ohne Weg zurück an seinen Platz. */
+  settle(): void {
+    if (this.isHome) return;
+    this.isHome = true;
+    this.guest.settle();
   }
 
   /** Einmal je Bild. Liefert `true`, wenn ein Fuß aufsetzt. */
@@ -89,8 +98,7 @@ export class GuestWalk {
       const share = Math.min(this.homeMs / EDGE_MS, 1);
       at = { x: walker.at.x + (guest.place.x - walker.at.x) * share, z: walker.at.z + (guest.place.z - walker.at.z) * share };
       if (share === 1) {
-        this.isHome = true;
-        guest.settle();
+        this.settle();
         return false;
       }
     }

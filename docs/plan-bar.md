@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 bis B5 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
+Stand 25.12.2026. **B1 bis B7 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
