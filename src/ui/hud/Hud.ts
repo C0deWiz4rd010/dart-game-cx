@@ -1,6 +1,6 @@
 import { de } from '../strings.de';
 import { tutorialDe } from '../texts/tutorial.de';
-import type { HudModel, HudSide } from './matchView';
+import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
 
 export interface CardAction {
@@ -43,7 +43,7 @@ interface SideView {
 }
 
 const SIDE = `<div class="side-card">
-  <span class="portrait" aria-hidden="true"></span>
+  <span class="portrait" aria-hidden="true"><b></b></span>
   <span class="side-card__name"></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
@@ -85,6 +85,7 @@ export class Hud {
   private readonly tally: HTMLElement;
   private readonly bubble: HTMLElement;
   private readonly coach: HTMLElement;
+  private readonly hit: HTMLElement;
   private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
@@ -106,6 +107,7 @@ export class Hud {
       </section>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
+        <strong class="hit" aria-hidden="true" hidden></strong>
         <p class="bubble" role="status" hidden></p>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
@@ -137,6 +139,10 @@ export class Hud {
     this.tally = find('.tally');
     this.bubble = find('.bubble');
     this.coach = find('.coach');
+    this.hit = find('.hit');
+    this.hit.addEventListener('animationend', () => {
+      this.hit.hidden = true;
+    });
     find('.coach button').addEventListener('click', onSkipTutorial);
     this.skip.addEventListener('click', onSkip);
   }
@@ -184,18 +190,37 @@ export class Hud {
     view.root.classList.toggle('side-card--active', active);
     if (active) view.root.setAttribute('aria-current', 'true');
     else view.root.removeAttribute('aria-current');
-    if (!view.initial.firstElementChild) put(view.initial, side.name.slice(0, 1).toUpperCase());
+    put(view.initial.firstElementChild as HTMLElement, side.name.slice(0, 1).toUpperCase());
     put(view.name, side.name);
     put(view.score, side.score);
     put(view.note, side.note);
     put(view.units, model.unitsToWin > 1 ? de.hud.legs(side.units) : '');
   }
 
-  /** Lebendiges Bild statt des Anfangsbuchstabens, `null` bringt den Buchstaben zurück. */
+  /** Legt ein lebendiges Bild über den Anfangsbuchstaben. Solange es noch leer ist, bleibt der Buchstabe zu sehen. */
   setPortrait(seat: number, image: HTMLElement | null): void {
-    const { initial } = this.sides[seat];
-    if (image ? initial.firstElementChild === image : !initial.firstElementChild) return;
-    initial.replaceChildren(...(image ? [image] : []));
+    const letter = this.sides[seat].initial.firstElementChild as HTMLElement;
+    if (letter.nextElementSibling === image) return;
+    letter.nextElementSibling?.remove();
+    if (image) letter.after(image);
+  }
+
+  /** Die Punkte springen dort aus der Scheibe, wo der Dart steckt. `at` in Bildpunkten des Fensters. */
+  popHit(at: { x: number; y: number }, { text, level }: HitPop): void {
+    const { hit } = this;
+    const { left, top } = this.stage.getBoundingClientRect();
+    hit.hidden = true;
+    put(hit, text);
+    hit.dataset.level = String(level);
+    hit.style.left = `${at.x - left}px`;
+    hit.style.top = `${at.y - top}px`;
+    // Neu einhängen, damit die Bewegung auch beim nächsten Dart von vorn läuft.
+    void hit.offsetWidth;
+    hit.hidden = false;
+  }
+
+  clearHit(): void {
+    this.hit.hidden = true;
   }
 
   setMessage(message: Message | null): void {

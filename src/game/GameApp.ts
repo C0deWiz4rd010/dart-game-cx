@@ -5,7 +5,7 @@ import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
-import { hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
+import { hitPop, hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
 import { countsPoints, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
@@ -120,6 +120,7 @@ export class GameApp {
   private featCoins = 0;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
+  private feats: string[] = [];
   private venue: RoomId = 'kneipe';
   private newVersion: (() => void) | null = null;
   private readonly install = browserInstall();
@@ -189,6 +190,8 @@ export class GameApp {
       else this.clock.pause('graphics');
       this.ui.setGraphicsLost(!there);
     };
+    // Die Punkte kleben am Einschlag. Nach einem Schnitt stünden sie irgendwo im Bild.
+    this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
@@ -471,6 +474,7 @@ export class GameApp {
     this.booking = null;
     this.featCoins = 0;
     this.news = [];
+    this.feats = [];
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
@@ -551,10 +555,13 @@ export class GameApp {
   }
 
   private announce(achievements: readonly string[], dailyDone = false): void {
-    const lines = [...achievements.map(careerDe.achievements.unlocked), ...(dailyDone ? [careerDe.daily.reached(COINS.daily)] : [])];
+    const daily = dailyDone ? [careerDe.daily.reached(COINS.daily)] : [];
+    const lines = [...achievements.map(careerDe.achievements.unlocked), ...daily];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
-    this.news.push(...lines);
+    // Auf der Ergebniskarte stehen alle Erfolge in einer Zeile.
+    this.feats.push(...achievements);
+    this.news.push(...daily);
   }
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
@@ -852,6 +859,7 @@ export class GameApp {
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(best ? [de.card.best] : []),
         ...careerLines(this.booking, this.featCoins),
+        ...(this.feats.length > 0 ? [careerDe.achievements.summary(this.feats)] : []),
         ...this.news
       ],
       table: {
@@ -963,6 +971,9 @@ export class GameApp {
     this.soundImpact(settled);
     const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
+    const pop = this.match && hitPop(settled.settled, this.match);
+    const place = pop && this.scene.onScreen(settled.settled.point);
+    if (pop && place) this.ui.hud.popHit(place, pop);
     if (own || this.show.isFull) this.hitPause();
   }
 

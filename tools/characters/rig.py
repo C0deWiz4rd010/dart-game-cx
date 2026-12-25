@@ -49,6 +49,16 @@ class Rig:
         self.parent[name] = parent
         self.head[name] = np.asarray(c, float)
 
+    def close_hand(self, joints):
+        """Tauscht die Finger rechts gegen die Gelenke der Wurfhand, die locker geöffnet ruht. Links braucht der eigene Arm keine."""
+        gone = [n for n in self.names if n.startswith(("thumb", "index", "middle", "ringPinky"))]
+        for name in gone:
+            self.names.remove(name)
+            del self.parent[name], self.head[name]
+        for name, c in joints.items():
+            finger, i, side = name.split("_")
+            self._add(name, f"hand_{side}" if i == "1" else f"{finger}_{int(i) - 1}_{side}", c)
+
     @property
     def deform(self):
         return [n for n in self.names if not n.startswith("socket")]

@@ -86,6 +86,8 @@ export class BoardScene {
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
   private shot: Shot | null = null;
+  /** Die Kamera springt in eine andere Einstellung. */
+  onCut: () => void = () => {};
   private shotMs = 0;
   private readonly rack = new ArmRack((next, before) => this.changeArm(next, before));
   /** Dart, der in der Hand liegen soll. */
@@ -280,6 +282,14 @@ export class BoardScene {
     return { x: ((ndc.x + 1) / 2) * size.x, y: ((1 - ndc.y) / 2) * size.y };
   }
 
+  /** Wo ein Punkt der Scheibe gerade im Fenster zu sehen ist. `null`, solange die Kamera eine Figur zeigt. */
+  onScreen(p: PointMm): { x: number; y: number } | null {
+    if (this.shot && this.shot.kind !== 'impact' && this.shot.kind !== 'board') return null;
+    const ndc = boardToWorld(p, new THREE.Vector3()).project(this.camera);
+    const { left, top, width, height } = this.host.getBoundingClientRect();
+    return { x: left + ((ndc.x + 1) / 2) * width, y: top + ((1 - ndc.y) / 2) * height };
+  }
+
   /** Punkt auf der Scheibenebene unter einem Bildpunkt des Fensters. */
   boardAt(clientX: number, clientY: number): PointMm | null {
     const rect = this.host.getBoundingClientRect();
@@ -336,6 +346,7 @@ export class BoardScene {
 
   /** Einstellung im Zug des Gegners, `null` ist die Ansicht zum Zielen. Wechsel sind harte Schnitte. */
   setShot(shot: Shot | null): void {
+    if (shot !== this.shot) this.onCut();
     this.shot = shot;
     const side = shot?.kind === 'duel' ? DUEL_X : 0;
     // Die Kamera schaut von der Scheibe her. So steht man selbst links, wie in der Anzeige.

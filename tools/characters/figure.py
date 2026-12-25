@@ -3,6 +3,7 @@ from dataclasses import dataclass, field as dc_field
 
 import numpy as np
 
+import hand
 from detail import EMBLEMS, bumps, groove, inside_polygon, limit, ring, stitches, total
 from sdf import BIG, Field, Prim, ball, cone, euler, plane, unit, vec
 
@@ -41,11 +42,18 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def close_hand(spec, rig):
+    axes = np.stack([unit((-1, 0, -1)), vec(0, -1, 0), unit((-1, 0, 1))], -1)
+    return hand.Shape(rig.head["hand_R"], axes, spec.get("handScale", 1.0), spec["limbs"]["fore"][1])
+
+
 class Body:
     def __init__(self, spec, rig):
         self.s, self.rig = spec, rig
         self.lift = rig.head["hips"][2] - 0.8
         self.parts = []
+        # Den eigenen Arm sieht man aus nächster Nähe, er hat deshalb eine eigene, feinere Hand.
+        self.close = close_hand(spec, rig) if spec.get("outfit") == "arm" else None
 
     # -- Maße -------------------------------------------------------------
     def at(self, x, y, z):
@@ -102,6 +110,8 @@ class Body:
         return prims
 
     def hand(self, side):
+        if self.close:
+            return [self.close.prim()]
         sx = -1 if side == "R" else 1
         g = self.s.get("handScale", 1.0)
         d = unit((sx, 0, -1))
@@ -114,19 +124,34 @@ class Body:
             ball(wrist + d * 0.055 * g + (0, 0.0, 0), (0.052 * g, 0.049 * g, 0.026 * g), b, 0.022, rot=rot, power=2.6),
             ball(wrist + d * 0.035 * g + n * 0.008 + (0, -0.022 * g, 0), (0.028 * g, 0.02 * g, 0.017 * g), b, 0.015, rot=rot),
         ]
-        for finger, radii in (("index", (0.0155, 0.015, 0.014)), ("middle", (0.016, 0.0155, 0.0145)), ("ringPinky", (0.0158, 0.0148))):
-            names = [f"{finger}_{i + 1}_{side}" for i in range(len(radii))]
-            points = [self.j(name) for name in names]
-            tip = points[-1] + unit(points[-1] - points[-2]) * (0.02 if len(radii) == 3 else 0.03) * g
-            points.append(tip)
+        # Kleinfingerballen und Daumenballen
+        prims.append(cone(wrist + d * 0.022 * g + n * 0.007 * g + (0, 0.026 * g, 0), wrist + d * 0.062 * g + n * 0.004 * g + (0, 0.036 * g, 0), 0.017 * g, 0.015 * g, b, 0.018))
+        for points, names, radii in self.fingers(side):
             for i, name in enumerate(names):
-                r1 = radii[i + 1] if i + 1 < len(radii) else radii[i] * 0.9
-                prims.append(cone(points[i], points[i + 1], radii[i] * g, r1 * g, name, 0.006 if i else 0.012))
+                prims.append(cone(points[i], points[i + 1], radii[i] * g, radii[i + 1] * g, name, 0.004 if i else 0.010))
+            # Runde Kuppe
+            prims.append(ball(points[-1] - unit(points[-1] - points[-2]) * 0.002 * g, radii[-1] * 1.08 * g, names[-1], 0.004))
         t = [self.j(f"thumb_{i}_{side}") for i in (1, 2, 3)]
         t.append(t[2] + unit(t[2] - t[1]) * 0.02 * g)
         for i, r in enumerate((0.0195, 0.0175, 0.0165)):
             prims.append(cone(t[i], t[i + 1], r * g, (0.0175, 0.0165, 0.0145)[i] * g, f"thumb_{i + 1}_{side}", 0.014 if i == 0 else 0.006))
         return prims
+
+    def fingers(self, side):
+        """Punkte, Knochen und Radien der vier Finger. Ring- und kleiner Finger teilen sich die Knochen, sind aber zwei Finger."""
+        g = self.s.get("handScale", 1.0)
+        out = []
+        for finger, radii in (("index", (0.0150, 0.0145, 0.0136, 0.0126)), ("middle", (0.0154, 0.0149, 0.0139, 0.0128))):
+            names = [f"{finger}_{i}_{side}" for i in (1, 2, 3)]
+            points = [self.j(name) for name in names]
+            out.append((points + [points[-1] + unit(points[-1] - points[-2]) * 0.021 * g], names, radii))
+        a, b = self.j(f"ringPinky_1_{side}"), self.j(f"ringPinky_2_{side}")
+        along, names = unit(b - a), [f"ringPinky_{i}_{side}" for i in (1, 2)]
+        for y, back, first, last, radii in ((-0.0035, 0.0, 1.0, 0.036, (0.0147, 0.0141, 0.0124)), (0.0215, 0.007, 0.86, 0.027, (0.0131, 0.0125, 0.0110))):
+            p = a + vec(0, y, 0) * g - along * back * g
+            q = a + (b - a) * first + vec(0, y * 1.08, 0) * g - along * back * g
+            out.append(([p, q, q + unit(q - p) * last * g], names, radii))
+        return out
 
     def legs(self, grow=0.0):
         prims = []
@@ -766,11 +791,9 @@ class Body:
         g = self.s.get("handScale", 1.0)
         back = -unit((-sx, 0, -1))
         out = []
-        for finger, last, r in (("index", 3, 0.014), ("middle", 3, 0.0145), ("ringPinky", 2, 0.0148)):
-            a, b = self.j(f"{finger}_{last - 1}_{side}"), self.j(f"{finger}_{last}_{side}")
-            along = unit(b - a)
-            c = b + along * (0.017 if last == 3 else 0.027) * g + back * r * g * 0.8
-            out.append((c, along, np.cross(along, back), r * g))
+        for points, _, radii in self.fingers(side):
+            r, along = radii[-1] * 1.12, unit(points[-1] - points[-2])
+            out.append((points[-1] - along * 0.003 * g + back * r * g * 0.8, along, np.cross(along, back), r * g))
         a, b = self.j(f"thumb_2_{side}"), self.j(f"thumb_3_{side}")
         along = unit(b - a)
         up = unit(vec(sx * 0.2, -0.75, 0.6) - along * (vec(sx * 0.2, -0.75, 0.6) @ along))
@@ -783,18 +806,16 @@ class Body:
         back = -unit((-sx, 0, -1))
         g = self.s.get("handScale", 1.0)
         lines = []
-        for finger in ("index", "middle", "ringPinky"):
-            for i in (1, 2, 3):
-                name = f"{finger}_{i}_{side}"
-                if name not in self.rig.head or i == 1:
-                    continue
-                c = self.j(name) + back * 0.0145 * g
+        fingers = self.fingers(side)
+        for points, _, _ in fingers:
+            for joint in points[1:-1]:
+                c = joint + back * 0.0135 * g
                 for d in (-0.003, 0.003):
                     lines.append(groove([c + (0, -0.008, 0) + unit((sx, 0, -1)) * d, c + (0, 0.008, 0) + unit((sx, 0, -1)) * d], 0.0022, 0.0011))
         wrist = self.j(f"hand_{side}")
         tendons = []
-        for finger in ("index", "middle", "ringPinky"):
-            k = self.j(f"{finger}_1_{side}")
+        for points, _, _ in fingers:
+            k = points[0]
             tendons.append(groove([wrist + back * 0.026, k + back * 0.018 * g], 0.006, -0.0011))
 
         def fn(p):
@@ -807,18 +828,21 @@ class Body:
 
         return total(fn, *lines, *tendons)
 
-    def bare_arms(self, start=0.2, tris=950, sides="RL"):
+    def bare_arms(self, start=0.2, tris=1120, sides="RL"):
         for side in sides:
             prims = self.fore_arm(side, 0.0) + self.hand(side)
             if start < 1:
                 prims = self.upper_arm(side) + prims
             a, b, w = self.j(f"upperArm_{side}"), self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
             clip_at, axis = (a + (b - a) * start, unit(b - a)) if start < 1 else (b + (w - b) * (start - 1), unit(w - b))
-            self.add(f"arm_{side}", "skin", Field(prims, 0, [plane(clip_at, -axis, 0.01)]), 0.0026, tris, 0.011, self.arm_tint(side),
-                     kind="skin", fine=self.hand_fine(side), fineness=0.5, density=1.35)
+            near = self.close
+            self.add(f"arm_{side}", "skin", Field(prims, 0, [plane(clip_at, -axis, 0.01)]), 0.0019 if near else 0.0026, tris, 0.011, near.tint if near else self.arm_tint(side),
+                     kind="skin", fine=near.fine() if near else self.hand_fine(side), fineness=0.5, density=1.35)
+            if near:
+                self.add("nails", "white", near.nail_parts(), 0.0008, 420, 0.002, near.nail_tint, kind="plain", density=1.6)
 
     def arm_tint(self, side):
-        spots = [self.j(f"{n}_{side}") for n in ("index_1", "middle_1", "ringPinky_1", "index_2", "middle_2", "thumb_3")]
+        spots = [self.j(f"thumb_3_{side}")] + [p for points, _, _ in self.fingers(side) for p in (points[0], points[1], points[-1])]
         nails = self.nails(side)
         hair = self.s.get("armHair", 0)
 
@@ -1031,7 +1055,7 @@ class Body:
         self.add("sleeve", "shirt", Field(prims, 0.019, [plane(end, axis, 0.008), plane(a, -unit(e - a), 0.01)], self.folds(spots)), 0.004, 900, 0.02,
                  kind="cotton", fine=self.folds(tiny), density=0.8)
         self.cuffs("trim", 1.68, 0.0165, 0.15, sides="R", tris=300)
-        self.bare_arms(1.6, 1900, sides="R")
+        self.bare_arms(1.6, 5400, sides="R")
 
     def sweatband(self, side, slot="trim"):
         a, b = self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
@@ -1048,13 +1072,13 @@ class Body:
         """Kurzer Ärmel, also bloßer Unterarm mit Schweißband."""
         self.trikot_sleeves("R")
         self.sweatband("R")
-        self.bare_arms(0.5, 2100, sides="R")
+        self.bare_arms(0.5, 5700, sides="R")
 
     def arm_college(self):
         """Lederärmel mit gestreiftem Strickbund."""
         self.leather_sleeves("R", 1500)
         self.striped_cuffs("R", 300)
-        self.bare_arms(1.6, 1900, sides="R")
+        self.bare_arms(1.6, 5400, sides="R")
 
     # -- Outfits --------------------------------------------------------------
     def trikot_sleeves(self, sides="RL"):
@@ -1100,9 +1124,9 @@ class Body:
         self.sweatband("R")
         self.logo(0, 1.075, 0.06, grow)
         self.logo(0, 1.1, 0.09, grow, back=True)
-        self.bare_arms(0.5, 900)
+        self.bare_arms(0.5, 1080)
 
-    def leather_sleeves(self, sides="RL", tris=540):
+    def leather_sleeves(self, sides="RL", tris=500):
         spots = self.sleeve_folds()
         for side in sides:
             a = self.j(f"upperArm_{side}")
@@ -1112,7 +1136,10 @@ class Body:
             seam = groove([a + axis * 0.02 + (0, 0.066, 0), self.j(f"foreArm_{side}") + (0, 0.062, 0), self.j(f"hand_{side}") + (0, 0.05, 0)], 0.0045, 0.0024)
             end, along, _ = self.sleeve_end(side, 1.76)
             cut = [plane(end, along, 0.006)] if sides != "RL" else [plane(end, along, 0.006), plane(a + axis * 0.034, unit((-sx, 0, 0.35)), 0.004)]
-            self.add(f"sleeve_{side}", "white", Field(prims, 0.0265, cut, limit(self.folds(spots), lambda p: smooth(0.05, 0.12, np.linalg.norm(p - a, axis=-1)))), 0.0045, tris, 0.025, kind="leather", fine=total(self.creases(1.5), seam))
+            folds = limit(self.folds(spots), lambda p, a=a: smooth(0.05, 0.12, np.linalg.norm(p - a, axis=-1)))
+            # An der Schulter schlüpft der Ärmel unter die Jacke. Auf gleicher Höhe fransen beide ineinander aus.
+            tuck = (lambda p, a=a, axis=axis: -0.011 * (1 - smooth(0.062, 0.088, (p - a) @ axis))) if sides == "RL" else None
+            self.add(f"sleeve_{side}", "white", Field(prims, 0.0265, cut, total(folds, tuck)), 0.0045, tris, 0.025, kind="leather", fine=total(self.creases(1.5), seam))
 
     def striped_cuffs(self, sides="RL", tris=130):
         self.cuffs("trim", 1.74, 0.0185, 0.15, sides=sides, tris=tris)
@@ -1125,12 +1152,12 @@ class Body:
 
     def outfit_college(self):
         """College-Jacke: Lederärmel, Strickbund mit Streifen, Druckknöpfe, darunter ein helles Shirt."""
-        self.trousers(under=0.85)
+        self.trousers(under=0.85, tris=970)
         self.shoes()
-        self.shirt("vest", 0.0075, 0.5, 0.86, neck=0.004, tris=380, tucked=True)
+        self.shirt("vest", 0.0075, 0.5, 0.86, neck=0.004, tris=270, tucked=True)
         self.collar("vest", 0.0085, rib=True)
         grow, gap, flare = 0.022, 0.022, 0.12
-        shell = self.jacket("shirt", 0.872, 0.3, grow=grow, gap=gap, flare=flare, kind="wool", tris=1080, crease=0.8)
+        shell = self.jacket("shirt", 0.872, 0.3, grow=grow, gap=gap, flare=flare, kind="wool", tris=1000, crease=0.8)
         self.leather_sleeves()
         self.striped_cuffs()
         lift = self.lift
@@ -1152,12 +1179,12 @@ class Body:
             a0, a1 = (np.radians(-52 + 284 * k / n) for k in (i, i + 1))
             p0, p1 = (self.at(nr * np.cos(a), nr * np.sin(a) * 1.02 + 0.008, 1.272 + 0.02 * np.sin(a) - 0.012 * (np.sin(a) < 0) * np.sin(a) ** 2) for a in (a0, a1))
             ringed.append(cone(p0, p1, 0.0155, 0.0155, "chest", 0.01))
-        self.add("collarband", "trim", Field(ringed), 0.0042, 300, 0.04, kind="knit", fine=lambda p: 0.0014 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 58))
+        self.add("collarband", "trim", Field(ringed), 0.0042, 260, 0.04, kind="knit", fine=lambda p: 0.0014 * np.sin(np.arctan2(p[..., 0], p[..., 1]) * 58))
         snaps = [self.on_front(shell, gap + flare * max(z - 0.9, 0) + 0.014, z) for z in (1.14, 1.05, 0.96, 0.88)]
-        self.add("snaps", "metal", Field([ball(q, (0.0085, 0.005, 0.0085), self.torso_weights, 0.001) for q in snaps]), 0.0024, 130, 0.05, kind="metal")
+        self.add("snaps", "metal", Field([ball(q, (0.0085, 0.005, 0.0085), self.torso_weights, 0.001) for q in snaps]), 0.0024, 104, 0.05, kind="metal")
         self.logo(0.098, 1.12, 0.036, grow)
         self.logo(0, 1.09, 0.098, grow, back=True)
-        self.bare_arms(1.7, 760)
+        self.bare_arms(1.7, 940)
 
     def outfit_weste(self):
         """Kneipenwirt: Hemd, Weste, Fliege, Uhrkette, hochgekrempelte Ärmel."""
@@ -1255,7 +1282,7 @@ class Body:
         else:
             self.emblem("blitz", 0, 1.075, 0.052, "trim", 0.0245)
         self.cuffs("trim", 1.84)
-        self.bare_arms(1.75, 760)
+        self.bare_arms(1.75, 940)
 
     def outfit_tshirt(self):
         """Kraftpaket: enges Shirt, Hosenträger, breiter Gürtel, Lederarmbänder."""
@@ -1274,7 +1301,7 @@ class Body:
             r = self.s["limbs"]["fore"][1] + 0.008
             fine = total(ring(s, axis, 0.006, count=40), ring(e, axis, -0.006, count=40), ring((s + e) / 2, axis, kind="groove", width=0.004, depth=0.0025))
             self.add(f"wrist_{side}", "dark", Field([cone(s, e, r * 1.12, r, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.004, 110, 0.03, kind="leather", fine=fine)
-        self.bare_arms(0.35, 1000)
+        self.bare_arms(0.35, 1180)
 
     def outfit_strickjacke(self):
         """Strickjacke über Hemd mit Krawatte, Ellbogenflicken."""
@@ -1323,7 +1350,7 @@ class Body:
             self.add(f"patch_{side}", "trim", Field(self.upper_arm(side) + self.fore_arm(side), 0.0215, [keep]), 0.004, 110, 0.03, kind="leather",
                      fine=lambda p, spot=spot: 0.0013 * np.exp(-((spot.fn(p) + 0.006) / 0.0016) ** 2) * np.clip(np.sin(np.arctan2(p[..., 0], p[..., 2]) * 90) * 3 + 1, 0, 1))
         self.cuffs("trim", 1.82, 0.014)
-        self.bare_arms(1.75, 760)
+        self.bare_arms(1.75, 940)
 
     def outfit_rollkragen(self):
         """Dr. Frost: Rollkragen, langer heller Mantel, Anhänger."""
@@ -1344,7 +1371,7 @@ class Body:
         p0 = self.on_front(shell, 0.1, 1.1)
         pens = [cone(p0 + (dx, -0.004, -0.02), p0 + (dx, -0.006, 0.028), 0.0042, 0.0042, "chest", 0.001) for dx in (-0.008, 0.006)]
         self.add("pens", "accent", Field(pens), 0.0025, 80, 0.05, kind="plain")
-        self.bare_arms(1.8, 760)
+        self.bare_arms(1.8, 940)
 
     def outfit_goldjacke(self):
         """Offene Showjacke mit Revers, Schulterpolstern, Stern-Schnalle."""
@@ -1358,7 +1385,7 @@ class Body:
         self.pointed_collar("shirt", 0.05, 0.03)
         self.emblem("krone", 0.0, self.waist - 0.014, 0.034, "metal", 0.024, "metal")
         self.cuffs("trim", 1.86, 0.022, 0.09, "cotton")
-        self.bare_arms(1.75, 760)
+        self.bare_arms(1.75, 940)
 
     # -- Zubehör --------------------------------------------------------------
     def acc_brille(self):

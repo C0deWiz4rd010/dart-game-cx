@@ -77,7 +77,8 @@ export class RivalShow {
     if (!this.view('rival') || calm) return 0;
     this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true });
     this.act('rival', { clip: 'intro', expression: 'smile' });
-    this.act('self', { clip: 'intro', expression: 'smile' });
+    // Nicht dieselbe Bewegung im Gleichschritt
+    this.act('self', { clip: 'good', expression: 'smile' });
     return INTRO_MS;
   }
 

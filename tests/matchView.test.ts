@@ -4,7 +4,7 @@ import { CHALLENGE_FORMAT, CLOCK_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, botSeat,
 import { aimPoint, fieldById, type FieldId } from '../src/game/rules/board';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
-import { finishTip, hudModel, messageFor, soloWin } from '../src/ui/hud/matchView';
+import { finishTip, hitPop, hudModel, messageFor, soloWin } from '../src/ui/hud/matchView';
 import { resultRows, visitLine } from '../src/ui/hud/modeView';
 import type { FinishState } from '../src/game/flow/modes/finishMode';
 
@@ -134,5 +134,25 @@ describe('Anzeige der übrigen Modi', () => {
     match.throwAt('MISS', 'MISS', 'MISS');
     expect(match.messages.some((text) => text.startsWith('visitTotal: Nicht geschafft'))).toBe(true);
     expect(resultRows(match.state)).toEqual([['Geschafft', '1 von 10']]);
+  });
+});
+
+describe('Punkte am Einschlag', () => {
+  const start = createMatch(matchConfig(x01Format(301, 'single'), [humanSeat('Lena', 'owner')], 7), { engine: engineFor('x01'), planBotDart: () => hit('S1') });
+
+  it('zeigt Punkte, je nach Treffer größer', () => {
+    expect(hitPop(hit('S20').settled, start)).toEqual({ text: '20', level: 0 });
+    expect(hitPop(hit('D16').settled, start)).toEqual({ text: '32', level: 1 });
+    expect(hitPop(hit('T20').settled, start)).toEqual({ text: '60', level: 2 });
+  });
+
+  it('schweigt bei Abprallern und Fehlwürfen', () => {
+    expect(hitPop({ ...hit('T20').settled, kind: 'bounce' }, start)).toBeNull();
+    expect(hitPop({ ...hit('S20').settled, kind: 'off' }, start)).toBeNull();
+  });
+
+  it('nennt das Feld, wo es keine Punkte gibt', () => {
+    const cricket = createMatch(matchConfig(CRICKET_FORMAT, [humanSeat('Lena', 'owner')], 7), { engine: engineFor('cricket'), planBotDart: () => hit('S1') });
+    expect(hitPop(hit('T20').settled, cricket)?.text).toBe('T20');
   });
 });
