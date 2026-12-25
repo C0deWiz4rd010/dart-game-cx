@@ -277,6 +277,7 @@
   outline-offset: -4px;
 }
 
+.bubble[hidden],
 .toast[hidden],
 .skip[hidden],
 .card[hidden] {
@@ -413,6 +414,43 @@
   display: none;
 }
 
+/* Steht unter der Meldung, der Zipfel zeigt auf das Gesicht in der Leiste. */
+.bubble {
+  position: absolute;
+  top: 4.6rem;
+  right: 0.9rem;
+  max-width: min(62%, 17rem);
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: 16px 4px 16px 16px;
+  background: #f3efe6;
+  color: #1c1a17;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  font-size: 0.98rem;
+  line-height: 1.25;
+  pointer-events: none;
+  text-wrap: balance;
+  animation: bubble-pop 180ms ease-out;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  border: 6px solid transparent;
+  border-right-width: 0;
+  border-bottom-color: #f3efe6;
+  border-left-width: 14px;
+}
+
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+
 .toast-pop {
   animation: toast-pop 260ms ease-out;
 }
@@ -525,8 +563,16 @@
   }
 
   .slot {
-    min-width: 2.2rem;
-    padding: 0.1rem 0.2rem;
+    min-width: 1.9rem;
+    padding: 0.1rem 0.15rem;
+  }
+
+  .strip__sum {
+    min-width: 1.6rem;
+  }
+
+  .strip__tip {
+    font-size: 0.92rem;
   }
 
   .foot {
@@ -544,6 +590,25 @@
     transform: none;
     white-space: normal;
     animation: none;
+  }
+
+  /* Das Gesicht steht hier links neben der Bühne. */
+  .bubble {
+    top: 7.2rem;
+    right: auto;
+    left: 1rem;
+    max-width: max(8rem, calc((100% - 100dvh + 9rem) / 2 - 1rem));
+    border-radius: 4px 16px 16px 16px;
+  }
+
+  .bubble::before {
+    top: 0;
+    right: auto;
+    left: -11px;
+    border: 6px solid transparent;
+    border-top: 0 solid;
+    border-right: 12px solid #f3efe6;
+    border-left: 0;
   }
 
   [data-handedness='left'] .hud {

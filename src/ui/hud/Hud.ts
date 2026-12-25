@@ -74,6 +74,7 @@ export class Hud {
   private readonly card: HTMLElement;
   private readonly history: HTMLElement;
   private readonly tally: HTMLElement;
+  private readonly bubble: HTMLElement;
   private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
@@ -91,6 +92,7 @@ export class Hud {
       <ol class="tally" hidden></ol>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
+        <p class="bubble" role="status" hidden></p>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
       <section class="card" role="dialog" aria-labelledby="card-title" hidden></section>
@@ -119,6 +121,7 @@ export class Hud {
     this.card = find('.card');
     this.history = find('.history');
     this.tally = find('.tally');
+    this.bubble = find('.bubble');
     this.skip.addEventListener('click', onSkip);
   }
 
@@ -190,6 +193,12 @@ export class Hud {
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
+  }
+
+  /** Sprechblase des Gegners. `null` räumt sie weg. */
+  setBubble(text: string | null): void {
+    this.bubble.hidden = text === null;
+    put(this.bubble, text ?? '');
   }
 
   setSkippable(on: boolean): void {

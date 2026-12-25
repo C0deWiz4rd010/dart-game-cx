@@ -58,6 +58,9 @@ export class BoardScene {
   readonly self = new Rival(this.library, false);
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
+  /** Standbild der eigenen Figur. Sie wird sonst nicht gezeichnet, ein lebendes Bild wäre teuer. */
+  readonly selfPortrait = document.createElement('canvas');
+  private selfDrawn: unknown = null;
   portraitWanted = false;
   /** Noch kein Gesicht gezeichnet, seit der Gegner gewechselt hat. */
   private portraitEmpty = true;
@@ -232,6 +235,7 @@ export class BoardScene {
   clearPortrait(): void {
     this.portraitInk?.clearRect(0, 0, this.portrait.width, this.portrait.height);
     this.portraitEmpty = true;
+    this.selfDrawn = null;
   }
 
   setPalette(id: keyof typeof PALETTES): void {
@@ -377,12 +381,28 @@ export class BoardScene {
     if (!this.portraitWanted) return;
     if (!this.portraitEmpty && (this.zoomAnchor || (this.shot && this.shot.kind !== 'impact'))) return;
     const every = PORTRAIT_EVERY[resolveQuality(this.options.quality)];
-    const camera = this.portraitInk && (this.portraitEmpty || this.frames % every === 0) ? this.rival.aimPortrait() : null;
-    if (!camera || !this.portraitInk) return;
-    this.portraitEmpty = false;
+    if ((this.portraitEmpty || this.frames % every === 0) && this.copyPortrait(this.rival, this.portrait)) this.portraitEmpty = false;
+  }
+
+  /** Ein Bild je Figur reicht. Es entsteht, sobald sie geladen ist und gerade nicht gezielt wird. */
+  private drawSelf(): void {
+    const { view } = this.self;
+    if (!view || view === this.selfDrawn || this.zoomAnchor || this.shot?.kind === 'duel') return;
+    view.setExpression('smile');
+    view.update(400);
+    this.self.group.updateWorldMatrix(true, true);
+    this.self.setShown(true);
+    this.rival.setShown(false);
+    if (this.copyPortrait(this.self, this.selfPortrait)) this.selfDrawn = view;
+  }
+
+  private copyPortrait(figure: Rival, canvas: HTMLCanvasElement): boolean {
+    const camera = figure.aimPortrait();
+    const ink = canvas.getContext('2d');
+    if (!camera || !ink) return false;
     const { domElement } = this.renderer;
     const px = Math.floor(PORTRAIT_PX * this.renderer.getPixelRatio());
-    if (this.portrait.width !== px) this.portrait.width = this.portrait.height = px;
+    if (canvas.width !== px) canvas.width = canvas.height = px;
     const size = this.renderer.getSize(new THREE.Vector2());
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(0, 0, PORTRAIT_PX, PORTRAIT_PX);
@@ -390,8 +410,9 @@ export class BoardScene {
     this.renderer.render(this.scene, camera);
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, size.x, size.y);
-    this.portraitInk.clearRect(0, 0, px, px);
-    this.portraitInk.drawImage(domElement, 0, domElement.height - px, px, px, 0, 0, px, px);
+    ink.clearRect(0, 0, px, px);
+    ink.drawImage(domElement, 0, domElement.height - px, px, px, 0, 0, px, px);
+    return true;
   }
 
   private isShown(who: Who): boolean {
@@ -417,6 +438,7 @@ export class BoardScene {
 
   render(): void {
     this.updatePoses();
+    this.drawSelf();
     this.self.setShown(false);
     this.rival.setShown(true);
     this.drawPortrait();

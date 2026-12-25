@@ -12,10 +12,12 @@ import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
+import { quips } from '../ui/texts/quips.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
 import { planBotDart } from './ai/botPlanner';
+import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById } from './ai/roster';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
@@ -372,6 +374,8 @@ export class GameApp {
     this.bustShown = false;
     this.visit = { fields: [], hits: 0, closed: false };
     this.before = null;
+    this.quips = null;
+    this.hush();
     this.show.watch();
     this.input.cancel();
     this.flights.cancelAll('match');
@@ -403,7 +407,7 @@ export class GameApp {
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
-    const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null);
+    const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null || seat.profile === 'guest');
     const guest = seats.some(({ profile }) => profile === 'guest');
     this.entrance = this.show.load(guest ? this.figureOf('guest') : guestSpec(career?.opponent ?? seats[rivalSeat]?.rivalId ?? null), this.figureOf('owner'));
     if (guest) this.scene.prepareArm(this.armOf('guest'));
@@ -411,7 +415,7 @@ export class GameApp {
     this.scene.clearPortrait();
     begin(this.runner);
     this.recorder = this.runner.state && startRecorder(this.runner.state, { day: localDay(), goalId: null, assist: this.save.owner.assist });
-    [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : null));
+    [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : seats[seat] ? this.scene.selfPortrait : null));
     this.syncHud();
     this.ui.router.go('match');
   }
@@ -468,6 +472,7 @@ export class GameApp {
       return void this.showResult(match);
     }
     if (match && ['visitEnd', 'unitEnd'].includes(match.phase) && match.seats[match.seat].kind === 'human') return void this.next();
+    this.hush();
     this.flights.cancelAll('vorspulen');
     this.pace(null);
     this.show.watch();
@@ -576,11 +581,13 @@ export class GameApp {
         break;
       case 'botAiming':
         this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
+        if (state.dartInVisit === 0 && this.styleInput(state).canFinish) this.speak(state, 'chance');
         break;
       case 'landed':
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
+        this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
         } else {
@@ -600,6 +607,7 @@ export class GameApp {
       case 'result':
         if (state.winner !== null) this.show.finale(whoOf(state, state.winner));
         else this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
+        this.speak(state, state.winner === null ? null : state.seats[state.winner].kind === 'bot' ? 'win' : 'lose');
         hud.setSkippable(true);
         this.pace(PACE_MS.result, () => this.showResult(state));
         break;
@@ -614,6 +622,27 @@ export class GameApp {
     const kind = state.outcome?.verdict.kind;
     const points = countsPoints(mode) ? state.visitDarts.reduce((sum, dart) => sum + dart.points, 0) : mode === 'finish' ? HIT_SCORES[0] : HIT_SCORES[this.visit.hits];
     return { score: points, bust: kind === 'bust', won: (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout' };
+  }
+
+  /** Der Gegner sagt etwas, falls ihm danach ist. Gäste am selben Gerät reden selbst. */
+  private speak(state: MatchState, occasion: Occasion | null): void {
+    const rivalId = state.seats.find((seat) => seat.rivalId !== null)?.rivalId;
+    const lines = occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
+    if (!lines || !occasion) return;
+    this.quips ??= new QuipPicker(state.seed);
+    const choice = this.quips.pick(occasion, state.unitNo * 1000 + state.visitNo, lines.length);
+    if (choice === null) return;
+    const ms = quipMs(lines[choice]);
+    this.hush();
+    this.ui.hud.setBubble(lines[choice]);
+    this.show.talk(ms);
+    this.hushBubble = this.clock.after(ms, () => this.hush());
+  }
+
+  private hush(): void {
+    this.hushBubble?.();
+    this.hushBubble = null;
+    this.ui.hud.setBubble(null);
   }
 
   private get isCalm(): boolean {
@@ -648,11 +677,13 @@ export class GameApp {
     const { career } = this;
     if (rival?.rivalId) this.notice(rival.name, career ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
     else this.notice(state.seats.map(({ name }) => name).join(' gegen '));
+    this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
   }
 
   private begin(): void {
     this.pace(null);
+    this.hush();
     this.runner?.send({ t: 'start' });
   }
 
@@ -673,6 +704,7 @@ export class GameApp {
     // Die Karte sagt dasselbe noch einmal, die Meldung kann weg.
     this.messages.clear();
     this.ui.hud.setMessage(null);
+    this.hush();
     this.scene.lowerArm();
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
@@ -725,6 +757,8 @@ export class GameApp {
   /** Die laufende Aufnahme. Beim Vorspulen ist der Stand des Matches schon weiter. */
   private visit: { fields: string[]; hits: number; closed: boolean } = { fields: [], hits: 0, closed: false };
   private before: MatchState | null = null;
+  private quips: QuipPicker | null = null;
+  private hushBubble: (() => void) | null = null;
   /** Das Bild vom Überwerfen gab es in diesem Match schon. */
   private bustShown = false;
 
@@ -751,6 +785,7 @@ export class GameApp {
   private throwDart(aim: PointMm, holdMs: number, kind: InputKind): void {
     const { match, runner, thrower, assist } = this;
     if (!match || !runner || !this.canHold) return;
+    this.hush();
     const key = dartKey(match);
     const raw = resolveThrow(
       { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist },

@@ -120,6 +120,11 @@ export class RivalShow {
     return show ? PACE.full.visitEndMs : PACE.compact.visitEndMs;
   }
 
+  /** Der Mund geht mit, solange die Sprechblase steht. */
+  talk(ms: number): void {
+    this.view('rival')?.talk(ms);
+  }
+
   react(mood: Mood): void {
     this.act('rival', mood);
   }
