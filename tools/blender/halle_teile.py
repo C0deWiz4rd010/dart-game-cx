@@ -27,10 +27,15 @@ def folds(x0, x1, top, low=0.0):
     count = max(int(abs(x1 - x0) / 0.055), 4)
     xs = np.linspace(x0, x1, count + 1)
     lift = [0.05 + 0.035 * math.sin(i * math.pi / 2.0) + 0.012 * math.sin(i * 0.37) for i in range(count + 1)]
+    # Die Enden laufen bis an die Wand, sonst sieht man von der Seite dahinter.
+    lift[0] = lift[-1] = -0.05
     vs = [at("front", x, y, depth) for y in (low, top) for x, depth in zip(xs, lift)]
     fs = [(i, i + 1, count + 2 + i, count + 1 + i) for i in range(count)]
     ob = mesh(vs, fs, "b_fold", "vorn", 0.5)
     ob.data.shade_smooth()
+    if low > 0:
+        under = [at("front", x, low, depth) for depths in ([-0.05] * (count + 1), lift) for x, depth in zip(xs, depths)]
+        mesh(under, fs, "b_fold", "vorn", 0.3)
 
 
 def exit_door(x):
@@ -43,7 +48,7 @@ def exit_door(x):
     slab("front", x, 1.03, [(-0.4, -0.94), (0.4, -0.94), (0.4, 0.94), (-0.4, 0.94)], 0.064, 0.076, "b_case", detail=1.0)
     rect("front", x, 1.5, 0.3, 0.5, "b_line", 0.078, detail=0.9)
     slab("front", x, 0.16, [(-0.4, -0.09), (0.4, -0.09), (0.4, 0.09), (-0.4, 0.09)], 0.076, 0.08, "steel", detail=0.8)
-    box(x + 0.02, 1.0, 0.075, 0.72, 0.045, 0.05, "steel", "vorn", 1.2, 0.01)
+    box(x + 0.02, 1.0, 0.065, 0.72, 0.045, 0.05, "steel", "vorn", 1.2, 0.01)
     border("front", x, 2.36, 0.56, 0.2, "black", 0.08)
     rect("front", x, 2.36, 0.52, 0.16, "sign", 0.082)
     word("AUSGANG", "front", x, 2.328, 0.1, "foam", 0.085, detail=2.5)
@@ -164,6 +169,8 @@ def furnish(side_x, stage_z):
     poster(2.1)
     bench(4.7)
     for side in (-1, 1):
+        # Dunkler Streifen hinter der violetten Leiste, daneben bleiben schmale Schlitze.
+        box(side * 3.05, 2.6, WALL_Z - 0.15, 0.3, 5.2, 0.1, "dark", "raum", 0.1)
         stack(side * 6.3, 3.3)
     tv_camera(4.9, 3.0)
     cases(-6.5, 0.72)

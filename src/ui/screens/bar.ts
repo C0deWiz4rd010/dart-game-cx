@@ -143,6 +143,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     stage.setAttribute('aria-label', `${barDe.sites[app.bar.site]}. ${barDe.stage}`);
     for (const { el: plate } of boards.values()) plate.remove();
     boards.clear();
+    // Sonst behielte der Knopf den Namen des vorigen Gegners, wenn der nächste dieselbe Figur hat.
+    near = null;
+    use.hidden = true;
   };
   /** Nach dem Kauf steht man vor dem neuen Stück. */
   const openShop = (): void => {

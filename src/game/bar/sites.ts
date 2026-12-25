@@ -30,7 +30,7 @@ export const HALL: FloorPlan = {
     // Tisch mit dem Pokal
     { x: 1.75, z: 3.35, r: TABLE_R },
     // Fernsehkamera
-    { x: 4.9, z: 3, r: 0.36 }
+    { x: 4.9, z: 3, r: 0.4 }
   ],
   blocks: [
     // Transportkisten
@@ -47,6 +47,8 @@ const HALL_VIEW: ViewSpace = {
   box: { minX: -6.6, maxX: 6.6, minY: 0.4, maxY: 2.9, minZ: 0.24, maxZ: 4.35 },
   solids: [
     { minX: -7, maxX: -6.07, minY: 0, maxY: 1.1, minZ: 0.14, maxZ: 1.3 },
+    // Spielerbank mit der Tasche
+    { minX: 3.58, maxX: 5.82, minY: 0, maxY: 1.2, minZ: 0, maxZ: 0.62 },
     { minX: 1.5, maxX: 2, minY: 0, maxY: 1.55, minZ: 3.1, maxZ: 3.6 },
     { minX: 4.5, maxX: 5.25, minY: 0, maxY: 1.72, minZ: 2.65, maxZ: 3.4 },
     { minX: -6.75, maxX: -5.85, minY: 0, maxY: 1.8, minZ: 2.9, maxZ: 3.7 },

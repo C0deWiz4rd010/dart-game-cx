@@ -1921,6 +1921,25 @@
     padding: 0.6rem 0.8rem;
     gap: 0.4rem;
   }
+
+  /* Der Turnierplan soll samt Knopf auf den Bildschirm passen. */
+  .bar__card .bracket,
+  .bar__card .bracket ol {
+    gap: 0.25rem;
+  }
+
+  .bar__card .bracket h3 {
+    margin-bottom: 0.1rem;
+    font-size: 0.75rem;
+  }
+
+  .bar__card .bracket li {
+    font-size: 0.75rem;
+  }
+
+  .bar__card .bracket li > span:not(.sr-only) {
+    padding: 0.05rem 0.4rem;
+  }
 }
 
 .bar__says {

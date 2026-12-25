@@ -94,7 +94,7 @@ const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard
   return {
     title: guest.name,
     note: guest.id === id ? de.rivals[id as keyof typeof de.rivals].title : undefined,
-    says: oneOf(quips[id].greet),
+    says: oneOf(quips[guest.id].greet),
     text: careerDe.opponents[guest.id],
     actions: next?.opponent.id === guest.id ? [{ label: careerDe.cup.rounds[app.save.career.cup?.round ?? 0], text: barDe.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
   };

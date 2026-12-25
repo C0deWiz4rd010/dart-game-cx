@@ -62,7 +62,9 @@ box(0, 4.6, WALL_Z - 0.1, 6.2, 1.6, 0.1, "dark", detail=0.2)
 # --- Bühne ---------------------------------------------------------------------------
 # In der begehbaren Fassung ist alles auf der Bühne nah an der Kamera und bekommt ein eigenes Bild.
 NEAR = "vorn" if opt.bar else "raum"
-box(0, -0.05, STAGE_Z / 2, SIDE_X * 2, 0.1, STAGE_Z, "stage", NEAR, 0.8)
+# Begehbar reicht der Boden bis unter die Rückwand, sonst bliebe an der Fuge ein Schlitz.
+UNDER = 0.2 if opt.bar else 0
+box(0, -0.05, (STAGE_Z - UNDER) / 2, SIDE_X * 2, 0.1, STAGE_Z + UNDER, "stage", NEAR, 0.8)
 box(0, 0.006, 1.35, 0.72, 0.012, 2.7, "rubber", detail=1.0)
 box(0, 0.02, 2.385, 0.72, 0.04, 0.035, "gold", detail=1.0)
 for side in (-1, 1):
@@ -200,10 +202,15 @@ class Shape:
         return keep(ob, "raum", 1.2)
 
 
+# Ecken je Rundung: Körper, kleine Kugeln, Ringe am Kopf, Arme. Begehbar kommen sechs Figuren dazu, da muss das Publikum sparen.
+NEAR_SHAPE, FAR_SHAPE = ((9, (5, 3), 5, 5), (6, (4, 3), 4, 4)) if opt.bar else ((12, (8, 5), 7, 8), (8, (5, 3), 5, 5))
+
+
 def person(x, y, z, group, near):
     """Zuschauer aus runden Formen. Das Licht kommt von hinten, Gesichter liegen im Schatten."""
     s = Shape()
-    round_, small = (12, (8, 5)) if near else (8, (5, 3))
+    round_, small, face, tube = NEAR_SHAPE if near else FAR_SHAPE
+    tiny = (5, 3) if opt.bar else (6, 4)
     tall, wide = rng.uniform(0.94, 1.08), rng.uniform(0.92, 1.2)
     shirt, skin, hair = pick(SHIRT), pick(SKIN), pick(HAIR)
     mood = rng.random()
@@ -213,15 +220,15 @@ def person(x, y, z, group, near):
     up = neck - low
     s.turned(x, low, z, [(0.15 * wide, 0), (0.155 * wide, 0.2), (0.185 * wide, up - 0.24), (0.205 * wide, up - 0.13), (0.185 * wide, up - 0.06), (0.12, up - 0.015), (0.06, up + 0.01)], shirt, round_, 0.6)
     s.turned(x, low, z, [(0.05, up - 0.03), (0.046, up + 0.09)], skin, 6)
-    s.ball(head, neck + 0.14, z - 0.025, (0.078, 0.108, 0.092), skin, (round_, 7 if near else 5))
+    s.ball(head, neck + 0.14, z - 0.025, (0.078, 0.108, 0.092), skin, (round_, face))
     if near:
-        s.ball(head, neck + 0.13, z - 0.115, (0.013, 0.02, 0.018), skin, (6, 4))
+        s.ball(head, neck + 0.13, z - 0.115, (0.013, 0.02, 0.018), skin, tiny)
     for side in (-1, 1) if near else ():
-        s.ball(head + side * 0.078, neck + 0.135, z - 0.015, (0.012, 0.026, 0.018), skin, (6, 4))
+        s.ball(head + side * 0.078, neck + 0.135, z - 0.015, (0.012, 0.026, 0.018), skin, tiny)
     if rng.random() > 0.1:
         # Hinten reicht das Haar tiefer als über der Stirn.
         length = float(rng.choice([-0.03, -0.03, -0.1]))
-        s.ball(head, neck + 0.155, z - 0.012, (0.093, 0.122, 0.106), hair, (round_, 7 if near else 5), lambda depth: 0.03 if depth < -0.045 else length)
+        s.ball(head, neck + 0.155, z - 0.012, (0.093, 0.122, 0.106), hair, (round_, face), lambda depth: 0.03 if depth < -0.045 else length)
     for side in (-1, 1):
         shoulder = Vector((x + side * 0.18 * wide, neck - 0.1, z))
         if mood < 0.22 or (mood < 0.42 and side == 1):
@@ -231,11 +238,12 @@ def person(x, y, z, group, near):
             # Klatschende Hände vor der Brust
             elbow = shoulder + Vector((side * 0.06, -0.27, -0.05))
             hand = Vector((x + side * 0.035, neck - rng.uniform(0.18, 0.3), z - 0.25))
-        s.ball(*shoulder, (0.062, 0.062, 0.06), shirt, small)
-        s.limb(shoulder, elbow, 0.055, 0.045, shirt, 8 if near else 5)
+        if near or not opt.bar:
+            s.ball(*shoulder, (0.062, 0.062, 0.06), shirt, small)
+        s.limb(shoulder, elbow, 0.055, 0.045, shirt, tube)
         if near:
             s.ball(*elbow, (0.045, 0.045, 0.045), shirt, small)
-        s.limb(elbow, hand, 0.042, 0.028, shirt if group % 2 else skin, 8 if near else 5)
+        s.limb(elbow, hand, 0.042, 0.028, shirt if group % 2 else skin, tube)
         s.ball(*hand, (0.034, 0.046, 0.03), skin, small)
     s.build(group)
     if 0.42 <= mood < 0.47:
@@ -264,7 +272,7 @@ for x in (-3.6, 0.0, 3.6):
 if opt.bar:
     halle_teile.furnish(SIDE_X, STAGE_Z)
     # Die Ecken des Raums, in dem die Kamera bleibt (HALL in src/game/bar/sites.ts).
-    corners = [(x, y, z) for x in (-6.6, 6.6) for y in (0.3, 2.95) for z in (0.1, 4.4)]
+    corners = [(x, y, z) for x in (-6.8, 6.8) for y in (0.3, 2.95) for z in (0.1, 4.4)]
     finish("halle-bar", exposure=2.2, world_colour=(0.006, 0.008, 0.018), wall_gain=0.8, eyes=corners, views={title: shot for title, shot in {
         "scheibe": ((0, 1.7, 4.3), (0, 1.4, 0), 60),
         "links": ((-1.2, 1.7, 3.9), (-4.0, 1.2, 0), 60),

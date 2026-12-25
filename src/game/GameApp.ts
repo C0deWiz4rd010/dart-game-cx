@@ -499,7 +499,8 @@ export class GameApp {
     if (!tierReached(career, 'stadt')) this.site = 'kneipe';
     this.venue = this.site;
     this.applySpace();
-    this.barGovernor = new QualityGovernor(this.governor.tier);
+    // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
+    this.barGovernor ??= new QualityGovernor(this.governor.tier);
     const visit = (this.barVisit += 1);
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.site === 'halle' ? this.hallCall() : this.pubCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
