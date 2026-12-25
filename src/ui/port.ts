@@ -5,7 +5,8 @@ import type { MatchState } from '../game/flow/matchFlow';
 import type { SaveV2 } from '../game/save/schema';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
-import type { TargetId } from '../game/bar/places';
+import type { DecorId } from '../game/bar/decor';
+import type { CardId, TargetId } from '../game/bar/places';
 import type { Sign } from '../game/bar/signs';
 import type { FigureId } from '../game/characters/figures';
 import type { MatchRequest } from './screens/setup';
@@ -44,7 +45,11 @@ export interface BarPort {
   /** So viel verdeckt die Karte am rechten und am unteren Rand, in Bildpunkten. */
   cover(right: number, bottom: number): void;
   /** Mit wem gerade die Karte offen ist. Der redet dann nicht nebenher. */
-  attend(id: TargetId | 'liste' | null): void;
+  attend(id: CardId | null): void;
+  /** Kauft ein Stück Einrichtung, stellt es auf und führt den Spieler davor. */
+  furnish(id: DecorId): void;
+  /** Führt vor ein Stück, das schon da ist. */
+  look(id: DecorId): void;
   /** Bleibt stehen, etwa solange die Liste offen ist. */
   halt(): void;
   /** Kürzt den gemeinsamen Weg zur Scheibe ab. */

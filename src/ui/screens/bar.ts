@@ -1,4 +1,5 @@
-import { BAR_PLACES, isPlace, type TargetId } from '../../game/bar/places';
+import type { DecorId } from '../../game/bar/decor';
+import { BAR_PLACES, isPlace, type CardId, type TargetId } from '../../game/bar/places';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
@@ -7,8 +8,9 @@ import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { coinChip } from '../picture';
 import { barDe } from '../texts/bar.de';
-import { cardOf, nameOf } from './barCards';
+import { cardOf, nameOf, shopItems } from './barCards';
 import type { FramedScreen } from './frame';
 import type { SetupChoice } from './setup';
 
@@ -64,7 +66,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   let walking = false;
   let near: TargetId | null = null;
   /** Was die Karte gerade zeigt. */
-  let shown: TargetId | 'liste' | null = null;
+  let shown: CardId | null = null;
   const view = { w: 0, h: 0, top: 0 };
   const boards = new Map<TargetId, { el: HTMLElement; size: SignSize }>();
 
@@ -91,7 +93,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     hide();
     router.uncover();
   };
-  const show = (what: TargetId | 'liste', title: string, note: string, content: (Node | null)[]): void => {
+  const show = (what: CardId, title: string, note: string, content: (Node | null)[]): void => {
     shown = what;
     app.bar.attend(what);
     quiet();
@@ -104,10 +106,10 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     panel.scrollTop = 0;
     measure();
     router.cover(hide);
-    panel.querySelector<HTMLElement>('.primary, .bar__goal')?.focus({ preventScroll: true });
+    (panel.querySelector<HTMLElement>('.primary, .bar__goal, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id) });
+    const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop });
     show(id, title, note, [
       says ? h('p', { class: 'bar__says' }, `„${says}“`) : null,
       text ? h('p', {}, text) : null,
@@ -118,6 +120,18 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
         ...actions.map((action, i) => h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: action.run }, h('strong', {}, action.label), action.text !== undefined && h('span', {}, action.text)))
       )
     ]);
+  };
+  /** Nach dem Kauf steht man vor dem neuen Stück. */
+  const openShop = (): void => {
+    const visit = (run: () => void) => (): void => {
+      close();
+      run();
+    };
+    const buy = (id: DecorId): void => {
+      visit(() => app.bar.furnish(id))();
+      say(barDe.shop.done(barDe.shop.decor[id][0]));
+    };
+    show('laden', barDe.shop.title, barDe.shop.text, [coinChip(app.save.wallet.coins), shopItems(app, buy, (id) => visit(() => app.bar.look(id))())]);
   };
   const openList = (): void => {
     // Sonst ginge bei der Ankunft eine Karte auf, wo eben noch die Liste war.
@@ -173,6 +187,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     if (held.size === 0) return;
     held.clear();
     steer();
+  };
+  const say = (text: string): void => {
+    window.clearTimeout(timer);
+    hint.textContent = text;
+    hint.classList.add('is-on');
+    timer = window.setTimeout(quiet, HINT_MS);
   };
   const quiet = (): void => void hint.classList.remove('is-on');
   const pixel = (event: PointerEvent): { x: number; y: number } => {

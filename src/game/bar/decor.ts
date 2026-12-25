@@ -1,0 +1,48 @@
+import type { Block, FloorPlan, Spot } from './floor';
+
+export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium';
+
+/** Ein Körper, in den die Kamera nicht fahren darf. */
+export interface Solid extends Block {
+  minY: number;
+  maxY: number;
+}
+
+export interface Decor {
+  id: DecorId;
+  /** Netze in `einrichtung.glb`. */
+  parts: readonly string[];
+  at: Spot;
+  /** Von hier sieht man es gut. */
+  stand: Spot;
+  /** Steht tief: Die Kamera schaut an der eigenen Figur vorbei. */
+  low?: boolean;
+  /** Platz am Boden, wo man nicht durchkann. */
+  block?: Block;
+  solid?: Solid;
+  /** Schatten am Boden: halbe Breite und Tiefe. */
+  shadow?: readonly [number, number];
+}
+
+/** Kaufbare Stücke für die Bar, Lage wie in `tools/blender/einrichtung.py`. Preise stehen in `UNLOCKS`. */
+export const DECOR: readonly Decor[] = [
+  { id: 'teppich', low: true, parts: ['teppich'], at: { x: 0, z: 3.5 }, stand: { x: 0.35, z: 2.1 } },
+  { id: 'lichterkette', parts: ['lichterkette'], at: { x: 0, z: 4.6 }, stand: { x: 0.6, z: 1.6 } },
+  { id: 'hirsch', parts: ['hirsch'], at: { x: 0, z: 0 }, stand: { x: 0, z: 2.6 } },
+  { id: 'hund', low: true, parts: ['korb', 'hund'], at: { x: 1.37, z: 0.36 }, stand: { x: 0.75, z: 2.2 }, block: { minX: 1.1, maxX: 1.64, minZ: -0.1, maxZ: 0.63 }, shadow: [0.36, 0.36] },
+  {
+    id: 'automat', low: true, parts: ['automat'], at: { x: -1.66, z: 0.3 }, stand: { x: -1.35, z: 1.6 }, shadow: [0.44, 0.46],
+    block: { minX: -1.99, maxX: -1.33, minZ: -0.1, maxZ: 0.67 }, solid: { minX: -2.09, maxX: -1.23, minY: 0, maxY: 1.8, minZ: -0.1, maxZ: 0.77 }
+  },
+  {
+    id: 'aquarium', low: true, parts: ['aquarium'], at: { x: 4.17, z: 2.3 }, stand: { x: 3.1, z: 1.65 }, shadow: [0.34, 0.74],
+    block: { minX: 3.94, maxX: 4.5, minZ: 1.72, maxZ: 2.88 }, solid: { minX: 3.84, maxX: 4.5, minY: 0, maxY: 1.36, minZ: 1.62, maxZ: 2.98 }
+  }
+];
+
+const KEY = 'deko:';
+export const decorKey = (id: DecorId): string => KEY + id;
+export const ownedDecor = (unlocked: readonly string[]): Decor[] => DECOR.filter(({ id }) => unlocked.includes(decorKey(id)));
+
+/** Grundriss mit allem, was dazugekauft ist. */
+export const withDecor = (plan: FloorPlan, decor: readonly Decor[]): FloorPlan => ({ ...plan, blocks: [...plan.blocks, ...decor.flatMap(({ block }) => (block ? [block] : []))] });

@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { DECOR } from '../src/game/bar/decor';
 
 const at = (path) => fileURLToPath(new URL(`../public/assets/room/${path}`, import.meta.url));
 
@@ -73,5 +74,35 @@ describe('Gebaute Räume', () => {
       expect(Math.min(...heights)).toBeGreaterThan(-0.1);
       expect(Math.max(...heights)).toBeLessThan(4);
     }
+  });
+
+  it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
+    const meshes = load('einrichtung');
+    expect(meshes.map(({ name }) => name).sort()).toEqual(DECOR.flatMap(({ parts }) => parts).sort());
+    expect(meshes.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(18000);
+    expect(statSync(at('einrichtung-extra.webp')).size).toBeLessThan(400 * 1024);
+    for (const { id, parts, at: spot, block } of DECOR) {
+      const points = meshes.filter(({ name }) => parts.includes(name)).flatMap(({ index, point }) => index.map(point));
+      const [xs, ys, zs] = [0, 1, 2].map((axis) => points.map((p) => p[axis]));
+      if (!block) {
+        // Woran man nicht stößt, liegt flach am Boden oder hängt über den Köpfen.
+        expect(Math.max(...ys) < 0.05 || Math.min(...ys) > 1.95, id).toBe(true);
+        continue;
+      }
+      expect(Math.min(...xs), id).toBeGreaterThan(block.minX - 0.02);
+      expect(Math.max(...xs), id).toBeLessThan(block.maxX + 0.02);
+      expect(Math.min(...zs), id).toBeGreaterThan(block.minZ - 0.02);
+      expect(Math.max(...zs), id).toBeLessThan(block.maxZ + 0.02);
+      expect(spot.x > block.minX && spot.x < block.maxX && spot.z > block.minZ && spot.z < block.maxZ, id).toBe(true);
+    }
+  });
+
+  it('im Aquarium ist hinter den Fischen Wasser zu sehen', () => {
+    const tank = load('einrichtung').filter(({ name }) => name === 'aquarium');
+    // Hinter dem Rand gemessen, vorbei an Pflanzen und Fischen.
+    const blue = (eye, to) => expect(see(tank, eye, to), to.join()).toBeCloseTo(1, 1);
+    for (const z of [2.06, 2.31, 2.56]) blue([3.1, 1.3, z], [4.36, 1.08, z]);
+    blue([3.4, 1.15, 1.9], [4.05, 1.12, 2.83]);
+    blue([3.4, 1.15, 2.7], [4.05, 1.12, 1.77]);
   });
 });

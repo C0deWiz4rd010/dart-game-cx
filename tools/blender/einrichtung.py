@@ -1,0 +1,375 @@
+"""Was man für Münzen in die begehbare Bar stellen kann. Aufruf: node tools/blender/build.mjs einrichtung
+
+Die Stücke stehen im fertig eingerichteten Raum und bekommen dessen Licht. Ausgegeben wird je Stück ein eigenes Netz, alle teilen
+sich das Bild `einrichtung-extra`. Der Raum selbst bleibt unverändert. Lage und Hindernisse stehen auch in src/game/bar/decor.ts.
+"""
+from bar_teile import *  # noqa: F401,F403
+
+M.update({
+    "bulb_red": glow("birne-rot", "#ff4a35", 1.5),
+    "bulb_gold": glow("birne-gold", "#ffb638", 1.5),
+    "bulb_mint": glow("birne-mint", "#3affb0", 1.1),
+    "bulb_blue": glow("birne-blau", "#4aa8ff", 1.3),
+    "fur": plaster("hirschfell", "#6b3f22", "#94603a", 0.9),
+    "fur_light": plaster("hirschfell-hell", "#c8a679", "#dcc29a", 0.9),
+    "horn": plaster("geweih", "#b89a6c", "#e0cba2", 0.6),
+    "dog": plaster("hundefell", "#a9642c", "#cf8a48", 0.95),
+    "dog_light": plaster("hundefell-hell", "#e6d3b4", "#f6ead2", 0.95),
+    "wicker": wood("korb", "#6b4524", "#9a6a3a", "#c4925a", along="x", rough=0.8),
+    "cushion": plaster("kissen", "#1f5a4c", "#2f7a66", 0.95),
+    "cab": paint("automat", "#22307a", 0.35),
+    "cab_red": paint("automat-rot", "#c7362a", 0.35),
+    "crt": glow("bildroehre", "#0a1030", 0.6),
+    "px_red": glow("punkt-rot", "#ff4a4a", 1.1),
+    "px_mint": glow("punkt-mint", "#46ffb4", 1.0),
+    "px_white": glow("punkt-weiss", "#fff6e0", 1.0),
+    "px_gold": glow("punkt-gold", "#ffc83a", 1.1),
+    "marquee": glow("leuchtkasten", "#ffcf6a", 0.9),
+    "water": glow("wasser", "#1f7fb8", 0.42),
+    "water_deep": glow("wasser-tief", "#125a90", 0.4),
+    "gravel": plaster("kies", "#b58d58", "#e2c088", 0.9),
+    "weed": glow("wasserpflanze", "#2fae5a", 0.4),
+    "fish_a": glow("fisch-orange", "#ff8a2a", 0.8),
+    "fish_b": glow("fisch-gelb", "#ffd84a", 0.8),
+    "fish_c": glow("fisch-rosa", "#ff6f9a", 0.7),
+    "bubble": glow("blase", "#c8f2ff", 0.8),
+})
+A = "extra"
+
+
+def ball(x, y, z, rx, ry, rz, mat, steps=(14, 9), detail=1.5, turn=0.0):
+    """Ellipsoid. `turn` dreht ihn um die Hochachse."""
+    n, rows = steps
+    vs, fs = [], []
+    for k in range(rows + 1):
+        a = -math.pi / 2 + math.pi * k / rows
+        for i in range(n):
+            b = i / n * math.tau
+            p = Vector((rx * math.cos(a) * math.cos(b), ry * math.sin(a), rz * math.cos(a) * math.sin(b)))
+            vs.append(g(x + p.x * math.cos(turn) + p.z * math.sin(turn), y + p.y, z - p.x * math.sin(turn) + p.z * math.cos(turn)))
+    for k in range(rows):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            fs.append((a, b, b + n, a + n))
+    return solid(vs, fs, mat, detail)
+
+
+def pipe(points, radii, mat, steps=7, detail=1.5):
+    """Schlauch durch Punkte, an den Enden zugespitzt oder geschlossen."""
+    ps = [Vector(p) for p in points]
+    vs, fs = [], []
+    for k, p in enumerate(ps):
+        way = (ps[min(k + 1, len(ps) - 1)] - ps[max(k - 1, 0)]).normalized()
+        u = way.orthogonal().normalized()
+        if k:
+            # Ohne Verdrehung von Ring zu Ring
+            u = (last - way * last.dot(way)).normalized()
+        last, v = u, way.cross(u)
+        vs += [g(*(p + (u * math.cos(i / steps * math.tau) + v * math.sin(i / steps * math.tau)) * radii[k])) for i in range(steps)]
+    for k in range(len(ps) - 1):
+        for i in range(steps):
+            a, b = k * steps + i, k * steps + (i + 1) % steps
+            fs.append((a, b, b + steps, a + steps))
+    fs += [tuple(range(steps)), tuple((len(ps) - 1) * steps + i for i in range(steps))]
+    return solid(vs, fs, mat, detail)
+
+
+def solid(vs, fs, mat, detail, soft=True):
+    ob = c.mesh_object("teil", vs, fs, M[mat])
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    if soft:
+        ob.data.shade_smooth()
+        ob.data.set_sharp_from_angle(angle=math.radians(55))
+    return keep(ob, A, detail)
+
+
+def prism(points, x0, x1, mat, detail=1.0):
+    """Umriss aus (z, y), entlang x ausgezogen."""
+    n = len(points)
+    vs = [g(x, y, z) for x in (x0, x1) for z, y in points]
+    return solid(vs, [tuple(range(n)), tuple(n + i for i in range(n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat, detail, soft=False)
+
+
+def lichterkette():
+    colours = ("bulb_gold", "bulb_red", "bulb_mint", "bulb_blue")
+    count = 0
+    for z, top in ((1.75, 2.72), (3.4, 2.75)):
+        anchors = (-4.38, -3.3, -1.1, 1.1, 3.3, 4.38)
+        for a, b in zip(anchors, anchors[1:]):
+            wide = b - a
+            sag = 0.06 + 0.055 * wide
+            steps = max(4, round(wide / 0.13))
+            line = [(a + wide * i / steps, top - sag * 4 * (i / steps) * (1 - i / steps), z) for i in range(steps + 1)]
+            pipe(line, [0.0035] * len(line), "black", 3, 0.5)
+            hangs = max(3, round(wide / 0.24))
+            for i in range(hangs):
+                t = (i + 0.5) / hangs
+                x, y = a + wide * t, top - sag * 4 * t * (1 - t)
+                lathe(x, y - 0.03, z, [(0.0085, 0), (0.0085, 0.028)], "black", 5, A, 0.8)
+                lathe(x, y - 0.085, z, [(0.0, 0), (0.017, 0.01), (0.023, 0.028), (0.016, 0.05), (0.008, 0.058)], colours[count % 4], 8, A, 1.0)
+                count += 1
+
+
+def teppich():
+    """Runder Teppich als Dartscheibe."""
+    cx, cz, y = 0.0, 3.5, 0.0052
+
+    def part(r0, r1, a0, a1, mat, lift=0.0, steps=2):
+        turn = [a0 + (a1 - a0) * i / steps for i in range(steps + 1)]
+        ring = [(r1, a) for a in turn] + ([(r0, a) for a in reversed(turn)] if r0 > 0 else [(0.0, a0)])
+        mesh([g(cx + r * math.cos(a), y + lift, cz - r * math.sin(a)) for r, a in ring], [tuple(range(len(ring)))], mat, A, 0.8)
+
+    names = {name: plaster(f"teppich-{name}", *shades, 1.0) for name, shades in {
+        "dark": ("#17181a", "#26282b"), "light": ("#cdbb8f", "#e6d8b2"), "red": ("#8f2119", "#b5342a"), "green": ("#14573f", "#1f7a5a"), "rim": ("#0f2f28", "#1a463b")}.items()}
+    M.update({f"tep_{k}": v for k, v in names.items()})
+    for i in range(20):
+        a0, a1 = (i - 0.5) / 20 * math.tau, (i + 0.5) / 20 * math.tau
+        field, ring = ("tep_dark", "tep_red") if i % 2 else ("tep_light", "tep_green")
+        for r0, r1, mat in ((0.055, 0.32, field), (0.32, 0.36, ring), (0.36, 0.54, field), (0.54, 0.585, ring), (0.585, 0.7, "tep_rim")):
+            part(r0, r1, a0, a1, mat)
+    part(0.0, 0.055, 0, math.tau * 0.9999, "tep_green", 0.0006, 20)
+    part(0.0, 0.026, 0, math.tau * 0.9999, "tep_red", 0.0012, 16)
+
+
+def hirsch():
+    """Hirschkopf über der Scheibe. Irgendwer hat mal daneben geworfen."""
+    y = 2.36
+    shield = [(0.0, -0.2), (0.12, -0.11), (0.155, 0.04), (0.14, 0.17), (0.0, 0.2), (-0.14, 0.17), (-0.155, 0.04), (-0.12, -0.11)]
+    slab("front", 0, y, shield, 0.0, 0.03, "rail", A, 1.4)
+    slab("front", 0, y, [(px * 0.86, py * 0.86) for px, py in shield], 0.028, 0.04, "walnut", A, 1.4)
+    pipe([(0, y - 0.05, -0.01), (0, y + 0.0, 0.08), (0, y + 0.05, 0.15)], [0.098, 0.082, 0.07], "fur", 12)
+    ball(0, y + 0.07, 0.175, 0.078, 0.085, 0.08, "fur", (16, 10))
+    pipe([(0, y + 0.055, 0.2), (0, y + 0.02, 0.27), (0, y - 0.005, 0.315)], [0.06, 0.046, 0.04], "fur_light", 12)
+    ball(0, y - 0.004, 0.318, 0.042, 0.036, 0.03, "fur_light")
+    ball(0, y + 0.02, 0.342, 0.024, 0.018, 0.014, "ink")
+    pipe([(-0.026, y - 0.02, 0.334), (-0.008, y - 0.03, 0.345), (0.012, y - 0.03, 0.345), (0.03, y - 0.014, 0.332)], [0.002, 0.003, 0.003, 0.002], "ink", 5)
+    for s in (-1, 1):
+        ball(s * 0.042, y + 0.095, 0.232, 0.02, 0.024, 0.014, "px_white", (10, 7), 2.0)
+        ball(s * 0.04, y + 0.092, 0.2445, 0.0095, 0.012, 0.006, "ink", (8, 6), 2.0)
+        ball(s * 0.043, y + 0.114, 0.234, 0.024, 0.009, 0.017, "fur", (10, 5))
+        pipe([(s * 0.066, y + 0.11, 0.16), (s * 0.12, y + 0.125, 0.155), (s * 0.168, y + 0.105, 0.16)], [0.014, 0.028, 0.004], "fur", 7)
+        beam = [(s * 0.036, y + 0.14, 0.165), (s * 0.075, y + 0.2, 0.15), (s * 0.15, y + 0.235, 0.145), (s * 0.215, y + 0.275, 0.15), (s * 0.235, y + 0.345, 0.16)]
+        pipe(beam, [0.016, 0.014, 0.013, 0.011, 0.003], "horn")
+        for at_, to, r in ((1, (0.07, 0.275, 0.19), 0.011), (2, (0.145, 0.32, 0.165), 0.01), (3, (0.275, 0.315, 0.175), 0.009)):
+            tip = (s * to[0], y + to[1], to[2])
+            mid = [(a + b) / 2 + d for a, b, d in zip(beam[at_], tip, (s * 0.012, -0.004, 0.01))]
+            pipe([beam[at_], mid, tip], [r, r * 0.8, 0.002], "horn", 6)
+    # Fehlwurf im Schild
+    lathe(0.1, y - 0.06, 0.04, [(0.001, 0), (0.003, 0.02), (0.0075, 0.024), (0.0085, 0.06), (0.004, 0.075), (0.0035, 0.13), (0.0, 0.135)], "brass", 8, A, 2.0, axis="z")
+    box(0.1, y - 0.06, 0.155, 0.044, 0.002, 0.05, "red", A, 2.0)
+    box(0.1, y - 0.06, 0.155, 0.002, 0.044, 0.05, "cream", A, 2.0)
+
+
+def automat():
+    """Spielautomat „Turbo 20“ links neben der Scheibe."""
+    x, half = -1.66, 0.29
+    body = [(0.0, 0.0), (0.6, 0.0), (0.6, 0.76), (0.68, 0.84), (0.66, 0.92), (0.43, 1.0), (0.34, 1.4), (0.48, 1.48), (0.48, 1.7), (0.0, 1.7)]
+    body = [(z - 0.03, y) for z, y in body]
+    for s in (-1, 1):
+        prism(body, x + s * half - 0.018, x + s * half + 0.018, "cab", 1.0)
+        # Streifen auf den Seiten
+        for low, mat in ((0.3, "cab_red"), (0.4, "px_gold")):
+            prism([(0.02, low), (0.565, low + 0.32), (0.565, low + 0.39), (0.02, low + 0.07)], x + s * (half + 0.018), x + s * (half + 0.0205), mat, 0.8)
+    inner = [(z - 0.012 if 0 < z < 0.6 else z * 0.98, y) for z, y in body]
+    prism(inner, x - half, x + half, "black", 0.8)
+    wide = half - 0.02
+
+    def pane(points, w, mat, detail=1.5, lift=0.0, dx=0.0):
+        """Fläche zwischen zwei Punkten der Vorderseite."""
+        (z0, y0), (z1, y1) = points
+        n = Vector((0, z1 - z0, -(y1 - y0))).normalized()
+        n = -n if n.z < 0 else n
+        off = Vector((0, abs(n.y) if y1 > y0 else n.y, abs(n.z))) * lift
+        vs = [g(x + dx + s * w, y + off.y, z + off.z) for s, y, z in ((-1, y0, z0), (1, y0, z0), (1, y1, z1), (-1, y1, z1))]
+        return mesh(vs, [(0, 1, 2, 3)], mat, A, detail)
+
+    # Bildschirm: liegt schräg zwischen Pult und Leuchtkasten
+    low, high = Vector((0.415, 1.03)), Vector((0.322, 1.385))
+
+    def dot(u, v, w, h_, mat, lift):
+        a, b = low.lerp(high, v - h_ / 2), low.lerp(high, v + h_ / 2)
+        out = Vector((0.355, 0.093)).normalized() * lift
+        vs = [g(x + (u + s * w / 2) * 0.46, p.y + out.y, p.x + out.x) for s, p in ((-1, a), (1, a), (1, b), (-1, b))]
+        mesh(vs, [(0, 1, 2, 3)], mat, A, 2.0)
+
+    dot(0, 0.5, 1.16, 1.0, "crt", 0.004)
+    # Eine Scheibe aus Klötzchen, darüber anfliegende Kreaturen
+    for row, line in enumerate(("..rrr..", ".rwwwr.", "rwmmmwr", "rwmymwr", "rwmmmwr", ".rwwwr.", "..rrr..")):
+        for col, char in enumerate(line):
+            if char != ".":
+                dot((col - 3) * 0.075, 0.33 - (row - 3) * 0.062, 0.07, 0.056, {"r": "px_red", "w": "px_white", "m": "px_mint", "y": "px_gold"}[char], 0.006)
+    for k, mat in ((-1, "px_mint"), (0, "px_gold"), (1, "px_mint")):
+        for row, line in enumerate(("x.x", "xxx", "x.x")):
+            for col, char in enumerate(line):
+                if char == "x":
+                    dot(k * 0.32 + (col - 1) * 0.05, 0.8 - row * 0.045, 0.046, 0.04, mat, 0.006)
+    # Leuchtkasten
+    pane([(0.451, 1.5), (0.451, 1.68)], wide, "marquee", 1.6, 0.004)
+    word("TURBO 20", "front", x, 1.555, 0.105, "cab_red", 0.451 - WALL_Z + 0.007, A, 2.6)
+    # Pult mit Knüppel und Knöpfen
+    pane([(0.632, 0.915), (0.41, 0.99)], wide, "cab_red", 1.4, 0.003)
+    lathe(x - 0.13, 0.955, 0.53, [(0.025, 0), (0.025, 0.006), (0.006, 0.01), (0.006, 0.07)], "steel", 8, A, 1.6)
+    ball(x - 0.13, 1.045, 0.53, 0.023, 0.023, 0.023, "px_red", (10, 7))
+    for i, mat in enumerate(("px_gold", "px_mint", "px_white")):
+        lathe(x + 0.02 + i * 0.075, 0.952 + (i % 2) * 0.008, 0.545 - (i % 2) * 0.02, [(0.022, 0), (0.022, 0.012), (0.0, 0.016)], mat, 10, A, 1.6)
+    # Münzklappe
+    box(x, 0.45, 0.575, 0.26, 0.34, 0.012, "steel", A, 1.0, 0.004)
+    for s in (-1, 1):
+        box(x + s * 0.06, 0.53, 0.583, 0.05, 0.07, 0.008, "black", A, 1.4)
+        box(x + s * 0.06, 0.54, 0.588, 0.006, 0.03, 0.004, "px_gold", A, 1.6)
+    lamp(x, 1.25, 0.75, 1.6, "#8fb4ff", 0.15)
+
+
+def aquarium():
+    """Aquarium unter dem rechten Fenster. Vorn ist es offen, die Scheibe sieht man ohnehin nicht."""
+    z, half, back, front = 2.3, 0.55, 4.37, 3.97
+    box((back + front) / 2, 0.29, z, back - front, 0.58, half * 2, "walnut", A, 0.9)
+    box((back + front) / 2 - 0.01, 0.595, z, back - front + 0.03, 0.03, half * 2 + 0.03, "counter", A, 1.0, 0.006)
+    box((back + front) / 2, 0.025, z, back - front + 0.02, 0.05, half * 2 + 0.02, "black", A, 0.6)
+    for s in (-1, 1):
+        box(front - 0.006, 0.31, z + s * half / 2, 0.014, 0.44, half - 0.08, "rail", A, 0.9, 0.005)
+        ball(front - 0.024, 0.33, z + s * 0.06, 0.013, 0.013, 0.013, "brass", (8, 6))
+    low, high = 0.61, 1.17
+    inner = half - 0.02
+    face = lambda pts, mat, d=1.0: mesh([g(*p) for p in pts], [(0, 1, 2, 3)], mat, A, d)  # noqa: E731
+    mid = low + 0.3
+    # Blender zeigt Flächen von beiden Seiten, das Spiel nur von vorn: Alle Normalen zeigen ins Wasser.
+    # Rückwand in zwei Tönen, Seiten, Boden aus Kies
+    face([(back - 0.01, low, z - inner), (back - 0.01, low, z + inner), (back - 0.01, mid, z + inner), (back - 0.01, mid, z - inner)], "water_deep")
+    face([(back - 0.01, mid, z - inner), (back - 0.01, mid, z + inner), (back - 0.01, high, z + inner), (back - 0.01, high, z - inner)], "water")
+    for s in (-1, 1):
+        pts = [(back - 0.01, low, z + s * inner), (front, low, z + s * inner), (front, high, z + s * inner), (back - 0.01, high, z + s * inner)]
+        face(pts if s > 0 else pts[::-1], "water")
+        box((back + front) / 2, (low + high) / 2, z + s * (half - 0.004), back - front, high - low, 0.012, "steel", A, 0.6)
+        box(front, (low + high) / 2, z + s * (half - 0.01), 0.016, high - low, 0.02, "steel", A, 1.0)
+    draw = np.random.default_rng(12)
+    rows, cols = 5, 14
+    vs = [g(front + 0.004 + (back - front - 0.012) * r / (rows - 1), low + 0.012 + 0.05 * r / (rows - 1) + draw.uniform(0, 0.018), z - inner + 2 * inner * k / (cols - 1)) for r in range(rows) for k in range(cols)]
+    solid(vs, [(r * cols + k, r * cols + k + 1, (r + 1) * cols + k + 1, (r + 1) * cols + k) for r in range(rows - 1) for k in range(cols - 1)], "gravel", 1.0)
+    # Deckel mit Licht
+    box((back + front) / 2, high + 0.035, z, back - front + 0.02, 0.07, half * 2 + 0.01, "black", A, 0.8, 0.008)
+    # Pflanzen, Steine, Fische, Blasen
+    for px, pz, tall in ((4.28, -0.42, 0.4), (4.22, -0.34, 0.28), (4.3, 0.1, 0.34), (4.26, 0.4, 0.44), (4.18, 0.46, 0.25), (4.3, -0.12, 0.24)):
+        for k in range(3):
+            a = k * 2.1 + pz * 5
+            root = Vector((px, low + 0.03, z + pz))
+            pipe([root, root + Vector((0.012 * math.cos(a), tall * 0.4, 0.04 * math.sin(a))), root + Vector((0.02 * math.cos(a + 1), tall * 0.75, -0.03 * math.sin(a))), root + Vector((0.0, tall, 0.05 * math.sin(a + 0.6)))], [0.008, 0.015, 0.012, 0.001], "weed", 4, 0.9)
+    ball(4.16, low + 0.07, z - 0.12, 0.06, 0.05, 0.085, "slate", (9, 6))
+    ball(4.12, low + 0.05, z + 0.02, 0.04, 0.035, 0.05, "slate", (9, 6))
+    for px, py, pz, size, mat, way in ((4.08, 0.86, -0.28, 0.062, "fish_a", 1), (4.14, 1.02, 0.12, 0.05, "fish_b", -1), (4.06, 0.8, 0.3, 0.055, "fish_c", -1), (4.18, 0.95, 0.38, 0.042, "fish_a", 1), (4.12, 1.06, -0.4, 0.04, "fish_b", 1)):
+        fz = z + pz
+        ball(px, py, fz, size * 0.32, size * 0.62, size, mat, (10, 7))
+        tail = fz - way * size * 0.85
+        for lift in (0.0, 0.0015):
+            pts = [g(px - lift, py, tail), g(px - lift, py + size * 0.6, tail - way * size * 0.7), g(px - lift, py - size * 0.6, tail - way * size * 0.7)]
+            mesh(pts if lift else pts[::-1], [(0, 1, 2)], mat, A, 1.4)
+        ball(px - size * 0.27, py + size * 0.18, fz + way * size * 0.55, 0.004, size * 0.17, size * 0.17, "px_white", (8, 6), 2.0)
+        ball(px - size * 0.33, py + size * 0.18, fz + way * size * 0.6, 0.003, size * 0.09, size * 0.09, "ink", (8, 6), 2.0)
+    for k in range(7):
+        ball(4.1 + 0.01 * (k % 3), 0.74 + k * 0.055, z + 0.21 + 0.014 * math.sin(k * 2.0), *[0.007 + 0.0012 * k] * 3, "bubble", (6, 5))
+    lamp(4.05, high - 0.03, z, 1.8, "#a8e6ff", 0.2)
+
+
+DOG = (1.37, 0.36)
+
+
+def korb():
+    x, z = DOG
+    lathe(x, 0.0, z, [(0.19, 0), (0.235, 0.03), (0.262, 0.08), (0.262, 0.115), (0.245, 0.13), (0.222, 0.115), (0.215, 0.07), (0.0, 0.062)], "wicker", 24, A, 1.1)
+    lathe(x, 0.05, z, [(0.216, 0.0), (0.2, 0.03), (0.12, 0.045), (0.0, 0.04)], "cushion", 20, A, 1.0)
+
+
+def hund():
+    """Kalles Hund schläft zusammengerollt. Das Spiel lässt ihn atmen, deshalb ist er ein eigenes Netz."""
+    x, z = DOG
+    y = 0.085
+    ball(x - 0.02, y + 0.075, z - 0.03, 0.158, 0.088, 0.115, "dog", (18, 11), 1.6, 0.15)
+    ball(x - 0.115, y + 0.066, z + 0.022, 0.082, 0.078, 0.085, "dog", (14, 9), 1.6)
+    ball(x + 0.09, y + 0.062, z + 0.0, 0.082, 0.074, 0.09, "dog", (14, 9), 1.6)
+    # Weiße Brust, Pfoten und der Schwanz um die Nase
+    ball(x + 0.05, y + 0.032, z + 0.09, 0.07, 0.04, 0.045, "dog_light", (12, 7), 1.6)
+    for dx, dz in ((-0.05, 0.125), (0.005, 0.142)):
+        ball(x + dx, y + 0.014, z + dz, 0.042, 0.02, 0.021, "dog_light", (10, 6), 1.6, 0.3)
+    pipe([(x - 0.17, y + 0.045, z - 0.01), (x - 0.182, y + 0.036, z + 0.065), (x - 0.13, y + 0.032, z + 0.125), (x - 0.07, y + 0.034, z + 0.15)], [0.024, 0.024, 0.021, 0.006], "dog", 8)
+    # Kopf liegt auf den Pfoten
+    hx, hy, hz = x + 0.075, y + 0.092, z + 0.105
+    ball(hx, hy, hz, 0.068, 0.058, 0.064, "dog", (16, 10), 2.0, 0.35)
+    ball(hx - 0.022, hy - 0.016, hz + 0.056, 0.036, 0.03, 0.044, "dog_light", (12, 8), 2.0, 0.35)
+    ball(hx - 0.034, hy - 0.002, hz + 0.097, 0.0135, 0.011, 0.01, "ink", (8, 6), 2.0)
+    ball(hx - 0.004, hy + 0.028, hz + 0.042, 0.013, 0.027, 0.028, "dog_light", (8, 6), 2.0)
+    for s in (-1, 1):
+        ex, ez = hx - 0.006 + s * 0.033, hz + 0.056 - s * 0.012
+        pipe([(ex - 0.011, hy + 0.012, ez), (ex, hy + 0.005, ez + 0.006), (ex + 0.011, hy + 0.012, ez - 0.002)], [0.0018, 0.003, 0.0018], "ink", 5, 2.0)
+        ear = Vector((hx + s * 0.058, hy + 0.036, hz + 0.004 - s * 0.018))
+        pipe([ear, ear + Vector((s * 0.026, -0.006, 0.012)), ear + Vector((s * 0.034, -0.045, 0.026)), ear + Vector((s * 0.026, -0.072, 0.034))], [0.016, 0.022, 0.025, 0.009], "fur", 7, 1.8)
+
+
+ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund)}
+VIEWS = {
+    "lichterkette": ((0.6, 1.5, 0.7), (-0.3, 2.45, 3.4), 46),
+    "teppich": ((0.7, 1.75, 1.75), (0, 0, 3.45), 46),
+    "hirsch": ((0.32, 2.15, 1.25), (0, 2.4, 0.12), 34),
+    "automat": ((-0.95, 1.45, 1.75), (-1.62, 0.98, 0.3), 46),
+    "aquarium": ((2.95, 1.25, 1.95), (4.2, 0.82, 2.3), 42),
+    "hund": ((1.12, 0.62, 1.0), (1.37, 0.12, 0.38), 34),
+}
+
+
+def place():
+    parts[A] = []
+    for k, build in enumerate(ITEMS.values(), 1):
+        before = len(parts[A])
+        build()
+        for ob in parts[A][before:]:
+            layer = ob.data.attributes.new("gruppe", "INT", "FACE")
+            layer.data.foreach_set("value", [k] * len(ob.data.polygons))
+        c.say(list(ITEMS)[k - 1], sum(len(p.vertices) - 2 for ob in parts[A][before:] for p in ob.data.polygons), "Dreiecke")
+
+
+def split(whole):
+    out = []
+    for k, name in enumerate(ITEMS, 1):
+        part = whole.copy()
+        part.data = whole.data.copy()
+        part.name = part.data.name = name
+        scene.collection.objects.link(part)
+        bm = bmesh.new()
+        bm.from_mesh(part.data)
+        layer = bm.faces.layers.int["gruppe"]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
+        bm.to_mesh(part.data)
+        bm.free()
+        out.append(part)
+    bpy.data.objects.remove(whole)
+    return out
+
+
+def finish_items(exposure, world_colour, eyes):
+    world = bpy.data.worlds.new("welt")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (*world_colour, 1)
+    scene.world = world
+    scene.cycles.max_bounces = 6
+    only = opt.only.split(",") if opt.only else VIEWS
+    if opt.preview:
+        for name in only:
+            eye, target, vfov = VIEWS[name]
+            view(eye, target, vfov, 640, 440, os.path.join(PREVIEW, f"deko-{name}.png"), min(opt.samples, 40), exposure)
+        return
+    # Kleine Bilder für die Liste bei Kalle
+    for name in only:
+        eye, target, vfov = VIEWS[name]
+        view(eye, target, vfov, 192, 132, os.path.join(opt.root, f"public/assets/ui/deko-{name}.webp"), 160, exposure * 1.25)
+    if opt.only:
+        return
+    scene.view_settings.exposure = 0
+    whole = join(A, parts[A], [g(*eye) for eye in eyes])
+    bake("einrichtung", whole, opt.size // 2, None, exposure)
+    whole.data.materials.clear()
+    whole.data.materials.append(c.principled("licht", (1, 1, 1)))
+    c.export_glb(os.path.join(opt.root, "public/assets/room/einrichtung.glb"), split(whole), normals=False)

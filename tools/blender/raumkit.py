@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 
-opt = c.args(("--samples", {"type": int, "default": 192}), ("--size", {"type": int, "default": 2048}), ("--bar", {"action": "store_true"}), ("--only", {"default": ""}))
+opt = c.args(("--samples", {"type": int, "default": 192}), ("--size", {"type": int, "default": 2048}), ("--bar", {"action": "store_true"}), ("--einrichtung", {"action": "store_true"}), ("--only", {"default": ""}))
 scene = c.reset()
 c.say("Rechner:", c.use_gpu(scene, opt.gpu))
 

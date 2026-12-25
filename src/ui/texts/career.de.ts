@@ -1,6 +1,7 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { TierId } from '../../game/career/ladder';
 import { avatarDe } from './avatar.de';
+import { barDe } from './bar.de';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
 
@@ -18,6 +19,8 @@ const outfitNames: Record<string, string> = Object.fromEntries(avatarDe.outfits.
 const gestureNames: Record<string, string> = {
   heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung'
 };
+
+const decorNames: Record<string, string> = Object.fromEntries(Object.entries(barDe.shop.decor).map(([id, [name]]) => [id, name]));
 
 /** Texte zu Karriere, Tagesziel, Erfolgen und Statistik. */
 export const careerDe = {
@@ -101,7 +104,7 @@ export const careerDe = {
   /** Namen der Dart-Sets stehen bei den Sets selbst, hier ergibt ihre Kennung `null`. */
   unlockName: (id: string): string | null => {
     const [kind, key] = id.split(':');
-    return ({ outfit: outfitNames, geste: gestureNames } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
+    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
   },
   daily: {
     title: 'Tagesziel',

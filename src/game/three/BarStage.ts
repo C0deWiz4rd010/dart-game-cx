@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { fovOf } from '../bar/camera';
 import { PUB, pushOut, untilWall, type FloorPlan, type Spot } from '../bar/floor';
+import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
 import { KALLE, PLACES, footprint, type Place } from '../bar/guests';
-import { BAR_PLACES, inReach, isPlace, type TargetId } from '../bar/places';
+import { BAR_PLACES, inReach, isPlace, type CardId, type TargetId } from '../bar/places';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
@@ -15,6 +16,7 @@ import { walkPace } from '../characters/timing';
 import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import type { Tier } from '../systems/QualityGovernor';
 import { Guest } from './BarGuest';
+import { BarDecor } from './BarDecor';
 import { BarTrophies, type Honours } from './BarTrophies';
 import { createFootShadow } from './room';
 
@@ -75,7 +77,7 @@ export class BarStage {
   calm = false;
   onJump: (run: () => void) => void = (run) => run();
   /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
-  host: TargetId | 'liste' | null = null;
+  host: CardId | null = null;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
   onArrive: (id: TargetId) => void = () => undefined;
   /** Ein Fuß setzt auf, eigene Schritte sind lauter. */
@@ -90,6 +92,9 @@ export class BarStage {
   private readonly shadow = createFootShadow();
   private readonly lamp = new THREE.DirectionalLight('#ffdcb0', 1.35);
   private readonly trophies = new BarTrophies();
+  private readonly decor = new BarDecor(this.shadow);
+  /** Grundriss samt Einrichtung, noch ohne Gäste. */
+  private floor: FloorPlan = PUB;
   private readonly mark: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private self: CharacterView | null = null;
   private guests: Guest[] = [];
@@ -121,7 +126,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Kneipe erreicht Figuren nicht. Warm von oben, dunkel vom Holzboden, dazu eine Lampe hinter der Kamera.
-    this.group.add(new THREE.HemisphereLight('#ffdcae', '#4a2c18', 1.15), this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group);
+    this.group.add(new THREE.HemisphereLight('#ffdcae', '#4a2c18', 1.15), this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group);
   }
 
   get isOpen(): boolean {
@@ -134,7 +139,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, talks: readonly Talk[], room: Promise<void>): Promise<void> {
+  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, decor: readonly Decor[], talks: readonly Talk[], room: Promise<void>): Promise<void> {
     this.planned = GUEST_COUNT[tier];
     this.company = [{ id: 'kalle' as FigureId, place: KALLE }, ...regulars.slice(0, PLACES.length).map((id, i) => ({ id, place: PLACES[i] }))];
     this.trophies.show(honours);
@@ -144,6 +149,9 @@ export class BarStage {
     const { visit } = this;
     this.scene.add(this.group);
     this.stroll.keys = NO_KEYS;
+    // Hindernisse gelten sofort, zu sehen ist die Einrichtung erst mit dem Raum.
+    this.floor = withDecor(PUB, decor);
+    this.look.furnish(solidsOf(decor));
     this.replan();
     const self = await this.library.create(spec, {}, 'self');
     if (visit !== this.visit) return this.drop(self);
@@ -151,6 +159,8 @@ export class BarStage {
     this.group.add(self.root);
     this.play(self, 'idle');
     await room;
+    if (visit !== this.visit) return;
+    await this.decor.show(decor);
     if (visit !== this.visit) return;
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
     for (const [i, { id, place }] of this.company.entries()) {
@@ -180,6 +190,7 @@ export class BarStage {
     this.duel = null;
     this.speech = null;
     this.shiftTo.set(0, 0);
+    this.decor.clear();
     this.group.removeFromParent();
     void this.library.trim();
   }
@@ -214,6 +225,17 @@ export class BarStage {
     if (spot) this.go(spot, null, null);
   }
 
+  /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
+  furnish(decor: readonly Decor[], fresh: Decor): void {
+    this.floor = withDecor(PUB, decor);
+    this.look.furnish(solidsOf(decor));
+    this.replan();
+    void this.decor.show(decor);
+    this.forget();
+    this.look.talking = fresh.low ?? false;
+    this.go(fresh.stand, fresh.at, null, true);
+  }
+
   /** Bleibt stehen und will nirgends mehr hin. */
   halt(): void {
     if (this.duel) return;
@@ -238,7 +260,7 @@ export class BarStage {
     this.forget();
     this.endTalk();
     const others = this.company.slice(0, this.planned).filter((entry) => entry.id !== id && entry.id !== 'kalle');
-    const plan: FloorPlan = { ...PUB, pillars: [...PUB.pillars, ...others.map(({ place }) => footprint(place))] };
+    const plan: FloorPlan = { ...this.floor, pillars: [...this.floor.pillars, ...others.map(({ place }) => footprint(place))] };
     const at = pushOut(plan, guest.at);
     this.duel = { guest, walker: new Walker(plan, at, guest.place.heading), steps: new Footfall(), from: { x: guest.at.x - at.x, z: guest.at.z - at.z }, ms: 0, restMs: 0, done };
     this.go(DUEL.self, { x: 0, z: 0 }, null);
@@ -326,6 +348,7 @@ export class BarStage {
     this.moveDuel(dtMs);
     this.gossip(dtMs);
     this.moveGuests(dtMs);
+    this.decor.update(dtMs, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
     this.mark.material.opacity = walker.goal ? 0.85 : 0.85 * (this.markMs / MARK_MS);
@@ -406,9 +429,8 @@ export class BarStage {
 
   /** Plätze zählen schon, bevor der Gast geladen ist. Sonst erschiene er mitten in der eigenen Figur. */
   private replan(): void {
-    const pillars = [...PUB.pillars, ...PLACES.slice(0, Math.max(this.planned - 1, 0)).map(footprint)];
-    const plan: FloorPlan = { ...PUB, pillars };
-    this.walker.setPlan(plan);
+    const { floor } = this;
+    this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...PLACES.slice(0, Math.max(this.planned - 1, 0)).map(footprint)] });
   }
 
   private keepGuests(count: number): void {
@@ -550,6 +572,8 @@ const toLine = (guest: Spot, eye: Spot, self: Spot): number => {
   const share = THREE.MathUtils.clamp(((guest.x - eye.x) * dx + (guest.z - eye.z) * dz) / Math.max(dx * dx + dz * dz, 1e-6), 0, 1);
   return Math.hypot(guest.x - eye.x - dx * share, guest.z - eye.z - dz * share);
 };
+
+const solidsOf = (decor: readonly Decor[]): Solid[] => decor.flatMap(({ solid }) => (solid ? [solid] : []));
 
 const matrix = new THREE.Matrix4();
 const point = new THREE.Vector3();

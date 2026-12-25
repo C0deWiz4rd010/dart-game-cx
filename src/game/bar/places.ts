@@ -4,6 +4,8 @@ import type { Spot } from './floor';
 export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer';
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
+/** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
+export type CardId = TargetId | 'liste' | 'laden';
 
 /** Ein Ort mit festem Standpunkt: `at` ist das Ding selbst, `sign` die Höhe seines Schilds. */
 export interface BarPlace {

@@ -1,6 +1,6 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
-// Räume: room (Kneipe im Match), bar (begehbare Kneipe), halle
+// Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -60,6 +60,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const halves = [0, 1].map((half) => ['dart', `--sets=${sets.filter((_, i) => i % 2 === half).join()}`]);
   const queue = targets.flatMap((name) => {
     if (name === 'bar') return [['room', '--bar']];
+    if (name === 'einrichtung') return [['room', '--bar', '--einrichtung']];
     return name === 'dart' && !flags.some((flag) => flag.startsWith('--sets')) ? halves : [[name]];
   });
   await Promise.all([0, 1].map(async () => {

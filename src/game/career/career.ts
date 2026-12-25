@@ -89,8 +89,8 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
 
 export interface Unlock {
   /**
-   * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners.
-   * Sets gibt es in der Werkstatt, Outfits im Avatar-Editor. Jubel wartet noch auf die Gesten (U).
+   * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners, `deko:` Einrichtung der Bar.
+   * Sets gibt es in der Werkstatt, Outfits und Jubel im Avatar-Editor, Einrichtung bei Kalle an der Theke.
    */
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
@@ -118,7 +118,13 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'geste:kalle', price: 70, needs: 'kalle' },
   { id: 'geste:bruno', price: 100, needs: 'bruno' },
   { id: 'geste:selma', price: 120, needs: 'selma' },
-  { id: 'geste:rex', price: 200, needs: 'cup' }
+  { id: 'geste:rex', price: 200, needs: 'cup' },
+  { id: 'deko:teppich', price: 80, needs: 'kneipe' },
+  { id: 'deko:lichterkette', price: 120, needs: 'kneipe' },
+  { id: 'deko:hirsch', price: 160, needs: 'verein' },
+  { id: 'deko:hund', price: 250, needs: 'kalle' },
+  { id: 'deko:automat', price: 300, needs: 'verein' },
+  { id: 'deko:aquarium', price: 400, needs: 'stadt' }
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {

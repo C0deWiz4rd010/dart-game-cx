@@ -1,3 +1,4 @@
+import type { DecorId } from '../../game/bar/decor';
 import type { PlaceId } from '../../game/bar/places';
 
 const places: Record<PlaceId, string> = {
@@ -8,6 +9,16 @@ const places: Record<PlaceId, string> = {
   spiegel: 'Spiegel',
   musikbox: 'Musikbox',
   tuer: 'Ausgang'
+};
+
+/** Name und ein Satz von Kalle. */
+const decor: Record<DecorId, readonly [string, string]> = {
+  teppich: ['Dartteppich', 'Drauftreten erlaubt, draufwerfen nicht.'],
+  lichterkette: ['Lichterkette', 'Hängt das ganze Jahr. Weihnachten ist, wenn ich das sage.'],
+  hirsch: ['Hirschkopf', 'Den Pfeil im Schild hat noch keiner zugegeben.'],
+  hund: ['Hund Bulli', 'Schläft fest. Wacht nur bei 180 auf, angeblich.'],
+  automat: ['Spielautomat', 'Turbo 20. Den Rekord halte ich.'],
+  aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.']
 };
 
 export const barDe = {
@@ -39,7 +50,18 @@ export const barDe = {
   },
   host: {
     fresh: 'Neu hier? Komm, ich zeig dir, wie man wirft.',
-    learn: 'Einführung'
+    learn: 'Einführung',
+    shop: 'Einrichtung',
+    shopText: (n: number, all: number) => (n === all ? 'Alles da' : `${n} von ${all} Stücken`)
+  },
+  shop: {
+    title: 'Einrichtung',
+    text: 'Bleibt für immer hier',
+    decor,
+    buy: (price: string) => `Kaufen: ${price}`,
+    look: 'Ansehen',
+    short: (missing: string) => `Dir fehlen ${missing}`,
+    done: (name: string) => `${name}: steht. Schau es dir an.`
   },
   cups: {
     none: 'Noch leer. Gewinn die Stadtmeisterschaft, dann steht hier dein Pokal.',

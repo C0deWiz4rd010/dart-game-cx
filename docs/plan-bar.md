@@ -132,9 +132,21 @@ Schritte auf Holz, Stimmen an der Theke lauter als an der Scheibe, kleine Szenen
 
 Gebaut: Alle 9 bis 18 Sekunden reden zwei Gäste miteinander, was sie sagen, steht als Sprechblase über ihnen. Es gibt 18 kurze Gespräche, bei manchen stoßen sie an. Wer sitzt, geht nicht mit zur Scheibe, dann beginnt das Spiel sofort, ebenso bei „Weniger Bewegung“. Gemessen: höchstens 78 MB Bilder, 15 Zeichenaufrufe, 79.000 Dreiecke, nach drei Partien unverändert.
 
-### Später, wenn die Bar Spaß macht
+### B6. Einrichtung
 
-Die Halle begehen, Gegner spielen im Hintergrund gegeneinander, Einrichtung für Münzen kaufen.
+Bei Kalle gibt es für Münzen Dinge für die Kneipe: Dartteppich, Lichterkette, Hirschkopf, Hund Bulli, Spielautomat und Aquarium. Gekauftes steht sofort da, man wird davor gestellt und kann es sich ansehen.
+
+Gebaut: Die Stücke stehen im Licht der Kneipe, jedes an einem festen Platz. Um Automat, Aquarium und Hundekorb geht man herum. Der Hund atmet. Teurere Stücke verlangen eine Stufe der Karriere oder einen Sieg gegen Kalle. Alles zusammen kostet 15.000 Dreiecke, ein Bild mit 5 MB und bis zu elf Zeichenaufrufe.
+
+*Fertig, wenn* mit allen Stücken jeder Ort und jeder Gast erreichbar bleibt.
+
+### B7. Partie der Gäste
+
+Die beiden stehenden Gäste spielen ab und zu gegeneinander an der Scheibe. Will man selbst werfen, machen sie Platz.
+
+### B8. Die Halle
+
+Ab der Stadtmeisterschaft führt die Tür auch in die begehbare Halle.
 
 ## Umsetzung im Code
 

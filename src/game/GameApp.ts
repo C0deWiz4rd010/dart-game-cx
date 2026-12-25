@@ -28,7 +28,8 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { COINS, bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { decorKey, ownedDecor } from './bar/decor';
 import { guestsOf } from './bar/guests';
 import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
@@ -181,6 +182,17 @@ export class GameApp {
           return app.scene.bar.present;
         },
         attend: (id) => void (this.scene.bar.host = id),
+        furnish: (id) => {
+          this.change((save) => void (save.wallet = buy(save, decorKey(id)) ?? save.wallet));
+          const owned = ownedDecor(this.save.wallet.unlocked);
+          const fresh = owned.find((decor) => decor.id === id);
+          if (fresh) this.scene.bar.furnish(owned, fresh);
+        },
+        look: (id) => {
+          const owned = ownedDecor(this.save.wallet.unlocked);
+          const old = owned.find((decor) => decor.id === id);
+          if (old) this.scene.bar.furnish(owned, old);
+        },
         halt: () => this.scene.bar.halt(),
         hurry: () => this.scene.bar.hurry(),
         stay: () => this.scene.bar.stay(),
@@ -458,7 +470,7 @@ export class GameApp {
     const guests = guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null);
     const best = bestLeg(this.save);
     const honours = { cups: this.save.career.cupsWon, best: best && barDe.slate(best.start, best.darts) };
-    void this.scene.enterBar(this.figureOf('owner'), guests, honours, talks).then(() => {
+    void this.scene.enterBar(this.figureOf('owner'), guests, honours, ownedDecor(this.save.wallet.unlocked), talks).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit === this.barVisit) this.onBarReady();
     });

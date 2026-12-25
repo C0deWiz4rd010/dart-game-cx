@@ -1,10 +1,12 @@
 import { rivalById } from '../../game/ai/roster';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
-import { matchById, openMatches } from '../../game/career/career';
+import { DECOR, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
+import { UNLOCKS, isAvailable, matchById, openMatches, type Unlock } from '../../game/career/career';
 import type { FigureId } from '../../game/characters/figures';
 import { PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import { matchTitle } from '../hud/matchView';
-import { coinChip } from '../picture';
+import { h } from '../dom';
+import { coinChip, pictureUrl } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
@@ -33,13 +35,15 @@ export interface CardContext {
   choice: SetupChoice;
   /** Zeichnet die Karte neu, wenn sich etwas geändert hat, ohne dass man geht. */
   again: () => void;
+  /** Öffnet Kalles Einrichtung. */
+  shop: () => void;
 }
 
 export const nameOf = (id: TargetId): string => (isPlace(id) ? barDe.places[id] : rivalById(id).name);
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
-const guestCard = (id: FigureId, { app, choice }: CardContext): BarCard => {
+const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = { owner: app.save.owner.name, guest: app.save.guest.name };
   const friendly = (): void => {
@@ -61,7 +65,11 @@ const guestCard = (id: FigureId, { app, choice }: CardContext): BarCard => {
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
       extra: [coinChip(save.wallet.coins), dailyCard(app)],
-      actions: fresh ? [{ label: barDe.host.learn, run: () => app.learn() }, ...fights] : fights
+      actions: [
+        ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
+        ...fights,
+        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, DECOR.length), run: shop }
+      ]
     };
   }
   return { ...card, text: careerDe.opponents[id], actions: fights };
@@ -123,6 +131,31 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     };
   },
   tuer: ({ router }) => ({ title: barDe.places.tuer, text: barDe.door.text, actions: [{ label: barDe.door.go, run: () => router.home() }] })
+};
+
+/** Kalles Liste: was es gibt, was es kostet und was noch fehlt. */
+export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: DecorId) => void): HTMLElement => {
+  const t = barDe.shop;
+  const { career, wallet } = app.save;
+  return h(
+    'ul',
+    { class: 'bar__shop' },
+    ...DECOR.map(({ id }) => {
+      const [name, text] = t.decor[id];
+      const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id)) as Unlock;
+      const owned = wallet.unlocked.includes(unlock.id);
+      const open = isAvailable(career, unlock);
+      const missing = unlock.price - wallet.coins;
+      const state = owned
+        ? h('button', { type: 'button', class: 'ghost', 'aria-label': `${name}: ${t.look}`, onclick: () => look(id) }, t.look)
+        : !open
+          ? h('small', {}, careerDe.shop.needs(unlock.needs))
+          : missing > 0
+            ? h('small', {}, `${careerDe.coins(unlock.price)}. ${t.short(careerDe.coins(missing))}`)
+            : h('button', { type: 'button', 'aria-label': `${name}, ${t.buy(careerDe.coins(unlock.price))}`, onclick: () => buy(id) }, t.buy(careerDe.coins(unlock.price)));
+      return h('li', { class: owned || (open && missing <= 0) ? undefined : 'is-far' }, h('img', { src: pictureUrl(`deko-${id}`), alt: '', width: 96, height: 66, loading: 'lazy' }), h('div', {}, h('strong', {}, name), h('p', {}, text), state));
+    })
+  );
 };
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => (isPlace(id) ? PLACE_CARDS[id](context) : guestCard(id, context));

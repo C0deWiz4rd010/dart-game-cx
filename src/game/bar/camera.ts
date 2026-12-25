@@ -1,11 +1,12 @@
 import type { Vec3 } from '../throw/flightPath';
+import type { Solid } from './decor';
 import type { Spot } from './floor';
 import { angleTo } from './Walker';
 
 /** Darin bleibt die Kamera: vor Wänden, Theke, Deckenbalken und Hängelampen. */
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
 /** Musikbox, Lampe über dem Stammtisch und Tischplatten samt Gläsern, mit etwas Luft. Hocker und Bank erreicht die Kamera nicht. */
-const SOLID = [
+const SOLID: readonly Solid[] = [
   { minX: 1.62, maxX: 2.68, minY: 0, maxY: 1.52, minZ: -0.1, maxZ: 0.62 },
   { minX: -3.45, maxX: -2.95, minY: 2.02, maxY: 3, minZ: 0.73, maxZ: 1.23 },
   { minX: -3.58, maxX: -2.82, minY: 0.6, maxY: 1, minZ: 0.6, maxZ: 1.36 },
@@ -41,9 +42,9 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22, 46, 68);
 
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
-const reach = (from: Vec3, dir: Vec3): number => {
+const reach = (from: Vec3, dir: Vec3, solids: readonly Solid[]): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
-  const solid = SOLID.map((box) => {
+  const solid = solids.map((box) => {
     let [enter, leave] = [-Infinity, Infinity];
     for (const [at, step, min, max] of [[from.x, dir.x, box.minX, box.maxX], [from.y, dir.y, box.minY, box.maxY], [from.z, dir.z, box.minZ, box.maxZ]]) {
       if (Math.abs(step) < 1e-6) {
@@ -64,11 +65,17 @@ export class FollowCamera {
   /** Im Gespräch steht die Kamera weiter seitlich, sonst verdeckt der eigene Kopf das Gesicht gegenüber. */
   talking = false;
   pitch = PITCH.start;
+  private solids = SOLID;
   private distance = DISTANCE;
   private shoulder: number | null = null;
   private quietMs = HANDS_OFF_MS;
 
   constructor(public yaw: number) {}
+
+  /** Was außer den festen Möbeln noch im Raum steht. */
+  furnish(extra: readonly Solid[]): void {
+    this.solids = [...SOLID, ...extra];
+  }
 
   /** So weit schaut die Kamera an der eigenen Figur vorbei. */
   private get aside(): number {
@@ -110,9 +117,9 @@ export class FollowCamera {
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
     const y = headY + 0.06;
-    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z });
+    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.solids);
     const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
-    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }), DISTANCE);
+    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, this.solids), DISTANCE);
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
     const most = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);
     let best = 0;

@@ -142,3 +142,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Bar B5 | Der Gegner stellt sich rechts vor die Wurflinie, bevor es losgeht | Neben der Figur wäre er auf dem Handy nicht im Bild | `DUEL` in `src/game/three/BarStage.ts` | Dauert der Weg zu lang? |
 | Bar B5 | Gäste reden alle 9 bis 18 Sekunden | Der Raum lebt, ohne dass ständig Sprechblasen aufgehen | `PAUSE_MS` in `src/game/bar/Chatter.ts` | Zu oft oder zu selten? |
 | Bar B5 | Erzeugte Klänge dürfen im Speicher 3,1 statt 3 MB belegen | Fünf Fassungen des Schritts, sonst klingt Gehen wie ein Metronom | `tests/audioBus.test.ts` | Schritte zu laut? |
+| Bar B6 | Sechs Stücke Einrichtung für 80 bis 400 Münzen, die teuren erst ab Verein, Stadtmeisterschaft oder nach einem Sieg gegen Kalle | Münzen hatten nach Sets, Outfits und Jubel kein Ziel mehr | `UNLOCKS` in `src/game/career/career.ts` | Passen die Preise zu dem, was man verdient? |
+| Bar B6 | Gekauftes steht fest an seinem Platz und lässt sich nicht wegräumen | Das Licht ist fertig ins Bild gerechnet und stimmt nur dort | `DECOR` in `src/game/bar/decor.ts` | Fehlt ein Schalter zum Ausblenden? |
+| Bar B6 | Die Einrichtung steht nur in der begehbaren Bar, nicht im Match | Im Match würde sie vom Zielen ablenken und Bildspeicher kosten | `src/game/three/BarDecor.ts` | Soll der Hirsch auch im Match hängen? |

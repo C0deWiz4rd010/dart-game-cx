@@ -234,8 +234,14 @@ if opt.bar:
         "klappe": ((2.6, 1.7, 3.2), (4.1, 0.9, 5.1), 58),
         "theke": ((0.5, 1.6, 0.6), (0, 1.2, 5), 58),
     }
-    if opt.only:
+    if opt.only and not opt.einrichtung:
         views = {title: views[title] for title in opt.only.split(",")}
-    finish("kneipe-bar", exposure=2.6, world_colour=(0.01, 0.014, 0.02), wall_gain=1.0, eyes=corners, views=views)
+    if opt.einrichtung:
+        import einrichtung
+
+        einrichtung.place()
+        einrichtung.finish_items(exposure=2.6, world_colour=(0.01, 0.014, 0.02), eyes=corners)
+    else:
+        finish("kneipe-bar", exposure=2.6, world_colour=(0.01, 0.014, 0.02), wall_gain=1.0, eyes=corners, views=views)
 else:
     finish("kneipe", exposure=2.6, world_colour=(0.01, 0.014, 0.02))
