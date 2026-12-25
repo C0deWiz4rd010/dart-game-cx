@@ -150,15 +150,16 @@ export class BoardScene {
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
-    this.setRoom('kneipe');
+    void this.setRoom('kneipe');
   }
 
   /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
-  setRoom(id: RoomId): void {
+  async setRoom(id: RoomId): Promise<void> {
     if (id === this.roomId) return;
     this.roomId = id;
-    void loadRoom(id).then((loaded) => {
-      if (this.roomId !== id) return loaded.dispose();
+    await loadRoom(id).then((loaded) => {
+      // Ohne die eigene Fassung der Bar geht man lieber durch den Match-Raum als durch den Ersatzraum.
+      if (this.roomId !== id || (loaded.isFallback && id === 'kneipe-bar' && this.room)) return loaded.dispose();
       this.room?.dispose();
       this.room = loaded;
       this.scene.add(loaded.group);
@@ -170,8 +171,8 @@ export class BoardScene {
     });
   }
 
-  /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. */
-  enterBar(spec: FigureSpec): void {
+  /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
+  async enterBar(spec: FigureSpec): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -181,7 +182,9 @@ export class BoardScene {
     this.clearPortrait();
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
-    void this.bar.enter(spec, resolveQuality(this.options.quality));
+    const ready = this.setRoom('kneipe-bar');
+    void this.bar.enter(spec, resolveQuality(this.options.quality), ready);
+    await ready;
   }
 
   leaveBar(): void {

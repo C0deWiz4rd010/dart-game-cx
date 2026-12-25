@@ -107,8 +107,8 @@ export class BarStage {
     return this.stroll.idleMs > 500;
   }
 
-  /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. */
-  async enter(spec: FigureSpec, tier: Tier): Promise<void> {
+  /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
+  async enter(spec: FigureSpec, tier: Tier, room: Promise<void>): Promise<void> {
     this.planned = GUEST_COUNT[tier];
     this.visit += 1;
     const { visit } = this;
@@ -120,6 +120,7 @@ export class BarStage {
     this.self = self;
     this.group.add(self.root);
     this.play(self, 'idle');
+    await room;
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
     for (const [i, place] of GUESTS.entries()) {
       if (i >= this.planned) return;

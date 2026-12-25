@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 ist gebaut** und unter `?bar` erreichbar. Jetzt ist der Halt: Erst nach dem Test am Handy geht es mit B2 weiter.
+Stand 25.12.2026. **B1 und B2 sind gebaut** und unter `?bar` erreichbar. John hat B2 freigegeben und gewünscht, dass es ohne Pause bis B5 weitergeht. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
@@ -99,7 +99,7 @@ Gemessen in B1 mit fünf Gästen: höchstens 18 Zeichenaufrufe und 65.000 Dreiec
 ### B2. Die ganze Kneipe
 
 - Eingangstür, Scheibenseite mit Licht, Bildern und Sitzbank, Musikbox, Spiegel, Dartkoffer, Klappen an der Theke, fehlende Rückseiten.
-- Gebaut wird in zwei Durchgängen. Der erste erzeugt den Raum fürs Match wie heute. Der zweite schreibt eine eigene Datei nur für die Bar: neue Möbel, Rückseiten und eine hellere Fassung von Boden und Scheibenwänden, die dort die alte ersetzt.
+- Gebaut wird in zwei Durchgängen. Der erste erzeugt den Raum fürs Match wie bisher. Der zweite schreibt den ganzen Raum noch einmal für die Bar, `kneipe-bar.glb` mit drei Bildern: neue Möbel, Rückseiten, hellere Scheibenseite. Anders als zuerst geplant liegt er nicht über dem Match-Raum, sondern ersetzt ihn, solange man in der Bar ist. So gibt es keine Nähte, das Licht passt überall zusammen, und es sind 39 statt 27 + 12 MB.
 - Einzige Ausnahme am Match-Raum: Die fest eingebauten Pokale auf dem linken Bord und der Text „9 Darts“ verschwinden. Sonst zeigt die Bar Siege, die es nicht gab.
 
 *Fertig, wenn* von keinem begehbaren Punkt aus eine Lücke zu sehen ist und die Match-Ansichten bis auf das Pokalbord gleich sind.
@@ -115,6 +115,7 @@ Gemessen in B1 mit fünf Gästen: höchstens 18 Zeichenaufrufe und 65.000 Dreiec
 ### B4. Orte und Herausfordern
 
 - Alle Orte der Tabelle, die Liste „Wohin?“, Schilder über den Zielen.
+- Vorschlag nach Johns Frage, ob man beim Herumgehen auch werfen kann: an der Scheibe zusätzlich „Einwerfen“, freies Werfen direkt aus dem Rundgang ohne Menü dazwischen.
 - Pokale nach gewonnenen Turnieren. Ohne Sieg ist das Bord leer und nennt den Weg dorthin.
 - Aus Match und Menüs kommt man an dieselbe Stelle in der Bar zurück. Der Weg zurück führt heute immer zur Startseite und wird dafür umgebaut.
 - Ab hier steht „Reingehen“ auf der Startseite.

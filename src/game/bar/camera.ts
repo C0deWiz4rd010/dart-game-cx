@@ -4,6 +4,11 @@ import { angleTo } from './Walker';
 
 /** Darin bleibt die Kamera: vor Wänden, Theke, Deckenbalken und Hängelampen. */
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
+/** Musikbox und Lampe über dem Stammtisch, mit etwas Luft. Alles andere ist niedriger als die Kamera. */
+const SOLID = [
+  { minX: 1.62, maxX: 2.68, minY: 0, maxY: 1.52, minZ: -0.1, maxZ: 0.62 },
+  { minX: -3.45, maxX: -2.95, minY: 2.02, maxY: 3, minZ: 0.73, maxZ: 1.23 }
+];
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
 const DISTANCE = 2.15;
 const TALK_YAW = 0.36;
@@ -31,7 +36,20 @@ export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22,
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
 const reach = (from: Vec3, dir: Vec3): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
-  return Math.max(Math.min(along(from.x, dir.x, BOX.minX, BOX.maxX), along(from.y, dir.y, BOX.minY, BOX.maxY), along(from.z, dir.z, BOX.minZ, BOX.maxZ)), 0);
+  const solid = SOLID.map((box) => {
+    let [enter, leave] = [-Infinity, Infinity];
+    for (const [at, step, min, max] of [[from.x, dir.x, box.minX, box.maxX], [from.y, dir.y, box.minY, box.maxY], [from.z, dir.z, box.minZ, box.maxZ]]) {
+      if (Math.abs(step) < 1e-6) {
+        if (at < min || at > max) return Infinity;
+        continue;
+      }
+      const [a, b] = [(min - at) / step, (max - at) / step];
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    }
+    return enter < leave && leave > 0 ? Math.max(enter, 0) : Infinity;
+  });
+  return Math.max(Math.min(...solid, along(from.x, dir.x, BOX.minX, BOX.maxX), along(from.y, dir.y, BOX.minY, BOX.maxY), along(from.z, dir.z, BOX.minZ, BOX.maxZ)), 0);
 };
 
 /** Kamera hinter der Figur. `yaw` zählt wie die Blickrichtung der Figur: 0 schaut zur Theke. */

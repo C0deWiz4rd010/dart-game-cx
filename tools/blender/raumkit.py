@@ -14,13 +14,14 @@ from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 
-opt = c.args(("--samples", {"type": int, "default": 192}), ("--size", {"type": int, "default": 2048}))
+opt = c.args(("--samples", {"type": int, "default": 192}), ("--size", {"type": int, "default": 2048}), ("--bar", {"action": "store_true"}), ("--only", {"default": ""}))
 scene = c.reset()
 c.say("Rechner:", c.use_gpu(scene, opt.gpu))
 
 #: Vorderseite der Wand hinter der Scheibe, in allen Räumen gleich
 WALL_Z = -0.045
-parts = {"wand": [], "raum": []}
+#: "vorn" gibt es nur in der begehbaren Bar: die Scheibenseite mit allem, was dort steht
+parts = {"wand": [], "raum": [], "vorn": []}
 
 
 def g(x, y, z):
@@ -105,6 +106,40 @@ def wood(name, dark, mid, light, along="x", rough=0.45, planks=None):
     links.new(colour, bsdf.inputs["Base Color"])
     bump(n, links, noise.outputs[0], bsdf, 0.25, 0.004)
     return mat
+
+
+def seams(mat, width, length, gap=0.0045):
+    """Dunkle Fugen zwischen Dielen, die von der Scheibe zur Theke laufen, dazu versetzte Stöße."""
+    n, links = nodes_of(mat)
+
+    def math_(kind, a, b=None, extra=None):
+        node = n.new("ShaderNodeMath")
+        node.operation = kind
+        for i, value in enumerate((a, b, extra)):
+            if value is None:
+                continue
+            if isinstance(value, (int, float)):
+                node.inputs[i].default_value = value
+            else:
+                links.new(value, node.inputs[i])
+        return node.outputs[0]
+
+    split = n.new("ShaderNodeSeparateXYZ")
+    links.new(position(n, links), split.inputs[0])
+    x, y = split.outputs[0], split.outputs[1]
+    across = math_("DIVIDE", x, width)
+    white = n.new("ShaderNodeTexWhiteNoise")
+    white.noise_dimensions = "1D"
+    links.new(math_("FLOOR", across), white.inputs["W"])
+    along = math_("ADD", math_("DIVIDE", y, length), white.outputs["Value"])
+    line = math_("MAXIMUM", math_("LESS_THAN", math_("FRACT", across), gap / width), math_("LESS_THAN", math_("FRACT", along), gap / length))
+    bsdf = n["Principled BSDF"]
+    mix = n.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["B"].default_value = (0.006, 0.004, 0.003, 1)
+    links.new(line, mix.inputs["Factor"])
+    links.new(bsdf.inputs["Base Color"].links[0].from_socket, mix.inputs["A"])
+    links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
 
 
 def plaster(name, dark, light, rough=0.85):
@@ -272,7 +307,7 @@ def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y"):
 
 
 def text(body, x, y, z, size, mat, tube=None, facing=1, detail=2.0, atlas="raum"):
-    """Schrift. `tube` macht daraus eine Leuchtröhre entlang der Umrisse. `facing=1` liest man von der Scheibe aus."""
+    """Schrift. `tube` macht daraus eine Leuchtröhre entlang der Umrisse. `facing` ist 1, wenn man sie von der Scheibe aus liest, sonst der Name der Wand."""
     curve = bpy.data.curves.new("schrift", "FONT")
     curve.body, curve.size, curve.align_x = body, size, "CENTER"
     curve.resolution_u = 2
@@ -282,7 +317,7 @@ def text(body, x, y, z, size, mat, tube=None, facing=1, detail=2.0, atlas="raum"
     scene.collection.objects.link(ob)
     ob.location = g(x, y, z)
     # Von der Scheibe aus blickt man nach −y in Blender, die Schrift dreht sich entsprechend um.
-    ob.rotation_euler = (math.radians(90), 0, math.radians(180) if facing == 1 else 0)
+    ob.rotation_euler = (math.radians(90), 0, math.radians({1: 180, "hinten": 180, "rechts": -90, "links": 90}.get(facing, 0)))
     bpy.context.view_layer.update()
     mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     mesh.transform(ob.matrix_world)
@@ -400,10 +435,11 @@ def denoise(path, size):
     return oiio.ImageBuf(os.path.join(os.path.dirname(path), "rein-0001.exr")).get_pixels(oiio.FLOAT)[..., :3]
 
 
-def bake(room, ob, size, eye, target, exposure):
+def bake(room, ob, size, look, exposure):
     # Glanz hängt vom Blick ab. Gebacken wird er aus der Kamera, die diesen Teil am häufigsten zeigt.
-    cam = c.camera(scene, g(*eye), g(*target))
-    scene.camera = cam
+    # Ohne feste Kamera (`look` ist None) blickt jeder Punkt gerade nach vorn, dann stimmt der Glanz von überall ungefähr.
+    if look:
+        scene.camera = c.camera(scene, g(*look[0]), g(*look[1]))
     image = bpy.data.images.new(ob.name, size, size, alpha=True, float_buffer=True)
     image.colorspace_settings.name = "Non-Color"
     for mat in ob.data.materials:
@@ -419,7 +455,7 @@ def bake(room, ob, size, eye, target, exposure):
     bpy.context.view_layer.objects.active = ob
     scene.cycles.samples = opt.samples
     scene.cycles.use_adaptive_sampling = True
-    scene.render.bake.view_from = "ACTIVE_CAMERA"
+    scene.render.bake.view_from = "ACTIVE_CAMERA" if look else "ABOVE_SURFACE"
     bpy.ops.object.bake(type="COMBINED", margin=8, use_clear=True)
     os.makedirs(PREVIEW, exist_ok=True)
     raw = os.path.join(PREVIEW, f"{room}-{ob.name}.exr")
@@ -435,6 +471,7 @@ def bake(room, ob, size, eye, target, exposure):
 #: Aus diesen Orten schaut das Spiel je in den Raum. Was von keinem aus zu sehen ist, braucht keinen Platz im Bild.
 EYES = [(sx * x, y, z) for sx in (-1, 1) for x, y, z in ((0.8, 1.5, 0.39), (0.4, 1.55, 0.74), (0.32, 1.85, 1.05), (0.0, 1.7, 1.75), (0.45, 1.7, 1.45), (0.0, 1.6, 1.0))]
 RIVAL = ((-0.8, 1.5, 0.39), (0.06, 1.4, 2.31))
+TARGET = ((0, 1.7, 1.75), (0, 1.73, 0))
 
 
 def split_crowd(whole):
@@ -461,8 +498,8 @@ def split_crowd(whole):
     return out
 
 
-def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES):
-    """Vorschau oder Backen und Ausgabe nach public/assets/room."""
+def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None):
+    """Vorschau oder Backen und Ausgabe nach public/assets/room. `views`: eigene Vorschau als {Name: (Auge, Ziel, Bildwinkel)}."""
     world = bpy.data.worlds.new("welt")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (*world_colour, 1)
@@ -471,16 +508,23 @@ def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES):
     if opt.preview:
         count = sum(len(p.vertices) - 2 for group in parts.values() for ob in group for p in ob.data.polygons)
         c.say(count, "Dreiecke vor dem Aussortieren")
+        for title, (eye, target, vfov) in (views or {}).items():
+            view(eye, target, vfov, 800, 500, os.path.join(PREVIEW, f"{name}-{title}.png"), min(opt.samples, 48), exposure)
+        if views:
+            return
         view(*RIVAL, 40, 960, 540, os.path.join(PREVIEW, f"{name}-gegner-quer.png"), min(opt.samples, 48), exposure)
         view(*RIVAL, 46, 390, 640, os.path.join(PREVIEW, f"{name}-gegner-hoch.png"), min(opt.samples, 48), exposure)
-        view((0, 1.7, 1.75), (0, 1.73, 0), 24, 960, 540, os.path.join(PREVIEW, f"{name}-scheibe-quer.png"), min(opt.samples, 48), exposure)
+        view(*TARGET, 24, 960, 540, os.path.join(PREVIEW, f"{name}-scheibe-quer.png"), min(opt.samples, 48), exposure)
         return
     bpy.ops.object.select_all(action="DESELECT")
     seen = [g(*eye) for eye in eyes]
-    wall, room = join("wand", parts["wand"], seen), join("raum", parts["raum"], seen)
-    bake(name, wall, opt.size // 2, (0, 1.7, 1.75), (0, 1.73, 0), exposure * wall_gain)
-    bake(name, room, opt.size, *RIVAL, exposure)
-    for ob in (wall, room):
+    whole = {atlas: join(atlas, group, seen) for atlas, group in parts.items() if group}
+    free = "vorn" in whole
+    bake(name, whole["wand"], opt.size // 2, None if free else TARGET, exposure * wall_gain)
+    bake(name, whole["raum"], opt.size, None if free else RIVAL, exposure)
+    if free:
+        bake(name, whole["vorn"], opt.size * 3 // 4, None, exposure)
+    for ob in whole.values():
         ob.data.materials.clear()
         ob.data.materials.append(c.principled("licht", (1, 1, 1)))
-    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [wall, *split_crowd(room)], normals=False)
+    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*(ob for atlas, ob in whole.items() if atlas != "raum"), *split_crowd(whole["raum"])], normals=False)

@@ -3,14 +3,16 @@ import { loadGltf, loadTexture } from './assets';
 import { OCHE_Z } from './units';
 
 const TIMEOUT_MS = 10000;
-/** Zwei fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie. */
-const ATLASES = ['wand', 'raum'] as const;
+/** `kneipe-bar` ist die begehbare Fassung der Kneipe. */
+export type RoomId = 'kneipe' | 'halle' | 'kneipe-bar';
 
-export type RoomId = 'kneipe' | 'halle';
+/** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in der Bar dazu die ganze Scheibenseite. */
+const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'] };
 
 /** Licht auf Figuren und Darts, passend zum gebackenen Licht des Raums. */
 export const ROOM_LIGHT: Record<RoomId, { key: string; rim: string; rimPower: number }> = {
   kneipe: { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
+  'kneipe-bar': { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
   halle: { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2 }
 };
 
@@ -80,11 +82,11 @@ export const createFootShadow = (): THREE.Mesh => {
   return mesh;
 };
 
-/** Lädt einen Raum. Das Licht steckt schon in den Bildern, deshalb kostet er nur zwei Zeichenaufrufe, dazu drei fürs Publikum. */
+/** Lädt einen Raum. Das Licht steckt schon in den Bildern, deshalb kostet er nur zwei oder drei Zeichenaufrufe, dazu drei fürs Publikum. */
 export const loadRoom = async (id: RoomId): Promise<Room> => {
   const [gltf, ...maps] = await Promise.all([
     loadGltf(`room/${id}.glb`, TIMEOUT_MS),
-    ...ATLASES.map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true }))
+    ...ATLASES[id].map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true }))
   ]);
   if (!gltf || maps.some((map) => map === null)) {
     maps.forEach((map) => map?.dispose());
@@ -92,7 +94,7 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
   }
   const group = new THREE.Group();
   const crowd: THREE.Object3D[] = [];
-  ATLASES.forEach((atlas, i) => {
+  ATLASES[id].forEach((atlas, i) => {
     const mesh = gltf.scene.getObjectByName(atlas);
     const map = maps[i] as THREE.Texture;
     map.flipY = false;

@@ -34,11 +34,11 @@ describe('Grundriss der Kneipe', () => {
 
   it('geht bei verstelltem Ziel so nah heran, wie es geht', () => {
     // Hinter der Theke, mitten im Tisch und hinter der Wand
-    for (const to of [{ x: 0, z: 5.7 }, { x: 2.75, z: 3.55 }, { x: -9, z: 2 }]) {
+    for (const to of [{ x: 0, z: 5.7 }, { x: 2.75, z: 3.55 }, { x: -9, z: 2 }, { x: -3.2, z: 0.2 }, { x: 2.15, z: 0.2 }]) {
       const path = findPath(PUB, { x: 0, z: 2 }, to);
       const end = path[path.length - 1];
       expect(clearance(PUB, end)).toBeGreaterThanOrEqual(0);
-      expect(Math.hypot(end.x - to.x, end.z - to.z)).toBeLessThan(to.x < -4.3 ? 5.2 : to.z > 5 ? 1.7 : 0.75);
+      expect(Math.hypot(end.x - to.x, end.z - to.z)).toBeLessThan(to.x < -4.3 ? 5.4 : to.z > 5 ? 1.7 : 0.9);
     }
   });
 });
@@ -145,6 +145,18 @@ describe('Gehen', () => {
 });
 
 describe('Kamera in der Bar', () => {
+  it('steckt auch nicht in der Musikbox oder der Lampe über dem Stammtisch', () => {
+    const random = mulberry(33);
+    const camera = new FollowCamera(0);
+    for (let i = 0; i < 4000; i += 1) {
+      camera.turn((random() - 0.5) * 2, (random() - 0.5) * 0.8);
+      const near = i % 2 ? { x: 1.2 + random() * 1.8, z: 0.8 + random() * 0.6 } : { x: -4 + random() * 1.8, z: 0.8 + random() * 1.2 };
+      const { eye } = camera.place(pushOut(PUB, near), 1.4, 1.78, 16);
+      expect(eye.x > 1.72 && eye.x < 2.58 && eye.y < 1.45 && eye.z < 0.52).toBe(false);
+      expect(Math.hypot(eye.x + 3.2, eye.z - 0.98) < 0.18 && eye.y > 2.1).toBe(false);
+    }
+  });
+
   it('steckt nie in einer Wand, der Theke oder einer Lampe', () => {
     const random = mulberry(21);
     for (const aspect of [0.46, 1.78]) {

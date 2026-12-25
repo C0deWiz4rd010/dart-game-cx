@@ -91,6 +91,7 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     steer();
   };
 
+  app.bar.onReady = () => fade.classList.remove('is-on');
   app.bar.onJump = (run) => {
     fade.classList.add('is-on');
     window.setTimeout(() => {
@@ -103,6 +104,8 @@ export const createBar = (router: Router, app: AppPort): FramedScreen => {
     el,
     view: stage,
     enter: () => {
+      // Dunkel, bis der Raum geladen ist, sonst sähe man kurz den Match-Raum.
+      fade.classList.add('is-on');
       hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barDe.touch : barDe.mouse;
       hint.classList.add('is-on');
       window.clearTimeout(timer);
