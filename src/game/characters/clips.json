@@ -16,6 +16,12 @@
     "bust": {"frames": 60, "loop": false},
     "win": {"frames": 90, "loop": false},
     "lose": {"frames": 75, "loop": false},
-    "intro": {"frames": 75, "loop": false}
+    "intro": {"frames": 75, "loop": false},
+    "capTip": {"frames": 84, "loop": false},
+    "airGuitar": {"frames": 100, "loop": false},
+    "bellyPat": {"frames": 90, "loop": false},
+    "flex": {"frames": 96, "loop": false},
+    "glasses": {"frames": 84, "loop": false},
+    "bow": {"frames": 105, "loop": false}
   }
 }

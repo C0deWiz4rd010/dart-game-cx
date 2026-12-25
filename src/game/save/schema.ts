@@ -38,6 +38,8 @@ export interface PlayerProfile {
   timingErrorsMs: Record<InputKind, number[]>;
   dart: DartLoadout;
   avatar: AvatarConfig | null;
+  /** Jubel nach einem Sieg, `null` ist die Siegerfaust. Fehlt in älteren Ständen. */
+  gesture?: string | null;
 }
 
 export interface SettingsV2 {
@@ -131,7 +133,8 @@ const defaultProfile = (name: string): PlayerProfile => ({
   assist: 'locker',
   timingErrorsMs: { touch: [], mouse: [], key: [] },
   dart: { ...DEFAULT_LOADOUT, colors: { ...DEFAULT_LOADOUT.colors } },
-  avatar: null
+  avatar: null,
+  gesture: null
 });
 
 export const defaultSave = (): SaveV2 => ({
@@ -237,7 +240,8 @@ const parseProfile = (value: unknown, base: PlayerProfile): PlayerProfile => {
     assist: asOneOf(raw.assist, ASSIST_IDS, base.assist),
     timingErrorsMs: { touch: samples(errors.touch), mouse: samples(errors.mouse), key: samples(errors.key) },
     dart: parseLoadout(raw.dart),
-    avatar: parseAvatar(raw.avatar)
+    avatar: parseAvatar(raw.avatar),
+    gesture: typeof raw.gesture === 'string' ? asText(raw.gesture, 24, '') || null : null
   };
 };
 

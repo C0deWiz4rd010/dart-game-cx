@@ -1,4 +1,5 @@
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
+import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
 import { LOGOS } from '../../game/characters/logos';
 import { isUnlocked } from '../../game/career/career';
 import type { AvatarConfig } from '../../game/save/schema';
@@ -10,6 +11,7 @@ import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { avatarDe as t } from '../texts/avatar.de';
+import { careerDe } from '../texts/career.de';
 import { createFrame, type FramedScreen } from './frame';
 import { lockBox } from './lock';
 
@@ -17,7 +19,7 @@ type Who = 'owner' | 'guest';
 type Tab = keyof typeof t.tabs;
 type ColourKey = keyof AvatarConfig['colors'];
 
-const VIEW_OF: Record<Tab, AvatarViewId> = { head: 'head', hair: 'head', outfit: 'body', accessory: 'head', colors: 'body', logo: 'chest' };
+const VIEW_OF: Record<Tab, AvatarViewId> = { head: 'head', hair: 'head', outfit: 'body', accessory: 'head', colors: 'body', logo: 'chest', gesture: 'party' };
 
 /** Vorschläge. Jede andere Farbe geht über das eigene Farbfeld. */
 const SWATCHES: Record<ColourKey, readonly string[]> = {
@@ -52,6 +54,8 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   let who: Who = 'owner';
   let tab: Tab = 'head';
   let draft: AvatarConfig = avatarOf('owner', null);
+  /** Angesehener Jubel, vielleicht noch gesperrt. */
+  let gesture: string | null = null;
   /** Zeichnet die Auswahl des offenen Reiters neu. */
   let fill = (): void => undefined;
 
@@ -59,6 +63,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   const saved = (): AvatarConfig => avatarOf(who, app.save[who].avatar);
   const load = (): void => {
     draft = structuredClone(saved());
+    gesture = app.save[who].gesture ?? null;
   };
   const show = (): void => void stage?.show(avatarSpec(draft, app.save[who].handedness));
   const store = (): void => {
@@ -91,7 +96,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
               h(
                 'span',
                 { class: 'looks__card' },
-                h('img', { src: assetUrl(`portraits/teile/${image}.webp`), alt: '', width: 192, height: 192 }),
+                h('img', { src: assetUrl(`portraits/${image.includes('-') ? 'teile/' : ''}${image}.webp`), alt: '', width: 192, height: 192 }),
                 h('strong', {}, text),
                 note !== undefined && h('small', {}, note)
               )
@@ -114,6 +119,30 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           box.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
         };
         return [cards('outfit', t.tabs.outfit, entries, String(draft.outfit), pick), ...(lock ? [h('p', { class: 'note' }, t.tryOn), lock] : [])];
+      };
+
+      const gestures = (): Node[] => {
+        const free = (id: string): boolean => isUnlocked(app.save.wallet, `geste:${id}`);
+        const keep = (): void => app.change((save) => void (save[who].gesture = gesture));
+        const again = (): void => {
+          stage?.play(winClip(gesture));
+          fill();
+          box.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+        };
+        const entries = [
+          { id: NONE, text: t.fist, image: 'kopf-0' },
+          ...GESTURE_IDS.map((id) => ({ id, text: careerDe.unlockName(`geste:${id}`) ?? id, image: id, ...(free(id) ? {} : { note: t.locked }) }))
+        ];
+        const lock = gesture && lockBox(router, app, `geste:${gesture}`, () => {
+          keep();
+          again();
+        });
+        const pick = (id: string): void => {
+          gesture = id === NONE ? null : id;
+          if (!gesture || free(gesture)) keep();
+          again();
+        };
+        return [cards('jubel', t.tabs.gesture, entries, gesture ?? NONE, pick), ...(lock ? [h('p', { class: 'note' }, t.tryGesture), lock] : [])];
       };
 
       const colour = (key: ColourKey): HTMLElement => {
@@ -177,7 +206,8 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           )
         ],
         colors: () => (Object.keys(t.colors) as ColourKey[]).map(colour),
-        logo: () => [logos()]
+        logo: () => [logos()],
+        gesture: gestures
       };
       fill = () => {
         box.replaceChildren(...parts[tab]());
@@ -197,6 +227,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
               onchange: () => {
                 tab = id;
                 stage?.focus(VIEW_OF[id]);
+                stage?.play(id === 'gesture' ? winClip(gesture) : 'idle');
                 fill();
               }
             }),

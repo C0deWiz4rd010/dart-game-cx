@@ -15,6 +15,8 @@ export type Shot =
   | { kind: 'impact'; from: Vec3; to: Vec3 }
   /** Gesicht und Oberkörper, `wide` für große Gesten. */
   | { kind: 'reaction'; wide: boolean; who?: Who }
+  /** Die Kamera fährt im Bogen um den Sieger. */
+  | { kind: 'winner'; who: Who }
   /** Beide nebeneinander, für Auftritt und Ergebnis. */
   | { kind: 'duel' }
   /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
@@ -55,6 +57,14 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
   }
   if (shot.kind === 'duel') {
     return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.74, h * 0.34);
+  }
+  if (shot.kind === 'winner') {
+    // Von schräg unten nach vorn, am Ende etwas näher. Arme und Hände bleiben im Bild.
+    const ease = drift * (2 - drift);
+    const angle = side * (0.62 - 0.8 * ease);
+    const distance = 2.35 - 0.25 * ease;
+    const eye = { x: -Math.sin(angle) * distance, y: h * (0.62 + 0.2 * ease), z: RIVAL_Z - Math.cos(angle) * distance };
+    return view(eye, { x: 0, y: h * 0.74, z: RIVAL_Z - 0.05 }, 0.57 - 0.03 * ease, h * (0.4 - 0.03 * ease));
   }
   if (shot.kind === 'lounge') {
     return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);

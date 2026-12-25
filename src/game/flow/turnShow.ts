@@ -23,6 +23,8 @@ export const PACE: Record<TurnStyle, TurnPace> = {
 export const TURN_LIMIT_MS: Record<TurnStyle, number> = { full: 7000, compact: 3000 };
 
 /** So lange ist ein eigener großer Moment im Bild. Vorspulen geht jederzeit. */
+/** Dauer der Siegerkamera, danach erscheint die Ergebniskarte. */
+export const WINNER_MS = 3000;
 export const MOMENT_MS = 1500;
 
 export interface StyleInput {

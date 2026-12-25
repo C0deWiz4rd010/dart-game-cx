@@ -1,14 +1,16 @@
 /** Texte zum Avatar. Die Reihenfolge der Namen folgt den Nummern im Spielstand. */
 export const avatarDe = {
   title: 'Deine Figur',
-  tile: 'Kopf, Frisur, Outfit und Farben',
+  tile: 'Kopf, Frisur, Outfit und Jubel',
   who: 'Wessen Figur?',
   parts: 'Was möchtest du ändern?',
-  tabs: { head: 'Kopf', hair: 'Frisur', outfit: 'Outfit', accessory: 'Extra', colors: 'Farben', logo: 'Logo' },
+  tabs: { head: 'Kopf', hair: 'Frisur', outfit: 'Outfit', accessory: 'Extra', colors: 'Farben', logo: 'Logo', gesture: 'Jubel' },
   heads: ['Rund', 'Kantig', 'Fein'],
   hairs: ['Kurz', 'Locken', 'Bob', 'Zopf', 'Tolle'],
   outfits: ['Trikot', 'Hoodie', 'Collegejacke'],
   accessories: ['Brille', 'Kappe', 'Schal'],
+  fist: 'Siegerfaust',
+  tryGesture: 'Nur zur Ansicht. Im Spiel jubelst du so erst, wenn dir die Geste gehört.',
   none: 'Ohne',
   surprise: 'Überrasch mich',
   locked: 'Gesperrt',

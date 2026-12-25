@@ -6,6 +6,7 @@ import { UNLOCKS, buy, isUnlocked } from '../src/game/career/career';
 import { ARM_FILES, AVATAR_COUNTS, DEFAULT_AVATAR, GUEST_AVATAR, armSpec, avatarOf, avatarSpec, pieceFiles } from '../src/game/characters/avatar';
 import { buildAvatar, type Model } from '../src/game/characters/AvatarBuilder';
 import { createFigureMaterials } from '../src/game/characters/materials';
+import { GESTURE_IDS, winClip } from '../src/game/characters/gestures';
 import { LOGOS } from '../src/game/characters/logos';
 import { PLACES, SHEET } from '../src/game/characters/mergePieces';
 import { COLOUR_SLOTS } from '../src/game/characters/types';
@@ -192,5 +193,16 @@ describe('Bilder im Editor', () => {
       'zubehoer-ohne'
     ];
     expect(names.filter((name) => !existsSync(`public/assets/portraits/teile/${name}.webp`))).toEqual([]);
+  });
+});
+
+describe('Jubel', () => {
+  it('hat für jeden Gegner eine Bewegung, die im Laden zu haben ist', () => {
+    expect(UNLOCKS.filter(({ id }) => id.startsWith('geste:')).map(({ id }) => id.slice(6)).sort()).toEqual([...GESTURE_IDS].sort());
+    expect(new Set(GESTURE_IDS.map(winClip)).size).toBe(6);
+  });
+
+  it('fällt bei unbekannter Kennung auf die Siegerfaust zurück', () => {
+    for (const id of [null, undefined, 'toString', 'niemand']) expect(winClip(id)).toBe('win');
   });
 });

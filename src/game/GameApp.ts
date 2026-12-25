@@ -42,7 +42,8 @@ import { newMatchSeed, streamFor } from './rules/rng';
 import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
 import { armSpec, avatarOf, avatarSpec } from './characters/avatar';
-import type { FigureSpec } from './characters/types';
+import { winClip } from './characters/gestures';
+import type { ClipId, FigureSpec } from './characters/types';
 import type { PlayerProfile, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
@@ -667,16 +668,22 @@ export class GameApp {
         }
         this.pace(PACE_MS.unitEnd);
         break;
-      case 'result':
-        if (state.winner !== null) this.show.finale(whoOf(state, state.winner));
-        else this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
+      case 'result': {
+        const partyMs = state.winner === null ? 0 : this.show.finale(whoOf(state, state.winner), this.winClipOf(state, state.winner), this.isCalm);
+        if (state.winner === null) this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
         this.speak(state, state.winner === null ? null : state.seats[state.winner].kind === 'bot' ? 'win' : 'lose');
         hud.setSkippable(true);
-        this.pace(PACE_MS.result, () => this.showResult(state));
+        this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
         break;
+      }
       default:
         break;
     }
+  }
+
+  private winClipOf({ seats }: MatchState, seat: number): ClipId {
+    const { rivalId, profile } = seats[seat];
+    return winClip(rivalId ?? this.save[profile ?? 'owner'].gesture);
   }
 
   /** Grundlage aller Gefühle nach einer Aufnahme. Ohne Punktestand entscheiden die Treffer. */
@@ -762,6 +769,7 @@ export class GameApp {
   private showResult(state: MatchState): void {
     this.ui.hud.setSkippable(false);
     const { winner, seats, stats, format } = state;
+    if (winner !== null) this.show.together(whoOf(state, winner));
     const best = this.isBest && (winner === null || seats[winner].profile === 'owner');
     const duel = seats.length > 1;
     // Die Karte sagt dasselbe noch einmal, die Meldung kann weg.

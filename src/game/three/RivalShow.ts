@@ -1,8 +1,8 @@
 import { dressed, type Guise } from '../characters/figures';
-import type { CharacterView, FigureSpec } from '../characters/types';
+import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import { releaseMs } from '../characters/timing';
 import type { GameClock } from '../flow/GameClock';
-import { MOMENT_MS, PACE, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
+import { MOMENT_MS, PACE, WINNER_MS, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
@@ -142,13 +142,23 @@ export class RivalShow {
     this.scene.setShot({ kind: 'reaction', wide: false, who });
   }
 
-  /** Schlussbild. Zu zweit stehen Sieger und Verlierer nebeneinander. */
-  finale(winner: Who): void {
+  /** Schlussbild: Erst feiert der Sieger allein, danach stehen beide nebeneinander. Liefert die Dauer des ersten Teils, 0 ohne ihn. */
+  finale(winner: Who, clip: ClipId, calm: boolean): number {
     const loser: Who = winner === 'self' ? 'rival' : 'self';
     this.cancel();
     this.scene.rivalDart(null);
-    this.act(winner, { clip: 'win', expression: 'cheer' });
+    this.act(winner, { clip, expression: 'cheer' });
     this.act(loser, { clip: 'lose', expression: 'sad' });
+    if (calm || !this.view(winner)) {
+      this.together(winner);
+      return 0;
+    }
+    this.scene.setShot({ kind: 'winner', who: winner });
+    return WINNER_MS;
+  }
+
+  /** Sieger und Verlierer nebeneinander, hinter der Ergebniskarte. */
+  together(winner: Who): void {
     this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true, who: winner });
   }
 

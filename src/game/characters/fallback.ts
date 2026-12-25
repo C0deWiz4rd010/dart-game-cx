@@ -116,7 +116,13 @@ const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   bust: [HANG, BOW, HANG],
   win: [HANG, UP, UP],
   lose: [HANG, BOW, BOW],
-  intro: [HANG, { ...HANG, upperArm_R: [-60, 0, 30] }, HANG]
+  intro: [HANG, { ...HANG, upperArm_R: [-60, 0, 30] }, HANG],
+  capTip: [HANG, { ...HANG, upperArm_R: [-60, 0, -60], head: [14, 0, 0] }, HANG],
+  airGuitar: [HANG, { ...HANG, upperArm_L: [-60, 0, -10], chest: [12, 0, 0] }, UP],
+  bellyPat: [HANG, { ...HANG, foreArm_R: [-90, 0, 0], foreArm_L: [-90, 0, 0] }, HANG],
+  flex: [HANG, UP, UP],
+  glasses: [HANG, { ...HANG, upperArm_R: [-60, 0, 20], foreArm_R: [-110, 0, 0] }, HANG],
+  bow: [UP, { ...BOW, hips: [30, 0, 0] }, UP]
 };
 
 /** Ganz einfache Bewegungen, falls auch die Clip-Datei fehlt. Dauer und Loslassen stimmen trotzdem. */

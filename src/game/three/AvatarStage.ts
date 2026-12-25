@@ -6,6 +6,7 @@ import { ModelStage } from './ModelStage';
 /** Ausschnitt: Höhe der Mitte und halbe Bildgröße in Metern. */
 const VIEWS = {
   body: { y: 0.87, w: 0.5, h: 0.96 },
+  party: { y: 0.95, w: 0.62, h: 1.04 },
   head: { y: 1.55, w: 0.27, h: 0.27 },
   chest: { y: 1.22, w: 0.42, h: 0.42 }
 } as const;

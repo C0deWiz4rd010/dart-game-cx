@@ -1,4 +1,4 @@
-// Baut Bewegungen und Figuren. Aufruf: npm run characters -- [kalle mia avatar …] [--fine] [--poses] [--draft] [--form]
+// Baut Bewegungen und Figuren. Aufruf: npm run characters -- [kalle mia avatar …] [--fine] [--poses] [--gestures] [--draft] [--form]
 // `avatar` steht für alle Bausteine des Avatars. Zusammengesetzt ansehen: npm run characters -- --sheet=0-1-2-n,1-0-0-1 --out=bogen
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

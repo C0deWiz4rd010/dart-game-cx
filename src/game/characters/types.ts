@@ -9,7 +9,8 @@ export type Expression = (typeof EXPRESSIONS)[number];
 
 export const CLIP_IDS = [
   'idle', 'watch', 'walk', 'stance', 'aim', 'throwCalm', 'throwHard', 'throwLob',
-  'reload', 'good', 'c180', 'miss', 'bust', 'win', 'lose', 'intro'
+  'reload', 'good', 'c180', 'miss', 'bust', 'win', 'lose', 'intro',
+  'capTip', 'airGuitar', 'bellyPat', 'flex', 'glasses', 'bow'
 ] as const;
 export type ClipId = (typeof CLIP_IDS)[number];
 export type ThrowClip = 'throwCalm' | 'throwHard' | 'throwLob';

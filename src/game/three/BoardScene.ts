@@ -20,6 +20,7 @@ import { Rival } from './Rival';
 import { createFootShadow, loadRoom } from './room';
 import { DUEL_X, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
+import { WINNER_MS } from '../flow/turnShow';
 import { TargetMark } from './TargetMark';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -427,17 +428,21 @@ export class BoardScene {
   private isShown(who: Who): boolean {
     const { shot } = this;
     if (!shot || shot.kind === 'impact' || shot.kind === 'board') return false;
-    return shot.kind === 'duel' || who === (shot.kind === 'reaction' ? shot.who ?? 'rival' : 'rival');
+    return shot.kind === 'duel' || who === this.whoIn(shot);
+  }
+
+  private whoIn(shot: Shot): Who {
+    return ('who' in shot && shot.who) || 'rival';
   }
 
   private subjectOf(shot: Shot): Subject {
     const { subject } = this.rival;
     if (shot.kind === 'duel') return { ...subject, heightM: Math.max(subject.heightM, this.self.subject.heightM) };
-    return shot.kind === 'reaction' && shot.who === 'self' ? this.self.subject : subject;
+    return this.whoIn(shot) === 'self' ? this.self.subject : subject;
   }
 
   private placeShot(shot: Shot): void {
-    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / DRIFT_MS, 1);
+    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / (shot.kind === 'winner' ? WINNER_MS : DRIFT_MS), 1);
     const { eye, target, tangents } = viewOf(shot, this.subjectOf(shot), drift);
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);

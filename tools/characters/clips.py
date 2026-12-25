@@ -245,6 +245,13 @@ def arm(side, p=None, d=None, n=None, e=None, curl=None, pinch=None):
     return out
 
 
+def merged(*parts):
+    out = {}
+    for p in parts:
+        out.update(p)
+    return out
+
+
 def both(**k):
     return {**arm("R", **k), **arm("L", **k)}
 
@@ -255,6 +262,14 @@ CROSS_R = dict(p=(0.02, -0.235, 1.03), d=(1, -0.05, 0.28), n=(0.0, 1, 0.1), e=(-
 CROSS_L = dict(p=(-0.03, -0.265, 1.0), d=(1, 0.12, 0.2), n=(0.0, 1, 0.1), e=(-0.8, 0.0, -0.8), curl=(0.2, 0.25, 0.3, 0.3))
 UP = dict(p=(-0.3, -0.06, 1.62), d=(-0.15, -0.05, 1), n=(0.4, -0.9, 0), e=(-1, 0.35, -0.2), curl="fist")
 FRONT = dict(p=(-0.17, -0.27, 1.1), d=(0.3, -0.8, 0.55), n=(0.75, -0.1, 0.4), e=(-0.8, 0.4, -0.7), curl="relax")
+
+CAP = dict(p=(-0.24, -0.25, 1.57), d=(0.6, -0.05, 0.8), n=(0.55, 0.75, -0.35), e=(-1, 0.1, -0.5), curl=(0.4, 0.35, 0.45, 0.6))
+GUITAR = merged(arm("L", p=(-0.44, -0.26, 1.24), d=(0.05, -0.35, 1), n=(0.55, 0.85, 0.25), e=(-0.5, 0.6, -1), curl=(0.45, 0.6, 0.65, 0.7)),
+                arm("R", p=(-0.1, -0.25, 1.0), d=(0.75, -0.35, -0.5), n=(0.1, 1, -0.2), e=(-1, 0.5, 0.1), curl=(0.6, 0.5, 0.6, 0.65)),
+                {"footR": np.array([-0.09, 0, 0, -20.0, 0]), "footL": np.array([0.09, 0, 0, 20.0, 0])})
+BELLY = dict(p=(-0.13, -0.28, 1.0), d=(0.85, -0.25, -0.1), n=(0.1, 1, 0.05), e=(-1, 0.3, -0.5), curl=(0.1, 0.12, 0.14, 0.16))
+BICEPS = dict(p=(-0.29, -0.03, 1.5), d=(0.35, -0.05, 1), n=(0.8, 0.2, -0.3), e=(-1, 0.05, 0.25), curl="fist")
+SPECS = dict(p=(-0.09, -0.32, 1.41), d=(0.2, 0.35, 0.95), n=(0.35, 0.9, -0.25), e=(-0.9, -0.1, -0.9), curl=(0.7, 0.05, 0.9, 1))
 
 # Stand an der Wurflinie: rechter Fuß vorn, Körper seitlich, Kopf zur Scheibe.
 STANCE = {
@@ -271,13 +286,6 @@ BACK_L = dict(p=(-0.24, -0.01, 0.95), d=(0.5, -0.4, -0.7), n=(0.8, 0.5, 0.2), e=
 
 def clip(frames, keys, loop=False, space=("chest", "chest"), spring=0.0, start=None, release=None):
     return dict(frames=frames, keys=keys, loop=loop, space={"R": space[0], "L": space[1]}, spring=spring, start=start, release=release)
-
-
-def merged(*parts):
-    out = {}
-    for p in parts:
-        out.update(p)
-    return out
 
 
 def throw(frames, release, lean=0.0, wind=1.0, late=0, end_reach=1.0, dip=0.0):
@@ -407,6 +415,66 @@ CLIPS = {
         (52, arm("R", p=(-0.19, -0.39, 1.33))),
         (74, merged(STAND, arm("L", **HIP), arm("R", **HIP))),
     ], spring=0.35),
+    # Persönliche Jubel, je Gegner einer. Alle enden in einer Haltung, die stehen bleiben kann.
+    "capTip": clip(84, [
+        (0, STAND),
+        (12, merged(arm("L", **HIP), arm("R", **CAP), {"head": vec(4, 0, -4), "chest": vec(3, 0, 6), "clavR": np.array([6.0, 4])})),
+        (20, {"head": vec(12, 0, -5)}),
+        (30, merged(arm("R", p=(-0.16, -0.42, 1.68), d=(0.35, -0.25, 0.9)), {"head": vec(16, 3, -6), "chest": vec(10, 0, 4), "shift": vec(0, 0.02, -0.02)})),
+        (42, {"head": vec(15, 4, -6)}),
+        (54, merged(arm("R", **CAP), {"head": vec(2, 0, -2), "chest": vec(1, 0, 4), "shift": vec(0, 0, -0.006)})),
+        (62, {"head": vec(-2, 3, 0)}),
+        (83, merged(STAND, arm("L", **HIP), arm("R", **HIP), {"chest": vec(-4, 0, 0), "head": vec(-4, 3, 0)})),
+    ], spring=0.25),
+    "airGuitar": clip(100, [
+        (0, STAND),
+        (12, merged(GUITAR, arm("R", p=(-0.1, -0.25, 1.07)), {"head": vec(-8, 0, 8)})),
+        *[(12 + 8 * i, merged(arm("R", p=(-0.08, -0.26, 0.9 if i % 2 else 1.08)), {
+            "head": vec(20 if i % 2 else -8, 4 if i % 4 < 2 else -4, 6), "chest": vec(6 if i % 2 else -10, 3 if i % 4 < 2 else -3, -8), "shift": vec(0.015 if i % 4 < 2 else -0.015, 0.02, -0.075 if i % 2 else -0.045)})) for i in range(1, 8)],
+        (76, merged(arm("R", p=(-0.33, -0.1, 1.62), d=(-0.2, 0, 1), n=(0.5, -0.8, 0), e=(-1, 0.3, -0.2), curl="fist"), {"head": vec(-16, 0, 4), "chest": vec(-12, 0, -4), "shift": vec(0, 0.02, -0.03)})),
+        (86, arm("R", p=(-0.31, -0.13, 1.54))),
+        (99, merged(arm("R", p=(-0.33, -0.1, 1.61)), {"head": vec(-12, 0, 6)})),
+    ], spring=0.4),
+    "bellyPat": clip(90, [
+        (0, STAND),
+        (10, merged(both(**BELLY), {"chest": vec(-6, 0, 0), "head": vec(-6, 0, 0), "shift": vec(0, -0.01, -0.012)})),
+        *[(10 + 7 * i, merged(arm("R" if i % 2 else "L", p=(-0.13, -0.38, 1.02)), arm("L" if i % 2 else "R", **BELLY), {
+            "chest": vec(-8, 0, 3 if i % 2 else -3), "head": vec(-12, 3 if i % 2 else -3, 0), "shift": vec(0, -0.012, -0.02 if i % 2 else -0.006)})) for i in range(1, 7)],
+        (62, merged(both(p=(-0.42, -0.2, 1.2), d=(-0.7, -0.6, 0.35), n=(0.1, -0.35, 0.95), e=(-0.5, 0.6, -0.8), curl="spread"), {"chest": vec(-10, 0, 0), "head": vec(-14, 0, 0), "shift": vec(0, 0, 0)})),
+        (72, both(p=(-0.41, -0.2, 1.16))),
+        (89, merged(both(**BELLY), {"chest": vec(-4, 0, 0), "head": vec(-4, 0, 0)})),
+    ], spring=0.4),
+    "flex": clip(96, [
+        (0, STAND),
+        (10, merged(both(p=(-0.26, -0.16, 0.98), d=(0, -0.8, 0.3), n=(0.9, 0, 0.3), e=(-0.8, 0.6, -0.4), curl="fist"), {"shift": vec(0, 0, -0.06), "chest": vec(9, 0, 0), "head": vec(8, 0, 0)})),
+        (20, merged(both(**BICEPS), {"shift": vec(0, 0, 0), "chest": vec(-8, 0, 0), "head": vec(-6, 0, 24), "clavR": np.array([7.0, 0]), "clavL": np.array([7.0, 0])})),
+        (28, both(p=(-0.29, -0.03, 1.47))),
+        (36, merged(both(p=(-0.27, -0.03, 1.5)), {"head": vec(-6, 0, -24)})),
+        (44, both(p=(-0.29, -0.03, 1.47))),
+        (56, merged(both(p=(-0.12, -0.3, 1.03), d=(0.75, -0.55, -0.35), n=(0.3, 0.85, -0.3), e=(-1, 0.3, 0.25), curl="fist"), {"chest": vec(16, 0, 0), "spine": vec(8, 0, 0), "head": vec(-14, 0, 0), "shift": vec(0, 0.02, -0.07), "clavR": np.array([9.0, 8]), "clavL": np.array([9.0, 8])})),
+        (66, both(p=(-0.13, -0.31, 1.05))),
+        (80, merged(both(**BICEPS), {"shift": vec(0, 0, 0), "spine": vec(2, 0, 0), "chest": vec(-8, 0, 0), "head": vec(-10, 0, 0), "clavR": np.array([7.0, 0]), "clavL": np.array([7.0, 0])})),
+        (95, both(p=(-0.28, -0.03, 1.48))),
+    ], spring=0.35),
+    "glasses": clip(84, [
+        (0, STAND),
+        (14, merged(arm("L", **CROSS_L), arm("R", **SPECS), {"head": vec(8, 0, 0), "chest": vec(2, 0, 4)})),
+        (22, merged(arm("R", p=(-0.075, -0.33, 1.44)), {"head": vec(-4, 0, 0)})),
+        (34, {"head": vec(-5, 2, -3)}),
+        (46, merged(arm("R", p=(-0.3, -0.33, 1.2), d=(-0.35, -0.75, 0.55), n=(0.3, -0.45, 0.85), e=(-0.7, 0.4, -0.8), curl="open"), {"head": vec(3, 5, 6), "chest": vec(1, 0, -4)})),
+        (60, merged(arm("R", p=(-0.31, -0.33, 1.18)), {"head": vec(4, 5, 4)})),
+        (83, merged(arm("R", **CROSS_R), arm("L", **CROSS_L), {"head": vec(-3, 0, 0), "chest": vec(-2, 0, 0)})),
+    ], spring=0.12),
+    "bow": clip(105, [
+        (0, STAND),
+        (14, merged(arm("R", p=(-0.4, -0.12, 1.55), d=(-0.45, -0.2, 0.9), n=(0.6, -0.8, 0.1), e=(-1, 0.4, -0.4), curl="open"), arm("L", **HIP), {"chest": vec(-7, 0, -8), "head": vec(-12, 0, 4)})),
+        (34, merged(arm("R", p=(0.0, -0.26, 1.04), d=(1, -0.1, 0.05), n=(0, 1, 0.1), e=(-0.8, 0.2, -0.7), curl="relax"), arm("L", p=(-0.4, 0.12, 1.12), d=(-0.8, 0.45, 0.1), n=(0.1, -0.2, -1), e=(-0.4, 0.8, -0.4), curl="open"),
+                    {"hips": vec(26, 0, 0), "spine": vec(20, 0, 0), "chest": vec(18, 0, 0), "neck": vec(6, 0, 0), "head": vec(12, 0, 0), "shift": vec(0, 0.13, -0.05), "footR": np.array([-0.0, -0.09, 0, -16.0, 0]), "footL": np.array([0.012, 0.09, 0, 24.0, 0])})),
+        (50, {"head": vec(15, 0, 0)}),
+        (70, merged(both(p=(-0.43, -0.12, 1.36), d=(-0.85, -0.25, 0.45), n=(0.25, -0.75, 0.6), e=(-0.5, 0.7, -0.6), curl="open"), {"hips": vec(0, 0, 0), "spine": vec(2, 0, 0), "chest": vec(-9, 0, 0), "neck": vec(-2, 0, 0), "head": vec(-14, 0, 0), "shift": vec(0, 0, -0.006)})),
+        (84, merged(both(p=(-0.43, -0.12, 1.39)), {"head": vec(-13, 0, 14)})),
+        (104, merged(both(p=(-0.42, -0.12, 1.33)), {"head": vec(-10, 0, -8)})),
+    ], spring=0.2),
 }
 
 CHANNELS = [k for k in merged(STAND, STANCE) if k != "space"]
