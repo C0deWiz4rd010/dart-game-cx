@@ -72,7 +72,8 @@ def build_figure(spec, scale, size, form=False):
     rig = Rig(spec.get("legScale", 1), spec.get("armScale", 1), spec.get("handScale", 1))
     names = rig.deform
     items = shape_parts(spec, rig, scale)
-    casters = [item for other in spec.get("casters", []) for item in shape_parts(other, Rig(1, 1, spec.get("handScale", 1)), 0.5)]
+    # Dasselbe Skelett, sonst stehen die Schattenwerfer in anderer Höhe und schneiden Flächen weg.
+    casters = [item for other in spec.get("casters", []) for item in shape_parts(other, rig, 0.5)]
     drop_hidden(items, casters)
     for item in items:
         part, co = item["part"], item["co"]
