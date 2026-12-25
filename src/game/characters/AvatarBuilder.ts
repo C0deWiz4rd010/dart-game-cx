@@ -17,13 +17,18 @@ const meshOf = (scene: THREE.Object3D, name: string): THREE.SkinnedMesh | null =
   return found instanceof THREE.SkinnedMesh ? found : null;
 };
 
+/** Für das Relief reicht die halbe Kantenlänge. Zu zweit spart das 10 MB Bildspeicher. */
+const RELIEF_SCALE = 0.5;
+
 /** Legt die Karten der Bausteine auf ein gemeinsames Bild. Fehlt eine, bleibt der Platz glatt. */
-const paintSheet = (base: string, sources: [Place, THREE.Texture | null][], logo: string | null): THREE.CanvasTexture | null => {
+const paintSheet = (scale: number, base: string, sources: [Place, THREE.Texture | null][], logo: string | null): THREE.CanvasTexture | null => {
   const canvas = document.createElement('canvas');
-  canvas.width = SHEET.w;
-  canvas.height = SHEET.h;
+  canvas.width = SHEET.w * scale;
+  canvas.height = SHEET.h * scale;
   const ink = canvas.getContext('2d');
   if (!ink) return null;
+  ink.scale(scale, scale);
+  ink.imageSmoothingQuality = 'high';
   ink.fillStyle = base;
   ink.fillRect(0, 0, SHEET.w, SHEET.h);
   for (const [place, texture] of sources) {
@@ -69,8 +74,8 @@ export const buildAvatar = async (parts: AvatarParts, read: Read): Promise<Model
   if (patch && logoById(parts.logo)) pieces.push({ geometry: patch.geometry, place: 'logo', slot: COLOUR_SLOTS.indexOf('accent') });
   body.geometry = mergePieces(pieces);
   const maps: FigureMaps = {
-    normal: paintSheet('#8080ff', models.map(([place, model]) => [place, model?.maps.normal ?? null]), null),
-    shade: paintSheet('#dadada', models.map(([place, model]) => [place, model?.maps.shade ?? null]), parts.logo),
+    normal: paintSheet(RELIEF_SCALE, '#8080ff', models.map(([place, model]) => [place, model?.maps.normal ?? null]), null),
+    shade: paintSheet(1, '#dadada', models.map(([place, model]) => [place, model?.maps.shade ?? null]), parts.logo),
     cut: true
   };
   release();

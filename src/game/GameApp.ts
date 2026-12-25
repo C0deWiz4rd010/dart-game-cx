@@ -586,7 +586,12 @@ export class GameApp {
         }
         break;
       case 'unitEnd':
-        if (bot || !this.ownMoment(state)) this.show.visitEnd((bot ? ownMood : watchMood)(visitResult(state)));
+        if (bot) {
+          this.show.visitEnd(ownMood(visitResult(state)));
+        } else {
+          this.show.react(watchMood(visitResult(state)));
+          this.ownMoment(state);
+        }
         this.pace(PACE_MS.unitEnd);
         break;
       case 'result':

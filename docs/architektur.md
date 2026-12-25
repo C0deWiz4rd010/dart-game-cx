@@ -114,3 +114,13 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `GameApp` bucht in der Phase `result`: erst `bookRecord` für das letzte Leg, dann `bookById`. Die Ergebniskarte kommt später und zeigt nur an.
 - Turniergäste und Rückkehrer sind Figuren in anderen Farben (`Guise` mit `baseId` und `palette`). `dressed` mischt sie mit den Grundfarben. Im Match steht als `rivalId` die Grundfigur, Name und Stärke stehen am Platz.
 - Nach Änderungen an `outfits` in `ladder.ts` die Porträts neu aufnehmen: Dev-Server starten, dann `node tools/characters/portraits.mjs`.
+
+## Avatar
+
+- Eine Beschreibung für Blender und Spiel: `src/game/characters/avatar.json`. Reihenfolge der Listen = Nummern im Spielstand, also nur hinten anfügen und die Grenzen in `schema.ts` (`parseAvatar`) mitziehen.
+- Bausteine bauen: `node tools/characters/all.mjs avatar` (alle), einzeln `avatar-kopf-N`, `avatar-haar-N[-kappe]`, `avatar-outfit-N`, `avatar-zubehoer-N`, `arm-trikot`, `arm-college`. `--form` lässt das Backen weg, `--sheet=kopf-haar-outfit-zubehoer,…` zeichnet Kontrollbilder nach `assets-src/.build/figuren/`.
+- Laufzeit: `avatarSpec` macht aus dem Spielstand eine gewöhnliche `FigureSpec` mit `parts`. `CharacterLibrary` lässt sie von `buildAvatar` zusammensetzen: ein Netz `geo_body`, dazu `geo_face` vom Kopf, Karten auf festen Plätzen (`PLACES`). Alle Bausteine teilen Skelett und Quantelung.
+- Die Kennung enthält Teile und Logo, aber keine Farben. Umfärben läuft nur über `setColours`.
+- Fehlt Kopf oder Outfit, erscheint die Ersatzfigur. Fehlende Haare oder Extras entfallen.
+- Bühne: `BoardScene.self` ist der eigene Avatar, `BoardScene.rival` das Gegenüber (Gegner oder Gast). `RivalShow` führt Regie für beide, die Einstellung `duel` zeigt sie nebeneinander.
+- Budget zu zweit gemessen: 11 Zeichenaufrufe, 47.000 Dreiecke, 78 MB Texturen, mit zwei verschiedenen Ärmeln rund 89 MB von 96 MB. Für größere Karten ist kein Platz mehr.

@@ -86,7 +86,7 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
 export interface Unlock {
   /**
    * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners.
-   * Angeboten werden bisher nur Sets, Outfits brauchen den Avatar (M) und Jubel die Gesten (U).
+   * Sets gibt es in der Werkstatt, Outfits im Avatar-Editor. Jubel wartet noch auf die Gesten (U).
    */
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
