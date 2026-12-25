@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. Noch nichts gebaut. Umgesetzt wird erst nach Freigabe.
+Stand 25.12.2026. Noch nichts gebaut, umgesetzt wird erst nach Freigabe. Zwei unabhängige Prüfungen gegen den Code sind eingearbeitet.
 
 ## Ziel
 
@@ -8,96 +8,139 @@ Man geht mit der eigenen Figur durch die Kneipe „Zum Pfeil“, trifft die Gegn
 
 Die Startseite bleibt. Vom Start bis zum ersten Wurf reicht weiter ein Tipp (Leitlinie 1 im [Konzept](concept.md)). Dazu kommt ein Knopf „Reingehen“.
 
-## Was schon da ist
+![Probebild: eigene Figur von hinten, Kalle vor der Theke](reviews/bar-probe.png)
 
-Am 25.12.2026 mit einer Probekamera auf Augenhöhe und in den Dateien nachgemessen:
+Probebild aus dem laufenden Spiel mit den heutigen Modellen, von Hand gestellt und mit einem zusätzlichen Licht hinter der Kamera.
+
+## Was schon da ist
 
 | Baustein | Stand |
 |---|---|
 | Kneipe | Vollständiger Raum in echten Maßen, 8,8 × 6,4 m. Von der Scheibe zur Theke sieht er auch aus der Nähe gut aus |
-| Figuren | Sechs Gegner und die eigene Figur, mit Blick, Mimik, Sprechen und Stehen. Ein Gehzyklus ist vorhanden, wird aber noch nirgends benutzt |
-| Menüs | Alle Ziele gibt es schon als Bildschirme. Die Bar braucht nur Wege dorthin |
+| Figuren | Sechs Gegner und die eigene Figur, mit Blick, Mimik, Sprechen und Stehen |
+| Menüs | Karriere, Darts, Aussehen, Statistik, Spielarten und Gegner gibt es als Bildschirme |
 | Klang | Musik und Stimmengewirr laufen, die Lautstärke lässt sich je Ort stellen |
-
-![Probebild: eigene Figur von hinten, Kalle vor der Theke](reviews/bar-probe.png)
-
-Probebild aus dem laufenden Spiel, mit den heutigen Modellen von Hand gestellt.
 
 ## Was fehlt
 
-1. **Die Rückseiten.** Beim Bauen fällt weg, was die Spielkamera nie sieht. Hinter der Theke fehlen deshalb halbe Lampen, Hocker und Zapfhähne.
-2. **Die Scheibenseite.** Sie ist fast schwarz und leer, und eine Eingangstür gibt es nicht.
+1. **Rückseiten.** Beim Bauen fällt weg, was die Spielkamera nie sieht. Von hinter der Theke aus fehlen halbe Lampen, Hocker und Zapfhähne.
+2. **Scheibenseite.** Sie ist fast schwarz und leer. Eine Eingangstür gibt es nicht.
 3. **Bewegung.** Laufen, Drehen, Hindernisse und eine Kamera, die der Figur folgt.
-4. **Licht für Figuren.** Alle Lampen zielen auf die Wurflinie. Von hinten ist die eigene Figur heute fast schwarz. Ein Licht, das der Kamera folgt, löst das, siehe Probebild.
-5. **Haltungen für Gäste.** Sitzen, Anlehnen, Trinken, Zapfen.
-
-## Grenzen auf dem Handy
-
-| | Erlaubt | Erwartet in der Bar |
-|---|---|---|
-| Dreiecke | 120.000 | rund 90.000: Raum 21.000, neue Flächen 12.000, eigene Figur bis 11.500, fünf Gäste zu je 8.400 |
-| Bildspeicher | 96 MB | rund 80 MB, aber nur mit kleineren Bildern für die Gäste |
-
-**Der Bildspeicher ist der Engpass.** Ein Gegner belegt heute 11 MB, der Raum 28 MB, die neue Raumhälfte käme mit bis zu 22 MB dazu. Fünf Gäste in voller Auflösung sprengen die Grenze. Mit halber Kantenlänge braucht ein Gast nur 3 MB. Wer ein Match beginnt, bekommt seinen Gegner wieder in voller Auflösung.
+4. **Ein brauchbarer Gang.** Der vorhandene Gehzyklus macht sehr kleine Schritte, für die eigene Figur nur gut 0,5 m/s. Schneller abgespielt trippelt sie, und die Füße rutschen.
+5. **Licht für Figuren.** Alle Lampen zielen auf Scheibe und Wurflinie. Woanders sind Figuren fast schwarz.
+6. **Haltungen für Gäste.** Sitzen, Anlehnen, Trinken, Zapfen.
 
 ## Vorgeschlagene Entscheidungen
 
 | Frage | Vorschlag | Grund |
 |---|---|---|
-| Ansicht | Von hinten über die Schulter, die eigene Figur ist zu sehen | Der Avatar bekommt endlich einen Auftritt, und auf dem Handy wird einem weniger schnell schwindlig als in der Ich-Ansicht. B1 zeigt beide zum Vergleich |
+| Ansicht | Von hinten, leicht seitlich über die Schulter | Der Avatar bekommt einen Auftritt, und die Bildmitte bleibt frei. In der Ich-Ansicht wird einem auf dem Handy leichter schwindlig. B1 zeigt beide zum Vergleich |
 | Steuerung | Auf eine Stelle, eine Person oder ein Ding tippen, die Figur geht hin. Ziehen dreht den Blick. Am Rechner auch WASD und Pfeiltasten | Ein Finger genügt, wie beim Werfen |
 | Rolle | Zusätzlich zur Startseite | Wer nur werfen will, verliert keine Zeit |
-| Gäste | Höchstens fünf zugleich, wechselnd nach Karrierestand | Speicher, und der Raum bleibt übersichtlich |
+| Gäste | Höchstens fünf zugleich, Kalle eingerechnet, wechselnd nach Karrierestand | Bildspeicher und Übersicht |
+| Hinter der Theke | Für die eigene Figur gesperrt, mit einer Klappe an jedem Ende | Dort sind nur 70 cm Platz, zu eng für die Kamera |
 | Bewegungen | Selbst gebaut, wie die bisherigen | Kein Download nötig. Die CMU-Datenbank bleibt Reserve, nur nach Rückfrage |
 
 ## Wohin man gehen kann
 
+Jeder Ort hat einen festen Standpunkt mit Blickrichtung.
+
 | Ort | Führt zu |
 |---|---|
-| Scheibe | Match gegen den zuletzt gewählten Gegner, freies Training |
+| Scheibe | Karte mit: Weiterspielen (wenn etwas offen ist), gegen den letzten Gegner, zu zweit, andere Spielarten und Training |
 | Gast antippen | Kurzer Spruch, dann „Herausfordern“ |
-| Kalle hinter der Theke | Tagesziel und Münzen |
-| Pokalregal | Karriere. Gewonnene Turniere stehen dort als Pokale |
-| Kreidetafel | Statistik und Bestwerte |
+| Kalle, vorn an der Theke | Tagesziel und Münzen. Wer die Einführung noch nicht kennt, wird begrüßt und bekommt sie zuerst angeboten |
+| Pokalbord am Thekenende | Karriere. Gewonnene Turniere stehen dort als Pokale |
+| Kreidetafel über dem Pokalbord | Statistik, darauf das eigene beste Leg |
 | Dartkoffer auf dem Stehtisch | Darts |
 | Spiegel neben der Tür | Aussehen der eigenen Figur |
 | Musikbox | Musik an und aus |
 | Tür | Zurück zur Startseite |
 
-Alle Orte stehen zusätzlich in einer Liste „Wohin?“. So geht alles auch mit Tastatur und Vorleseprogramm und ohne Laufen. Bei „Weniger Bewegung“ blendet das Bild über, statt zu fahren.
+Einstellungen und Hilfe sind Knöpfe am oberen Rand. Alles zusammen steht zusätzlich in einer Liste „Wohin?“. So geht jedes Ziel auch mit Tastatur und Vorleseprogramm und ohne Laufen. Bei „Weniger Bewegung“ blendet das Bild über, statt zu fahren.
+
+Ein offenes Spiel wird nie still überschrieben, auch nicht durch „Herausfordern“. Vorher kommt eine Rückfrage.
+
+## Grenzen auf dem Handy
+
+**Der Bildspeicher ist der Engpass.** Er ist im Match zu zweit schon mit bis zu 89 von 96 MB belegt. Fünf Gäste wie heute kosten allein 80 MB, denn jede Figur braucht 11 MB für Haut und Kleidung und noch einmal 5 MB für den Mund.
+
+| Bildspeicher in der Bar | Heute je Stück | Geplant |
+|---|---|---|
+| Raum | 27 MB | 27 MB |
+| Neue Flächen, eigenes Bild mit 1536 Punkten | – | 12 MB |
+| Scheibe | 11 MB | 11 MB |
+| Eigene Figur, Mund mit 512 statt 1024 Punkten | 14 MB | 10 MB |
+| Fünf Gäste, Haut und Kleidung halb so breit, Mund mit 256 Punkten | 80 MB | 15 MB |
+| Wurfarm und Darts, beim Betreten freigegeben | 15 MB | 0 MB |
+| **Summe** | | **rund 75 MB** |
+
+Dreiecke: rund 95.000 von 120.000, davon 42.000 für fünf Gäste. Vor jedem Match werden erst Gäste und Bar-Bild freigegeben, dann lädt der Gegner in voller Schärfe.
 
 ## Etappen
 
-Jede Etappe kommt fertig geprüft auf `develop`. Bis B3 ist die Bar nur über `?bar` erreichbar, das normale Spiel bleibt unverändert.
+Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 ist die Bar nur über `?bar` erreichbar, das normale Spiel bleibt unverändert.
 
-**B1. Gehprobe.** Laufen in der heutigen Kneipe, ohne neue Modelle. Wege und Hindernisse als reine Rechenlogik mit Tests, Kamera mit Wandabstand, Tippen, Ziehen, Tasten, beide Ansichten zum Umschalten.
-*Fertig, wenn* man nirgends durch Theke, Tisch oder Wand kommt, die Kamera nie in einer Wand steckt und die Füße beim Gehen nicht rutschen.
-**Danach Halt:** Du probierst es am Handy und entscheidest über Ansicht und Steuerung. Fühlt sich das Gehen nicht gut an, ist hier Schluss, bevor der teure Teil beginnt.
+### B1. Gehprobe
 
-**B2. Die ganze Kneipe.** Eingangstür, Scheibenseite mit Licht, Bildern und Sitzbank, Bereich hinter der Theke, Musikbox, Spiegel, Dartkoffer. Die neuen Flächen bekommen ein eigenes Bild, das nur in der Bar geladen wird. So bleibt das Match so scharf und so schnell wie jetzt.
-*Fertig, wenn* von jedem begehbaren Punkt aus keine Lücke zu sehen ist und die Ansichten im Match gleich aussehen.
+- Laufen in der heutigen Kneipe, noch mit ihren Lücken.
+- Neuer Gang mit längeren Schritten für etwa 1,2 m/s, dazu Losgehen, Anhalten und Drehen. Das Tempo der Schritte folgt der Beinlänge.
+- Licht für Figuren im ganzen Raum. Es ist im Match auf null gestellt, damit Scheibe und Darts gleich aussehen.
+- Kamera mit Wandabstand, beide Ansichten zum Umschalten.
+- Tippen und Ziehen klar getrennt: bis 8 Punkte Weg und 250 ms ist es ein Tipp, sonst dreht es den Blick. Ziele sind mindestens 44 Punkte groß und gehen vor dem Boden.
+- Fünf einfache Gäste zum Messen. Die automatische Grafikstufe misst auch in der Bar, bisher tut sie das nur im Match.
 
-**B3. Gäste.** Kalle steht hinter der Theke, bis zu vier Gegner sitzen, lehnen oder trinken. Sie schauen einen an und grüßen. Neue Bewegungen: Drehen, Sitzen, Anlehnen, Trinken, Zapfen. Verkleinerte Bilder für alle sechs.
-*Fertig, wenn* Dreiecke und Bildspeicher unter den Grenzen bleiben und nichts durch Hocker oder Theke ragt.
+*Fertig, wenn* man nirgends durch Theke, Tisch oder Wand kommt, die Kamera nie in einer Wand steckt und ein Test bestätigt, dass die Füße nicht rutschen.
 
-**B4. Orte und Herausfordern.** Die Tabelle oben, die Liste „Wohin?“, Schilder über den Zielen. Vom Match und aus jedem Menü kommt man an dieselbe Stelle in der Bar zurück. Ab hier steht „Reingehen“ auf der Startseite.
-*Fertig, wenn* sich jeder Ort mit Finger, Maus, Tastatur und über die Liste erreichen lässt.
+**Danach Halt.** Du probierst es am Handy und entscheidest über Ansicht, Steuerung und Tempo. Fühlt sich das Gehen nicht gut an, ist hier Schluss, bevor der große Teil beginnt.
 
-**B5. Leben.** Schritte auf Holz, Stimmen an der Theke lauter als an der Scheibe, Pokale nach Karrierestand, ein Gegner geht mit dir zur Scheibe, statt dass das Bild springt. Vorspulen bleibt möglich.
+### B2. Die ganze Kneipe
 
-**Später, wenn die Bar Spaß macht:** die Halle begehen, Gegner spielen im Hintergrund gegeneinander, Einrichtung für Münzen kaufen.
+- Eingangstür, Scheibenseite mit Licht, Bildern und Sitzbank, Musikbox, Spiegel, Dartkoffer, Klappen an der Theke, fehlende Rückseiten.
+- Gebaut wird in zwei Durchgängen. Der erste erzeugt den Raum fürs Match wie heute. Der zweite schreibt eine eigene Datei nur für die Bar: neue Möbel, Rückseiten und eine hellere Fassung von Boden und Scheibenwänden, die dort die alte ersetzt.
+- Einzige Ausnahme am Match-Raum: Die fest eingebauten Pokale auf dem linken Bord und der Text „9 Darts“ verschwinden. Sonst zeigt die Bar Siege, die es nicht gab.
+
+*Fertig, wenn* von keinem begehbaren Punkt aus eine Lücke zu sehen ist und die Match-Ansichten bis auf das Pokalbord gleich sind.
+
+### B3. Gäste
+
+- Kalle steht hinter der Theke, bis zu vier Gegner sitzen, lehnen oder trinken. Sie schauen einen an und grüßen.
+- Sitzen und Anlehnen wird für jede Figur einzeln angepasst. Hocker sind für alle gleich hoch, die Beine aber sehr verschieden lang, sonst säße Selma gut 15 cm höher als Mia.
+- Kleinere Bilder für Gäste, beim Laden verkleinert, also ohne zusätzliche Dateien.
+
+*Fertig, wenn* der Bildspeicher unter 96 MB bleibt, auch direkt nach einem Match, und nichts durch Hocker oder Theke ragt.
+
+### B4. Orte und Herausfordern
+
+- Alle Orte der Tabelle, die Liste „Wohin?“, Schilder über den Zielen.
+- Pokale nach gewonnenen Turnieren. Ohne Sieg ist das Bord leer und nennt den Weg dorthin.
+- Aus Match und Menüs kommt man an dieselbe Stelle in der Bar zurück. Der Weg zurück führt heute immer zur Startseite und wird dafür umgebaut.
+- Ab hier steht „Reingehen“ auf der Startseite.
+
+*Fertig, wenn* sich jeder Ort mit Finger, Maus, Tastatur und über die Liste erreichen lässt und die Zurück-Taste überall einen Schritt zurückgeht.
+
+### B5. Leben
+
+Schritte auf Holz, Stimmen an der Theke lauter als an der Scheibe, kleine Szenen unter den Gästen. Ein stehender Gegner geht nach dem Herausfordern mit zur Scheibe, das lässt sich überspringen.
+
+### Später, wenn die Bar Spaß macht
+
+Die Halle begehen, Gegner spielen im Hintergrund gegeneinander, Einrichtung für Münzen kaufen.
 
 ## Umsetzung im Code
 
-- `src/game/bar/` (neu): Grundriss, Wegsuche und Bewegung ohne DOM und Three.js, damit Tests sie prüfen können. Der Grundriss kommt aus denselben Zahlen wie das Blender-Modell, ein Test vergleicht beides.
-- `src/game/three/BarStage.ts` (neu): Figuren und Folgekamera in der vorhandenen Szene, mit derselben Zeichenfläche.
-- `tools/blender/room.py` und `raumkit.py`: zusätzliche Blickpunkte und ein drittes Bild `bar`.
-- `src/ui/screens/bar.ts` (neu): Bildschirm mit Liste und Schildern, Kennung `bar` im Router.
+- `src/game/bar/` (neu): Grundriss, Wegsuche, Bewegung und Tippregel ohne DOM und Three.js, damit Tests sie prüfen. Ein Test vergleicht den Grundriss mit dem Blender-Modell.
+- `src/game/three/BarStage.ts` (neu): eigene Figuren mit freier Position und die Folgekamera. `Rival` taugt dafür nicht, es steht fest an der Wurflinie.
+- `BoardScene`: Betriebsart „Bar“, die Einstellungen, Porträt und Wurfarm überspringt. Lampen werden einmal angelegt und nur gedimmt, sonst baut Three.js alle Materialien neu.
+- `CharacterLibrary`: Die Bildgröße gehört zum Schlüssel. Sonst bekäme das Match die kleinen Bilder eines Gasts. Reihenfolge beim Matchstart: Gäste entfernen, freigeben, Gegner laden.
+- `raumkit.py` und `room.py`: zweiter Durchgang mit eigener Datei `kneipe-bar.glb`.
+- `clips.py`: neuer Gang, Schrittlänge in `clips.json`. Sitzhaltungen ohne die Umrechnung auf die Beinlänge (`scaleHips`).
+- `router.ts`: Kennung `bar`, `backTo` sucht den ganzen Weg ab. Ergebniskarte, Menüknopf und Einführung kennen ihren Ausgangsort.
 - Der Spielstand braucht keine Änderung.
 
 ## Risiken
 
 - **Gefühl beim Gehen.** Lässt sich nur am echten Handy beurteilen, deshalb der Halt nach B1.
-- **Kamera im kleinen Raum.** Zwischen Theke und Scheibe sind es knapp fünf Meter. Hinter der Figur wird es an Wänden eng. Ausweg: Kamera höher setzen und die Figur kurz ausblenden.
-- **Glanz im gebackenen Licht.** Er ist aus einem Blickwinkel berechnet und wandert beim Gehen nicht mit. Auf dem Boden fällt das auf. Für das Bar-Bild wird er schwächer gebacken.
-- **Tempo auf schwachen Handys.** Sechs bewegte Figuren rechnen mehr als heute eine. Weit entfernte und verdeckte Gäste bewegen sich seltener, bei niedriger Grafikstufe sind es nur drei.
+- **Kamera im kleinen Raum.** Zwischen Theke und Scheibe sind es knapp fünf Meter, an Wänden wird es hinter der Figur eng. Ausweg: Kamera höher setzen und die Figur kurz ausblenden.
+- **Glanz im gebackenen Licht.** Er ist aus einem Blickwinkel berechnet und wandert beim Gehen nicht mit. Die Bar-Fassung des Bodens bekommt deshalb weniger davon.
+- **Tempo auf schwachen Handys.** Sechs bewegte Figuren statt einer oder zwei. Entfernte Gäste bewegen sich seltener, bei niedriger Grafikstufe sind es nur drei.
