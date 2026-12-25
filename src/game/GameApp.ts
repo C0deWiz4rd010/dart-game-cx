@@ -49,6 +49,7 @@ import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
 import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
+import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline } from '../pwa';
 import { BoardScene } from './three/BoardScene';
 import { RivalShow, guestSpec } from './three/RivalShow';
@@ -121,6 +122,8 @@ export class GameApp {
   private news: string[] = [];
   private venue: RoomId = 'kneipe';
   private newVersion: (() => void) | null = null;
+  private readonly install = browserInstall();
+  private readonly awake = browserAwake();
   private readonly governor = new QualityGovernor(startTier());
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
@@ -157,6 +160,7 @@ export class GameApp {
       get update() {
         return app.newVersion;
       },
+      install: this.install,
       get turn() {
         const { match } = app;
         return match?.seats[match.seat].profile === 'guest' ? 'guest' : 'owner';
@@ -266,11 +270,14 @@ export class GameApp {
     this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
     this.applySave();
     this.ui.router.start();
+    const first = startScreen(window.location.search);
+    if (first) this.ui.router.go(first);
+    this.install.onChange(() => this.ui.refreshInstall());
     if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
     setupOffline((apply) => {
       this.newVersion = apply;
       if (this.ui.router.current === 'home') this.ui.refreshHome();
-    });
+    }, this.install);
     this.loop = this.loop.bind(this);
     window.requestAnimationFrame(this.loop);
   }
@@ -357,6 +364,7 @@ export class GameApp {
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
     this.frames = 0;
+    this.awake.set(id === 'match');
     if (id === 'match') {
       this.clock.resume('menu');
     } else if (this.runner && (id === 'settings' || id === 'help')) {
