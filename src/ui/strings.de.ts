@@ -16,6 +16,13 @@ export const de = {
     history: 'Aufnahmen',
     sum: 'Summe der Aufnahme',
     miss: '–',
+    bull: 'Bull',
+    finished: '✓',
+    progress: (n: number, all: number) => `${n} von ${all}`,
+    round: (n: number, all: number) => `Finish ${n} von ${all}`,
+    solved: (n: number) => `${n} geschafft`,
+    closed: (n: number, all: number) => `${n} von ${all} zu`,
+    marks: (name: string, n: number) => `${name} ${n}`,
     bounced: 'ab',
     skip: 'Vorspulen',
     average: (value: number) => `Ø ${decimal(value)}`,
@@ -38,8 +45,8 @@ export const de = {
     quickText: (start: number, out: string) => `${start}, ${out} · sofort los`,
     opponents: 'Gegner wählen',
     opponentsText: 'Sechs Stammgäste warten',
-    modes: 'Training',
-    modesText: 'Üben ohne Gegner',
+    modes: 'Spielmodi',
+    modesText: 'Cricket, Rund um die Uhr, Training',
     duo: 'Zu zweit',
     duoText: 'Abwechselnd an einem Gerät',
     workshop: 'Deine Darts',
@@ -70,6 +77,15 @@ export const de = {
     inDarts: (n: number) => `mit ${one(n, 'Dart', 'Darts')}`,
     timeUp: 'Zeit abgelaufen',
     targetHit: 'Ziel getroffen',
+    clockHit: (n: string, next: string) => `${n} getroffen, weiter mit ${next}`,
+    clockDone: 'Einmal rum!',
+    noCount: (field: string) => `${field} zählt hier nicht`,
+    cricketMarks: (n: string, marks: number) => `${n}: ${marks} von 3`,
+    cricketClosed: (n: string) => `${n} ist zu`,
+    cricketPoints: (field: string, points: number) => `${field} · +${points}`,
+    finishTask: (rest: number) => `Bring ${rest} auf null`,
+    finishSolved: 'Geschafft!',
+    finishMissed: 'Nicht geschafft',
     legDone: (start: number) => `${start} geschafft!`,
     early: 'Zu kurz gehalten',
     released: 'Wurf abgebrochen',
@@ -85,8 +101,16 @@ export const de = {
     spread: 'Leichte Streuung'
   },
   modes: {
-    training: { name: 'Training', text: 'Beliebig viele Würfe ohne Druck' },
-    challenge: { name: 'Challenge', text: 'Triff das angesagte Feld gegen die Uhr' }
+    title: 'Spielmodi',
+    pick: 'Modus',
+    play: 'Los geht’s',
+    list: {
+      cricket: { name: 'Cricket', text: 'Drei Treffer schließen eine Zahl. Danach bringt sie Punkte, bis der andere sie auch zuhat.' },
+      clock: { name: 'Rund um die Uhr', text: 'Triff 1 bis 20 der Reihe nach, zum Schluss das Bull.' },
+      finish: { name: 'Finish-Training', text: 'Zehn Aufgaben, je eine Aufnahme. Der letzte Dart muss ins Doppel.' },
+      challenge: { name: 'Challenge', text: 'Triff das angesagte Feld gegen die Uhr.' },
+      practice: { name: 'Freies Training', text: 'Beliebig viele Würfe ohne Druck.' }
+    }
   },
   settings: {
     title: 'Optionen',
@@ -179,7 +203,7 @@ export const de = {
     over: 'Vorbei',
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
-    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen' }
+    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft' }
   },
   setup: {
     title: 'Gegner wählen',

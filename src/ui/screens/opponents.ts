@@ -7,11 +7,12 @@ import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 import { requestOf, type SetupChoice } from './setup';
 
-const opponentPicker = (value: string, onPick: (id: string) => void): HTMLElement => {
+/** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
+export const opponentPicker = (value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
   const entries: [string, string, string][] = [
     ...RIVALS.map(({ id, name, strength }): [string, string, string] => [id, name, `Ø ${strength}`]),
     ['guest', de.setup.guest, de.setup.guestNote],
-    ['solo', de.setup.solo, de.setup.soloNote]
+    ...(solo ? [['solo', de.setup.solo, de.setup.soloNote] as [string, string, string]] : [])
   ];
   return h(
     'fieldset',

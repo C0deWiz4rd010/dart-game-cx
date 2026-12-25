@@ -5,7 +5,8 @@ import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
-import { hudModel, messageFor } from '../ui/hud/matchView';
+import { hudModel, messageFor, shortField, soloWin } from '../ui/hud/matchView';
+import { countsPoints, resultRows, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
@@ -28,6 +29,7 @@ import { humanMood, ownMood, watchMood, type StyleInput, type VisitResult } from
 import { bestKey, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig } from './flow/matchSetup';
 import type { ModeId } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
+import type { FinishState } from './flow/modes/finishMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
@@ -71,11 +73,8 @@ interface Launched {
   settled: SettledThrow;
 }
 
-const visitResult = (state: MatchState): VisitResult => ({
-  score: state.visitDarts.reduce((sum, dart) => sum + dart.points, 0),
-  bust: state.outcome?.verdict.kind === 'bust',
-  won: (state.outcome?.unitWonBy ?? null) !== null
-});
+/** Wie sich eine Aufnahme ohne Punkte anfühlt, je nachdem, wie viele Darts gezählt haben. */
+const HIT_SCORES = [10, 45, 60, 100];
 
 /** Wer auf diesem Platz sitzt: man selbst oder das Gegenüber, also Gegner oder Gast. */
 const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].rivalId !== null || seats[seat].profile === 'guest' ? 'rival' : 'self');
@@ -371,6 +370,8 @@ export class GameApp {
     this.runner = null;
     this.isBest = false;
     this.bustShown = false;
+    this.visit = { fields: [], hits: 0, closed: false };
+    this.before = null;
     this.show.watch();
     this.input.cancel();
     this.flights.cancelAll('match');
@@ -485,7 +486,10 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
-    if (effect.t === 'phase' && effect.phase === 'result') this.bookCareer(state);
+    if (effect.t === 'phase' && effect.phase === 'result') {
+      this.bookCareer(state);
+      this.recordFinishes(state);
+    }
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
     const bot = state.seats['seat' in effect ? effect.seat : state.seat].kind === 'bot';
@@ -499,16 +503,13 @@ export class GameApp {
         break;
       case 'dartScored':
         if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
+        if (this.visit.closed) this.visit = { fields: [], hits: 0, closed: false };
+        this.visit.fields.push(effect.dart.bounced ? de.hud.bounced : shortField(effect.dart.fieldId));
+        if (effect.verdict.kind === 'hit') this.visit.hits += 1;
         break;
       case 'visitClosed':
-        this.history = [
-          {
-            name: state.seats[effect.seat].name,
-            score: effect.bust ? '×' : String(effect.score),
-            rest: state.format.mode === 'x01' ? String((state.mode as X01State).rests[effect.seat]) : ''
-          },
-          ...this.history
-        ];
+        this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields) }, ...this.history];
+        this.visit.closed = true;
         this.ui.hud.setHistory(this.history);
         break;
       case 'clearDarts': {
@@ -525,7 +526,8 @@ export class GameApp {
       default:
         break;
     }
-    const message = messageFor(effect, state, note);
+    const message = messageFor(effect, state, note, this.before);
+    this.before = state;
     if (message) {
       this.messages.push(message, now);
       this.celebrate(message.kind, !bot);
@@ -580,24 +582,24 @@ export class GameApp {
         break;
       case 'visitEnd':
         if (bot) {
-          this.pace(this.show.visitEnd(ownMood(visitResult(state))));
+          this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
         } else {
-          this.show.react(watchMood(visitResult(state)));
+          this.show.react(watchMood(this.visitResult(state)));
           this.pace(this.ownMoment(state) || PACE_MS.visitEnd);
         }
         break;
       case 'unitEnd':
         if (bot) {
-          this.show.visitEnd(ownMood(visitResult(state)));
+          this.show.visitEnd(ownMood(this.visitResult(state)));
         } else {
-          this.show.react(watchMood(visitResult(state)));
+          this.show.react(watchMood(this.visitResult(state)));
           this.ownMoment(state);
         }
         this.pace(PACE_MS.unitEnd);
         break;
       case 'result':
-        if (state.format.mode === 'x01' && state.winner !== null) this.show.finale(whoOf(state, state.winner));
-        else this.show.visitEnd((bot ? ownMood : watchMood)(visitResult(state)));
+        if (state.winner !== null) this.show.finale(whoOf(state, state.winner));
+        else this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
         hud.setSkippable(true);
         this.pace(PACE_MS.result, () => this.showResult(state));
         break;
@@ -606,13 +608,21 @@ export class GameApp {
     }
   }
 
+  /** Grundlage aller Gefühle nach einer Aufnahme. Ohne Punktestand entscheiden die Treffer. */
+  private visitResult(state: MatchState): VisitResult {
+    const { mode } = state.format;
+    const kind = state.outcome?.verdict.kind;
+    const points = countsPoints(mode) ? state.visitDarts.reduce((sum, dart) => sum + dart.points, 0) : mode === 'finish' ? HIT_SCORES[0] : HIT_SCORES[this.visit.hits];
+    return { score: points, bust: kind === 'bust', won: (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout' };
+  }
+
   private get isCalm(): boolean {
     return prefersReducedMotion(this.save.settings.reducedMotion);
   }
 
   /** 180, Überworfen oder Leg-Gewinn eines Spielers bekommt ein Bild von ihm. Liefert die Dauer, 0 ohne Bild. */
   private ownMoment(state: MatchState): number {
-    const mood = state.format.mode === 'x01' && !this.isCalm ? humanMood(visitResult(state)) : null;
+    const mood = state.format.mode !== 'practice' && !this.isCalm ? humanMood(this.visitResult(state)) : null;
     // Das erste Überwerfen ist ein Auftritt, jedes weitere nur noch Wartezeit. Dafür reicht die Meldung.
     if (!mood || (mood.clip === 'bust' && this.bustShown)) return 0;
     this.bustShown ||= mood.clip === 'bust';
@@ -658,7 +668,7 @@ export class GameApp {
   private showResult(state: MatchState): void {
     this.ui.hud.setSkippable(false);
     const { winner, seats, stats, format } = state;
-    const best = winner !== null && seats[winner].profile === 'owner' && this.isBest;
+    const best = this.isBest && (winner === null || seats[winner].profile === 'owner');
     const duel = seats.length > 1;
     // Die Karte sagt dasselbe noch einmal, die Meldung kann weg.
     this.messages.clear();
@@ -671,7 +681,7 @@ export class GameApp {
           ? de.card.over
           : duel
             ? de.msg.matchWon(seats[winner].name)
-            : de.msg.legDone(format.start ?? 0),
+            : soloWin(state),
       lines: [
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(best ? [de.card.best] : []),
@@ -681,7 +691,8 @@ export class GameApp {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
           ...(state.unitsToWin > 1 ? [[de.card.rows.legs, ...values((i) => String(state.unitsWon[i]))]] : []),
-          [de.card.rows.average, ...values((i) => de.number(threeDartAverage([{ points: stats[i].points, dartsThrown: stats[i].darts }])))],
+          ...resultRows(state),
+          ...(countsPoints(format.mode) ? [[de.card.rows.average, ...values((i) => de.number(threeDartAverage([{ points: stats[i].points, dartsThrown: stats[i].darts }])))]] : []),
           [de.card.rows.darts, ...values((i) => String(stats[i].darts))],
           ...(format.mode === 'x01' ? [[de.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
         ]
@@ -711,6 +722,9 @@ export class GameApp {
   }
 
   private isBest = false;
+  /** Die laufende Aufnahme. Beim Vorspulen ist der Stand des Matches schon weiter. */
+  private visit: { fields: string[]; hits: number; closed: boolean } = { fields: [], hits: 0, closed: false };
+  private before: MatchState | null = null;
   /** Das Bild vom Überwerfen gab es in diesem Match schon. */
   private bustShown = false;
 
@@ -721,6 +735,15 @@ export class GameApp {
     if (typeof old === 'number' && darts >= old) return;
     this.isBest = true;
     this.store.update((save) => void (save.bests[key] = fewerDarts(save.bests[key], darts)));
+  }
+
+  /** Beim Finish-Training sind mehr geschaffte Aufgaben besser. */
+  private recordFinishes({ format, mode }: MatchState): void {
+    if (format.mode !== 'finish') return;
+    const { solved } = mode as FinishState;
+    if (solved <= (this.save.bests.finish ?? 0)) return;
+    this.isBest = true;
+    this.store.update((save) => void (save.bests.finish = solved));
   }
 
   // --- Wurf ----------------------------------------------------------------

@@ -1,13 +1,13 @@
+import type { TallyCell } from './modeView';
+import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
 import type { OutRule } from '../../game/rules/x01';
 import type { FlowEffect, MatchState, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
-import type { X01State } from '../../game/flow/modes/x01Mode';
 import { threeDartAverage } from '../../game/rules/average';
 import { fieldById, type FieldId } from '../../game/rules/board';
 import { bestRoute, setupTarget } from '../../game/rules/checkout';
-import { DARTS_PER_VISIT } from '../../game/rules/x01';
 import { de, fieldName } from '../strings.de';
 import type { Message } from './messageQueue';
 
@@ -30,6 +30,8 @@ export interface HudModel {
   sum: string;
   /** Vorschlag für den nächsten eigenen Dart, z. B. `T20 T20 Bull`. */
   tip: string;
+  /** Tafel mit den Marken, nur bei Cricket. */
+  tally: TallyCell[] | null;
 }
 
 /** So stehen Felder auf der Tafel: 20, T20, D16, 25, Bull. */
@@ -45,21 +47,21 @@ const visitOver = (state: MatchState): boolean =>
   ['visitEnd', 'unitEnd', 'result', 'aborted'].includes(state.phase) || (state.outcome?.visitOver ?? false);
 
 export const finishTip = (state: MatchState): string => {
-  if (state.format.mode !== 'x01' || !isHumanTurn(state) || visitOver(state)) return '';
-  const { rests, cfg } = state.mode as X01State;
-  const rest = rests[state.seat];
-  const left = DARTS_PER_VISIT - state.visitDarts.length;
-  const route = bestRoute(rest, left, cfg.out);
+  const aim = restOf(state, state.seat);
+  if (!aim || !isHumanTurn(state) || visitOver(state)) return '';
+  const left = dartsLeft(state);
+  const route = bestRoute(aim.rest, left, aim.out);
   if (route) return route.darts.map(shortField).join('  ');
   // Mit dem letzten Dart lässt sich noch ein bequemes Finish stellen.
-  const setup = left === 1 ? setupTarget(rest, cfg.out) : null;
+  // Im Finish-Training gibt es keine nächste Aufnahme, dort hilft Stellen nichts.
+  const setup = left === 1 && state.format.mode === 'x01' ? setupTarget(aim.rest, aim.out) : null;
   return setup ? de.hud.setup(shortField(setup)) : '';
 };
 
 const scoreOf = (state: MatchState, seat: number): string => {
-  if (state.format.mode === 'x01') return String((state.mode as X01State).rests[seat]);
+  if (state.format.mode === 'x01') return String(restOf(state, seat)?.rest);
   if (state.format.mode === 'challenge') return String((state.mode as ChallengeState).streak);
-  return String(state.stats[seat].points);
+  return sideScore(state, seat) ?? String(state.stats[seat].points);
 };
 
 const infoOf = (state: MatchState): string => {
@@ -69,6 +71,8 @@ const infoOf = (state: MatchState): string => {
     const { target, dartsLeft } = state.mode as ChallengeState;
     return de.hud.challenge(fieldName(fieldById(target)), Math.ceil(left / 1000), dartsLeft);
   }
+  const own = modeInfo(state);
+  if (own !== null) return own;
   if (state.unitsToWin > 1) return de.hud.leg([...state.unitsWon], state.unitsToWin);
   return de.hud.visit(Math.floor(state.visitNo / state.seats.length) + 1);
 };
@@ -82,7 +86,7 @@ export const hudModel = (state: MatchState): HudModel => ({
     return {
       name: seat.name,
       score: scoreOf(state, i),
-      note: darts > 0 ? de.hud.average(threeDartAverage([{ points, dartsThrown: darts }])) : '',
+      note: sideNote(state, i) ?? (darts > 0 && countsPoints(state.format.mode) ? de.hud.average(threeDartAverage([{ points, dartsThrown: darts }])) : ''),
       units: state.unitsWon[i],
       rivalId: seat.rivalId
     };
@@ -92,40 +96,48 @@ export const hudModel = (state: MatchState): HudModel => ({
   title: matchTitle(state),
   info: infoOf(state),
   darts: state.visitDarts.map((dart) => (dart.bounced ? de.hud.bounced : shortField(dart.fieldId))),
-  sum: state.visitDarts.length > 0 ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
-  tip: finishTip(state)
+  sum: state.visitDarts.length > 0 && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
+  tip: finishTip(state),
+  tally: tallyOf(state)
 });
 
-const restOf = (state: MatchState, seat: Seat): string =>
-  state.format.mode === 'x01' ? de.msg.rest((state.mode as X01State).rests[seat]) : '';
+const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? de.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
+
+/** Allein gibt es keinen Gegner zu besiegen, nur eine Aufgabe zu schaffen. */
+export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
 
 /** Übersetzt Ereignisse des Ablaufs in Meldungen. `note` erklärt den eigenen Wurf. */
-export const messageFor = (effect: FlowEffect, state: MatchState, note = ''): Message | null => {
+export const messageFor = (effect: FlowEffect, state: MatchState, note = '', before: MatchState | null = null): Message | null => {
+  const { mode } = state.format;
   switch (effect.t) {
     case 'phase': {
-      const tip = effect.phase === 'aiming' && state.dartInVisit === 0 && state.format.mode === 'x01' ? finishTip(state) : '';
-      return tip ? { kind: 'finishChance', text: de.msg.finishChance((state.mode as X01State).rests[state.seat]), sub: tip } : null;
+      const tip = effect.phase === 'aiming' && state.dartInVisit === 0 ? finishTip(state) : '';
+      const rest = restOf(state, state.seat)?.rest ?? 0;
+      return tip ? { kind: 'finishChance', text: mode === 'finish' ? de.msg.finishTask(rest) : de.msg.finishChance(rest), sub: tip } : null;
     }
     case 'dartScored': {
       const { verdict, dart } = effect;
       if (verdict.kind === 'bust') return { kind: 'bust', text: de.msg.bust, sub: de.msg.bustReason[verdict.reason] };
-      if (verdict.kind === 'checkout') return null;
+      // Bei x01 folgt der Sieg als eigene Meldung.
+      if (verdict.kind === 'checkout') return mode === 'finish' ? { kind: 'legWin', text: de.msg.finishSolved, sub: de.msg.inDarts(state.visitDarts.length) } : null;
       if (dart.bounced) return { kind: 'bounceOut', text: de.msg.bounce, sub: note };
-      if (verdict.kind === 'hit') return { kind: 'dart', text: de.msg.targetHit, sub: note };
       if (dart.fieldId === 'MISS') return { kind: 'dart', text: effect.settled.settled.kind === 'off' ? de.msg.off : de.msg.miss, sub: note };
+      const own = dartText(state, effect.seat, dart, verdict.kind === 'hit', before);
+      if (own !== null) return { kind: 'dart', text: own, sub: note };
       return { kind: 'dart', text: de.msg.points(fieldName(fieldById(dart.fieldId)), dart.points), sub: note };
     }
     case 'visitClosed':
-      if (effect.bust || state.format.mode === 'challenge' || state.phase === 'result' || state.phase === 'unitEnd') return null;
+      if (mode === 'finish') return effect.bust || state.outcome?.verdict.kind === 'checkout' ? null : { kind: 'visitTotal', text: de.msg.finishMissed, sub: de.msg.rest(restOf(state, effect.seat)?.rest ?? 0) };
+      if (effect.bust || !countsPoints(mode) || state.phase === 'result' || state.phase === 'unitEnd') return null;
       return effect.score === 180
-        ? { kind: 'oneEighty', text: '180!', sub: restOf(state, effect.seat) }
-        : { kind: 'visitTotal', text: de.msg.visit(effect.score), sub: restOf(state, effect.seat) };
+        ? { kind: 'oneEighty', text: '180!', sub: restText(state, effect.seat) }
+        : { kind: 'visitTotal', text: de.msg.visit(effect.score), sub: restText(state, effect.seat) };
     case 'unitWon':
       return state.phase === 'unitEnd' ? { kind: 'legWin', text: de.msg.legWon(state.seats[effect.seat].name), sub: de.msg.inDarts(effect.darts) } : null;
     case 'matchWon':
       return {
         kind: 'matchWin',
-        text: state.seats.length > 1 ? de.msg.matchWon(state.seats[effect.seat].name) : de.msg.legDone(state.format.start ?? 0),
+        text: state.seats.length > 1 ? de.msg.matchWon(state.seats[effect.seat].name) : soloWin(state),
         sub: de.msg.inDarts(state.unitDarts[effect.seat])
       };
     case 'timeUp':

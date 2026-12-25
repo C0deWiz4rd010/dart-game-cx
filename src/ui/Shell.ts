@@ -41,7 +41,7 @@ export class Shell {
     const screens: [ScreenId, FramedScreen][] = [
       ['home', createHome(router, app, choice)],
       ['opponents', createOpponents(router, app, choice)],
-      ['modes', createModes(router, app)],
+      ['modes', createModes(router, app, choice)],
       ['career', createCareer(router, app)],
       ['workshop', createWorkshop(router, app)],
       ['avatar', createAvatar(router, app)],

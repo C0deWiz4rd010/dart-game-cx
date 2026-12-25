@@ -25,9 +25,11 @@ export interface MatchRequest {
 
 export const DEFAULT_CHOICE: SetupChoice = { opponent: 'kalle', start: 301, out: 'single', legs: 1, strength: 0 };
 
-export const requestOf = (choice: SetupChoice, names: SetupNames): MatchRequest => {
+export const seatsOf = (choice: Pick<SetupChoice, 'opponent' | 'strength'>, names: SetupNames): SeatConfig[] => {
   const owner = humanSeat(names.owner, 'owner');
   const rival = RIVALS.find((entry) => entry.id === choice.opponent);
   const other = rival ? [botSeat(rival.name, rival.id, choice.strength)] : choice.opponent === 'guest' ? [humanSeat(names.guest, 'guest')] : [];
-  return { format: x01Format(choice.start, choice.out, choice.legs), seats: [owner, ...other] };
+  return [owner, ...other];
 };
+
+export const requestOf = (choice: SetupChoice, names: SetupNames): MatchRequest => ({ format: x01Format(choice.start, choice.out, choice.legs), seats: seatsOf(choice, names) });

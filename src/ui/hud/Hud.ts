@@ -46,6 +46,17 @@ const put = (el: HTMLElement, text: string): void => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+/** Kreidezeichen: ein Strich, ein Kreuz, ein Kreuz im Kreis. */
+const markIcon = (count: number): SVGSVGElement => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', ['', 'M14 4 6 16', 'M14 4 6 16M6 4l8 12', 'M13 5.5 7 14.5M7 5.5l6 9M10 1.5a8.5 8.5 0 1 0 .1 0z'][count]);
+  svg.append(path);
+  return svg;
+};
+
 export class Hud {
   readonly root = document.createElement('div');
   readonly stage: HTMLDivElement;
@@ -62,6 +73,8 @@ export class Hud {
   private readonly skip: HTMLButtonElement;
   private readonly card: HTMLElement;
   private readonly history: HTMLElement;
+  private readonly tally: HTMLElement;
+  private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
 
@@ -75,6 +88,7 @@ export class Hud {
         <span class="strip__sum" aria-label="${de.hud.sum}"></span>
         <span class="strip__tip"></span>
       </div>
+      <ol class="tally" hidden></ol>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
       </div>
@@ -104,6 +118,7 @@ export class Hud {
     this.skip = find<HTMLButtonElement>('.skip');
     this.card = find('.card');
     this.history = find('.history');
+    this.tally = find('.tally');
     this.skip.addEventListener('click', onSkip);
   }
 
@@ -118,6 +133,29 @@ export class Hud {
     });
     put(this.sum, model.sum);
     put(this.tip, model.tip);
+    this.renderTally(model);
+  }
+
+  /** Cricket-Tafel: oben die eigenen Marken, unten die des anderen. */
+  private renderTally({ tally, sides }: HudModel): void {
+    const key = JSON.stringify(tally);
+    if (key === this.tallyKey) return;
+    this.tallyKey = key;
+    this.root.classList.toggle('hud--tally', tally !== null);
+    this.tally.hidden = tally === null;
+    this.tally.replaceChildren(
+      ...(tally ?? []).map(({ number, marks, dead }) => {
+        const cell = document.createElement('li');
+        cell.className = dead ? 'tally__cell tally__cell--dead' : 'tally__cell';
+        const label = document.createElement('strong');
+        label.textContent = number;
+        const spoken = document.createElement('span');
+        spoken.className = 'sr-only';
+        spoken.textContent = marks.map((n, i) => de.hud.marks(sides[i].name, n)).join(', ');
+        cell.append(markIcon(marks[0]), label, ...(marks.length > 1 ? [markIcon(marks[1])] : []), spoken);
+        return cell;
+      })
+    );
   }
 
   private renderSide(view: SideView, side: HudSide | undefined, model: HudModel, index: number): void {
