@@ -11,6 +11,8 @@ import type { FigureSpec } from './types';
 const HAND_SCALE = 1.6;
 const SCALE_DEPTH = 0.5;
 const TARGET_DEPTH = 2.2;
+/** Im Breitbild ist unter der Scheibe wenig Platz, aber rechts viel: Die Hand rückt so weit zur Seite und nach oben. */
+const WIDE = { right: 0.05, up: 0.062 };
 const SHOULDER = new THREE.Vector3(0.17, -0.3, 0.1);
 const ELBOW_POLE = new THREE.Vector3(0.75, -1, 0.25);
 
@@ -47,6 +49,7 @@ export class FirstPersonArm {
   private state: ArmState = { kind: 'hidden' };
   private aim = new THREE.Vector2();
   private sign = 1;
+  private wide = 0;
   private dart: DartView | null = null;
 
   constructor(private readonly parts: ArmParts) {
@@ -80,6 +83,7 @@ export class FirstPersonArm {
     this.camera.aspect = width / height;
     this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * SCALE_DEPTH * HAND_SCALE * boardPxPerM)));
     this.camera.updateProjectionMatrix();
+    this.wide = THREE.MathUtils.clamp((width / height - 0.9) / 0.4, 0, 1);
     this.sign = hand === 'left' ? -1 : 1;
     this.mirror.scale.x = this.sign;
     this.solve();
@@ -186,8 +190,8 @@ export class FirstPersonArm {
     const { elements } = this.camera.projectionMatrix;
     const ray = new THREE.Vector3((this.aim.x * this.sign) / elements[0], this.aim.y / elements[5], -1);
     const grip = ray.clone().multiplyScalar(pose.depth);
-    grip.x += pose.right;
-    grip.y += pose.up;
+    grip.x += pose.right + WIDE.right * this.wide;
+    grip.y += pose.up + WIDE.up * this.wide;
     const forward = ray.multiplyScalar(TARGET_DEPTH).sub(grip).normalize();
     const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), forward).normalize();
     // Um die Seitenachse nach oben kippen

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FirstPersonArm } from '../src/game/characters/FirstPersonArm';
+import grips from '../src/game/characters/grips.json';
 import { ARM_RELEASE_MS, PICK_MS, armPose, holdsDart } from '../src/game/characters/armPose';
 import { DEFAULT_AVATAR, armSpec } from '../src/game/characters/avatar';
 import { createFigureMaterials } from '../src/game/characters/materials';
@@ -111,6 +112,37 @@ describe('Eigener Arm', () => {
       expect(Math.abs(sizeFlying / sizeHand - 1)).toBeLessThan(0.03);
       // Der Flug muss sichtbar vor der Scheibe beginnen.
       expect(tip.z).toBeGreaterThan(0.5);
+    }
+  });
+
+  it.each(['arm', 'arm-trikot', 'arm-college'])('%s: beim Öffnen und Ballen bleibt keine Haut zwischen den Fingern hängen', async (file) => {
+    const data = readFileSync(`public/assets/characters/${file}.glb`);
+    const gltf = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
+    let skin!: THREE.SkinnedMesh;
+    gltf.scene.traverse((child) => {
+      if (child instanceof THREE.SkinnedMesh) skin = child;
+    });
+    const index = skin.geometry.index as THREE.BufferAttribute;
+    const points = (): THREE.Vector3[] => {
+      gltf.scene.updateMatrixWorld(true);
+      skin.skeleton.update();
+      return Array.from({ length: skin.geometry.getAttribute('position').count }, (_, i) => skin.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(skin.matrixWorld));
+    };
+    const rest = points();
+    for (const [name, bones] of Object.entries(grips)) {
+      for (const [bone, q] of Object.entries(bones)) {
+        const node = gltf.scene.getObjectByName(bone);
+        expect(node, bone).toBeDefined();
+        node!.quaternion.fromArray(q);
+      }
+      const now = points();
+      let longest = 0;
+      for (let i = 0; i < index.count; i += 1) {
+        const [a, b] = [index.getX(i), index.getX(i % 3 === 2 ? i - 2 : i + 1)];
+        longest = Math.max(longest, now[a].distanceTo(now[b]) - rest[a].distanceTo(rest[b]));
+      }
+      // Verklebte Kuppen zogen beim Öffnen Fäden von mehreren Zentimetern.
+      expect(longest, name).toBeLessThan(0.02);
     }
   });
 
