@@ -56,6 +56,17 @@ export const de = {
     updateText: 'Antippen und mit den Neuerungen weiterspielen',
     more: 'Weiteres'
   },
+  app: {
+    title: 'Als App installieren',
+    text: 'Eigenes Symbol, ohne Browserleiste, auch ohne Netz',
+    later: 'Nicht jetzt',
+    section: 'App',
+    ios: 'Tippe unten in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“. Danach startest du Dart Strike über sein Symbol.',
+    understood: 'Alles klar',
+    installed: 'Dart Strike läuft als App.',
+    ready: 'Bereit zum Spielen ohne Internet.',
+    loading: (share: string) => `Wird für unterwegs geladen: ${share}`
+  },
   rivals: {
     heinz: { title: 'Der Rentner mit der ruhigen Hand', text: 'Spielt seit fünfzig Jahren, trifft seit zehn nicht mehr so gut. Lässt sich Zeit und nichts anmerken.' },
     mia: { title: 'Volle Kraft, volles Risiko', text: 'Wirft schnell und hart. Mal fällt alles, mal gar nichts.' },

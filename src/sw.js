@@ -56,12 +56,21 @@ self.addEventListener('fetch', (event) => {
 });
 
 /** Modelle und Bilder nacheinander nachladen, damit das Spiel davon nichts merkt. */
-const fill = async () => {
+const fill = async (tell) => {
   const cache = await caches.open(CACHE);
-  for (const path of Object.keys(FILES)) await store(cache, path).catch(() => undefined);
+  const paths = Object.keys(FILES);
+  let ready = 0;
+  let step = -1;
+  for (const path of paths) {
+    await store(cache, path).then(() => (ready += 1)).catch(() => undefined);
+    // Höchstens zehn Meldungen, damit das Menü nicht ständig neu entsteht.
+    const now = Math.floor((ready / paths.length) * 10);
+    if (now !== step) tell({ bereit: ready / paths.length });
+    step = now;
+  }
 };
 
 self.addEventListener('message', (event) => {
   if (event.data === 'uebernehmen') self.skipWaiting();
-  if (event.data === 'auffuellen') event.waitUntil(fill());
+  if (event.data === 'auffuellen') event.waitUntil(fill((stand) => event.source?.postMessage(stand)));
 });

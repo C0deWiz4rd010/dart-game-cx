@@ -13,6 +13,7 @@ import { avatarDe } from '../texts/avatar.de';
 import { careerDe } from '../texts/career.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { createFrame, type FramedScreen } from './frame';
+import { installTile } from './install';
 import { requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
 
@@ -97,6 +98,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           'div',
           { class: 'stack' },
           app.update && tile(t.update, t.updateText, app.update),
+          installTile(app, refresh),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
           h('div', { class: 'split split--play' }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),

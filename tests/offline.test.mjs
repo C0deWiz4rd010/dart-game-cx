@@ -47,6 +47,9 @@ describe('Offline-Spiel', () => {
     expect([...net].sort()).toEqual(['assets/spiel-1.js', 'index.html']);
     await worker.wait('message', { data: 'auffuellen' });
     expect(net).toHaveLength(3);
+    const told = [];
+    await worker.wait('message', { data: 'auffuellen', source: { postMessage: (stand) => told.push(stand.bereit) } });
+    expect(told[told.length - 1]).toBe(1);
   });
 
   it('antwortet ohne Netz, auch auf Adressen mit Zusätzen', async () => {

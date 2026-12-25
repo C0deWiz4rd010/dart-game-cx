@@ -85,6 +85,14 @@ export class Shell {
     this.home.enter?.();
   }
 
+  /** Angebot zum Installieren oder Offline-Stand hat sich geändert. Wer gerade etwas bedient, behält seinen Fokus. */
+  refreshInstall(): void {
+    const { current } = this.router;
+    if (current !== 'home' && current !== 'settings') return;
+    if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, button')) return;
+    this.router.refresh();
+  }
+
   /** Der Browser hat die Grafik weggenommen oder zurückgegeben. */
   setGraphicsLost(lost: boolean): void {
     this.lost.hidden = !lost;

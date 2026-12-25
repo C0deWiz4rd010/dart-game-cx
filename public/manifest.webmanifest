@@ -1,12 +1,14 @@
 {
   "name": "Dart Strike",
   "short_name": "Dart Strike",
-  "description": "Darts in 3D: zielen, halten, loslassen.",
+  "description": "Darts in 3D: zielen, halten, loslassen. Mit Karriere, sechs Gegnern und fünf Spielarten.",
   "lang": "de",
+  "dir": "ltr",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#133626",
   "theme_color": "#133626",
   "categories": ["games", "sports"],
@@ -14,5 +16,16 @@
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Karriere", "url": "./?start=karriere", "icons": [{ "src": "icons/kurz-karriere.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Spielmodi", "url": "./?start=modi", "icons": [{ "src": "icons/kurz-modi.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Gegner wählen", "url": "./?start=gegner", "icons": [{ "src": "icons/kurz-gegner.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "vorschau/start.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Startseite" },
+    { "src": "vorschau/match.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Im Match" },
+    { "src": "vorschau/karriere.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Karriere" },
+    { "src": "vorschau/breit.webp", "sizes": "1280x800", "type": "image/webp", "form_factor": "wide", "label": "Am Rechner" }
   ]
 }

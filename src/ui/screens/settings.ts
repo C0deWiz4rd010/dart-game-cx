@@ -6,6 +6,7 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { createFrame, type FramedScreen } from './frame';
+import { installPart } from './install';
 
 export const createSettings = (router: Router, app: AppPort): FramedScreen => {
   const t = de.settings;
@@ -21,7 +22,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
     });
     if (yes) app.reset();
   };
-  return createFrame(router, 'settings', t.title, () => {
+  return createFrame(router, 'settings', t.title, (refresh) => {
     const { settings } = app.save;
     const who = app.turn;
     const player = app.save[who];
@@ -40,6 +41,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         selectField(t.palette, t.palettes, settings.palette, set('palette')),
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),
+        ...installPart(app, refresh),
         button(t.reset, () => void reset(), 'danger')
       )
     ];

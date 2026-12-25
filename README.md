@@ -12,6 +12,13 @@ Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und T
 
 Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten kann, schaltet in den Einstellungen „Tippen statt Halten“ ein. Das Tutorial auf der Startseite zeigt alles in fünf kurzen Lektionen.
 
+## Als App installieren
+
+- **Android und Rechner (Chrome, Edge):** Optionen → „Als App installieren“
+- **iPhone und iPad (Safari):** „Teilen“ → „Zum Home-Bildschirm“
+
+In den Optionen steht, ab wann das Spiel ohne Internet läuft.
+
 ## Was drin ist
 
 - **Sechs Gegner** mit eigenem Wurfstil, eigenen Sprüchen und Stärken von Schnitt 28 bis 75
@@ -20,7 +27,7 @@ Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten k
 - **Sechzehn Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
 - **Statistik, Tagesziel und zehn Erfolge**
-- Läuft nach dem ersten Besuch auch **offline** und lässt sich als App installieren
+- Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.
 

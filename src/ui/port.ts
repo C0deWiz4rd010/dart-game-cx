@@ -1,3 +1,4 @@
+import type { AppInstall } from '../appInstall';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
@@ -13,6 +14,8 @@ export interface AppPort {
   play(request: MatchRequest): void;
   /** Wechselt auf eine neue Fassung, `null`, solange keine bereitliegt. */
   readonly update: (() => void) | null;
+  /** Ablegen als App und Stand des Offline-Speichers. */
+  readonly install: AppInstall;
   /** Startet das Tutorial. */
   learn(): void;
   /** Startet ein Match aus `openMatches`. */
