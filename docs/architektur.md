@@ -150,7 +150,9 @@ Erreichbar über `?bar`, Plan und Etappen in [plan-bar.md](plan-bar.md).
 
 - `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Blick über die Schulter, bleibt vor Wänden), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
 - `tests/barRoom.test.mjs` vergleicht den Grundriss mit `kneipe-bar.glb` und sucht mit Strahlen aus der Kamera nach Lücken. Wer in `room.py` oder `bar_teile.py` Möbel verschiebt, muss `PUB` in `floor.ts` anpassen.
-- Der Raum der Bar ist eine eigene Datei: `node tools/blender/build.mjs bar` baut `kneipe-bar` mit den Bildern `wand`, `raum` und `vorn`. `BoardScene.setRoom` tauscht ihn gegen den Match-Raum, Gäste laden erst danach. Fehlt die Datei, geht man durch den Match-Raum.
+- `src/game/bar/guests.ts` legt Plätze, Haltungen und Treffpunkte fest, `src/game/three/BarGuest.ts` setzt die Figur darauf, gibt ihr ein Glas und lässt sie trinken und grüßen. Die Abstände zum Glas stehen auch in `grip` in `tools/characters/clips.py`. Vorschau der Haltungen: `npm run characters -- heinz --bar --draft`.
+- Fällt eine der beiden Fassungen der Kneipe aus, springt die andere ein. Erst wenn beide fehlen, kommt der Ersatzraum aus Code.
+- Der Raum der Bar ist eine eigene Datei: `node tools/blender/build.mjs bar` baut `kneipe-bar` mit den Bildern `wand`, `raum` und `vorn`. `BoardScene.setRoom` tauscht ihn gegen den Match-Raum, Gäste laden erst danach.
 - `src/game/three/BarStage.ts` hält Figur, Gäste, Licht und Kamera. `BoardScene.enterBar` räumt dafür Gegner, Wurfarm und ungenutzte Darts weg, `leaveBar` stellt das Match-Licht wieder her.
 - `CharacterLibrary.create(spec, look, size)`: `guest` verkleinert die Bilder beim Laden, `self` nur den Mund, `full` gilt fürs Match. Die Größe gehört zum Schlüssel im Zwischenspeicher.
 - Der Clip `walk` läuft auf der Stelle. Seine Schrittlänge steht als `stride` in `clips.json`, `walkPace` macht daraus das Tempo, bei dem kein Fuß rutscht (`tests/gait.test.mjs`). `turn` ist das Drehen auf der Stelle.

@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 und B2 sind gebaut** und unter `?bar` erreichbar. John hat B2 freigegeben und gewünscht, dass es ohne Pause bis B5 weitergeht. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
+Stand 25.12.2026. **B1 bis B3 sind gebaut** und unter `?bar` erreichbar. John hat B2 freigegeben und gewünscht, dass es ohne Pause bis B5 weitergeht. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
@@ -109,6 +109,8 @@ Gemessen in B1 mit fünf Gästen: höchstens 18 Zeichenaufrufe und 65.000 Dreiec
 - Kalle steht hinter der Theke, bis zu vier Gegner sitzen, lehnen oder trinken. Sie schauen einen an und grüßen.
 - Sitzen und Anlehnen wird für jede Figur einzeln angepasst. Hocker sind für alle gleich hoch, die Beine aber sehr verschieden lang, sonst säße Selma gut 15 cm höher als Mia.
 - Kleinere Bilder für Gäste, beim Laden verkleinert, also ohne zusätzliche Dateien.
+
+Gebaut: Kalle poliert ein Glas, dazu zwei Gäste im Sitzen, einer mit Glas im Stehen, einer angelehnt. Nach jeder Partie wechselt einer, der nächste Gegner der Karriere ist immer da. Wie hoch jemand sitzt, misst das Spiel an der fertigen Haltung. Die Hocker sind in der Bar 20 cm niedriger als im Match-Raum, sonst wären die Gäste im Sitzen größer als im Stehen. Gemessen: 74 MB Bilder, 16 Zeichenaufrufe, 79.000 Dreiecke.
 
 *Fertig, wenn* der Bildspeicher unter 96 MB bleibt, auch direkt nach einem Match, und nichts durch Hocker oder Theke ragt.
 

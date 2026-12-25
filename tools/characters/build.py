@@ -244,7 +244,9 @@ def build_clips():
     slow = {"idle", "watch", "stance", "aim"}
     # Jeder Jubel läuft einmal je Match und verträgt halb so viele Bilder.
     party = {name for name, _ in GESTURES}
-    glb.animations(solver.rig, frames, lambda name: 3 if name in slow else 2 if name in party or name == "turn" else 1)
+    # Gäste in der Bar bewegen sich gemächlich.
+    guests = {"sit": 6, "hold": 6, "lean": 6, "polish": 3, "sitSip": 5, "sip": 5, "sitWave": 3, "wave": 3, "leanNod": 3}
+    glb.animations(solver.rig, frames, lambda name: guests[name] if name in guests else 3 if name in slow else 2 if name in party or name == "turn" else 1)
     path = os.path.join(ROOT, "public/assets/characters/clips.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     say("clips.glb", f"{len(CLIPS)} Clips", f"{glb.save(path) / 1024:.0f} KB")

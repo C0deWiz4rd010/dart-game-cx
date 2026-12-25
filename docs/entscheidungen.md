@@ -133,3 +133,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Bar B1 | Ziehen schiebt den Raum: Wer nach rechts zieht, sieht mehr von links | Wie auf Karten am Handy | `TURN_PER_WIDTH` in `src/ui/screens/bar.ts` | Richtig herum? |
 | Bar B1 | Ein Tipp darf 400 ms dauern statt der geplanten 250 | Langsame Tipps gingen sonst verloren, Ziehen erkennt schon der Weg | `TAP_MS` in `src/game/bar/TapGesture.ts` | |
 | Bar B1 | Gäste zwischen Kamera und eigener Figur verschwinden kurz | Sonst verdeckt ein Hinterkopf das ganze Bild | `IN_LINE_M` in `src/game/three/BarStage.ts` | Stört das? |
+| Bar B2 | Die Bar hat einen eigenen Raum mit drei Bildern statt Zusätzen zum Match-Raum | Keine Nähte, einheitliches Licht, weniger Bildspeicher | `ATLASES` in `src/game/three/room.ts` | |
+| Bar B2 | Hocker in der Bar 20 cm niedriger als im Match | Die Figuren haben kurze Beine und wären im Sitzen größer als im Stehen | `STOOL` in `tools/blender/room.py` | |
+| Bar B3 | Vier Stammgäste wechseln nach jedem Leg durch, der nächste Karrieregegner ist immer da | Abwechslung, und man findet ihn, wenn man ihn sucht | `guestsOf` in `src/game/bar/guests.ts` | |
+| Bar B3 | Die Bewegungsdatei darf 600 statt 500 KB groß sein | Neun Haltungen mehr, geladen wird sie einmal für alle | `tests/characterFiles.test.mjs` | |
