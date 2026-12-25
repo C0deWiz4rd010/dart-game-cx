@@ -36,7 +36,7 @@ const steps = (career: CareerState): HTMLElement => {
 };
 
 /** Turnierbaum, je Runde eine Liste. Noch unbekannte Teilnehmer bleiben offen. */
-const bracket = (career: CareerState, cup: CupState): HTMLElement => {
+export const bracket = (career: CareerState, cup: CupState): HTMLElement => {
   const nameOf = (id: string | undefined): string => (id === PLAYER ? t.cup.you : id !== undefined && isOpponent(id) ? opponentOf(career, id).name : t.cup.open);
   return h(
     'div',
@@ -68,7 +68,7 @@ const bracket = (career: CareerState, cup: CupState): HTMLElement => {
   );
 };
 
-const champion = (career: CareerState, cup: CupState): string | null => {
+export const champion = (career: CareerState, cup: CupState): string | null => {
   if (cup.status === 'won') return t.cup.won;
   const last = cup.results[cup.results.length - 1]?.winner;
   return cup.status === 'lost' && last !== undefined && isOpponent(last) ? t.cup.lost(opponentOf(career, last).name) : null;

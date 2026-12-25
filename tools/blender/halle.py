@@ -1,12 +1,17 @@
 """Die Stadthalle, Bühne der Stadtmeisterschaft. Aufbau und Backen wie bei der Kneipe, siehe raumkit.py.
 
 Das Publikum bekommt die Gruppen 1 bis 3, damit das Spiel es jubeln lassen kann.
+Mit --bar entsteht die begehbare Fassung: Auf der Bühne stehen dann Ausgang, Turnierplan, Spielerbank und Technik.
 """
 import os
 import sys
 
 sys.path.append(os.path.dirname(__file__))
 from raumkit import *  # noqa: E402,F403
+
+if opt.bar:
+    # Zuerst, denn die Halle überschreibt danach einige Materialien der Kneipe.
+    import halle_teile
 
 rng = np.random.default_rng(21)
 BACK_Z, SIDE_X, CEIL_Y = 10.4, 7.0, 5.2
@@ -55,7 +60,11 @@ box(0, 3.24, WALL_Z - 0.05, 2.4, 1.12, 0.1, "panel", detail=0.35)
 box(0, 4.6, WALL_Z - 0.1, 6.2, 1.6, 0.1, "dark", detail=0.2)
 
 # --- Bühne ---------------------------------------------------------------------------
-box(0, -0.05, STAGE_Z / 2, SIDE_X * 2, 0.1, STAGE_Z, "stage", detail=0.8)
+# In der begehbaren Fassung ist alles auf der Bühne nah an der Kamera und bekommt ein eigenes Bild.
+NEAR = "vorn" if opt.bar else "raum"
+# Begehbar reicht der Boden bis unter die Rückwand, sonst bliebe an der Fuge ein Schlitz.
+UNDER = 0.2 if opt.bar else 0
+box(0, -0.05, (STAGE_Z - UNDER) / 2, SIDE_X * 2, 0.1, STAGE_Z + UNDER, "stage", NEAR, 0.8)
 box(0, 0.006, 1.35, 0.72, 0.012, 2.7, "rubber", detail=1.0)
 box(0, 0.02, 2.385, 0.72, 0.04, 0.035, "gold", detail=1.0)
 for side in (-1, 1):
@@ -67,15 +76,15 @@ for x in (-2.3, -0.85, 0.85, 2.3):
     box(x, 0.11, STAGE_Z - 0.25, 0.46, 0.22, 0.3, "dark", detail=0.9, bevel=0.03)
 
 # Tisch mit dem Pokal, je einer auf jeder Seite, damit ihn jede Kamera sieht
-for side in (-1, 1):
+for side in (1,) if opt.bar else (-1, 1):
     x, z = side * 1.75, 3.35
-    lathe(x, 0, z, [(0.2, 0), (0.2, 0.02), (0.15, 0.05), (0.15, 0.86), (0.2, 0.9), (0.2, 0.93), (0, 0.93)], "dark", 16, detail=1.0)
-    lathe(x, 0.3, z, [(0.154, 0), (0.158, 0.01), (0.154, 0.02)], "gold", 16, detail=0.8)
-    lathe(x, 0.93, z, [(0.09, 0), (0.09, 0.05), (0.03, 0.08), (0.02, 0.2), (0.05, 0.25), (0.12, 0.36), (0.135, 0.5), (0.12, 0.5), (0.0, 0.3)], "brass", 20, detail=2.0)
+    lathe(x, 0, z, [(0.2, 0), (0.2, 0.02), (0.15, 0.05), (0.15, 0.86), (0.2, 0.9), (0.2, 0.93), (0, 0.93)], "dark", 16, atlas=NEAR, detail=1.0)
+    lathe(x, 0.3, z, [(0.154, 0), (0.158, 0.01), (0.154, 0.02)], "gold", 16, atlas=NEAR, detail=0.8)
+    lathe(x, 0.93, z, [(0.09, 0), (0.09, 0.05), (0.03, 0.08), (0.02, 0.2), (0.05, 0.25), (0.12, 0.36), (0.135, 0.5), (0.12, 0.5), (0.0, 0.3)], "brass", 20, atlas=NEAR, detail=2.0)
     for turn in (-1, 1):
-        box(x + turn * 0.15, 1.33, z, 0.02, 0.16, 0.02, "brass", detail=1.6, bevel=0.004)
-        box(x + turn * 0.13, 1.41, z, 0.05, 0.02, 0.02, "brass", detail=1.6)
-        box(x + turn * 0.12, 1.25, z, 0.07, 0.02, 0.02, "brass", detail=1.6)
+        box(x + turn * 0.15, 1.33, z, 0.02, 0.16, 0.02, "brass", atlas=NEAR, detail=1.6, bevel=0.004)
+        box(x + turn * 0.13, 1.41, z, 0.05, 0.02, 0.02, "brass", atlas=NEAR, detail=1.6)
+        box(x + turn * 0.12, 1.25, z, 0.07, 0.02, 0.02, "brass", atlas=NEAR, detail=1.6)
 
 # --- Halle ------------------------------------------------------------------------------
 ROWS = [(5.0, -0.55), (5.9, -0.2), (6.8, 0.2), (7.7, 0.62), (8.6, 1.05)]
@@ -193,10 +202,15 @@ class Shape:
         return keep(ob, "raum", 1.2)
 
 
+# Ecken je Rundung: Körper, kleine Kugeln, Ringe am Kopf, Arme. Begehbar kommen sechs Figuren dazu, da muss das Publikum sparen.
+NEAR_SHAPE, FAR_SHAPE = ((9, (5, 3), 5, 5), (6, (4, 3), 4, 4)) if opt.bar else ((12, (8, 5), 7, 8), (8, (5, 3), 5, 5))
+
+
 def person(x, y, z, group, near):
     """Zuschauer aus runden Formen. Das Licht kommt von hinten, Gesichter liegen im Schatten."""
     s = Shape()
-    round_, small = (12, (8, 5)) if near else (8, (5, 3))
+    round_, small, face, tube = NEAR_SHAPE if near else FAR_SHAPE
+    tiny = (5, 3) if opt.bar else (6, 4)
     tall, wide = rng.uniform(0.94, 1.08), rng.uniform(0.92, 1.2)
     shirt, skin, hair = pick(SHIRT), pick(SKIN), pick(HAIR)
     mood = rng.random()
@@ -206,15 +220,15 @@ def person(x, y, z, group, near):
     up = neck - low
     s.turned(x, low, z, [(0.15 * wide, 0), (0.155 * wide, 0.2), (0.185 * wide, up - 0.24), (0.205 * wide, up - 0.13), (0.185 * wide, up - 0.06), (0.12, up - 0.015), (0.06, up + 0.01)], shirt, round_, 0.6)
     s.turned(x, low, z, [(0.05, up - 0.03), (0.046, up + 0.09)], skin, 6)
-    s.ball(head, neck + 0.14, z - 0.025, (0.078, 0.108, 0.092), skin, (round_, 7 if near else 5))
+    s.ball(head, neck + 0.14, z - 0.025, (0.078, 0.108, 0.092), skin, (round_, face))
     if near:
-        s.ball(head, neck + 0.13, z - 0.115, (0.013, 0.02, 0.018), skin, (6, 4))
+        s.ball(head, neck + 0.13, z - 0.115, (0.013, 0.02, 0.018), skin, tiny)
     for side in (-1, 1) if near else ():
-        s.ball(head + side * 0.078, neck + 0.135, z - 0.015, (0.012, 0.026, 0.018), skin, (6, 4))
+        s.ball(head + side * 0.078, neck + 0.135, z - 0.015, (0.012, 0.026, 0.018), skin, tiny)
     if rng.random() > 0.1:
         # Hinten reicht das Haar tiefer als über der Stirn.
         length = float(rng.choice([-0.03, -0.03, -0.1]))
-        s.ball(head, neck + 0.155, z - 0.012, (0.093, 0.122, 0.106), hair, (round_, 7 if near else 5), lambda depth: 0.03 if depth < -0.045 else length)
+        s.ball(head, neck + 0.155, z - 0.012, (0.093, 0.122, 0.106), hair, (round_, face), lambda depth: 0.03 if depth < -0.045 else length)
     for side in (-1, 1):
         shoulder = Vector((x + side * 0.18 * wide, neck - 0.1, z))
         if mood < 0.22 or (mood < 0.42 and side == 1):
@@ -224,11 +238,12 @@ def person(x, y, z, group, near):
             # Klatschende Hände vor der Brust
             elbow = shoulder + Vector((side * 0.06, -0.27, -0.05))
             hand = Vector((x + side * 0.035, neck - rng.uniform(0.18, 0.3), z - 0.25))
-        s.ball(*shoulder, (0.062, 0.062, 0.06), shirt, small)
-        s.limb(shoulder, elbow, 0.055, 0.045, shirt, 8 if near else 5)
+        if near or not opt.bar:
+            s.ball(*shoulder, (0.062, 0.062, 0.06), shirt, small)
+        s.limb(shoulder, elbow, 0.055, 0.045, shirt, tube)
         if near:
             s.ball(*elbow, (0.045, 0.045, 0.045), shirt, small)
-        s.limb(elbow, hand, 0.042, 0.028, shirt if group % 2 else skin, 8 if near else 5)
+        s.limb(elbow, hand, 0.042, 0.028, shirt if group % 2 else skin, tube)
         s.ball(*hand, (0.034, 0.046, 0.03), skin, small)
     s.build(group)
     if 0.42 <= mood < 0.47:
@@ -253,6 +268,19 @@ for side in (-1, 1):
     lamp(side * 5.6, 3.2, 1.6, 40, "#8a5cff", 0.4, "SPOT", (side * 4.6, 1.5, 0), 100)
 for x in (-3.6, 0.0, 3.6):
     lamp(x, 4.7, 9.9, 330, "#ffb45e" if x == 0 else "#4fb8ff", 0.6, "AREA", (x * 0.7, 1.2, 5.6))
+
+if opt.bar:
+    halle_teile.furnish(SIDE_X, STAGE_Z)
+    # Die Ecken des Raums, in dem die Kamera bleibt (HALL in src/game/bar/sites.ts).
+    corners = [(x, y, z) for x in (-6.8, 6.8) for y in (0.3, 2.95) for z in (0.1, 4.4)]
+    finish("halle-bar", exposure=2.2, world_colour=(0.006, 0.008, 0.018), wall_gain=0.8, eyes=corners, views={title: shot for title, shot in {
+        "scheibe": ((0, 1.7, 4.3), (0, 1.4, 0), 60),
+        "links": ((-1.2, 1.7, 3.9), (-4.0, 1.2, 0), 60),
+        "rechts": ((1.2, 1.7, 3.9), (4.4, 1.1, 0), 60),
+        "publikum": ((0, 1.7, 0.5), (0, 1.2, 5), 60),
+        "ecke": ((3.0, 1.7, 1.0), (6.4, 1.0, 3.4), 60),
+    }.items() if not opt.only or title in opt.only.split(",")})
+    sys.exit(0)
 
 EYES_WINNER = [(sx * x, y, z) for sx in (-1, 1) for x, y, z in ((1.36, 1.1, 0.58), (0.9, 1.3, 0.5), (0.4, 1.45, 0.45))]
 finish("halle", exposure=2.2, world_colour=(0.006, 0.008, 0.018), wall_gain=0.8, eyes=EYES + EYES_WINNER)

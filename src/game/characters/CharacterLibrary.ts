@@ -112,12 +112,17 @@ interface Shared {
   mouth: THREE.Texture;
   maps: FigureMaps;
   isFallback: boolean;
+}
+
+/** Ein Modell mit allen, die es zeigen oder darauf warten. */
+interface Entry {
+  ready: Promise<Shared>;
   users: number;
 }
 
 /** Lädt Figuren einmal und gibt beliebig viele Darsteller heraus. Schlägt etwas fehl, kommt die Ersatzfigur. */
 export class CharacterLibrary {
-  private readonly shared = new Map<string, Promise<Shared>>();
+  private readonly shared = new Map<string, Entry>();
   private clips: Promise<THREE.AnimationClip[]> | null = null;
 
   /** `rich`: feines Modell mit eigenem Glanz, nur für starke Geräte. */
@@ -125,8 +130,10 @@ export class CharacterLibrary {
 
   async create(spec: FigureSpec, look: Partial<Pick<FigureSpec, 'palette' | 'hand' | 'features'>> = {}, size: FigureSize = 'full'): Promise<CharacterView> {
     const shown = { ...spec, ...look };
-    const shared = await this.load(shown, size);
-    shared.users += 1;
+    const entry = this.load(shown, size);
+    // Schon vor dem Warten zählen, sonst räumt ein laufendes `trim` das Modell gerade noch weg.
+    entry.users += 1;
+    const shared = await entry.ready;
     const root = clone(shared.source);
     const materials = createFigureMaterials(shown.palette, shared.maps, shared.mouth, this.rich);
     // clone() gibt jedem Netz ein eigenes Skelett, eines genügt für Körper und Gesicht.
@@ -146,35 +153,35 @@ export class CharacterLibrary {
       isFallback: shared.isFallback,
       release: () => {
         (skeleton as THREE.Skeleton | null)?.dispose();
-        shared.users -= 1;
+        entry.users -= 1;
       }
     });
   }
 
   /** Gibt Modelle frei, die gerade niemand zeigt. */
   async trim(): Promise<void> {
-    for (const [id, promise] of [...this.shared]) {
-      const shared = await promise;
-      if (shared.users === 0) {
-        this.shared.delete(id);
-        disposeShared(shared);
-      }
+    for (const [id, entry] of [...this.shared]) {
+      const shared = await entry.ready;
+      // Inzwischen kann jemand es wieder brauchen oder ein anderer Durchgang es freigegeben haben.
+      if (entry.users > 0 || this.shared.get(id) !== entry) continue;
+      this.shared.delete(id);
+      disposeShared(shared);
     }
   }
 
   dispose(): void {
-    this.shared.forEach((promise) => void promise.then(disposeShared));
+    this.shared.forEach(({ ready }) => void ready.then(disposeShared));
     this.shared.clear();
   }
 
-  private load(spec: FigureSpec, size: FigureSize): Promise<Shared> {
+  private load(spec: FigureSpec, size: FigureSize): Entry {
     // Sonst bekäme das Match die kleinen Bilder eines Gasts.
     const key = `${spec.id}|${size}`;
     const existing = this.shared.get(key);
     if (existing) return existing;
-    const promise = this.read(spec, SIZES[size]);
-    this.shared.set(key, promise);
-    return promise;
+    const entry: Entry = { ready: this.read(spec, SIZES[size]), users: 0 };
+    this.shared.set(key, entry);
+    return entry;
   }
 
   private async read(spec: FigureSpec, { scale, mouth: mouthPx }: (typeof SIZES)[FigureSize]): Promise<Shared> {
@@ -191,8 +198,7 @@ export class CharacterLibrary {
       clips: clips.map((clip) => scaleHips(clip, spec.legScale)),
       mouth,
       maps: model?.maps ?? NO_MAPS,
-      isFallback: model === null,
-      users: 0
+      isFallback: model === null
     };
   }
 }

@@ -1,4 +1,5 @@
 import type { Talk } from '../../game/bar/Chatter';
+import type { FigureId } from '../../game/characters/figures';
 
 /** Was die Gäste in der Bar untereinander reden. */
 export const talks: readonly Talk[] = [
@@ -21,6 +22,20 @@ export const talks: readonly Talk[] = [
   { who: ['rex', 'selma'], lines: [[0, 'Statistik ist was für Verlierer.'], [1, 'Dann lies mal deine.']] },
   { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] }
 ];
+
+/** Auf der Bühne der Halle stehen wechselnde Figuren, deshalb passen diese Zeilen zu jedem. */
+const HALL_LINES: readonly Talk['lines'][] = [
+  [[0, 'Volle Halle heute.'], [1, 'Und alle schauen auf deine Hand.']],
+  [[0, 'Bist du nervös?'], [1, 'Nein. Meine Knie tanzen nur.']],
+  [[0, 'Doppel oder nichts.'], [1, 'Bei dir meistens nichts.']],
+  [[0, 'Das Licht ist ganz schön hell.'], [1, 'Dann sieht man endlich, wie du wirfst.']],
+  [[0, 'Der Pokal würde gut auf meinen Kühlschrank passen.'], [1, 'Da steht er dann neben deiner Ausrede.']],
+  [[0, 'Hast du trainiert?'], [1, 'Ich habe an Training gedacht. Fest.']]
+];
+
+/** Reihum reden immer zwei andere miteinander. */
+export const hallTalks = (ids: readonly FigureId[]): Talk[] =>
+  ids.length < 2 ? [] : HALL_LINES.map((lines, i) => ({ who: [ids[i % ids.length], ids[(i + 1) % ids.length]], lines }));
 
 /** Sprüche, wenn zwei Gäste gegeneinander werfen. */
 export const pubGameDe = {
