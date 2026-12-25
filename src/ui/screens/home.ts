@@ -12,6 +12,8 @@ import { de } from '../strings.de';
 import { avatarDe } from '../texts/avatar.de';
 import { careerDe } from '../texts/career.de';
 import { tutorialDe } from '../texts/tutorial.de';
+import { barDe } from '../texts/bar.de';
+import { barWanted } from './bar';
 import { createFrame, type FramedScreen } from './frame';
 import { installTile } from './install';
 import { requestOf, type SetupChoice } from './setup';
@@ -99,6 +101,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           { class: 'stack' },
           app.update && tile(t.update, t.updateText, app.update),
           installTile(app, refresh),
+          barWanted() && tile(barDe.enter, barDe.enterText, go('bar')),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
           h('div', { class: 'split split--play' }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),

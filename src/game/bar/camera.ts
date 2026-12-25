@@ -9,6 +9,7 @@ export type ViewKind = 'shoulder' | 'eyes';
 const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 4.66 };
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
 const DISTANCE = 2.15;
+const TALK_YAW = 0.36;
 /** So weit steht die Kamera neben der Figur. Auf schmalen Bildschirmen weniger, sonst rutscht sie aus dem Bild. */
 const SHOULDER = { wide: 0.5, tall: 0.26 };
 /** Näher dran füllt die Figur das Bild, dann verschwindet sie. */
@@ -39,11 +40,26 @@ const reach = (from: Vec3, dir: Vec3): number => {
 /** Kamera hinter der Figur. `yaw` zählt wie die Blickrichtung der Figur: 0 schaut zur Theke. */
 export class FollowCamera {
   kind: ViewKind = 'shoulder';
+  /** Im Gespräch steht die Kamera weiter seitlich, sonst verdeckt der eigene Kopf das Gesicht gegenüber. */
+  talking = false;
   pitch = PITCH.start;
   private distance = DISTANCE;
   private quietMs = HANDS_OFF_MS;
 
   constructor(public yaw: number) {}
+
+  /** Wechselt die Ansicht. Im Gespräch bleibt das Gesicht gegenüber im Bild. */
+  toggle(): ViewKind {
+    this.yaw = angleTo(0, this.yaw - this.aside);
+    this.kind = this.kind === 'eyes' ? 'shoulder' : 'eyes';
+    this.yaw = angleTo(0, this.yaw + this.aside);
+    return this.kind;
+  }
+
+  /** So weit schaut die Kamera an der eigenen Figur vorbei. */
+  private get aside(): number {
+    return this.talking && this.kind === 'shoulder' ? TALK_YAW : 0;
+  }
 
   /** Der Spieler dreht den Blick, Winkel im Bogenmaß. */
   turn(yaw: number, pitch: number): void {
@@ -59,7 +75,7 @@ export class FollowCamera {
 
   /** Sofort hinter die Figur, ohne Fahrt. */
   snap(heading: number): void {
-    this.yaw = heading;
+    this.yaw = heading + this.aside;
     this.pitch = PITCH.start;
     this.distance = DISTANCE;
   }
@@ -68,9 +84,9 @@ export class FollowCamera {
   follow(dtMs: number, heading: number, going: boolean): void {
     this.quietMs += dtMs;
     if (!going || this.quietMs < HANDS_OFF_MS) return;
-    const off = angleTo(this.yaw, heading);
+    const off = angleTo(this.yaw, heading + this.aside);
     if (this.kind === 'shoulder' && Math.abs(off) > 2.7) return;
-    const rate = this.kind === 'eyes' ? 4.5 : 2;
+    const rate = this.kind === 'eyes' ? 4.5 : 2.4;
     this.yaw = angleTo(0, this.yaw + off * (1 - Math.exp((-rate * dtMs) / 1000)));
     this.pitch += (PITCH.start - this.pitch) * (1 - Math.exp((-0.8 * dtMs) / 1000));
   }

@@ -144,6 +144,17 @@ describe('Kamera in der Bar', () => {
     expect(camera.yaw).toBeCloseTo(2, 1);
   });
 
+  it('hält beim Wechsel der Ansicht das Gesicht gegenüber im Bild', () => {
+    const camera = new FollowCamera(0);
+    camera.talking = true;
+    camera.snap(1);
+    expect(camera.yaw).toBeGreaterThan(1.2);
+    expect(camera.toggle()).toBe('eyes');
+    expect(camera.yaw).toBeCloseTo(1, 5);
+    expect(camera.toggle()).toBe('shoulder');
+    expect(camera.yaw).toBeGreaterThan(1.2);
+  });
+
   it('zeigt im Hochformat mehr', () => {
     expect(fovOf(0.46)).toBeGreaterThan(fovOf(1.78));
   });

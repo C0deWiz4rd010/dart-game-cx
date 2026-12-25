@@ -43,6 +43,11 @@ export class AnimationController {
     if (previous && previous !== action) action.crossFadeFrom(previous, fadeMs / 1000, false);
   }
 
+  /** Tempo des laufenden Clips, ohne ihn neu zu starten. */
+  pace(timeScale: number): void {
+    this.active?.setEffectiveTimeScale(timeScale);
+  }
+
   update(dtMs: number): void {
     this.mixer.update(dtMs / 1000);
   }

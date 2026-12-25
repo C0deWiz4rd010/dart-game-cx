@@ -363,7 +363,7 @@ def walk(frames, stride, lift=0.075, calm=1.0):
             front = max(-k, 0)
             arms.update(arm(side, p=(-0.285 + 0.035 * front, -0.045 + 0.2 * k, 0.8 + 0.035 * abs(k) + 0.05 * front), d=(-0.05 + 0.15 * front, -0.2 - 0.5 * front + 0.25 * max(k, 0), -1), n=(1, -0.25, -0.05), e=(-0.5, 1, 0)))
         keys.append((i, merged(STAND, {
-            "shift": vec(-0.02 * over, -0.012 * calm, -0.052 * calm - 0.012 - 0.016 * calm * bob),
+            "shift": vec(-0.02 * over, -0.012 * calm, -0.04 * calm - 0.008 - 0.026 * calm * bob),
             "hips": vec(3 * calm, -2.5 * over * calm, 9 * c * calm), "spine": vec(2 + 2 * calm, 1.2 * over * calm, -8 * c * calm), "chest": vec(1 + 1.5 * calm, 1.2 * over * calm, -9 * c * calm),
             "neck": vec(-2 - 2 * calm, 0, 4 * c * calm), "head": vec(-3 * calm + 1.2 * bob * calm, -0.8 * over * calm, 4 * c * calm),
             "footR": foot(p, 1), "footL": foot(p + 0.5, -1),

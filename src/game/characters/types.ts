@@ -70,6 +70,8 @@ export interface CharacterView {
   readonly isFallback: boolean;
   readonly expression: Expression;
   play(clip: ClipId, options?: PlayOptions): void;
+  /** Tempo des laufenden Clips, etwa beim Gehen. */
+  pace(timeScale: number): void;
   setExpression(expression: Expression, holdMs?: number): void;
   lookAt(point: THREE.Vector3 | null): void;
   /** Bewegt den Mund für diese Dauer. */
