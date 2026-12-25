@@ -144,6 +144,10 @@ Gebaut: Die Stücke stehen im Licht der Kneipe, jedes an einem festen Platz. Um 
 
 Die beiden stehenden Gäste spielen ab und zu gegeneinander an der Scheibe. Will man selbst werfen, machen sie Platz.
 
+Gebaut: Sie werfen 170 mit derselben Stärke wie gegen den Spieler, holen ihre Darts, wechseln sich ab und schreiben den Stand an die rechte Tafel. Wer in der Bahn steht, wird gewarnt, nach sieben Sekunden bekommt er die Scheibe. Man kann einen der beiden mitten in der Partie ansprechen und herausfordern. Auf schwachen Geräten steht nur ein Gast, dort und bei „Weniger Bewegung“ gibt es keine Partie.
+
+*Fertig, wenn* niemand durch den Spieler wirft oder geht und die Scheibe jederzeit für ihn frei wird.
+
 ### B8. Die Halle
 
 Ab der Stadtmeisterschaft führt die Tür auch in die begehbare Halle.

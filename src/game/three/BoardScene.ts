@@ -6,7 +6,6 @@ import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
 import type { FigureId } from '../characters/figures';
-import type { Talk } from '../bar/Chatter';
 import type { Decor } from '../bar/decor';
 import type { Honours } from './BarTrophies';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
@@ -15,7 +14,7 @@ import type { FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { ArmRack } from './ArmRack';
-import { BarStage } from './BarStage';
+import { BarStage, type Smalltalk } from './BarStage';
 import { createBoard } from './boardFactory';
 import { PALETTES } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
@@ -68,7 +67,7 @@ export class BoardScene {
   private readonly layer = new DartLayer(this.scene, this.darts);
   private readonly library = new CharacterLibrary();
   /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
-  readonly bar = new BarStage(this.scene, this.library);
+  readonly bar = new BarStage(this.scene, this.library, this.darts);
   readonly rival = new Rival(this.library);
   /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
   readonly self = new Rival(this.library, false);
@@ -202,7 +201,7 @@ export class BoardScene {
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
-  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours, decor: readonly Decor[], talks: readonly Talk[]): Promise<void> {
+  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours, decor: readonly Decor[], smalltalk: Smalltalk): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -213,7 +212,7 @@ export class BoardScene {
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
     const ready = this.setRoom('kneipe-bar');
-    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, decor, talks, ready);
+    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, decor, smalltalk, ready);
     await ready;
   }
 

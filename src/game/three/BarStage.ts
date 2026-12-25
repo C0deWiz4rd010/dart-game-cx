@@ -1,23 +1,28 @@
 import * as THREE from 'three';
 import { fovOf } from '../bar/camera';
-import { PUB, pushOut, untilWall, type FloorPlan, type Spot } from '../bar/floor';
+import { PUB, untilWall, type FloorPlan, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
 import { KALLE, PLACES, footprint, type Place } from '../bar/guests';
+import { BOARD, DUEL } from '../bar/oche';
 import { BAR_PLACES, inReach, isPlace, type CardId, type TargetId } from '../bar/places';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
-import { Walker, type Gait } from '../bar/Walker';
 import type { CharacterLibrary } from '../characters/CharacterLibrary';
 import { FIGURES, type FigureId } from '../characters/figures';
 import { walkPace } from '../characters/timing';
 import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
+import type { PubDart } from '../bar/PubGame';
+import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
-import { Guest } from './BarGuest';
 import { BarDecor } from './BarDecor';
+import { BarGame, type PubLines } from './BarGame';
+import { Guest } from './BarGuest';
 import { BarTrophies, type Honours } from './BarTrophies';
+import type { DartModelCache } from './dartFactory';
+import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { createFootShadow } from './room';
 
 /** Kalle eingerechnet. */
@@ -33,7 +38,6 @@ const IN_LINE_M = 0.42;
 /** Weiter weg grüßt niemand, etwa wenn der Weg versperrt war. */
 const GREET_M = 1.7;
 const MARK_MS = 700;
-const CLIP: Record<Gait, ClipId> = { stand: 'idle', turn: 'turn', walk: 'walk' };
 const EYE_SHARE = 0.86;
 /** Man steht vor der Scheibe und schaut in die Kneipe. */
 const START = { at: { x: 0.55, z: 2.45 }, heading: -0.12 };
@@ -42,27 +46,29 @@ const START = { at: { x: 0.55, z: 2.45 }, heading: -0.12 };
 const NAME_M = 4.6;
 const NAME_UP = 0.36;
 
-/** Vor der Scheibe: man selbst an der Wurflinie, der Gegner rechts davor, wo ihn auch ein hochkant gehaltenes Handy zeigt. */
-const DUEL = { self: { x: 0, z: 2.57 }, rival: { x: 0.72, z: 1.5 } };
 /** Der Gegner geht einen Augenblick später los, sonst liefen beide ineinander. */
 const FOLLOW_MS = 450;
 const DUEL_REST_MS = 900;
 /** Länger dauert der Weg nie, dann geht es ohne Ankunft los. */
 const DUEL_MOST_MS = 6500;
-/** Von der Wand löst er sich weich, statt zu springen. */
-const PUSH_OFF_MS = 350;
+/** So weit steht man vor einem Gast, der gerade nicht an seinem Platz ist. */
+const TALK_M = 0.95;
+/** Näher als so gilt der Platz eines Spielers noch nicht als verstellt, sonst schöbe er den eigenen Spieler weg. */
+const ROOM_M = 0.56;
 const JUKEBOX = { x: 2.15, z: 0.45 };
 
 /** Gemeinsamer Weg zur Scheibe nach dem Herausfordern. */
 interface Duel {
-  guest: Guest;
-  walker: Walker;
-  steps: Footfall;
-  /** Abstand vom Platz bis dahin, wo Gehen möglich ist. */
-  from: Spot;
+  walk: GuestWalk;
   ms: number;
   restMs: number;
   done: () => void;
+}
+
+/** Was die Gäste zu sagen haben: Gespräche und Sprüche bei ihrer Partie. */
+export interface Smalltalk {
+  talks: readonly Talk[];
+  game: PubLines;
 }
 
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
@@ -84,6 +90,8 @@ export class BarStage {
   onStep: (gain: number, pan: number) => void = () => undefined;
   /** Zwei Gäste stoßen an. */
   onToast: () => void = () => undefined;
+  /** Ein Gast trifft die Scheibe, so weit weg vom Spieler. */
+  onHit: (dart: PubDart, set: DartSet, gain: number, pan: number) => void = () => undefined;
   private readonly group = new THREE.Group();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.06, 20);
   private readonly stroll = new Stroll(PUB, START.at, START.heading);
@@ -93,6 +101,10 @@ export class BarStage {
   private readonly lamp = new THREE.DirectionalLight('#ffdcb0', 1.35);
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
+  private readonly game: BarGame;
+  private lines: PubLines = { ask: [], lane: [], room: [], win: [] };
+  /** Wo gerade Gäste im Weg stehen. Nur bei einer Änderung rechnet die Wegsuche neu. */
+  private crowd = '';
   /** Grundriss samt Einrichtung, noch ohne Gäste. */
   private floor: FloorPlan = PUB;
   private readonly mark: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -117,7 +129,8 @@ export class BarStage {
 
   constructor(
     private readonly scene: THREE.Scene,
-    private readonly library: CharacterLibrary
+    private readonly library: CharacterLibrary,
+    darts: DartModelCache
   ) {
     this.mark = new THREE.Mesh(
       new THREE.RingGeometry(0.15, 0.19, 28),
@@ -127,6 +140,16 @@ export class BarStage {
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Kneipe erreicht Figuren nicht. Warm von oben, dunkel vom Holzboden, dazu eine Lampe hinter der Kamera.
     this.group.add(new THREE.HemisphereLight('#ffdcae', '#4a2c18', 1.15), this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group);
+    this.game = new BarGame(this.group, darts, () => this.lines);
+    this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
+    this.game.onStep = (at) => {
+      const { gain, pan } = this.ear(at);
+      this.onStep(gain * 0.6, pan);
+    };
+    this.game.onHit = (dart, set) => {
+      const { gain, pan } = this.ear(BOARD);
+      this.onHit(dart, set, gain, pan);
+    };
   }
 
   get isOpen(): boolean {
@@ -139,11 +162,13 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, decor: readonly Decor[], talks: readonly Talk[], room: Promise<void>): Promise<void> {
+  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, decor: readonly Decor[], { talks, game }: Smalltalk, room: Promise<void>): Promise<void> {
     this.planned = GUEST_COUNT[tier];
     this.company = [{ id: 'kalle' as FigureId, place: KALLE }, ...regulars.slice(0, PLACES.length).map((id, i) => ({ id, place: PLACES[i] }))];
     this.trophies.show(honours);
     this.chatter = new Chatter(talks, Math.random);
+    this.lines = game;
+    this.game.reset();
     this.speech = null;
     this.visit += 1;
     const { visit } = this;
@@ -183,6 +208,7 @@ export class BarStage {
     if (!this.isOpen) return;
     this.visit += 1;
     this.walker.stop();
+    this.game.abort();
     this.self?.dispose();
     this.self = null;
     this.keepGuests(0);
@@ -199,6 +225,7 @@ export class BarStage {
   setTier(tier: Tier): void {
     if (this.planned <= GUEST_COUNT[tier]) return;
     this.planned = GUEST_COUNT[tier];
+    this.game.abort();
     this.keepGuests(this.planned);
     this.replan();
     void this.library.trim();
@@ -259,11 +286,11 @@ export class BarStage {
     if (this.calm || this.duel || !guest?.isStanding) return false;
     this.forget();
     this.endTalk();
+    this.game.take(guest);
     const others = this.company.slice(0, this.planned).filter((entry) => entry.id !== id && entry.id !== 'kalle');
     const plan: FloorPlan = { ...this.floor, pillars: [...this.floor.pillars, ...others.map(({ place }) => footprint(place))] };
-    const at = pushOut(plan, guest.at);
-    this.duel = { guest, walker: new Walker(plan, at, guest.place.heading), steps: new Footfall(), from: { x: guest.at.x - at.x, z: guest.at.z - at.z }, ms: 0, restMs: 0, done };
-    this.go(DUEL.self, { x: 0, z: 0 }, null);
+    this.duel = { walk: new GuestWalk(guest, plan), ms: 0, restMs: 0, done };
+    this.go(DUEL.self, BOARD, null);
     return true;
   }
 
@@ -279,7 +306,7 @@ export class BarStage {
     const { duel } = this;
     this.duel = null;
     if (!duel) return;
-    duel.guest.settle();
+    duel.walk.guest.settle();
     this.walker.stop();
   }
 
@@ -326,6 +353,14 @@ export class BarStage {
     const place = BAR_PLACES.find((entry) => entry.id === id);
     if (place) return { at: place.at, stand: place.stand, aside: place.low ?? false };
     const guest = this.company.slice(0, this.planned).find((entry) => entry.id === id);
+    const player = this.guests.find((entry) => entry.id === id && this.game.isPlaying(entry));
+    if (player) {
+      // Er wirft gerade: Man stellt sich dort zu ihm, von wo man kommt.
+      const { at } = this.walker;
+      const far = Math.max(Math.hypot(at.x - player.at.x, at.z - player.at.z), 0.01);
+      const share = TALK_M / far;
+      return { at: player.at, stand: { x: player.at.x + (at.x - player.at.x) * share, z: player.at.z + (at.z - player.at.z) * share }, aside: true };
+    }
     return guest ? { at: guest.place, stand: guest.place.meet, aside: true } : null;
   }
 
@@ -346,6 +381,7 @@ export class BarStage {
     if (this.stroll.step(dtMs, this.calm)) this.arrive();
     this.moveSelf(dtMs);
     this.moveDuel(dtMs);
+    this.moveGame(dtMs);
     this.gossip(dtMs);
     this.moveGuests(dtMs);
     this.decor.update(dtMs, this.calm);
@@ -429,8 +465,18 @@ export class BarStage {
 
   /** Plätze zählen schon, bevor der Gast geladen ist. Sonst erschiene er mitten in der eigenen Figur. */
   private replan(): void {
-    const { floor } = this;
-    this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...PLACES.slice(0, Math.max(this.planned - 1, 0)).map(footprint)] });
+    const { floor, planned } = this;
+    const { at } = this.walker;
+    const away = this.guests.filter((guest) => this.game.has(guest)).map(({ place }) => place);
+    const seats = PLACES.slice(0, Math.max(planned - 1, 0)).filter((place) => !away.includes(place)).map(footprint);
+    const players = this.game.pillars.filter(({ x, z }) => Math.hypot(at.x - x, at.z - z) > ROOM_M);
+    this.crowd = this.crowdKey;
+    this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...seats, ...players] });
+  }
+
+  private get crowdKey(): string {
+    const { at } = this.walker;
+    return this.game.pillars.map(({ x, z }) => (Math.hypot(at.x - x, at.z - z) > ROOM_M ? `${x.toFixed(1)} ${z.toFixed(1)}` : '')).join();
   }
 
   private keepGuests(count: number): void {
@@ -443,7 +489,7 @@ export class BarStage {
     self.root.position.set(walker.at.x, 0, walker.at.z);
     self.root.rotation.y = walker.heading;
     this.shadow.position.set(walker.at.x, 0.008, walker.at.z);
-    this.play(self, CLIP[walker.gait]);
+    this.play(self, GAIT_CLIP[walker.gait]);
     const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, self.spec.legScale), 0.45) : null;
     if (pace !== null) self.pace(pace);
     if (this.steps.step(dtMs, pace)) this.onStep(1, 0);
@@ -453,25 +499,46 @@ export class BarStage {
   private moveDuel(dtMs: number): void {
     const { duel } = this;
     if (!duel) return;
-    const { guest, walker, from } = duel;
-    if (duel.ms < FOLLOW_MS && duel.ms + dtMs >= FOLLOW_MS) walker.goTo(DUEL.rival, DUEL.self);
+    const { walk } = duel;
+    if (duel.ms < FOLLOW_MS && duel.ms + dtMs >= FOLLOW_MS) walk.goTo(DUEL.rival, DUEL.self);
     duel.ms += dtMs;
-    walker.step(dtMs);
-    const left = Math.max(1 - duel.ms / PUSH_OFF_MS, 0);
-    guest.moveTo({ x: walker.at.x + from.x * left, z: walker.at.z + from.z * left }, walker.heading);
-    guest.view.play(CLIP[walker.gait], { fadeMs: 200 });
-    const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, guest.view.spec.legScale), 0.45) : null;
-    if (pace !== null) guest.view.pace(pace);
-    if (duel.steps.step(dtMs, pace)) this.onStep(0.5, THREE.MathUtils.clamp((this.walker.at.x - walker.at.x) * Math.cos(this.look.yaw) * 0.5, -0.8, 0.8));
-    const there = duel.ms > FOLLOW_MS && !walker.isBusy && !this.walker.isBusy;
+    if (walk.step(dtMs)) this.onStep(0.5, this.ear(walk.guest.at).pan);
+    const there = duel.ms > FOLLOW_MS && !walk.isBusy && !this.walker.isBusy;
     duel.restMs = there ? duel.restMs + dtMs : 0;
     if (duel.restMs >= DUEL_REST_MS || duel.ms >= DUEL_MOST_MS) this.hurry();
+  }
+
+  /** Die Partie der stehenden Gäste. Bei „Weniger Bewegung“ bleiben sie an ihrem Platz. */
+  private moveGame(dtMs: number): void {
+    if (this.calm) this.game.abort();
+    else {
+      const wanted = this.wanted ?? this.host;
+      this.game.update(dtMs, this.guests, this.floor, { player: this.walker.at, wanted, isFree: wanted === null && !this.duel });
+    }
+    if (this.crowd === this.crowdKey) return;
+    this.replan();
+    // War das Ziel eben noch verstellt, geht es jetzt vielleicht bis ganz hin.
+    const goal = this.wanted && this.walker.goal && this.goalOf(this.wanted);
+    if (goal) this.walker.goTo(goal.stand, goal.at);
+  }
+
+  /** Wie laut und von welcher Seite man etwas hört. */
+  private ear({ x, z }: Spot): { gain: number; pan: number } {
+    const { at } = this.walker;
+    const [dx, dz] = [x - at.x, z - at.z];
+    const { yaw } = this.look;
+    return { gain: 1 / (1 + 0.35 * Math.hypot(dx, dz)), pan: THREE.MathUtils.clamp((dz * Math.sin(yaw) - dx * Math.cos(yaw)) * 0.25, -0.8, 0.8) };
+  }
+
+  private say(id: FigureId, text: string, ms: number): void {
+    this.speech = { id, text, ms };
+    this.guests.find((guest) => guest.id === id)?.say(ms - 700);
   }
 
   /** Gespräche unter den Gästen. Wer mit dem Spieler zu tun hat, redet nicht nebenher. */
   private gossip(dtMs: number): void {
     if (this.speech && (this.speech.ms -= dtMs) <= 0) this.speech = null;
-    const free = this.duel ? [] : this.guests.filter(({ id }) => id !== this.wanted && id !== this.host);
+    const free = this.duel ? [] : this.guests.filter((guest) => guest.id !== this.wanted && guest.id !== this.host && !this.game.has(guest));
     const event = this.chatter?.step(dtMs, free.map(({ id }) => id));
     if (!event) return;
     if (event.t === 'line') {
@@ -479,9 +546,8 @@ export class BarStage {
       if (!speaker || !listener) return;
       speaker.focus = new THREE.Vector3(listener.at.x, listener.headY, listener.at.z);
       listener.focus = new THREE.Vector3(speaker.at.x, speaker.headY, speaker.at.z);
-      speaker.say(event.ms - 700);
       listener.view.setExpression('smile', event.ms);
-      this.speech = { id: event.speaker, text: event.text, ms: event.ms };
+      this.say(event.speaker, event.text, event.ms);
       return;
     }
     const pair = this.guests.filter(({ id }) => event.who.includes(id));
@@ -506,7 +572,7 @@ export class BarStage {
     this.guests.forEach((guest, i) => {
       const { place, at: spot, view } = guest;
       guest.owedMs += dtMs;
-      const walks = this.duel?.guest === guest;
+      const walks = this.duel?.walk.guest === guest || this.game.has(guest);
       guest.tick(dtMs, walks || this.wanted === guest.id);
       const far = Math.hypot(eye.x - spot.x, eye.z - spot.z);
       const blocks = far <= TOO_CLOSE_M || toLine(spot, eye, at) < IN_LINE_M;
@@ -516,7 +582,8 @@ export class BarStage {
       if (!seen || (!walks && far > FAR_M && (this.frames + i) % FAR_EVERY !== 0)) return;
       const near = Math.hypot(at.x - spot.x, at.z - spot.z) < NOTICE_M;
       // Wer unterwegs ist, schaut nach vorn.
-      view.lookAt(guest.focus ?? (near && !walks ? point.set(at.x, this.headY, at.z) : null));
+      const eyes = point.set(at.x, this.headY, at.z);
+      view.lookAt(this.game.has(guest) ? this.game.lookOf(guest, eyes) : (guest.focus ?? (near && !walks ? eyes : null)));
       view.update(Math.min(guest.owedMs, 400));
       guest.owedMs = 0;
     });

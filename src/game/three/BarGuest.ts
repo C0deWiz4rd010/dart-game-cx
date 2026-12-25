@@ -50,6 +50,8 @@ export class Guest {
   at: Spot;
   /** Wen er im Gespräch ansieht. */
   focus: THREE.Vector3 | null = null;
+  /** Unterwegs, sein Glas steht noch am Platz. */
+  private away = false;
   private readonly glass: THREE.Mesh | null;
   private pauseMs: number;
 
@@ -100,6 +102,7 @@ export class Guest {
   /** Zurück auf den eigenen Platz. Nur für Gäste, die stehen. */
   settle(): void {
     this.moveTo({ x: this.place.x, z: this.place.z }, this.place.heading);
+    this.away = false;
     if (this.glass) this.glass.visible = true;
     this.view.play(POSES[this.place.pose].rest);
   }
@@ -107,6 +110,7 @@ export class Guest {
   /** Steht auf freiem Boden. Das Glas bleibt am Platz. */
   moveTo(at: Spot, heading: number): void {
     this.at = at;
+    this.away = true;
     if (this.glass) this.glass.visible = false;
     this.view.root.position.set(at.x, 0, at.z);
     this.view.root.rotation.y = heading;
@@ -115,7 +119,9 @@ export class Guest {
 
   greet(): void {
     const { greet } = POSES[this.place.pose];
-    if (greet) this.view.play(greet);
+    // Winken und Nicken enden in der Haltung am Platz.
+    if (this.away) this.view.play('good');
+    else if (greet) this.view.play(greet);
     this.pauseMs = this.nextPause();
     this.view.setExpression('smile', 2600);
     this.view.talk(1100);

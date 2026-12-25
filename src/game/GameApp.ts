@@ -17,7 +17,7 @@ import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { quips } from '../ui/texts/quips.de';
-import { talks } from '../ui/texts/talks.de';
+import { pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -242,6 +242,17 @@ export class GameApp {
     this.onBarReady = () => port.bar.onReady();
     this.scene.bar.onArrive = (id) => port.bar.onArrive(id);
     this.scene.bar.onStep = (gain, pan) => this.audio.play('step', { gain: gain * STEP_GAIN, pan, rate: 0.95 + Math.random() * 0.1 });
+    this.scene.bar.onHit = ({ thrown: { settled, flightMs }, stuck }, set, gain, pan) => {
+      const { x, y } = settled.point;
+      const [sound] = impactSounds({
+        settled,
+        wireDistanceMm: wireDistance(settled.point),
+        nearestStuckMm: Math.min(...stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
+        speedMs: (OCHE_M / flightMs) * 1000,
+        weightG: set.stats.weightG
+      });
+      this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
+    };
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
     this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
@@ -470,7 +481,7 @@ export class GameApp {
     const guests = guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null);
     const best = bestLeg(this.save);
     const honours = { cups: this.save.career.cupsWon, best: best && barDe.slate(best.start, best.darts) };
-    void this.scene.enterBar(this.figureOf('owner'), guests, honours, ownedDecor(this.save.wallet.unlocked), talks).then(() => {
+    void this.scene.enterBar(this.figureOf('owner'), guests, honours, ownedDecor(this.save.wallet.unlocked), { talks, game: pubGameDe }).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit === this.barVisit) this.onBarReady();
     });
