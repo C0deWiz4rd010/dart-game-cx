@@ -47,11 +47,13 @@ const guestCard = (id: FigureId, { app, choice }: CardContext): BarCard => {
     app.play(requestOf(choice, names));
   };
   const career = openMatches(app.save.career).find(({ opponent }) => opponent.id === id);
-  const fights = career
-    ? [{ label: t.career, run: () => app.playCareer(career.id) }, { label: t.friendly, run: friendly }]
-    : [{ label: t.challenge, run: friendly }];
   const { name, strength } = rivalById(id);
-  const card = { title: name, note: t.level(strength), says: oneOf(quips[id].greet) };
+  // In der Karriere wird er mit jeder Niederlage stärker, im Freundschaftsspiel gilt die eigene Einstellung.
+  const level = t.level(strength + choice.strength);
+  const fights = career
+    ? [{ label: t.career, text: t.level(career.opponent.strength), run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, run: friendly }]
+    : [{ label: t.challenge, text: level, run: friendly }];
+  const card = { title: name, note: de.rivals[id as keyof typeof de.rivals].title, says: oneOf(quips[id].greet) };
   if (id === 'kalle') {
     const { save } = app;
     const fresh = save.tutorialVersion < 2 && save.stats.darts < 60;

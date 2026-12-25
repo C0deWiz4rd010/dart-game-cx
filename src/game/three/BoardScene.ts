@@ -6,6 +6,7 @@ import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
 import type { FigureId } from '../characters/figures';
+import type { Talk } from '../bar/Chatter';
 import type { Honours } from './BarTrophies';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
@@ -200,7 +201,7 @@ export class BoardScene {
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
-  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours): Promise<void> {
+  async enterBar(spec: FigureSpec, guests: readonly FigureId[], honours: Honours, talks: readonly Talk[]): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -211,7 +212,7 @@ export class BoardScene {
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
     const ready = this.setRoom('kneipe-bar');
-    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, ready);
+    void this.bar.enter(spec, resolveQuality(this.options.quality), guests, honours, talks, ready);
     await ready;
   }
 
@@ -225,7 +226,9 @@ export class BoardScene {
   /** Mit der Gruppe des Gegners geht auch seine Lampe aus. */
   private showOche(on: boolean): void {
     this.rival.group.visible = this.self.group.visible = on;
-    this.targetMark.object.visible = this.reticle.object.visible = false;
+    this.targetMark.object.visible = false;
+    // Ein Match aus der Bar zielt schon, bevor sie zugeht.
+    this.reticle.object.visible = on && this.shot === null;
     this.footShadow.visible = this.selfShadow.visible = false;
   }
 

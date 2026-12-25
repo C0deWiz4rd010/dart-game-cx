@@ -110,6 +110,38 @@ describe('Router', () => {
     expect(router.current).toBe('home');
   });
 
+  it('verliert keine Karte, die aufgeht, bevor der Browser zurückgegangen ist', () => {
+    const slow = fakeHistory();
+    const late: (() => void)[] = [];
+    const go = slow.go;
+    slow.go = (steps) => void late.push(() => go(steps));
+    const router = new Router(slow);
+    for (const id of ['home', 'bar', 'match'] as const) router.register(id, fakeScreen([], id));
+    router.start();
+    router.go('bar');
+    const closed: string[] = [];
+    router.cover(() => closed.push('alt'));
+    router.uncover();
+    router.cover(() => closed.push('neu'));
+    late.splice(0).forEach((run) => run());
+    expect([router.isCovered, closed, slow.stack.length]).toEqual([true, [], 3]);
+    router.uncover();
+    router.go('match');
+    late.splice(0).forEach((run) => run());
+    expect([router.current, slow.stack.length]).toEqual(['match', 3]);
+  });
+
+  it('kommt mit der Vorwärts-Taste nicht auf eine geschlossene Karte', () => {
+    const { router, history } = setup();
+    router.go('bar');
+    router.cover(() => undefined);
+    router.uncover();
+    history.go(1);
+    expect(router.current).toBe('bar');
+    router.back();
+    expect(router.current).toBe('home');
+  });
+
   it('macht aus einer Karte keinen eigenen Schritt, wenn sie woanders hinführt', () => {
     const { router, history } = setup();
     let open = true;

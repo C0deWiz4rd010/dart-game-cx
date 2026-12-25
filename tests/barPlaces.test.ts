@@ -19,8 +19,7 @@ describe('Orte in der Bar', () => {
     const targets = BAR_PLACES.map(({ id, at, stand }) => ({ id, at, stand }));
     for (const { id, at, stand } of BAR_PLACES) {
       const yaw = headingTo(stand, at);
-      // Bord und Tafel hängen übereinander, dort zählt das Bord.
-      expect(inReach(targets, stand, yaw)).toBe(id === 'tafel' ? 'pokale' : id);
+      expect(inReach(targets, stand, yaw)).toBe(id);
       expect(inReach(targets, stand, yaw + Math.PI)).not.toBe(id);
     }
     expect(inReach(targets, { x: 0.55, z: 2.45 }, -0.12)).toBeNull();
@@ -35,6 +34,7 @@ describe('Schilder', () => {
   it('zeigt von zwei übereinander nur das nähere, außer das andere ist gemeint', () => {
     const signs = [sign('mia', 200, 300, 4), sign('heinz', 210, 305, 2)];
     expect(layoutSigns(signs, size, view).map(({ id }) => id)).toEqual(['heinz']);
+    expect(layoutSigns([{ ...signs[0], says: 'Na?' }, signs[1]], size, view).map(({ id }) => id)).toEqual(['mia']);
     expect(layoutSigns(signs, size, view, 'mia').map(({ id }) => id)).toEqual(['mia']);
   });
 

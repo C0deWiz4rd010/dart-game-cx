@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { fovOf } from '../bar/camera';
-import { PUB, untilWall, type FloorPlan, type Spot } from '../bar/floor';
+import { PUB, pushOut, untilWall, type FloorPlan, type Spot } from '../bar/floor';
+import { Chatter, type Talk } from '../bar/Chatter';
+import { Footfall } from '../bar/Footfall';
 import { KALLE, PLACES, footprint, type Place } from '../bar/guests';
 import { BAR_PLACES, inReach, isPlace, type TargetId } from '../bar/places';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
-import type { Gait } from '../bar/Walker';
+import { Walker, type Gait } from '../bar/Walker';
 import type { CharacterLibrary } from '../characters/CharacterLibrary';
 import { FIGURES, type FigureId } from '../characters/figures';
 import { walkPace } from '../characters/timing';
@@ -38,6 +40,29 @@ const START = { at: { x: 0.55, z: 2.45 }, heading: -0.12 };
 const NAME_M = 4.6;
 const NAME_UP = 0.36;
 
+/** Vor der Scheibe: man selbst an der Wurflinie, der Gegner rechts davor, wo ihn auch ein hochkant gehaltenes Handy zeigt. */
+const DUEL = { self: { x: 0, z: 2.57 }, rival: { x: 0.72, z: 1.5 } };
+/** Der Gegner geht einen Augenblick später los, sonst liefen beide ineinander. */
+const FOLLOW_MS = 450;
+const DUEL_REST_MS = 900;
+/** Länger dauert der Weg nie, dann geht es ohne Ankunft los. */
+const DUEL_MOST_MS = 6500;
+/** Von der Wand löst er sich weich, statt zu springen. */
+const PUSH_OFF_MS = 350;
+const JUKEBOX = { x: 2.15, z: 0.45 };
+
+/** Gemeinsamer Weg zur Scheibe nach dem Herausfordern. */
+interface Duel {
+  guest: Guest;
+  walker: Walker;
+  steps: Footfall;
+  /** Abstand vom Platz bis dahin, wo Gehen möglich ist. */
+  from: Spot;
+  ms: number;
+  restMs: number;
+  done: () => void;
+}
+
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
 interface Company {
   id: FigureId;
@@ -49,8 +74,14 @@ export class BarStage {
   /** Statt durch den Raum zu gehen, ist man gleich da. Der Bildschirm blendet dabei über. */
   calm = false;
   onJump: (run: () => void) => void = (run) => run();
+  /** Mit wem gerade die Karte offen ist. */
+  host: TargetId | null = null;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
   onArrive: (id: TargetId) => void = () => undefined;
+  /** Ein Fuß setzt auf, eigene Schritte sind lauter. */
+  onStep: (gain: number, pan: number) => void = () => undefined;
+  /** Zwei Gäste stoßen an. */
+  onToast: () => void = () => undefined;
   private readonly group = new THREE.Group();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.06, 20);
   private readonly stroll = new Stroll(PUB, START.at, START.heading);
@@ -67,6 +98,10 @@ export class BarStage {
   private planned = 0;
   private visit = 0;
   private frames = 0;
+  private readonly steps = new Footfall();
+  private chatter: Chatter | null = null;
+  private speech: { id: FigureId; text: string; ms: number } | null = null;
+  private duel: Duel | null = null;
   private readonly shiftTo = new THREE.Vector2();
   private readonly shifted = new THREE.Vector2();
   private markMs = 0;
@@ -93,16 +128,18 @@ export class BarStage {
     return this.group.parent !== null;
   }
 
-  /** Niemand geht oder dreht gerade den Blick. Nur dann darf sich die Bildschärfe ändern. */
+  /** Niemand geht, dreht den Blick oder redet gerade mit einem Gast. Nur dann dürfen sich Bildschärfe und Gästezahl ändern. */
   get isResting(): boolean {
-    return this.stroll.idleMs > 500;
+    return this.stroll.idleMs > 500 && this.host === null && !this.duel;
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, room: Promise<void>): Promise<void> {
+  async enter(spec: FigureSpec, tier: Tier, regulars: readonly FigureId[], honours: Honours, talks: readonly Talk[], room: Promise<void>): Promise<void> {
     this.planned = GUEST_COUNT[tier];
     this.company = [{ id: 'kalle' as FigureId, place: KALLE }, ...regulars.slice(0, PLACES.length).map((id, i) => ({ id, place: PLACES[i] }))];
     this.trophies.show(honours);
+    this.chatter = new Chatter(talks, Math.random);
+    this.speech = null;
     this.visit += 1;
     const { visit } = this;
     this.scene.add(this.group);
@@ -140,6 +177,8 @@ export class BarStage {
     this.self = null;
     this.keepGuests(0);
     this.wanted = null;
+    this.duel = null;
+    this.speech = null;
     this.shiftTo.set(0, 0);
     this.group.removeFromParent();
     void this.library.trim();
@@ -167,11 +206,19 @@ export class BarStage {
 
   /** Tipp an einer Stelle des Bildes, gemessen von links oben. */
   tap(at: Pixel): void {
+    if (this.duel) return this.hurry();
     const target = pickTarget(this.targets(), at);
     if (target) return this.walkTo(target);
     this.forget();
     const spot = this.floorAt(at);
-    if (spot) this.go(spot, null);
+    if (spot) this.go(spot, null, null);
+  }
+
+  /** Bleibt stehen und will nirgends mehr hin. */
+  halt(): void {
+    if (this.duel) return;
+    this.forget();
+    this.walker.stop();
   }
 
   /** Geht zu einem Ort oder Gast. Mit `now` steht man sofort dort. */
@@ -179,10 +226,46 @@ export class BarStage {
     this.forget();
     const goal = this.goalOf(id);
     if (!goal) return;
-    this.wanted = id;
     this.look.talking = goal.aside;
     // Ist der Platz verstellt, steht man woanders und schaut trotzdem hin.
-    this.go(goal.stand, goal.at, now);
+    this.go(goal.stand, goal.at, id, now);
+  }
+
+  /** Ein stehender Gast kommt mit zur Scheibe. Liefert `false`, wenn es gleich losgehen kann. */
+  walkToBoard(id: FigureId, done: () => void): boolean {
+    const guest = this.guests.find((entry) => entry.id === id);
+    if (this.calm || this.duel || !guest?.isStanding) return false;
+    this.forget();
+    this.endTalk();
+    const others = this.company.slice(0, this.planned).filter((entry) => entry.id !== id && entry.id !== 'kalle');
+    const plan: FloorPlan = { ...PUB, pillars: [...PUB.pillars, ...others.map(({ place }) => footprint(place))] };
+    const at = pushOut(plan, guest.at);
+    this.duel = { guest, walker: new Walker(plan, at, guest.place.heading), steps: new Footfall(), from: { x: guest.at.x - at.x, z: guest.at.z - at.z }, ms: 0, restMs: 0, done };
+    this.go(DUEL.self, { x: 0, z: 0 }, null);
+    return true;
+  }
+
+  /** Den Weg überspringen. */
+  hurry(): void {
+    const { duel } = this;
+    this.duel = null;
+    duel?.done();
+  }
+
+  /** Doch nicht: Der Gast geht zurück an seinen Platz. */
+  stay(): void {
+    const { duel } = this;
+    this.duel = null;
+    if (!duel) return;
+    duel.guest.settle();
+    this.walker.stop();
+  }
+
+  /** Stimmen und Musik je nach Standort, 1 ist die übliche Lautstärke. */
+  get hearing(): { voices: number; music: number } {
+    const { x, z } = this.walker.at;
+    const toBox = Math.hypot(x - JUKEBOX.x, z - JUKEBOX.z);
+    return { voices: THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(z, 0.8, 4.4), 0.8, 4.4, 0.6, 1.7), music: 1 + 0.7 * Math.max(1 - toBox / 3.2, 0) };
   }
 
   /** Schiebt das Bild nach links und oben, damit die Karte nicht verdeckt, worum es geht. */
@@ -197,7 +280,7 @@ export class BarStage {
 
   /** Was man gerade vor sich hat. */
   get near(): TargetId | null {
-    if (this.walker.isBusy) return null;
+    if (this.walker.isBusy || this.duel) return null;
     const goals = [...BAR_PLACES.map(({ id }) => id), ...this.present].flatMap((id) => {
       const goal = this.goalOf(id);
       return goal ? [{ id: id as TargetId, ...goal }] : [];
@@ -208,10 +291,12 @@ export class BarStage {
   /** Schilder über Orten und nahen Gästen, in Bildpunkten. */
   signs(): Sign[] {
     const list: [TargetId, number, number, number][] = BAR_PLACES.map(({ id, at, sign }) => [id, at.x, sign, at.z]);
-    for (const guest of this.guests) if (guest.view.root.visible) list.push([guest.id, guest.place.x, guest.headY + NAME_UP, guest.place.z]);
+    for (const guest of this.guests) if (guest.view.root.visible) list.push([guest.id, guest.at.x, guest.headY + NAME_UP, guest.at.z]);
     return list.flatMap(([id, x, y, z]) => {
       const spot = this.project(x, y, z);
-      return spot && (isPlace(id) || spot.far < NAME_M) ? [{ id, ...spot }] : [];
+      if (!spot) return [];
+      if (this.speech?.id === id) return [{ id, ...spot, says: this.speech.text }];
+      return isPlace(id) || spot.far < NAME_M ? [{ id, ...spot }] : [];
     });
   }
 
@@ -232,9 +317,14 @@ export class BarStage {
     const { walker } = this;
     this.frames += 1;
     const { ahead, side } = this.stroll.keys;
-    if (ahead !== 0 || side !== 0) this.wanted = null;
+    if (ahead !== 0 || side !== 0) {
+      this.wanted = null;
+      if (this.duel) return this.hurry();
+    }
     if (this.stroll.step(dtMs, this.calm)) this.arrive();
     this.moveSelf(dtMs);
+    this.moveDuel(dtMs);
+    this.gossip(dtMs);
     this.moveGuests(dtMs);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
@@ -278,20 +368,25 @@ export class BarStage {
     view.play(clip, { fadeMs: 170 });
   }
 
-  private go(to: Spot, face: Spot | null, now = this.calm): void {
+  /** `wanted` ist der Ort oder Gast, dessen Karte bei der Ankunft aufgeht. */
+  private go(to: Spot, face: Spot | null, wanted: TargetId | null, now = this.calm): void {
     const show = (goal: Spot): void => {
       this.mark.position.x = goal.x;
       this.mark.position.z = goal.z;
       this.markMs = MARK_MS;
     };
     if (now) {
+      // Sonst käme er während der Blende noch am alten Ziel an.
+      this.walker.stop();
       this.onJump(() => {
         if (!this.isOpen) return;
+        this.wanted = wanted;
         this.stroll.jumpTo(to, face);
         this.arrive();
       });
       return;
     }
+    this.wanted = wanted;
     show(this.stroll.goTo(to, face) ?? this.walker.at);
   }
 
@@ -327,8 +422,59 @@ export class BarStage {
     self.root.rotation.y = walker.heading;
     this.shadow.position.set(walker.at.x, 0.008, walker.at.z);
     this.play(self, CLIP[walker.gait]);
-    if (walker.gait === 'walk') self.pace(Math.max(walkPace(walker.speed, self.spec.legScale), 0.45));
+    const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, self.spec.legScale), 0.45) : null;
+    if (pace !== null) self.pace(pace);
+    if (this.steps.step(dtMs, pace)) this.onStep(1, 0);
     self.update(dtMs);
+  }
+
+  private moveDuel(dtMs: number): void {
+    const { duel } = this;
+    if (!duel) return;
+    const { guest, walker, from } = duel;
+    if (duel.ms < FOLLOW_MS && duel.ms + dtMs >= FOLLOW_MS) walker.goTo(DUEL.rival, DUEL.self);
+    duel.ms += dtMs;
+    walker.step(dtMs);
+    const left = Math.max(1 - duel.ms / PUSH_OFF_MS, 0);
+    guest.moveTo({ x: walker.at.x + from.x * left, z: walker.at.z + from.z * left }, walker.heading);
+    guest.view.play(CLIP[walker.gait], { fadeMs: 200 });
+    const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, guest.view.spec.legScale), 0.45) : null;
+    if (pace !== null) guest.view.pace(pace);
+    if (duel.steps.step(dtMs, pace)) this.onStep(0.5, THREE.MathUtils.clamp((this.walker.at.x - walker.at.x) * Math.cos(this.look.yaw) * 0.5, -0.8, 0.8));
+    const there = duel.ms > FOLLOW_MS && !walker.isBusy && !this.walker.isBusy;
+    duel.restMs = there ? duel.restMs + dtMs : 0;
+    if (duel.restMs >= DUEL_REST_MS || duel.ms >= DUEL_MOST_MS) this.hurry();
+  }
+
+  /** Gespräche unter den Gästen. Wer mit dem Spieler zu tun hat, redet nicht nebenher. */
+  private gossip(dtMs: number): void {
+    if (this.speech && (this.speech.ms -= dtMs) <= 0) this.speech = null;
+    const free = this.duel ? [] : this.guests.filter(({ id }) => id !== this.wanted && id !== this.host);
+    const event = this.chatter?.step(dtMs, free.map(({ id }) => id));
+    if (!event) return;
+    if (event.t === 'line') {
+      const [speaker, listener] = [event.speaker, event.listener].map((id) => this.guests.find((guest) => guest.id === id));
+      if (!speaker || !listener) return;
+      speaker.focus = new THREE.Vector3(listener.at.x, listener.headY, listener.at.z);
+      listener.focus = new THREE.Vector3(speaker.at.x, speaker.headY, speaker.at.z);
+      speaker.say(event.ms - 700);
+      listener.view.setExpression('smile', event.ms);
+      this.speech = { id: event.speaker, text: event.text, ms: event.ms };
+      return;
+    }
+    const pair = this.guests.filter(({ id }) => event.who.includes(id));
+    if (event.t === 'end') {
+      for (const guest of pair) guest.focus = null;
+      this.speech = null;
+      return;
+    }
+    pair.forEach((guest) => guest.sip());
+    this.onToast();
+  }
+
+  private endTalk(): void {
+    this.speech = null;
+    for (const guest of this.guests) guest.focus = null;
   }
 
   private moveGuests(dtMs: number): void {
@@ -336,17 +482,19 @@ export class BarStage {
     const eye = this.camera.position;
     this.frustum.setFromProjectionMatrix(matrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     this.guests.forEach((guest, i) => {
-      const { place, view } = guest;
+      const { place, at: spot, view } = guest;
       guest.owedMs += dtMs;
-      guest.tick(dtMs, this.wanted === guest.id);
-      const far = Math.hypot(eye.x - place.x, eye.z - place.z);
-      const blocks = far <= TOO_CLOSE_M || toLine(place, eye, at) < IN_LINE_M;
-      const seen = !blocks && this.frustum.intersectsSphere(sphere.set(point.set(place.x, 0.9, place.z), 1.05));
+      const walks = this.duel?.guest === guest;
+      guest.tick(dtMs, walks || this.wanted === guest.id);
+      const far = Math.hypot(eye.x - spot.x, eye.z - spot.z);
+      const blocks = far <= TOO_CLOSE_M || toLine(spot, eye, at) < IN_LINE_M;
+      const seen = !blocks && this.frustum.intersectsSphere(sphere.set(point.set(spot.x, 0.9, spot.z), 1.05));
       view.root.visible = seen;
       guest.shadow.visible = seen && !place.up;
-      if (!seen || (far > FAR_M && (this.frames + i) % FAR_EVERY !== 0)) return;
-      const near = Math.hypot(at.x - place.x, at.z - place.z) < NOTICE_M;
-      view.lookAt(near ? point.set(at.x, this.headY, at.z) : null);
+      if (!seen || (!walks && far > FAR_M && (this.frames + i) % FAR_EVERY !== 0)) return;
+      const near = Math.hypot(at.x - spot.x, at.z - spot.z) < NOTICE_M;
+      // Wer unterwegs ist, schaut nach vorn.
+      view.lookAt(guest.focus ?? (near && !walks ? point.set(at.x, this.headY, at.z) : null));
       view.update(Math.min(guest.owedMs, 400));
       guest.owedMs = 0;
     });
@@ -369,7 +517,7 @@ export class BarStage {
   private targets(): Target<TargetId>[] {
     const list: [TargetId, number, number, number, number][] = this.guests
       .filter(({ view }) => view.root.visible)
-      .map((guest) => [guest.id, guest.place.x, guest.headY - 0.28, guest.place.z, 0.42]);
+      .map((guest) => [guest.id, guest.at.x, guest.headY - 0.28, guest.at.z, 0.42]);
     for (const { id, at, r, sign } of BAR_PLACES) list.push([id, at.x, at.y, at.z, r], [id, at.x, sign, at.z, 0.12]);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     return list.flatMap(([id, x, y, z, r]) => {

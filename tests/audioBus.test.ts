@@ -145,14 +145,14 @@ describe('AudioBus', () => {
     expect(ctx.buffers).toHaveLength(0);
   });
 
-  it('erzeugt alles in kleinen Scheiben und bleibt unter 3 MB, auch in der Arena', () => {
+  it('erzeugt alles in kleinen Scheiben und bleibt unter 3,1 MB, auch in der Arena', () => {
     const { bus, ctx, drain } = setup();
     bus.setSpace('arena');
     bus.unlock();
     expect(drain()).toBeGreaterThan(100);
     const variants = SOUND_IDS.reduce((sum, id) => sum + SOUNDS[id].variants, 0);
     expect(ctx.buffers).toHaveLength(variants + 1);
-    expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(3e6);
+    expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(3.1e6);
     expect(ctx.reverb.buffer?.rate).toBe(48000);
   });
 

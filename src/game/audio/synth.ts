@@ -16,7 +16,8 @@ export type SoundId =
   | 'oneEighty'
   | 'bust'
   | 'win'
-  | 'applause';
+  | 'applause'
+  | 'step';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -349,6 +350,31 @@ const grains = (rng: Rng, seconds: number, count: number, width: number): ((t: n
   };
 };
 
+/** Dielen auf Balken: tief und stark gedämpft. */
+const PLANK: readonly Partial[] = [
+  [92, 0.55, 0.03],
+  [168, 0.8, 0.022],
+  [287, 1, 0.014],
+  [455, 0.5, 0.009],
+  [760, 0.2, 0.005]
+];
+
+/** Schritt mit Gummisohle auf Holzboden: Ferse, kurz darauf der Ballen, ab und zu knarrt es leise. */
+const step = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.2);
+  const tune = vary(rng, 0.07);
+  const press = (at: number, level: number): void => {
+    for (const [hz, amp, tau] of PLANK) addTone(track, at, [hz * tune * vary(rng, 0.05), level * amp * vary(rng, 0.3), tau * vary(rng, 0.2)], { attack: 0.002, drop: 0.06 });
+    addNoise(track, at, level * 1.6, { attack: 0.0018, tau: 0.009, length: 0.05, hz: 700 * tune, q: 0.6, type: 'low' });
+  };
+  press(0, 1);
+  press(between(rng, 0.055, 0.075), between(rng, 0.3, 0.45));
+  // Sohle schleift
+  addNoise(track, 0.05, 0.05, { attack: 0.012, tau: 0.03, length: 0.1, hz: 2300 * tune, q: 0.7 });
+  if (rng.next() < 0.34) addNoise(track, 0.06, 0.22, { attack: 0.02, tau: 0.05, length: 0.13, hz: between(rng, 520, 760), q: 9, shape: grains(rng, 0.13, 14, 0.003) });
+  return finish(track, 0.7, { fadeOut: 0.03, loud: 0.07 });
+};
+
 const wall = (rng: Rng, sr: number): Track => {
   const track = createTrack(rng, sr, 0.12);
   const tune = vary(rng, 0.08);
@@ -543,7 +569,8 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   bust: { rate: SOFT_RATE, variants: 1, room: false, create: bust },
   oneEighty: { rate: SOFT_RATE, variants: 1, room: false, create: oneEighty },
   win: { rate: SOFT_RATE, variants: 1, room: false, create: win },
-  applause: { rate: SOFT_RATE, variants: 1, room: true, create: applause }
+  applause: { rate: SOFT_RATE, variants: 1, room: true, create: applause },
+  step: { rate: SOFT_RATE, variants: 5, room: true, create: step }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

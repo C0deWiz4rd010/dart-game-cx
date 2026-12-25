@@ -1,0 +1,79 @@
+import type { FigureId } from '../characters/figures';
+
+/** Kurzes Gespräch zweier Gäste. Jede Zeile nennt, wer sie sagt. */
+export interface Talk {
+  who: readonly [FigureId, FigureId];
+  lines: readonly (readonly [0 | 1, string])[];
+  /** Danach stoßen beide an. */
+  toast?: boolean;
+}
+
+export type TalkEvent = { t: 'line'; speaker: FigureId; listener: FigureId; text: string; ms: number } | { t: 'toast' | 'end'; who: readonly [FigureId, FigureId] };
+
+const FIRST_MS = [4000, 7000] as const;
+const PAUSE_MS = [9000, 18000] as const;
+/** Lesezeit einer Zeile. */
+const lineMs = (text: string): number => Math.min(1500 + text.length * 55, 4200);
+
+/** Lässt die Gäste ab und zu miteinander reden, ohne dass sich etwas gleich wiederholt. */
+export class Chatter {
+  private waitMs: number;
+  private talk: Talk | null = null;
+  private next = 0;
+  private readonly told = new Set<Talk>();
+
+  constructor(private readonly talks: readonly Talk[], private readonly random: () => number) {
+    this.waitMs = this.between(FIRST_MS);
+  }
+
+  /** Einmal je Bild. `present` ist, wer da ist und Zeit hat. */
+  step(dtMs: number, present: readonly FigureId[]): TalkEvent | null {
+    const { talk } = this;
+    // Wer angesprochen wird, hört mitten im Satz auf.
+    if (talk && !talk.who.every((id) => present.includes(id))) return this.stop(talk);
+    this.waitMs -= dtMs;
+    if (this.waitMs > 0) return null;
+    if (!talk) {
+      this.talk = this.pick(present);
+      if (!this.talk) this.waitMs = this.between(PAUSE_MS);
+      return null;
+    }
+    const line = talk.lines[this.next];
+    if (line) {
+      const [turn, text] = line;
+      this.next += 1;
+      this.waitMs = lineMs(text);
+      return { t: 'line', speaker: talk.who[turn], listener: talk.who[1 - turn], text, ms: this.waitMs };
+    }
+    if (talk.toast && this.next === talk.lines.length) {
+      this.next += 1;
+      this.waitMs = 1600;
+      return { t: 'toast', who: talk.who };
+    }
+    return this.stop(talk);
+  }
+
+  private stop({ who }: Talk): TalkEvent {
+    this.talk = null;
+    this.next = 0;
+    this.waitMs = this.between(PAUSE_MS);
+    return { t: 'end', who };
+  }
+
+  private pick(present: readonly FigureId[]): Talk | null {
+    const fit = this.talks.filter(({ who }) => who.every((id) => present.includes(id)));
+    if (fit.length === 0) return null;
+    let fresh = fit.filter((talk) => !this.told.has(talk));
+    if (fresh.length === 0) {
+      fit.forEach((talk) => this.told.delete(talk));
+      fresh = fit;
+    }
+    const talk = fresh[Math.min(Math.floor(this.random() * fresh.length), fresh.length - 1)];
+    this.told.add(talk);
+    return talk;
+  }
+
+  private between([from, to]: readonly [number, number]): number {
+    return from + this.random() * (to - from);
+  }
+}

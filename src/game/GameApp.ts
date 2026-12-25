@@ -17,6 +17,7 @@ import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { quips } from '../ui/texts/quips.de';
+import { talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -80,6 +81,7 @@ const OCHE_M = 2.37;
 const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
+const STEP_GAIN = 0.55;
 const PULL_GAP_MS = 110;
 /** So lange nach dem Sieg stoßen die Gäste an. */
 const TOAST_MS = 700;
@@ -143,6 +145,7 @@ export class GameApp {
   private barVisit = 0;
   private onBarReady: () => void = () => undefined;
   private onBarFrame: () => void = () => undefined;
+  private onBarDuel: () => void = () => undefined;
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
@@ -161,9 +164,12 @@ export class GameApp {
         return app.save;
       },
       change: (edit) => this.change(edit),
-      play: (request) => void this.unlessOpen(() => this.play(request), request.format.mode === 'practice'),
+      play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), request.format.mode === 'practice'),
       learn: () => this.learn(),
-      playCareer: (matchId) => void this.unlessOpen(() => this.playCareer(matchById(this.save.career, matchId)), isCupId(matchId)),
+      playCareer: (matchId) => {
+        const match = matchById(this.save.career, matchId);
+        void this.unlessOpen(() => this.withRival(match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
+      },
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
@@ -174,6 +180,11 @@ export class GameApp {
         get present() {
           return app.scene.bar.present;
         },
+        attend: (id) => void (this.scene.bar.host = id),
+        halt: () => this.scene.bar.halt(),
+        hurry: () => this.scene.bar.hurry(),
+        stay: () => this.scene.bar.stay(),
+        onDuel: () => undefined,
         onArrive: () => undefined,
         onSigns: () => undefined,
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
@@ -218,6 +229,9 @@ export class GameApp {
     this.scene.bar.onJump = (run) => port.bar.onJump(run);
     this.onBarReady = () => port.bar.onReady();
     this.scene.bar.onArrive = (id) => port.bar.onArrive(id);
+    this.scene.bar.onStep = (gain, pan) => this.audio.play('step', { gain: gain * STEP_GAIN, pan, rate: 0.95 + Math.random() * 0.1 });
+    this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
+    this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
     this.scene.onGraphics = (there) => {
       this.input.cancel();
@@ -342,6 +356,8 @@ export class GameApp {
     if (this.barGovernor) {
       this.scene.strollBar(this.clock.renderMs - before);
       this.onBarFrame();
+      const { voices, music } = this.scene.bar.hearing;
+      this.ambience.place(voices, music);
     }
     this.showAim(now);
     for (const flight of this.flights.active) {
@@ -439,7 +455,7 @@ export class GameApp {
     const guests = guestsOf(legsWon + legsLost, next && next in FIGURES ? (next as FigureId) : null);
     const best = bestLeg(this.save);
     const honours = { cups: this.save.career.cupsWon, best: best && barDe.slate(best.start, best.darts) };
-    void this.scene.enterBar(this.figureOf('owner'), guests, honours).then(() => {
+    void this.scene.enterBar(this.figureOf('owner'), guests, honours, talks).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit === this.barVisit) this.onBarReady();
     });
@@ -450,6 +466,7 @@ export class GameApp {
     this.barGovernor = null;
     this.barVisit += 1;
     this.scene.leaveBar();
+    this.ambience.place(1, 1);
     void this.scene.setRoom(this.venue);
     // Im Match gilt wieder, was im Match gemessen wurde.
     setMeasuredTier(this.governor.tier);
@@ -506,6 +523,12 @@ export class GameApp {
     });
     if (choice === 'resume') this.resume(open.matchId);
     if (choice === 'fresh') start();
+  }
+
+  /** In der Bar kommt ein stehender Gegner erst mit zur Scheibe. */
+  private withRival(id: string | null | undefined, start: () => void): void {
+    if (this.ui.router.current === 'bar' && id && id in FIGURES && this.scene.bar.walkToBoard(id as FigureId, start)) this.onBarDuel();
+    else start();
   }
 
   private play({ format, seats }: MatchRequest): void {

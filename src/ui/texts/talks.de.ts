@@ -1,0 +1,23 @@
+import type { Talk } from '../../game/bar/Chatter';
+
+/** Was die Gäste in der Bar untereinander reden. */
+export const talks: readonly Talk[] = [
+  { who: ['heinz', 'kalle'], lines: [[0, 'Noch eins, Kalle.'], [1, 'Kommt, Heinz. Wie immer.']] },
+  { who: ['kalle', 'heinz'], lines: [[0, 'Letzte Runde ist erst, wenn ich das sage.'], [1, 'Das sagst du seit 1987.']] },
+  { who: ['mia', 'kalle'], lines: [[0, 'Kalle, mach mal lauter!'], [1, 'Die Musikbox steht da drüben.']] },
+  { who: ['bruno', 'kalle'], lines: [[0, 'Auf Doppel krieg ich feuchte Hände.'], [1, 'Dann nimm ein Handtuch. Nicht meins.']] },
+  { who: ['selma', 'kalle'], lines: [[0, 'Ein Wasser, bitte. Still.'], [1, 'Still ist hier nur das Wasser.']] },
+  { who: ['rex', 'kalle'], lines: [[0, 'Heute schreibst du mich an die Tafel.'], [1, 'Erst zahlst du den Deckel.']] },
+  { who: ['heinz', 'mia'], lines: [[0, 'Früher haben wir leiser gewonnen.'], [1, 'Früher gab’s ja auch nichts zu jubeln!']] },
+  { who: ['heinz', 'bruno'], lines: [[0, 'Schöner Bart.'], [1, 'Der wirft mit.']] },
+  { who: ['bruno', 'heinz'], lines: [[0, 'Auf die Triple 20!'], [1, 'Und auf die Felder daneben.']], toast: true },
+  { who: ['heinz', 'selma'], lines: [[0, 'Immer nach Lehrbuch, was?'], [1, 'Seite zwölf: Beim Werfen nicht reden.']] },
+  { who: ['heinz', 'rex'], lines: [[0, 'Du hast da was am Ärmel.'], [1, 'Das ist Glitzer, Opa.']] },
+  { who: ['bruno', 'mia'], lines: [[0, 'Armdrücken?'], [1, 'Darts. Da hab ich eine Chance!']] },
+  { who: ['mia', 'bruno'], lines: [[0, 'Auf uns!'], [1, 'Und auf die Wand. Die hält viel aus.']], toast: true },
+  { who: ['mia', 'selma'], lines: [[0, 'Drei Darts, drei Treffer!'], [1, 'In drei verschiedenen Nachbarfeldern.']] },
+  { who: ['selma', 'bruno'], lines: [[0, 'Dein Ellbogen wandert.'], [1, 'Der geht nur spazieren.']] },
+  { who: ['rex', 'mia'], lines: [[0, 'Zugucken kostet nichts.'], [1, 'Verlieren auch nicht!']] },
+  { who: ['rex', 'selma'], lines: [[0, 'Statistik ist was für Verlierer.'], [1, 'Dann lies mal deine.']] },
+  { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] }
+];

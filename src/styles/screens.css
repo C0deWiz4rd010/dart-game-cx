@@ -1842,6 +1842,17 @@
   background: rgba(10, 7, 5, 0.72);
 }
 
+.bar__sign--says {
+  max-width: min(15rem, 62vw);
+  padding: 0.35rem 0.7rem 0.4rem;
+  border-color: transparent;
+  border-radius: 12px;
+  background: #f6ecd6;
+  color: #2a1a10;
+  text-align: center;
+  white-space: normal;
+}
+
 .bar__sign.is-on {
   opacity: 1;
 }

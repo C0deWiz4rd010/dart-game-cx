@@ -20,8 +20,8 @@ export interface BarPlace {
 /** Lage wie in `room.py` und `bar_teile.py`. Die Reihenfolge ist die der Liste „Wohin?“. */
 export const BAR_PLACES: readonly BarPlace[] = [
   { id: 'scheibe', at: { x: 0, y: 1.73, z: 0 }, r: 0.32, sign: 2.16, stand: { x: 0, z: 2.57 } },
-  { id: 'pokale', at: { x: -3.85, y: 1.96, z: 6.2 }, r: 0.24, sign: 1.72, stand: { x: -3.6, z: 4.34 } },
-  { id: 'tafel', at: { x: -3.85, y: 2.34, z: 6.2 }, r: 0.24, sign: 2.62, stand: { x: -3.6, z: 4.34 } },
+  { id: 'pokale', at: { x: -3.85, y: 1.96, z: 6.2 }, r: 0.24, sign: 1.72, stand: { x: -3.85, z: 4.34 } },
+  { id: 'tafel', at: { x: -3.85, y: 2.34, z: 6.2 }, r: 0.24, sign: 2.62, stand: { x: -3.3, z: 4.34 } },
   { id: 'koffer', at: { x: 2.82, y: 1.2, z: 3.58 }, r: 0.3, sign: 1.55, stand: { x: 2.85, z: 2.9 }, low: true },
   { id: 'spiegel', at: { x: 3.42, y: 1.4, z: 0.05 }, r: 0.4, sign: 2.2, stand: { x: 3.42, z: 1.15 }, low: true },
   { id: 'musikbox', at: { x: 2.15, y: 0.95, z: 0.45 }, r: 0.45, sign: 1.62, stand: { x: 2.15, z: 1.4 }, low: true },

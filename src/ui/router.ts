@@ -27,6 +27,8 @@ export const browserHistory = (): HistoryPort => ({
 interface Entry {
   id: ScreenId;
   depth: number;
+  /** Eine Karte über dem Bildschirm, kein eigener Ort. */
+  over?: true;
 }
 
 const isEntry = (value: unknown): value is Entry =>
@@ -40,6 +42,9 @@ export class Router {
   private readonly trail: ScreenId[] = [];
   /** Schließt, was gerade über dem Bildschirm liegt. */
   private layer: (() => void) | null = null;
+  /** Der Browser geht erst nach einem Augenblick zurück. Was bis dahin kommt, wartet. */
+  private closing = false;
+  private readonly waiting: (() => void)[] = [];
 
   constructor(
     private readonly history: HistoryPort,
@@ -47,7 +52,18 @@ export class Router {
     private readonly allow: (id: ScreenId) => ScreenId = (id) => id,
     private readonly onChange: (id: ScreenId, from: ScreenId) => void = () => undefined
   ) {
-    history.onPop((state) => this.show(isEntry(state) && this.screens.has(state.id) ? state : { id: 'home', depth: 0 }));
+    history.onPop((state) => {
+      const entry = isEntry(state) && this.screens.has(state.id) ? state : { id: 'home' as const, depth: 0 };
+      this.closing = false;
+      if (entry.over && !this.layer) {
+        // Mit der Vorwärts-Taste kommt eine geschlossene Karte nicht wieder, also gleich zurück.
+        this.entry = entry;
+        this.closing = true;
+        return this.history.go(-1);
+      }
+      this.show(entry);
+      for (const run of this.waiting.splice(0)) run();
+    });
   }
 
   get current(): ScreenId {
@@ -67,6 +83,7 @@ export class Router {
   }
 
   go(id: ScreenId): void {
+    if (this.closing) return void this.waiting.push(() => this.go(id));
     if (id === this.entry.id) return;
     // Was über dem Bildschirm lag, soll beim Zurückgehen kein eigener Schritt sein.
     const next = { id, depth: this.entry.depth + (this.layer ? 0 : 1) };
@@ -77,11 +94,20 @@ export class Router {
 
   /** Legt etwas über den sichtbaren Bildschirm, etwa eine Karte. Zurück schließt zuerst sie. */
   cover(close: () => void): void {
+    if (this.closing) return void this.waiting.push(() => this.cover(close));
     if (this.layer) return void (this.layer = close);
     this.layer = close;
-    this.entry = { id: this.entry.id, depth: this.entry.depth + 1 };
+    this.entry = { id: this.entry.id, depth: this.entry.depth + 1, over: true };
     this.trail[this.entry.depth] = this.entry.id;
     this.history.push(this.entry);
+  }
+
+  /** Nimmt sie wieder weg. */
+  uncover(): void {
+    if (!this.layer) return;
+    this.layer = null;
+    this.closing = true;
+    this.history.go(-1);
   }
 
   get isCovered(): boolean {
@@ -94,6 +120,7 @@ export class Router {
   }
 
   home(): void {
+    if (this.closing) return void this.waiting.push(() => this.home());
     if (this.entry.depth > 0) this.history.go(-this.entry.depth);
     else this.show({ id: 'home', depth: 0 });
   }
@@ -106,6 +133,7 @@ export class Router {
 
   /** Zurück zu `id`, wenn man von dort kam, sonst tritt `id` an die Stelle des sichtbaren Bildschirms. */
   backTo(id: ScreenId): void {
+    if (this.closing) return void this.waiting.push(() => this.backTo(id));
     const { depth } = this.entry;
     const steps = this.cameFrom(id);
     if (steps > 0) return this.history.go(-steps);
@@ -149,7 +177,7 @@ export class Router {
     this.onChange(id, from);
     screen.enter?.();
     const focus = screen.initialFocus?.() ?? screen.el.querySelector<HTMLElement>('h1, h2');
-    if (focus && !focus.matches('button, input, select, a')) focus.tabIndex = -1;
+    if (focus && !focus.matches('button, input, select, a, [tabindex]')) focus.tabIndex = -1;
     focus?.focus({ preventScroll: true });
   }
 }

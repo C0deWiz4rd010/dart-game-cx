@@ -21,8 +21,6 @@ const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'turnLeft' | 'turn
 const TURN_PER_WIDTH = 2.3;
 const HINT_MS = 7000;
 const FADE_MS = 160;
-/** Höhe der Kopfleiste. Darunter beginnen die Schilder. */
-const TOP_PX = 62;
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
 export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
@@ -36,50 +34,65 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true });
   const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => near && openCard(near) });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
-  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && openList() }, barDe.where);
+  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
+  const top = h(
+    'header',
+    { class: 'bar__top' },
+    h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')),
+    h('h1', { class: 'sr-only' }, barDe.title),
+    where,
+    round('gear', de.nav.settings, () => router.go('settings')),
+    round('help', de.nav.help, () => router.go('help'))
+  );
   const el = h(
     'section',
     { class: 'screen screen--bar' },
     stage,
     signs,
     fade,
-    h(
-      'header',
-      { class: 'bar__top' },
-      h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')),
-      h('h1', { class: 'sr-only' }, barDe.title),
-      where,
-      round('gear', de.nav.settings, () => router.go('settings')),
-      round('help', de.nav.help, () => router.go('help'))
-    ),
+    top,
     hint,
     use,
     panel
   );
   let timer = 0;
+  let hinted = false;
   /** Vorher ist nichts zu sehen, also auch nichts anzutippen. */
   let ready = false;
+  /** Der Gegner geht gerade mit zur Scheibe. */
+  let walking = false;
   let near: TargetId | null = null;
   /** Was die Karte gerade zeigt. */
   let shown: TargetId | 'liste' | null = null;
+  const view = { w: 0, h: 0, top: 0 };
   const boards = new Map<TargetId, { el: HTMLElement; size: SignSize }>();
 
+  /** Maße des Bildes und was die Karte davon verdeckt. Nach dem Drehen des Handys gilt beides neu. */
+  const measure = (): void => {
+    Object.assign(view, { w: stage.clientWidth, h: stage.clientHeight, top: top.offsetTop + top.offsetHeight + 6 });
+    if (!shown) app.bar.cover(0, 0);
+    else if (view.w > view.h) app.bar.cover(panel.offsetWidth, 0);
+    else app.bar.cover(0, panel.offsetHeight);
+  };
+  const sizes = new ResizeObserver(measure);
   const hide = (): void => {
     if (!shown) return;
     const inside = panel.contains(document.activeElement);
     shown = null;
     panel.hidden = true;
-    app.bar.cover(0, 0);
+    measure();
+    app.bar.attend(null);
     if (inside) stage.focus({ preventScroll: true });
   };
-  /** Die Zurück-Taste schließt die Karte, deshalb geht jedes Schließen über sie. */
+  /** Die Karte liegt im Verlauf des Browsers, damit die Zurück-Taste sie schließt. */
   const close = (): void => {
     if (!shown) return;
     hide();
-    router.back();
+    router.uncover();
   };
   const show = (what: TargetId | 'liste', title: string, note: string, content: (Node | null)[]): void => {
     shown = what;
+    app.bar.attend(what === 'liste' ? null : what);
     quiet();
     panel.replaceChildren(
       h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
@@ -88,8 +101,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     );
     panel.hidden = false;
     panel.scrollTop = 0;
-    if (stage.clientWidth > stage.clientHeight) app.bar.cover(panel.offsetWidth, 0);
-    else app.bar.cover(0, panel.offsetHeight);
+    measure();
     router.cover(hide);
     panel.querySelector<HTMLElement>('.primary, .bar__goal')?.focus({ preventScroll: true });
   };
@@ -107,6 +119,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     ]);
   };
   const openList = (): void => {
+    // Sonst ginge bei der Ankunft eine Karte auf, wo eben noch die Liste war.
+    app.bar.halt();
     const goals = (title: string, ids: readonly TargetId[]): Node[] => [
       h('h3', {}, title),
       h('div', { class: 'bar__goals' }, ...ids.map((id) => h('button', { type: 'button', class: 'bar__goal', onclick: () => {
@@ -127,12 +141,24 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     }
     return board;
   };
+  const bubble = h('span', { class: 'bar__sign bar__sign--says' });
+  let spoken = { text: '', size: { w: 0, h: 0 } };
+  signs.append(bubble);
+  const sizeOf = ({ id, says }: Sign): SignSize => {
+    if (says === undefined) return boardOf(id).size;
+    if (says !== spoken.text) {
+      bubble.textContent = says;
+      spoken = { text: says, size: { w: bubble.offsetWidth, h: bubble.offsetHeight } };
+    }
+    return spoken.size;
+  };
   const hang = (list: readonly Sign[]): void => {
-    const view = { w: stage.clientWidth, h: stage.clientHeight, top: TOP_PX };
-    const seen = new Map(layoutSigns(list, (id) => boardOf(id).size, view, near).map((sign) => [sign.id, sign]));
-    for (const [id, { el: plate }] of boards) {
-      const sign = seen.get(id);
-      plate.classList.toggle('is-on', sign !== undefined);
+    const seen = new Map(layoutSigns(list, sizeOf, view, near).map((sign) => [sign.id, sign]));
+    const speaker = list.find(({ says }) => says !== undefined)?.id;
+    const plates: [HTMLElement, TargetId | undefined][] = [...boards].map(([id, { el: plate }]) => [plate, id === speaker ? undefined : id]);
+    for (const [plate, id] of [...plates, [bubble, speaker] as const]) {
+      const sign = id && seen.get(id);
+      plate.classList.toggle('is-on', Boolean(sign));
       if (sign) plate.style.transform = `translate(${sign.left.toFixed(1)}px, ${sign.top.toFixed(1)}px)`;
     }
   };
@@ -182,6 +208,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   stage.addEventListener('pointercancel', () => gesture.cancel());
 
   const onKey = (event: KeyboardEvent): void => {
+    // Wer Enter hält, soll eine Karte öffnen und nicht gleich ihren Knopf drücken.
+    if (event.code === 'Enter' && event.repeat) return event.preventDefault();
+    if (walking && event.type === 'keydown' && ['Enter', 'Space'].includes(event.code) && !event.repeat) {
+      event.preventDefault();
+      return app.bar.hurry();
+    }
     if (event.type === 'keydown' && event.code === 'Enter' && document.activeElement === stage && near && ready && !event.repeat) {
       event.preventDefault();
       return openCard(near);
@@ -204,16 +236,32 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   app.bar.onReady = () => {
     ready = true;
     fade.classList.remove('is-on');
+    // Die Bedienung einmal zu erklären genügt.
+    if (hinted) return;
+    hinted = true;
     hint.classList.add('is-on');
     timer = window.setTimeout(quiet, HINT_MS);
   };
   app.bar.onArrive = openCard;
+  app.bar.onDuel = () => {
+    hide();
+    walking = true;
+    hint.textContent = barDe.skip;
+    hint.classList.add('is-on');
+    window.clearTimeout(timer);
+    router.cover(() => {
+      walking = false;
+      quiet();
+      app.bar.stay();
+    });
+  };
   app.bar.onSigns = (list, now) => {
     if (now !== near) {
       near = now;
       use.textContent = now ? nameOf(now) : '';
+      if (now) quiet();
     }
-    use.hidden = !ready || near === null || shown !== null;
+    use.hidden = !ready || near === null || shown !== null || walking;
     hang(ready ? list : []);
   };
   app.bar.onJump = (run) => {
@@ -227,7 +275,11 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   return {
     el,
     view: stage,
+    initialFocus: () => stage,
     enter: () => {
+      sizes.observe(stage);
+      sizes.observe(panel);
+      measure();
       hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barDe.touch : barDe.mouse;
       window.addEventListener('keydown', onKey);
       window.addEventListener('keyup', onKey);
@@ -236,10 +288,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     leave: () => {
       letGo();
       ready = false;
+      walking = false;
       hide();
       fade.classList.add('is-on');
       quiet();
       window.clearTimeout(timer);
+      sizes.disconnect();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
       window.removeEventListener('blur', letGo);
