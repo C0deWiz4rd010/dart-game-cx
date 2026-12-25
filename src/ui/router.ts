@@ -57,7 +57,8 @@ export class Router {
       this.closing = false;
       if (entry.over && !this.layer) {
         // Mit der Vorwärts-Taste kommt eine geschlossene Karte nicht wieder, also gleich zurück.
-        this.entry = entry;
+        // Liegt sie über einem anderen Bildschirm als dem sichtbaren, muss der danach erst noch aufgehen.
+        if (entry.id === this.entry.id) this.entry = entry;
         this.closing = true;
         return this.history.go(-1);
       }

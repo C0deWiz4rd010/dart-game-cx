@@ -44,7 +44,7 @@ export interface BarPort {
   /** So viel verdeckt die Karte am rechten und am unteren Rand, in Bildpunkten. */
   cover(right: number, bottom: number): void;
   /** Mit wem gerade die Karte offen ist. Der redet dann nicht nebenher. */
-  attend(id: TargetId | null): void;
+  attend(id: TargetId | 'liste' | null): void;
   /** Bleibt stehen, etwa solange die Liste offen ist. */
   halt(): void;
   /** Kürzt den gemeinsamen Weg zur Scheibe ab. */

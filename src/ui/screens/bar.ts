@@ -1,6 +1,7 @@
 import { BAR_PLACES, isPlace, type TargetId } from '../../game/bar/places';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
+import { isControl } from '../a11y/keys';
 import { h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
@@ -92,7 +93,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
   const show = (what: TargetId | 'liste', title: string, note: string, content: (Node | null)[]): void => {
     shown = what;
-    app.bar.attend(what === 'liste' ? null : what);
+    app.bar.attend(what);
     quiet();
     panel.replaceChildren(
       h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
@@ -210,7 +211,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const onKey = (event: KeyboardEvent): void => {
     // Wer Enter hält, soll eine Karte öffnen und nicht gleich ihren Knopf drücken.
     if (event.code === 'Enter' && event.repeat) return event.preventDefault();
-    if (walking && event.type === 'keydown' && ['Enter', 'Space'].includes(event.code) && !event.repeat) {
+    if (walking && !isControl(event.target) && event.type === 'keydown' && ['Enter', 'Space'].includes(event.code) && !event.repeat) {
       event.preventDefault();
       return app.bar.hurry();
     }

@@ -1,6 +1,6 @@
 # Plan: begehbare Bar
 
-Stand 25.12.2026. **B1 bis B3 sind gebaut** und unter `?bar` erreichbar. John hat B2 freigegeben und gewünscht, dass es ohne Pause bis B5 weitergeht. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
+Stand 25.12.2026. **B1 bis B5 sind gebaut.** Hinein geht es über „Reingehen“ auf der Startseite. Steuerung und Tempo am Handy hat er noch nicht beurteilt.
 
 ## Ziel
 
@@ -79,7 +79,7 @@ Dreiecke: rund 95.000 von 120.000, davon 42.000 für fünf Gäste. Vor jedem Mat
 
 ## Etappen
 
-Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 ist die Bar nur über `?bar` erreichbar, das normale Spiel bleibt unverändert.
+Jede Etappe kommt fertig geprüft auf `develop`. Bis einschließlich B3 war die Bar nur über `?bar` erreichbar, seit B4 steht „Reingehen“ auf der Startseite.
 
 ### B1. Gehprobe
 
@@ -122,11 +122,15 @@ Gebaut: Kalle poliert ein Glas, dazu zwei Gäste im Sitzen, einer mit Glas im St
 - Aus Match und Menüs kommt man an dieselbe Stelle in der Bar zurück. Der Weg zurück führt heute immer zur Startseite und wird dafür umgebaut.
 - Ab hier steht „Reingehen“ auf der Startseite.
 
+Gebaut: Karten öffnen sich über dem Raum und schließen mit der Zurück-Taste. Läuft noch ein freies Spiel, fragt die Bar, bevor ein neues es ersetzt. Auf der Tafel über dem Pokalbord steht das beste Leg.
+
 *Fertig, wenn* sich jeder Ort mit Finger, Maus, Tastatur und über die Liste erreichen lässt und die Zurück-Taste überall einen Schritt zurückgeht.
 
 ### B5. Leben
 
 Schritte auf Holz, Stimmen an der Theke lauter als an der Scheibe, kleine Szenen unter den Gästen. Ein stehender Gegner geht nach dem Herausfordern mit zur Scheibe, das lässt sich überspringen.
+
+Gebaut: Alle 9 bis 18 Sekunden reden zwei Gäste miteinander, was sie sagen, steht als Sprechblase über ihnen. Es gibt 18 kurze Gespräche, bei manchen stoßen sie an. Wer sitzt, geht nicht mit zur Scheibe, dann beginnt das Spiel sofort, ebenso bei „Weniger Bewegung“. Gemessen: höchstens 78 MB Bilder, 15 Zeichenaufrufe, 79.000 Dreiecke, nach drei Partien unverändert.
 
 ### Später, wenn die Bar Spaß macht
 

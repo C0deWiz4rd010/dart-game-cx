@@ -74,8 +74,8 @@ export class BarStage {
   /** Statt durch den Raum zu gehen, ist man gleich da. Der Bildschirm blendet dabei über. */
   calm = false;
   onJump: (run: () => void) => void = (run) => run();
-  /** Mit wem gerade die Karte offen ist. */
-  host: TargetId | null = null;
+  /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
+  host: TargetId | 'liste' | null = null;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
   onArrive: (id: TargetId) => void = () => undefined;
   /** Ein Fuß setzt auf, eigene Schritte sind lauter. */

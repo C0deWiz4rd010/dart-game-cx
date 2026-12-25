@@ -137,3 +137,8 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | Bar B2 | Hocker in der Bar 20 cm niedriger als im Match | Die Figuren haben kurze Beine und wären im Sitzen größer als im Stehen | `STOOL` in `tools/blender/room.py` | |
 | Bar B3 | Vier Stammgäste wechseln nach jedem Leg durch, der nächste Karrieregegner ist immer da | Abwechslung, und man findet ihn, wenn man ihn sucht | `guestsOf` in `src/game/bar/guests.ts` | |
 | Bar B3 | Die Bewegungsdatei darf 600 statt 500 KB groß sein | Neun Haltungen mehr, geladen wird sie einmal für alle | `tests/characterFiles.test.mjs` | |
+| Bar B4 | „Reingehen“ steht als Kachel mit Bild auf der Startseite | Wer schnell werfen will, braucht weiter nur einen Tipp | `src/ui/screens/home.ts` | |
+| Bar B4 | Die Bar fragt, bevor ein neues Spiel ein offenes ersetzt | Beim Herumgehen tippt man leichter daneben als im Menü | `unlessOpen` in `src/game/GameApp.ts` | |
+| Bar B5 | Der Gegner stellt sich rechts vor die Wurflinie, bevor es losgeht | Neben der Figur wäre er auf dem Handy nicht im Bild | `DUEL` in `src/game/three/BarStage.ts` | Dauert der Weg zu lang? |
+| Bar B5 | Gäste reden alle 9 bis 18 Sekunden | Der Raum lebt, ohne dass ständig Sprechblasen aufgehen | `PAUSE_MS` in `src/game/bar/Chatter.ts` | Zu oft oder zu selten? |
+| Bar B5 | Erzeugte Klänge dürfen im Speicher 3,1 statt 3 MB belegen | Fünf Fassungen des Schritts, sonst klingt Gehen wie ein Metronom | `tests/audioBus.test.ts` | Schritte zu laut? |

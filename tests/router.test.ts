@@ -142,6 +142,22 @@ describe('Router', () => {
     expect(router.current).toBe('home');
   });
 
+  it('öffnet den Bildschirm auch, wenn man zwei Schritte vor auf seine geschlossene Karte springt', () => {
+    const { router, history } = setup();
+    router.go('bar');
+    router.cover(() => undefined);
+    router.uncover();
+    router.back();
+    expect(router.current).toBe('home');
+    const opened: string[] = [];
+    router.register('bar', fakeScreen(opened, 'bar'));
+    history.go(2);
+    expect(router.current).toBe('bar');
+    expect(opened.length).toBeGreaterThan(0);
+    router.back();
+    expect(router.current).toBe('home');
+  });
+
   it('macht aus einer Karte keinen eigenen Schritt, wenn sie woanders hinführt', () => {
     const { router, history } = setup();
     let open = true;

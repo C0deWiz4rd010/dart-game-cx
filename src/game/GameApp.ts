@@ -355,6 +355,9 @@ export class GameApp {
     this.clock.frame(now);
     if (this.barGovernor) {
       this.scene.strollBar(this.clock.renderMs - before);
+    }
+    // Kommen beide in diesem Bild an der Scheibe an, ist die Bar schon zu und die Lautstärke zurückgestellt.
+    if (this.barGovernor) {
       this.onBarFrame();
       const { voices, music } = this.scene.bar.hearing;
       this.ambience.place(voices, music);
