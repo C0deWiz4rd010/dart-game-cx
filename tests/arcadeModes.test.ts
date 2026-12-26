@@ -22,6 +22,7 @@ import { MISS_FIELD, SEGMENTS, fieldById } from '../src/game/rules/board';
 import { LAMP_COUNT } from '../src/game/rules/lamps';
 import { toScoredDart, type ScoredDart } from '../src/game/rules/x01';
 import { parseMatch } from '../src/game/save/matchSnapshot';
+import { thrown } from './thrown';
 
 const dart = (id: string): ScoredDart => {
   const field = id === 'MISS' ? MISS_FIELD : fieldById(id);
@@ -33,7 +34,7 @@ const start = <S>(engine: ModeEngine<S>, seats = 2, seed = 5): S => engine.init(
 const visit = <S>(engine: ModeEngine<S>, state: S, seat: number, ids: readonly string[]): ApplyResult<S> => {
   let result: ApplyResult<S> = { state: engine.beginVisit(state, seat), verdict: { kind: 'miss' }, visitOver: false, unitWonBy: null, sessionOver: false };
   for (const id of ids) {
-    result = engine.applyDart(result.state, seat, dart(id));
+    result = engine.applyDart(result.state, seat, dart(id), thrown(id));
     if (result.visitOver || result.sessionOver) break;
   }
   return result;
@@ -73,8 +74,8 @@ describe('Klassiker', () => {
     expect(state.points).toEqual([0, 60, 80]);
     expect(cutthroatMode.leader?.(state)).toBe(0);
     const done = { marks: [[3, 3, 3, 3, 3, 3, 2], [0, 0, 0, 0, 0, 0, 0]], points: [30, 10] };
-    expect(cutthroatMode.applyDart(done, 0, dart('S25')).unitWonBy).toBeNull();
-    expect(cutthroatMode.applyDart({ ...done, points: [10, 10] }, 0, dart('S25')).unitWonBy).toBe(0);
+    expect(cutthroatMode.applyDart(done, 0, dart('S25'), thrown('S25')).unitWonBy).toBeNull();
+    expect(cutthroatMode.applyDart({ ...done, points: [10, 10] }, 0, dart('S25'), thrown('S25')).unitWonBy).toBe(0);
   });
 
   it('Shanghai: Es zählt nur die Zahl der Runde, alle drei Ringe gewinnen sofort', () => {
@@ -118,9 +119,9 @@ describe('Spiele mit Licht', () => {
     const state = runnerMode.beginVisit(start(runnerMode), 0);
     const later = runnerMode.tick?.(state, 1400) ?? state;
     expect(SEGMENTS.indexOf(runnerNumber(later))).toBe((state.at + 1) % 20);
-    expect(runnerMode.applyDart(later, 0, dart(`T${runnerNumber(later)}`)).state.points[0]).toBe(60);
-    expect(runnerMode.applyDart(later, 0, dart(`S${runnerNumber(state)}`)).state.points[0]).toBe(5);
-    expect(runnerMode.applyDart(later, 0, dart('D25')).state.points[0]).toBe(0);
+    expect(runnerMode.applyDart(later, 0, dart(`T${runnerNumber(later)}`), thrown()).state.points[0]).toBe(60);
+    expect(runnerMode.applyDart(later, 0, dart(`S${runnerNumber(state)}`), thrown()).state.points[0]).toBe(5);
+    expect(runnerMode.applyDart(later, 0, dart('D25'), thrown('D25')).state.points[0]).toBe(0);
   });
 
   it('im Match läuft das Licht nur, solange ein Mensch zielt oder sein Dart fliegt', () => {
@@ -143,7 +144,7 @@ describe('Spiele mit Licht', () => {
     state = memoryMode.tick?.(state, 1000 * 3) ?? state;
     expect(memoryMode.lights?.(state, 0).targets).toEqual([]);
     const wanted = state.order[memoryPlace(state) - 1];
-    expect(memoryMode.applyDart(state, 0, dart(`D${wanted}`)).state.points[0]).toBe(40);
+    expect(memoryMode.applyDart(state, 0, dart(`D${wanted}`), thrown(`D${wanted}`)).state.points[0]).toBe(40);
     expect(memoryMode.beginVisit(state, 1).order).not.toEqual(state.order);
     expect(memoryMode.beginVisit(state, 0).order).toHaveLength(4);
   });
@@ -172,13 +173,13 @@ describe('Partyspiele', () => {
   it('Bombe: Der richtige Draht bringt Zeit, der falsche kostet welche', () => {
     const state = start(bombMode);
     const [first, second] = state.wires;
-    expect(bombMode.applyDart(state, 0, dart(`S${second[0]}`)).state).toMatchObject({ limitMs: 55_000, cut: 0 });
-    expect(bombMode.applyDart(state, 0, dart('D25')).state).toMatchObject({ limitMs: 60_000, cut: 0 });
+    expect(bombMode.applyDart(state, 0, dart(`S${second[0]}`), thrown(`S${second[0]}`)).state).toMatchObject({ limitMs: 55_000, cut: 0 });
+    expect(bombMode.applyDart(state, 0, dart('D25'), thrown('D25')).state).toMatchObject({ limitMs: 60_000, cut: 0 });
     let now = state;
-    for (const wire of state.wires) now = bombMode.applyDart(now, 0, dart(`S${wire[0]}`)).state;
+    for (const wire of state.wires) now = bombMode.applyDart(now, 0, dart(`S${wire[0]}`), thrown(`S${wire[0]}`)).state;
     expect(now).toMatchObject({ defused: 1, cut: 0, total: 3 });
     expect(now.wires).toHaveLength(4);
-    expect(bombMode.applyDart(state, 0, dart(`T${first[1]}`)).state.cut).toBe(1);
+    expect(bombMode.applyDart(state, 0, dart(`T${first[1]}`), thrown(`T${first[1]}`)).state.cut).toBe(1);
     for (let bomb = 0; bomb < 60; bomb += 1) {
       const { wires } = bombMode.init(arcadeModeFormat('bomb'), 1, bomb);
       expect(new Set(wires.flat()).size).toBe(wires.flat().length);
@@ -193,7 +194,7 @@ describe('Partyspiele', () => {
       used += 3_000;
       // Schmale Drähte trifft auch ein guter Spieler nur jedes zweite Mal.
       if (state.wires[0].length === 1 && (used / 3_000) % 2 === 0) continue;
-      state = bombMode.applyDart(state, 0, dart(`S${state.wires[state.cut][0]}`)).state;
+      state = bombMode.applyDart(state, 0, dart(`S${state.wires[state.cut][0]}`), thrown(`S${state.wires[state.cut][0]}`)).state;
     }
     expect(state.total).toBeGreaterThan(30);
     expect(state.total).toBeLessThan(90);
@@ -204,12 +205,12 @@ describe('Partyspiele', () => {
     expect(jackpotMode.bank?.(state, 0)).toBeNull();
     const safe = state.order[19];
     const red = state.order[0];
-    const one = jackpotMode.applyDart(state, 0, dart(`S${safe}`)).state;
+    const one = jackpotMode.applyDart(state, 0, dart(`S${safe}`), thrown(`S${safe}`)).state;
     expect(one.pot).toBe(safe);
     expect(jackpotMode.bank?.(one, 0)).toMatchObject({ visitOver: true, state: { points: [safe, 0], pot: 0 } });
-    const lost = jackpotMode.applyDart(one, 0, dart(`S${red}`));
+    const lost = jackpotMode.applyDart(one, 0, dart(`S${red}`), thrown(`S${red}`));
     expect(lost).toMatchObject({ visitOver: true, verdict: { kind: 'miss' }, state: { points: [0, 0], jackpot: 50 + safe } });
-    expect(jackpotMode.applyDart(one, 0, dart('D25')).state).toMatchObject({ pot: safe + 100 + 50, jackpot: 50 });
+    expect(jackpotMode.applyDart(one, 0, dart('D25'), thrown('D25')).state).toMatchObject({ pot: safe + 100 + 50, jackpot: 50 });
     const all = visit(jackpotMode, start(jackpotMode), 0, [`S${safe}`, `S${safe}`, `S${safe}`]);
     expect(all.state.points[0]).toBe(6 * safe);
   });
@@ -252,7 +253,7 @@ describe('Partyspiele', () => {
     expect(landing(4, 1)).toBe(13);
     expect(landing(38, 5)).toBe(LADDER_GOAL);
     const state = { ...start(ladderMode), at: [37, 3] };
-    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('S7')).state.at).toEqual([28, 3]);
-    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('T7'))).toMatchObject({ unitWonBy: 0, sessionOver: true });
+    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('S7'), thrown('S7')).state.at).toEqual([28, 3]);
+    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('T7'), thrown('T7'))).toMatchObject({ unitWonBy: 0, sessionOver: true });
   });
 });

@@ -1,6 +1,7 @@
 import type { PointMm } from '../rules/board';
 import { hashInts, type DartKey } from '../rules/rng';
 import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
+import type { Gear } from '../rpg/gear';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
@@ -16,6 +17,8 @@ export interface SeatConfig {
   profile: ProfileId | null;
   rivalId: string | null;
   strengthOffset: number;
+  /** Pfeil und Werte eines Menschen beim Beginn des Matches. Fehlt in älteren Ständen und bei Gegnern. */
+  gear?: Gear;
 }
 
 export interface MatchConfig {
@@ -42,6 +45,8 @@ export interface Outcome {
   unitWonBy: number | null;
   sessionOver: boolean;
   tied?: number[];
+  visitPoints?: number;
+  unfinished?: true;
 }
 
 /** Ein Dart je Platz, der nächste am Bull gewinnt. Bei gleichem Abstand werfen die Besten noch einmal. */
@@ -114,10 +119,11 @@ export type FlowEffect =
   | { t: 'fly'; throwId: number; settled: SettledThrow; bot: boolean }
   | { t: 'dartScored'; seat: Seat; throwId: number; verdict: ModeVerdict; dart: ScoredDart; settled: SettledThrow; couldFinish: boolean }
   | { t: 'visitClosed'; seat: Seat; score: number; bust: boolean }
-  | { t: 'unitWon'; seat: Seat; darts: number }
+  /** `unfinished`: gewonnen, ohne das Ziel zu erreichen. */
+  | { t: 'unitWon'; seat: Seat; darts: number; unfinished?: true }
   | { t: 'matchWon'; seat: Seat }
   | { t: 'timeUp'; seat: Seat }
-  | { t: 'banked'; seat: Seat }
+  | { t: 'banked'; seat: Seat; points: number }
   | { t: 'playoff'; seats: Seat[]; round: number }
   /** `mm` ist `null`, wenn der Dart nicht steckt. */
   | { t: 'playoffDart'; seat: Seat; mm: number | null; settled: SettledThrow }
@@ -226,7 +232,7 @@ const addStats = (state: MatchState, add: Partial<SeatStats>): SeatStats[] =>
 
 const bank = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowStep | null => {
   const result = deps.engine.bank?.(state.mode, state.seat);
-  return result ? follow(withResult(state, result), deps, [...effects, { t: 'banked', seat: state.seat }]) : null;
+  return result ? follow(withResult(state, result), deps, [...effects, { t: 'banked', seat: state.seat, points: result.points ?? 0 }]) : null;
 };
 
 const beginDart = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowStep => {
@@ -268,7 +274,7 @@ const withResult = (state: MatchState, result: ApplyResult<unknown>): MatchState
   ...state,
   mode: result.state,
   clockMs: result.restartClock ? 0 : state.clockMs,
-  outcome: { verdict: result.verdict, visitOver: result.visitOver, unitWonBy: result.unitWonBy, sessionOver: result.sessionOver, ...(result.tied && { tied: result.tied }) }
+  outcome: { verdict: result.verdict, visitOver: result.visitOver, unitWonBy: result.unitWonBy, sessionOver: result.sessionOver, ...(result.tied && { tied: result.tied }), ...(result.visitPoints !== undefined && { visitPoints: result.visitPoints }), ...(result.unfinished && { unfinished: true as const }) }
 });
 
 /** Neben der Scheibe und nach einem Abpraller zählt die größte Entfernung. */
@@ -312,7 +318,7 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   if (state.playoff) return landPlayoff(state, state.playoff, settled);
   const { seat, throwId } = state;
   const thrown = toScoredDart(settled.settled);
-  const result = deps.engine.applyDart(state.mode, seat, thrown);
+  const result = deps.engine.applyDart(state.mode, seat, thrown, settled);
   const dart = result.points === undefined ? thrown : { ...thrown, points: result.points };
   const bust = result.verdict.kind === 'bust';
   const scored: MatchState = {
@@ -339,7 +345,7 @@ const endUnit = (state: MatchState, winner: number | null, last: boolean, effect
   if (winner === null) return enter(state, 'result', effects);
   const seat = winner as Seat;
   const unitsWon = state.unitsWon.map((won, i) => (i === seat ? won + 1 : won));
-  const won: FlowEffect[] = [...effects, { t: 'unitWon', seat, darts: state.unitDarts[seat] }];
+  const won: FlowEffect[] = [...effects, { t: 'unitWon', seat, darts: state.unitDarts[seat], ...((state.playoff || state.outcome?.unfinished) && { unfinished: true as const }) }];
   if (!last && unitsWon[seat] < state.unitsToWin) return enter({ ...state, unitsWon }, 'unitEnd', won);
   return enter({ ...state, unitsWon, winner: seat }, 'result', [...won, { t: 'matchWon', seat }]);
 };
@@ -360,7 +366,7 @@ const follow = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowS
   const thrown = visitDarts.length > 0;
   const closed: MatchState = thrown ? { ...state, stats: addStats(state, { visits: 1 }) } : state;
   const all: FlowEffect[] = thrown
-    ? [...effects, { t: 'visitClosed', seat, score: bust ? 0 : sum(visitDarts), bust }]
+    ? [...effects, { t: 'visitClosed', seat, score: bust ? 0 : (outcome.visitPoints ?? sum(visitDarts)), bust }]
     : effects;
   if (sessionOver && tied && tied.length > 1) return startPlayoff(closed, tied, all);
   return ends ? endUnit(closed, unitWonBy, sessionOver, all) : enter(closed, 'visitEnd', all);

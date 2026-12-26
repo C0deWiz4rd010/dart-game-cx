@@ -14,8 +14,8 @@ import { leagueDe } from '../texts/league.de';
 import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
 import { leagueWon } from './league';
-import { opponentPicker } from './opponents';
-import { arcadeFormat, crewFor, crewSeats, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
+import { fairField, opponentPicker } from './opponents';
+import { arcadeFormat, crewFor, crewSeats, fairly, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
 
 /** Das Lichterduell gibt es nur in der Arcade-Liga. */
 type Entry = Exclude<ModeId, 'boss'>;
@@ -71,7 +71,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
     const names = namesOf(app.save);
     const { strength } = choice;
     const seats = isSoft() && mode() !== 'practice' ? crewSeats(crewFor(arcade.crew, need()), strength, names) : seatsOf({ opponent: opponent(), strength }, names);
-    app.play({ format: formatOf(), seats });
+    app.play(fairly({ format: formatOf(), seats }, choice));
   };
   const strengthChips = (): HTMLElement =>
     chips('strength', de.setup.strength, Object.entries(de.setup.strengths), String(choice.strength), (value) => void (choice.strength = Number(value)));
@@ -90,24 +90,29 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
           stage();
           box.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
         };
-        box.replaceChildren(...(against ? [opponentPicker(opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []));
+        box.replaceChildren(...(against ? [opponentPicker(opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []), fairField(choice, against && choice.opponent === 'guest' ? 2 : 1));
         centreChecked(box.querySelector<HTMLElement>('.rivals'));
       };
       const fillSoft = (): void => {
         const { out } = de.hud;
-        const strength = h('div');
+        const strength = h('div', { class: 'stack' });
+        const people = (): number => {
+          const crew = crewFor(arcade.crew, need());
+          return crew.kind === 'people' && mode() !== 'practice' ? crew.people : 1;
+        };
+        const fillStrength = (): void => strength.replaceChildren(...(shown() ? [strengthChips()] : []), fairField(choice, people()));
         const crewChanged = (): void => {
-          strength.replaceChildren(...(shown() ? [strengthChips()] : []));
+          fillStrength();
           stage();
         };
-        strength.replaceChildren(...(shown() ? [strengthChips()] : []));
+        fillStrength();
         const rules = [
           chips('start', de.setup.start, [['301', '301'], ['501', '501'], ['701', '701']], String(arcade.start), (value) => void (arcade.start = Number(value) as typeof arcade.start)),
           chips('in', t.opening, [['straight', t.openings.straight], ['double', t.openings.double]], arcade.doubleIn ? 'double' : 'straight', (value) => void (arcade.doubleIn = value === 'double')),
           chips('out', de.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], arcade.out, (value) => void (arcade.out = value)),
           chips('legs', de.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(arcade.legs), (value) => void (arcade.legs = Number(value)))
         ];
-        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, arcade.crew, crewChanged, need()), strength]), ...(mode() === 'x01' ? rules : []));
+        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []));
       };
       const fill = (): void => (isSoft() ? fillSoft() : fillSteel());
       const board = chips('board', t.board, [['steel', t.boards.steel], ['soft', t.boards.soft]], choice.board, (id) => {

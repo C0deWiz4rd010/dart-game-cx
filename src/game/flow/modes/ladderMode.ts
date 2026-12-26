@@ -26,6 +26,20 @@ export const landing = (from: number, steps: number): number => {
   return LADDERS[to] ?? SLIDES[to] ?? to;
 };
 
+/** Womit ein ordentlicher Werfer rechnen kann: Anteile für 0 bis 5 Schritte beim Zielen auf Einfach, Doppel, Triple und Bull. */
+const DICE = [[0.05, 0.85, 0.05, 0.05, 0, 0], [0.3, 0.45, 0.25, 0, 0, 0], [0.05, 0.7, 0, 0.25, 0, 0], [0, 0.65, 0, 0, 0.25, 0.1]];
+
+/** Darts, die von jedem Feld aus im Mittel noch fehlen. Nur so lohnt sich ein kleiner Umweg über eine Rutsche. */
+const TO_GO: readonly number[] = (() => {
+  const need = Array.from({ length: LADDER_GOAL + 1 }, (_, at) => LADDER_GOAL - at);
+  for (let round = 0; round < 200; round += 1) {
+    for (let at = LADDER_GOAL - 1; at >= 0; at -= 1) {
+      need[at] = 1 + Math.min(...DICE.map((dice) => dice.reduce((sum, share, steps) => sum + share * need[steps === 0 ? at : landing(at, steps)], 0)));
+    }
+  }
+  return need;
+})();
+
 /** Die erste Runde läuft außen, die zweite innen. Im breiten Feld leuchten Leitern und Rutschen, im Ring daneben stehen die Figuren. */
 const signAt = (place: number): number => lampAt(place <= SEGMENTS.length ? 4 : 2, (place - 1) % SEGMENTS.length);
 const pieceAt = (place: number): number => lampAt(place <= SEGMENTS.length ? 5 : 3, (place - 1) % SEGMENTS.length);
@@ -45,7 +59,7 @@ export const ladderMode: ModeEngine<LadderState> = {
       state: { rounds, at },
       verdict: { kind: to > state.at[seat] ? 'hit' : 'miss' },
       visitOver: won,
-      ...(won ? { unitWonBy: seat, sessionOver: true } : done ? decide(at) : { unitWonBy: null, sessionOver: false })
+      ...(won ? { unitWonBy: seat, sessionOver: true } : done ? { ...decide(at), unfinished: true } : { unitWonBy: null, sessionOver: false })
     };
   },
   lights: ({ at }, seat) => {
@@ -55,7 +69,7 @@ export const ladderMode: ModeEngine<LadderState> = {
   },
   worth: ({ at }, seat, field) => {
     const steps = stepsFor(field);
-    return steps === 0 ? 0 : landing(at[seat], steps) - at[seat];
+    return steps === 0 ? 0 : TO_GO[at[seat]] - TO_GO[landing(at[seat], steps)];
   },
   leader: ({ at }) => at.indexOf(Math.max(...at))
 };

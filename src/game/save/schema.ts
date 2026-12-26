@@ -1,3 +1,4 @@
+import { parseRpg, type RpgState } from '../rpg/state';
 import { DART_SETS } from '../darts/catalogue';
 import { parseSetStats, type SetStats } from '../darts/setStats';
 import { ASSIST_IDS, type AssistId } from '../throw/assist';
@@ -125,6 +126,8 @@ export interface SaveV2 {
   daily: { day: string; goalId: string; progress: number; done: boolean } | null;
   achievements: Record<string, string>;
   tuningLog: LegLog[];
+  /** Stufen, Training, Talente und Ausbau der Sets, siehe `rpg/state.ts`. Fehlt in älteren Ständen. */
+  rpg?: RpgState;
 }
 
 export const DEFAULT_LOADOUT: DartLoadout = {
@@ -324,6 +327,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       bounces: asCount(stats.bounces),
       perMode: asMap(stats.perMode, (v) => ({ played: asCount(asRecord(v).played), won: asCount(asRecord(v).won) }))
     },
+    ...(raw.rpg === undefined ? {} : { rpg: parseRpg(raw.rpg) }),
     ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),

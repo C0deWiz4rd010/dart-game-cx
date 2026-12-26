@@ -71,6 +71,9 @@ export const bestAim = (worth: (field: Field) => number, sigmaMm: number, board:
   return found;
 };
 
+/** Niemand zielt absichtlich neben die Felder. */
+const inside = (i: number, half: number, size: number, { mm }: BoardSpec): boolean => Math.hypot((i % size) - half, Math.floor(i / size) - half) * CELL_MM <= mm.doubleOuter;
+
 const findAim = (values: readonly number[], sigmaMm: number, board: BoardSpec): BestAim => {
   const { half, size, fields } = gridOf(board);
   // Außerhalb des Rasters liegt überall „daneben“. Darum zählt nur, was ein Feld darüber hinaus bringt.
@@ -84,7 +87,7 @@ const findAim = (values: readonly number[], sigmaMm: number, board: BoardSpec): 
   // Wo nichts zu holen ist, geht es wenigstens zur Mitte.
   let best = half * size + half;
   expected.forEach((value, i) => {
-    if (value > expected[best] + 1e-9) best = i;
+    if (value > expected[best] + 1e-9 && inside(i, half, size, board)) best = i;
   });
   return { aim: { x: ((best % size) - half) * CELL_MM, y: (Math.floor(best / size) - half) * CELL_MM }, value: expected[best] + values[0] };
 };

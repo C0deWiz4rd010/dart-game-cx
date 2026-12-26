@@ -1,4 +1,5 @@
 import type { BoardId, Field } from '../rules/board';
+import type { SettledThrow } from '../throw/settleLanding';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
 /** Modi, die es nur am Automaten gibt. */
@@ -33,6 +34,12 @@ export interface MatchFormat {
   board?: BoardId;
   /** Stufe des DART-O-MAT, nur im Modus `boss`. */
   stage?: 1 | 2 | 3;
+  /** Nur beim freien Werfen: So viele Darts, dann zeigt die Karte das Trefferbild. */
+  darts?: number;
+  /** Gleiche Bedingungen: ohne Training, Schliff, Teile und Talente. */
+  fair?: true;
+  /** Talente des Spielers. Sie geben Zeit oder eine zweite Chance, keine Punkte. */
+  perks?: { time?: true; glow?: true; second?: true };
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */
@@ -50,6 +57,10 @@ export interface ApplyResult<S> {
   couldFinish?: boolean;
   /** Gewertete Punkte, falls der Modus andere zählt als das Feld. */
   points?: number;
+  /** Was die ganze Aufnahme gutschreibt, falls es nicht die Summe der Darts ist. */
+  visitPoints?: number;
+  /** Die Runden sind um, ohne dass jemand das Ziel erreicht hat. Das ist kein Bestwert. */
+  unfinished?: true;
   /** Gleichstand am Ende: Diese Plätze werfen je einen Dart aufs Bull. Nur mit `sessionOver` und ohne Sieger. */
   tied?: number[];
   /** Die Zeit aus `timeLimitMs` beginnt von vorn. */
@@ -65,7 +76,8 @@ export interface ModeEngine<S = unknown> {
   /** Läuft zu Beginn jedes Abschnitts, der Startwert ist jedes Mal ein anderer. */
   init(format: MatchFormat, seats: number, seed: number): S;
   beginVisit(state: S, seat: number): S;
-  applyDart(state: S, seat: number, dart: ScoredDart): ApplyResult<S>;
+  /** `settled` kennt auch Ort, Loslassen und Schwanken. */
+  applyDart(state: S, seat: number, dart: ScoredDart, settled: SettledThrow): ApplyResult<S>;
   /** Zeit zum Zielen in ms, `null` ohne Grenze. */
   timeLimitMs?(state: S): number | null;
   onTimeout?(state: S): ApplyResult<S>;

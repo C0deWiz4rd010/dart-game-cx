@@ -12,6 +12,7 @@ import { createHelp } from './screens/help';
 import { createHome } from './screens/home';
 import { createModes } from './screens/modes';
 import { createOpponents } from './screens/opponents';
+import { createProfile } from './screens/profile';
 import { createSettings } from './screens/settings';
 import { defaultChoice } from './screens/setup';
 import { createStats } from './screens/stats';
@@ -65,6 +66,7 @@ export class Shell {
       ['league', createLeague(router, app)],
       ['workshop', createWorkshop(router, app)],
       ['avatar', createAvatar(router, app)],
+      ['profile', createProfile(router, app)],
       ['stats', createStats(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],

@@ -2,7 +2,7 @@ import { rivalById } from '../../game/ai/roster';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
-import { UNLOCKS, canStartCup, isAvailable, matchById, openMatches, type CareerMatch, type Unlock } from '../../game/career/career';
+import { UNLOCKS, canStartCup, isAvailable, matchById, openMatches, type CareerMatch, type Unlock, priceOf } from '../../game/career/career';
 import { hallGuests } from '../../game/career/hall';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
@@ -164,7 +164,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return { title: barDe.places.tafel, text: best ? t.best(best.start, best.darts) : t.none, actions: [{ label: t.go, run: () => router.go('stats') }] };
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
-  spiegel: ({ router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [{ label: barDe.mirror.go, run: () => router.go('avatar') }] }),
+  spiegel: ({ router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [{ label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
   musikbox: ({ app, again }) => {
     const { music, sound } = app.save.settings;
     const t = barDe.music;
@@ -220,14 +220,15 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
       const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id)) as Unlock;
       const owned = wallet.unlocked.includes(unlock.id);
       const open = isAvailable(career, unlock);
-      const missing = unlock.price - wallet.coins;
+      const price = priceOf(app.save, unlock);
+      const missing = price - wallet.coins;
       const state = owned
         ? h('button', { type: 'button', class: 'ghost', 'aria-label': `${name}: ${t.look}`, onclick: () => look(id) }, t.look)
         : !open
           ? h('small', {}, careerDe.shop.needs(unlock.needs))
           : missing > 0
-            ? h('small', {}, `${careerDe.coins(unlock.price)}. ${t.short(careerDe.coins(missing))}`)
-            : h('button', { type: 'button', 'aria-label': `${name}, ${t.buy(careerDe.coins(unlock.price))}`, onclick: () => buy(id) }, t.buy(careerDe.coins(unlock.price)));
+            ? h('small', {}, `${careerDe.coins(price)}. ${t.short(careerDe.coins(missing))}`)
+            : h('button', { type: 'button', 'aria-label': `${name}, ${t.buy(careerDe.coins(price))}`, onclick: () => buy(id) }, t.buy(careerDe.coins(price)));
       return h('li', { class: owned || (open && missing <= 0) ? undefined : 'is-far' }, h('img', { src: pictureUrl(`deko-${id}`), alt: '', width: 96, height: 66, loading: 'lazy' }), h('div', {}, h('strong', {}, name), h('p', {}, text), state));
     })
   );

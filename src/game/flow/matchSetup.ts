@@ -31,6 +31,8 @@ export const engineFor = (mode: ModeId): ModeEngine => {
 
 export const x01Format = (start: NonNullable<MatchFormat['start']>, out: OutRule, legsToWin = 1): MatchFormat => ({ mode: 'x01', start, out, legsToWin });
 export const PRACTICE_FORMAT: MatchFormat = { mode: 'practice', legsToWin: 1 };
+/** Probewurf aus der Werkbank. */
+export const TEST_FORMAT: MatchFormat = { mode: 'practice', darts: 5, legsToWin: 1 };
 export const COUNT_UP_FORMAT: MatchFormat = { mode: 'countup', legsToWin: 1 };
 export const CHALLENGE_FORMAT: MatchFormat = { mode: 'challenge', legsToWin: 1 };
 

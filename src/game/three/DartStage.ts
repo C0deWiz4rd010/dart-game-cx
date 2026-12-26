@@ -1,4 +1,4 @@
-import type { DartSet } from '../darts/catalogue';
+import { lookKey, type DressedSet } from '../rpg/gear';
 import { DartModelCache, type DartView } from './dartFactory';
 import { ModelStage } from './ModelStage';
 
@@ -19,11 +19,12 @@ export class DartStage {
   }
 
   /** Wechselt erst, wenn das neue Set fertig bemalt ist. Eine überholte Anfrage ändert nichts mehr. */
-  async show(set: DartSet): Promise<void> {
-    this.wanted = set.id;
+  async show(set: DressedSet): Promise<void> {
+    const key = lookKey(set);
+    this.wanted = key;
     const next = this.cache.acquire(set);
     await next.ready;
-    if (this.wanted !== set.id) return next.release();
+    if (this.wanted !== key) return next.release();
     const roll = this.view?.root.rotation.z ?? 0.3;
     this.view?.release();
     this.view = next;

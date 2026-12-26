@@ -1,0 +1,85 @@
+import { partById, NO_PARTS, PART_KINDS, type Parts } from './parts';
+
+export const STAT_IDS = ['precision', 'stability', 'speed', 'forgiveness'] as const;
+export type StatId = (typeof STAT_IDS)[number];
+
+export const SKILL_IDS = ['auge', 'ruhe', 'arm', 'timing', 'nerven', 'ausdauer'] as const;
+export type SkillId = (typeof SKILL_IDS)[number];
+
+export const FINISH_IDS = ['gold', 'schwarzchrom', 'anlauf'] as const;
+export type FinishId = (typeof FINISH_IDS)[number];
+
+export const TRAIT_IDS = ['zweiterAtem', 'magnetisch', 'fruehstarter', 'schlussakt', 'bullenauge', 'doppelnase', 'dauerlaeufer', 'gluecksbringer'] as const;
+export type TraitId = (typeof TRAIT_IDS)[number];
+
+/** Was der Spieler aus einem Dart-Set gemacht hat. Die Stufe selbst folgt aus der Statistik. */
+export interface SetGear {
+  /** Verteilte Schliffpunkte. */
+  polish: StatId[];
+  finish: FinishId | null;
+  trait: TraitId | null;
+  parts: Parts;
+  /** Zwei gespeicherte Zusammenstellungen. */
+  saved: [Parts | null, Parts | null];
+}
+
+export interface RpgState {
+  /** Erfahrung des Spielers. */
+  xp: number;
+  /** Übungspunkte je Fertigkeit, daraus folgt der Wert von 0 bis 6. */
+  skills: Record<SkillId, number>;
+  /** Beste Sterne je Übung. */
+  stars: Record<SkillId, number>;
+  /** Übungen an diesem Tag. */
+  practice: { day: string; count: number };
+  talents: string[];
+  sets: Record<string, SetGear>;
+}
+
+const bySkill = (read: (id: SkillId) => number): Record<SkillId, number> => Object.fromEntries(SKILL_IDS.map((id) => [id, read(id)])) as Record<SkillId, number>;
+
+export const emptyGear = (): SetGear => ({ polish: [], finish: null, trait: null, parts: { ...NO_PARTS }, saved: [null, null] });
+
+export const emptyRpg = (xp = 0): RpgState => ({ xp, skills: bySkill(() => 0), stars: bySkill(() => 0), practice: { day: '', count: 0 }, talents: [], sets: {} });
+
+const asRecord = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+const asNumber = (value: unknown, max: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(value, 0), max) : 0);
+const oneOf = <T extends string>(value: unknown, list: readonly T[]): T | null => list.find((entry) => entry === value) ?? null;
+
+const parseParts = (value: unknown): Parts => {
+  const raw = asRecord(value);
+  const parts = { ...NO_PARTS };
+  for (const kind of PART_KINDS) {
+    const part = typeof raw[kind] === 'string' ? partById(raw[kind]) : null;
+    if (part?.kind === kind) parts[kind] = part.id;
+  }
+  return parts;
+};
+
+const parseGear = (value: unknown): SetGear => {
+  const raw = asRecord(value);
+  const saved = Array.isArray(raw.saved) ? raw.saved : [];
+  return {
+    polish: (Array.isArray(raw.polish) ? raw.polish : []).flatMap((id) => oneOf(id, STAT_IDS) ?? []).slice(0, 4),
+    finish: oneOf(raw.finish, FINISH_IDS),
+    trait: oneOf(raw.trait, TRAIT_IDS),
+    parts: parseParts(raw.parts),
+    saved: [saved[0] ? parseParts(saved[0]) : null, saved[1] ? parseParts(saved[1]) : null]
+  };
+};
+
+/** Jedes Feld wird für sich gelesen. Ein kaputtes nimmt die anderen nicht mit. */
+export const parseRpg = (value: unknown): RpgState => {
+  const raw = asRecord(value);
+  const [skills, stars, practice] = [asRecord(raw.skills), asRecord(raw.stars), asRecord(raw.practice)];
+  const sets: RpgState['sets'] = {};
+  for (const [id, gear] of Object.entries(asRecord(raw.sets))) if (id !== '__proto__') sets[id] = parseGear(gear);
+  return {
+    xp: Math.round(asNumber(raw.xp, 1e9)),
+    skills: bySkill((id) => asNumber(skills[id], 1e4)),
+    stars: bySkill((id) => Math.round(asNumber(stars[id], 3))),
+    practice: { day: typeof practice.day === 'string' ? practice.day.slice(0, 10) : '', count: Math.round(asNumber(practice.count, 1e4)) },
+    talents: [...new Set((Array.isArray(raw.talents) ? raw.talents : []).filter((id): id is string => typeof id === 'string'))].slice(0, 20),
+    sets
+  };
+};

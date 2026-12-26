@@ -53,10 +53,10 @@ const BAR_BOUNCE_CHANCE = 0.18;
  * Der Automat wertet das Loch, in dem die Spitze steckt. Neben dem Steg bleibt sie im selben Feld,
  * auf dem Steg rutscht sie ins nächste Loch, egal auf welcher Seite. Rund um die Felder steckt sie im Schaumstoff.
  */
-const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: boolean, roll: number): Settled => {
+const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: number, roll: number): Settled => {
   const field = SOFT.fieldAt(raw);
   const onBar = SOFT.wireDistance(raw) <= BAR_HIT_MM;
-  if (bounce && onBar && roll < BAR_BOUNCE_CHANCE) return { kind: 'bounce', field, score: 0, point: raw };
+  if (onBar && roll < BAR_BOUNCE_CHANCE * bounce) return { kind: 'bounce', field, score: 0, point: raw };
   const outside = field === MISS_FIELD;
   if (outside && !onBar) return { kind: 'stuck', field, score: 0, point: raw };
   const hole = nearestHole(raw, stuck, DART_GAP_MM, onBar ? null : field) ?? nearestHole(raw, [], 0, field);
@@ -65,12 +65,13 @@ const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: boolean, 
 };
 
 /** Gilt für Mensch und KI. Zieht in jedem Fall genau eine Zufallszahl. */
-export const settleLanding = (raw: PointMm, stuck: readonly PointMm[], o: { bounce: boolean; board?: BoardId }, rng: Rng): Settled => {
+export const settleLanding = (raw: PointMm, stuck: readonly PointMm[], o: { bounce: boolean; board?: BoardId; /** Faktor auf die Häufigkeit. */ bounceTimes?: number }, rng: Rng): Settled => {
   const roll = rng.next();
-  if (o.board === 'soft' && Math.hypot(raw.x, raw.y) <= SOFT.mm.edge) return settleInHole(raw, stuck, o.bounce, roll);
+  const bounce = o.bounce ? (o.bounceTimes ?? 1) : 0;
+  if (o.board === 'soft' && Math.hypot(raw.x, raw.y) <= SOFT.mm.edge) return settleInHole(raw, stuck, bounce, roll);
   if (Math.hypot(raw.x, raw.y) > BOARD_MM.edge) return { kind: 'off', field: MISS_FIELD, score: 0, point: raw };
   const field = fieldAt(raw);
-  if (o.bounce && wireDistance(raw) <= WIRE_HIT_MM && roll < BOUNCE_CHANCE) {
+  if (wireDistance(raw) <= WIRE_HIT_MM && roll < BOUNCE_CHANCE * bounce) {
     return { kind: 'bounce', field, score: 0, point: raw };
   }
   return { kind: 'stuck', field, score: field.score, point: nearestFree(raw, field, stuck) };

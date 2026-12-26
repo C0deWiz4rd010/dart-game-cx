@@ -6,6 +6,8 @@ import { createMatch, reduce, skipToHuman, type FlowDeps, type FlowStep, type Ma
 import { arcadeModeFormat, botSeat, engineFor, matchConfig } from '../src/game/flow/matchSetup';
 import type { ArcadeModeId } from '../src/game/flow/modeEngine';
 import { ARCADE_ENGINES, ARCADE_NEEDS } from '../src/game/flow/modes/arcadeModes';
+import type { LadderState } from '../src/game/flow/modes/ladderMode';
+import { LADDER_GOAL } from '../src/game/flow/modes/ladderMode';
 import { SOFT } from '../src/game/rules/board';
 
 const IDS = Object.keys(ARCADE_ENGINES) as ArcadeModeId[];
@@ -43,6 +45,33 @@ describe('Automatenspiele mit der KI', () => {
       if (winner === strong) wins += 1;
     }
     expect(wins).toBeGreaterThan(72);
+  });
+
+  it('Cut-Throat endet auch zu viert, weil jemand alles geschlossen hat', () => {
+    const deps = depsOf('cutthroat');
+    for (let seed = 0; seed < 40; seed += 1) {
+      const table = seed % 2 ? ['rex', 'rex', 'rex', 'rex'] : ['kalle', 'bruno', 'selma', 'rex'];
+      const { state } = skipToHuman(createMatch(matchConfig(arcadeModeFormat('cutthroat'), table.map((id) => botSeat(id, id)), seed), deps), deps);
+      expect(state.visitNo, String(seed)).toBeLessThan(120);
+    }
+  });
+
+  it.each(['heinz', 'kalle', 'selma'])('Leiter und Rutsche: %s zielt auf die Scheibe und kommt meist ins Ziel', (id) => {
+    const deps = depsOf('ladder');
+    let done = 0;
+    for (let seed = 0; seed < 40; seed += 1) {
+      const { state } = skipToHuman(createMatch(matchConfig(arcadeModeFormat('ladder'), [botSeat('A', id), botSeat('B', id)], seed), deps), deps);
+      if (Math.max(...(state.mode as LadderState).at) >= LADDER_GOAL) done += 1;
+    }
+    expect(done).toBeGreaterThan(32);
+    const engine = engineFor('ladder');
+    for (let at = 0; at < LADDER_GOAL; at += 1) {
+      const state = { ...(engine.init(arcadeModeFormat('ladder'), 2, 1) as LadderState), at: [at, 0] };
+      for (const sigma of [12, 24, 45]) {
+        const { aim } = bestAim((field) => engine.worth?.(state, 0, field) ?? 0, sigma, SOFT);
+        expect(Math.hypot(aim.x, aim.y), `${at}/${sigma}`).toBeLessThanOrEqual(SOFT.mm.doubleOuter);
+      }
+    }
   });
 
   it('zielt dorthin, wo es am meisten bringt', () => {

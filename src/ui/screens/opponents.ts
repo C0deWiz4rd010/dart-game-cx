@@ -1,11 +1,11 @@
 import { RIVALS } from '../../game/ai/roster';
-import { button, chips, h, textField } from '../dom';
+import { button, chips, h, textField, toggleField } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
-import { namesOf, requestOf, type SetupChoice } from './setup';
+import { isFair, namesOf, requestOf, type SetupChoice } from './setup';
 
 /** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
 export const opponentPicker = (value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
@@ -29,6 +29,10 @@ export const opponentPicker = (value: string, onPick: (id: string) => void, solo
   );
 };
 
+/** „Gleiche Bedingungen“ mit Erklärung. */
+export const fairField = (choice: SetupChoice, people: number): HTMLElement =>
+  h('div', { class: 'fair' }, toggleField(de.setup.fair, isFair(choice, people), (value) => void (choice.fair = value)), h('p', { class: 'note' }, de.setup.fairText));
+
 export const createOpponents = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.setup;
   const details = (): Node[] => {
@@ -46,7 +50,8 @@ export const createOpponents = (router: Router, app: AppPort, choice: SetupChoic
       chips('start', t.start, [['170', '170'], ['301', '301'], ['501', '501']], String(choice.start), (value) => void (choice.start = Number(value) as SetupChoice['start'])),
       chips('out', t.out, [['single', de.hud.out.single], ['double', de.hud.out.double]], choice.out, (value) => void (choice.out = value)),
       chips('legs', t.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(choice.legs), (value) => void (choice.legs = Number(value))),
-      ...(rival ? [chips('strength', t.strength, Object.entries(t.strengths), String(choice.strength), (value) => void (choice.strength = Number(value)))] : [])
+      ...(rival ? [chips('strength', t.strength, Object.entries(t.strengths), String(choice.strength), (value) => void (choice.strength = Number(value)))] : []),
+      fairField(choice, choice.opponent === 'guest' ? 2 : 1)
     ];
   };
   return createFrame(

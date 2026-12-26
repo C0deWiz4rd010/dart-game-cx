@@ -188,3 +188,15 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2N | Rex fehlt in der Liga, Lotte ist die Sechste | Rex gehört in die Stadthalle | `career/league.ts` | – |
 | 2N | „Laserlicht“ ist nicht mehr zu kaufen, sondern der Lohn der Liga. Wer es schon hat, behält es | So steht es im Plan | `career/career.ts` | – |
 | 2N | Ein Matchsieg in der Liga ist nötig, um den Nächsten zu öffnen. Wiederholungen zahlen ein Drittel | Fortschritt ohne Münzfarm | `career/league.ts` | Höhe der Preise |
+| 2O | Jeder Wert ist Set + Schliff + Teile + Training, begrenzt auf 40 bis 90, und wird beim Matchstart im Platz festgehalten | Fortsetzen ändert nichts, und niemand wirft schlechter als vorher | `rpg/gear.ts` | – |
+| 2O | Mit vollem Ausbau 4,5 bis 7,1 % mehr Schnitt | Der Plan erlaubt höchstens 10 %, ein Test prüft es | `tools/balance/growth.mjs` | Fühlt sich der Fortschritt groß genug an? |
+| 2O | „Gleiche Bedingungen“ nimmt Boni, Teile und Eigenart weg, das Set selbst bleibt | Jeder soll seinen Pfeil behalten dürfen | `ui/screens/setup.ts` | – |
+| 2P | Stufen entstehen allein aus der vorhandenen Set-Statistik | Frühere Würfe zählen mit, nichts muss doppelt gespeichert werden | `rpg/setLevel.ts` | Sind 6.000 Erfahrung bis Stufe 10 zu lang? |
+| 2P | Veredelung und Gravur werden auf eine Kopie des gebackenen Bilds gemalt | Keine neuen Dateien, die Riffelung bleibt sichtbar | `three/dartFinish.ts` | – |
+| 2Q | Neun Teile, drei je Sorte, statt zwölf | Die vierte Form jeder Sorte bringt das Set selbst mit | `rpg/parts.ts` | – |
+| 2Q | Teile kann man am Modell ansehen, bevor man sie kauft | Niemand kauft blind | `ui/screens/bench.ts` | – |
+| 2S | Zehn Talentpunkte für zwölf Talente | Man muss sich entscheiden | `rpg/player.ts` | Fehlt ein Zurücksetzen? |
+| 2S | Erfahrung aus der bisherigen Statistik wird beim ersten Laden gutgeschrieben | Wer schon lange spielt, fängt nicht bei null an | `rpg/player.ts` | – |
+| 2K | Gegner wägen bei Leiter und Rutsche ab, wie viele Darts ab einem Feld noch fehlen, und zielen nie neben die Felder | Vorher warfen sie vor einer Rutsche absichtlich daneben | `modes/ladderMode.ts`, `ai/planWorth.ts` | – |
+| 2K | Bei Cut-Throat geht Schließen vor Beladen | Vorher endeten Partien zu viert oft nie | `modes/cricketMode.ts` | – |
+| 2M | Für 180 und Tagesziel zählt in Automatenspielen nur, was in der Scheibe steckt | Vervielfachte Punkte ergaben falsche 180er | `career/stats.ts` | – |

@@ -5,14 +5,26 @@ import type { MatchConfig, SeatConfig } from '../flow/matchFlow';
 import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
+import { LUCKY_COINS } from '../rpg/gear';
+import { PARTS, partKey } from '../rpg/parts';
+import { XP, hasTalent, playerLevel, priceFor, rpgOf } from '../rpg/player';
+import { setLevel } from '../rpg/setLevel';
+import type { RpgState } from '../rpg/state';
 import { newAchievements } from './achievements';
-import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin } from './league';
+import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin, type LeagueStep } from './league';
 import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { TIERS, TIER_IDS, ladderRivals, opponentOf, tierAfter, tierReached, type Opponent, type TierId } from './ladder';
 import { addStats, type Recorder } from './stats';
 
 export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
+
+/** Lohn mit den Talenten des Spielers. */
+export const dailyCoins = (rpg: RpgState): number => COINS.daily + (hasTalent(rpg, 'tagwerk') ? 15 : 0);
+export const cupCoins = (rpg: RpgState): number => COINS.cupWin + (hasTalent(rpg, 'turnierkasse') ? 100 : 0);
+const tipped = (rpg: RpgState, coins: number): number => Math.round(coins * (hasTalent(rpg, 'trinkgeld') ? 1.1 : 1));
+export const winCoins = (rpg: RpgState, strength: number): number => tipped(rpg, COINS.winBase + strength);
+export const leagueWinCoins = (rpg: RpgState, career: CareerState, step: LeagueStep): number => Math.round(tipped(rpg, leagueCoins(career, step)) * (hasTalent(rpg, 'bonusrunde') ? 1.25 : 1));
 const LOG_LENGTH = 50;
 
 // --- Matches ---------------------------------------------------------------
@@ -90,7 +102,7 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
 
 export interface Unlock {
   /**
-   * `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners, `deko:` Einrichtung der Bar.
+   * `teil:` Anbauteil, `set:` Dart-Set, `outfit:` Nummer im Avatar, `geste:` Jubel des genannten Gegners, `deko:` Einrichtung der Bar.
    * Sets gibt es in der Werkstatt, Outfits und Jubel im Avatar-Editor, Einrichtung bei Kalle an der Theke.
    */
   id: string;
@@ -134,7 +146,8 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:aquarium', price: 400, needs: 'stadt' },
   { id: 'deko:schild', price: 150, needs: 'kneipe' },
   { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
-  { id: 'deko:discokugel', price: 320, needs: 'verein' }
+  { id: 'deko:discokugel', price: 320, needs: 'verein' },
+  ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' }))
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
@@ -147,11 +160,16 @@ export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => 
 export const isUnlocked = (wallet: SaveV2['wallet'], id: string): boolean =>
   wallet.unlocked.includes(id) || !UNLOCKS.some((unlock) => unlock.id === id);
 
+/** Preis mit dem Rabatt des Spielers. */
+export const priceOf = (save: Pick<SaveV2, 'rpg' | 'stats'>, { price }: Unlock): number => priceFor(rpgOf(save), price);
+
 /** Kauf im Laden. `null`, wenn er nicht möglich ist. */
-export const buy = ({ career, wallet }: SaveV2, id: string): SaveV2['wallet'] | null => {
+export const buy = (save: Pick<SaveV2, 'career' | 'wallet' | 'rpg' | 'stats'>, id: string): SaveV2['wallet'] | null => {
+  const { career, wallet } = save;
   const unlock = UNLOCKS.find((entry) => entry.id === id);
-  if (!unlock || isUnlocked(wallet, id) || !isAvailable(career, unlock) || wallet.coins < unlock.price) return null;
-  return { coins: wallet.coins - unlock.price, unlocked: [...wallet.unlocked, id] };
+  if (!unlock || isUnlocked(wallet, id) || !isAvailable(career, unlock)) return null;
+  const price = priceOf(save, unlock);
+  return wallet.coins < price ? null : { coins: wallet.coins - price, unlocked: [...wallet.unlocked, id] };
 };
 
 // --- Buchen ----------------------------------------------------------------
@@ -166,26 +184,38 @@ export interface Booking {
   save: SaveV2;
   coins: number;
   dailyDone: boolean;
+  xp: number;
+  /** Neue Stufe des Spielers und des Dart-Sets, `null` ohne Aufstieg. */
+  levelUp: number | null;
+  setUp: { set: string; level: number } | null;
   achievements: string[];
 }
 
 /** Überträgt alles seit dem letzten Buchen in den Spielstand, sobald `isDue` es meldet. Danach mit `emptied(rec)` weitermachen. */
 export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
   const { stats, legs, set, goalSteps } = rec.tally;
-  const setId = dartSetById(save.owner.dart.barrelId).id;
+  const setId = rec.setId ?? dartSetById(save.owner.dart.barrelId).id;
+  const rpg = rpgOf(save);
   const old = save.daily;
   const daily = old && old.day === rec.day && old.goalId === rec.goalId ? addProgress(old, goalSteps) : old;
   const dailyDone = daily !== null && daily.done && !old?.done;
-  const coins = rec.tally.coins + (dailyDone ? COINS.daily : 0);
+  const feats = Math.round(rec.tally.coins * (hasTalent(rpg, 'rampensau') ? 1.5 : 1)) + (rec.trait === 'gluecksbringer' ? LUCKY_COINS * set.legs : 0);
+  const coins = feats + (dailyDone ? dailyCoins(rpg) : 0);
+  const matches = Object.values(stats.perMode).reduce((sum, { played, won }) => sum + XP.match * played + XP.win * won, 0);
+  const grown: RpgState = { ...rpg, xp: rpg.xp + set.darts + matches + XP.feat * set.count180 + (dailyDone ? XP.daily : 0) };
+  const merged = mergeSetStats(save.setStats?.[setId] ?? emptySetStats(), set);
+  const [before, after] = [setLevel(save.setStats?.[setId]).level, setLevel(merged).level];
   const booked: SaveV2 = {
     ...save,
     stats: addStats(save.stats, stats),
-    setStats: { ...save.setStats, [setId]: mergeSetStats(save.setStats?.[setId] ?? emptySetStats(), set) },
+    setStats: { ...save.setStats, [setId]: merged },
+    rpg: grown,
     tuningLog: [...save.tuningLog, ...legs].slice(-LOG_LENGTH),
     wallet: { ...save.wallet, coins: save.wallet.coins + coins },
     daily
   };
-  return { ...withAchievements(booked, rec.day), coins, dailyDone };
+  const { level } = playerLevel(grown);
+  return { ...withAchievements(booked, rec.day), coins, dailyDone, xp: grown.xp - rpg.xp, levelUp: level > playerLevel(rpg).level ? level : null, setUp: after > before ? { set: setId, level: after } : null };
 };
 
 export interface CareerBooking {
@@ -209,7 +239,7 @@ const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): C
   const step = stepByMatch(save.career, matchId);
   if (!step) return null;
   const career = won ? withLeagueWin(save.career, step) : save.career;
-  const coins = won ? leagueCoins(save.career, step) : COINS.loss;
+  const coins = won ? leagueWinCoins(rpgOf(save), save.career, step) : COINS.loss;
   const unlocked = prizes(career, save.wallet);
   const booked: SaveV2 = { ...save, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] } };
   return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked, tierUp: null, cupWon: false };
@@ -220,7 +250,8 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
   const career = withResult(save.career, match, legs);
   const won = legs[0] > legs[1];
   const cupWon = career.cupsWon > save.career.cupsWon;
-  const coins = (won ? COINS.winBase + match.opponent.strength : COINS.loss) + (cupWon ? COINS.cupWin : 0);
+  const rpg = rpgOf(save);
+  const coins = (won ? winCoins(rpg, match.opponent.strength) : COINS.loss) + (cupWon ? cupCoins(rpg) : 0);
   const unlocked = prizes(career, save.wallet);
   const booked: SaveV2 = {
     ...save,

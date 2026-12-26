@@ -16,7 +16,7 @@ import { leagueDe } from '../texts/league.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
 import { leagueWon } from './league';
-import { arcadeFormat, crewSeats, namesOf } from './setup';
+import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
 type Action = BarCard['actions'][number];
 
@@ -24,7 +24,7 @@ type Action = BarCard['actions'][number];
 const against = ({ app, choice }: CardContext, id: string, label: string): Action => ({
   label,
   text: arcadeDe.level(rivalById(id).strength + choice.strength),
-  run: () => app.play({ format: arcadeFormat(choice.arcade), seats: crewSeats({ kind: 'rivals', rivals: [id], people: 2 }, choice.strength, namesOf(app.save)) })
+  run: () => app.play(fairly({ format: arcadeFormat(choice.arcade), seats: crewSeats({ kind: 'rivals', rivals: [id], people: 2 }, choice.strength, namesOf(app.save)) }, choice))
 });
 
 const alone = ({ app }: CardContext, format: MatchFormat, [label, text]: readonly [string, string]): Action => ({

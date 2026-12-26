@@ -1,4 +1,4 @@
-import { UNLOCKS, buy, isAvailable, isUnlocked } from '../../game/career/career';
+import { UNLOCKS, buy, isAvailable, isUnlocked, priceOf } from '../../game/career/career';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -11,9 +11,10 @@ export const lockBox = (router: Router, app: AppPort, id: string, done: () => vo
   const { career, wallet } = app.save;
   const unlock = UNLOCKS.find((entry) => entry.id === id);
   if (!unlock || isUnlocked(wallet, id)) return null;
-  const price = careerDe.coins(unlock.price);
+  const cost = priceOf(app.save, unlock);
+  const price = careerDe.coins(cost);
   const lines = isAvailable(career, unlock)
-    ? [t.price(price, careerDe.coins(wallet.coins)), wallet.coins < unlock.price ? t.earn : null]
+    ? [t.price(price, careerDe.coins(wallet.coins)), wallet.coins < cost ? t.earn : null]
     : [`${careerDe.shop.needs(unlock.needs)}.`, t.later(unlock.price > 0 ? price : null)];
   const purchase = button(careerDe.shop.buy, () => {
     app.change((save) => void (save.wallet = buy(save, id) ?? save.wallet));
