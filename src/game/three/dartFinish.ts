@@ -40,11 +40,17 @@ export const refined = (colour: THREE.Texture, { finish, engraved }: SetLook): T
     pen.textBaseline = 'middle';
     // Zweimal um den Umfang, so ist der Name aus jeder Richtung zu lesen.
     for (const v of [0.25, 0.75]) {
-      const [x, y] = [from + (to - from) * 0.5, canvas.height * v];
-      pen.fillStyle = 'rgba(255, 244, 210, 0.75)';
-      pen.fillText(engraved, x + 1.5, y + 1.5, (to - from) * 0.86);
-      pen.fillStyle = 'rgba(12, 10, 16, 0.92)';
-      pen.fillText(engraved, x, y, (to - from) * 0.86);
+      pen.save();
+      pen.translate(from + (to - from) * 0.5, canvas.height * v);
+      // Die Spitze zeigt auf der Bühne nach rechts, dort soll der Name aufrecht stehen.
+      pen.rotate(Math.PI);
+      // Auf dunklem Metall hell, sonst dunkel mit heller Kante.
+      const [edge, ink] = finish === 'schwarzchrom' || finish === 'anlauf' ? ['rgba(0, 0, 0, 0.7)', 'rgba(255, 236, 190, 0.95)'] : ['rgba(255, 244, 210, 0.75)', 'rgba(12, 10, 16, 0.92)'];
+      pen.fillStyle = edge;
+      pen.fillText(engraved, 1.5, 1.5, (to - from) * 0.86);
+      pen.fillStyle = ink;
+      pen.fillText(engraved, 0, 0, (to - from) * 0.86);
+      pen.restore();
     }
   }
   const texture = new THREE.CanvasTexture(canvas);

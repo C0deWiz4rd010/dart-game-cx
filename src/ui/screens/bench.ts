@@ -125,7 +125,7 @@ export const polishTab = (bench: Bench): (Node | null)[] => {
       {},
       h('span', {}, name),
       step('−', t.less(name), count > 0, () => put({ polish: polish.filter((_, i) => i !== at) })),
-      h('strong', {}, `+${count}`),
+      h('strong', {}, count > 0 ? `+${count}` : '0'),
       step('+', t.more(name), free > 0 && count < MAX_POLISH_PER_STAT, () => put({ polish: [...polish, id] }))
     );
   });

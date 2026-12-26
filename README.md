@@ -30,6 +30,8 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
 - **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
+- **Werkbank:** Pfeile steigen bis Stufe 10 auf, mit Schliff, Teilen, Veredelung, Eigenart und Gravur
+- **Spielerbogen:** Spielerstufe, sechs Fertigkeiten und drei Talentzweige. „Gleiche Bedingungen“ schaltet alle Boni ab
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.

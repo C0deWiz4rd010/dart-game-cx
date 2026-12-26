@@ -176,3 +176,10 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 - Anzeige, Tipps und Meldungen stehen je Modus in `ui/hud/arcadeViews.ts`, Texte in `ui/texts/arcadeModes.de.ts`.
 - Die Arcade-Liga (`career/league.ts`) erkennt ihre Matches an der `matchId` (`liga:<Schritt>:<Siege>`). Dadurch zahlt ein Sieg nur einmal, auch nach dem Fortsetzen.
 - Der DART-O-MAT ist ein Gegner ohne Figur: Porträt, Kamera und Flug aus der Klappe behandelt `GameApp.ts` gesondert (`isMachine`).
+
+## Werte und Wachstum
+
+- `rpg/` rechnet ohne Oberfläche: `gear.ts` (woher ein Wert kommt), `setLevel.ts` (Stufen eines Sets), `parts.ts` (Anbauteile), `player.ts` (Spielerstufe, Übungen, Talente), `state.ts` (prüft den Spielstand Feld für Feld).
+- `SeatConfig.gear` hält die Werte beim Matchstart fest. Der Wurf bekommt daraus `throwParams` und für den Augenblick `tweakOf` (Eigenart, Nerven, Ausdauer).
+- `SaveV2.rpg` ist optional. Fehlt es, rechnet `rpgOf` die Erfahrung aus der Statistik hoch.
+- `ModeEngine.applyDart` bekommt als vierte Angabe den ganzen Wurf mit seiner Aufschlüsselung. Nur Probewurf und Übungen nutzen sie.
