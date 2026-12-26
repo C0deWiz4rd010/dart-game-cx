@@ -65,7 +65,7 @@
   min-width: 0;
 }
 
-.side-card:last-child {
+.side-card--right {
   grid-template: 'name score portrait' auto 'note score portrait' auto / minmax(0, 1fr) auto auto;
   text-align: right;
 }
@@ -109,7 +109,8 @@
   font-weight: inherit;
 }
 
-.portrait canvas {
+.portrait canvas,
+.portrait img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
@@ -677,7 +678,7 @@
     grid-template: 'portrait name name' auto 'portrait score note' auto / auto auto minmax(0, 1fr);
   }
 
-  .side-card:last-child {
+  .side-card--right {
     grid-template: 'name name portrait' auto 'note score portrait' auto / minmax(0, 1fr) auto auto;
   }
 
@@ -700,6 +701,114 @@
 
   .bar__middle {
     font-size: 0.68rem;
+  }
+
+  .bar__title {
+    max-width: 5.6rem;
+    font-size: 0.9rem;
+    line-height: 1.05;
+  }
+
+  .hud--crew .bar__title {
+    max-width: none;
+  }
+
+  .side-card__score {
+    font-size: 1.65rem;
+  }
+
+  .hud--crew .side-card__score {
+    font-size: 1.5rem;
+  }
+}
+
+/* Drei oder vier Spieler: Titel oben, darunter eine Kachel je Platz. Die Farbe ist dieselbe wie die der Lampen am Automaten. */
+.hud--crew {
+  --bar-h: 82px;
+}
+
+.hud--crew .bar {
+  grid-template: 'title' 18px 'seats' minmax(0, 1fr) / repeat(var(--seats), minmax(0, 1fr));
+  grid-template-areas: none;
+  gap: 0 0.3rem;
+  padding: 3px 0.4rem 0;
+}
+
+.hud--crew .bar__middle {
+  display: flex;
+  grid-area: 1 / 1 / 2 / -1;
+  gap: 0.6rem;
+  align-items: baseline;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hud--crew .bar__title {
+  font-size: 0.9rem;
+}
+
+.hud--crew .side-card,
+.hud--crew .side-card--right {
+  --seat: #ff5a4e;
+  grid-row: 2;
+  grid-template: 'portrait name' auto 'portrait score' auto / auto minmax(0, 1fr);
+  column-gap: 0.4rem;
+  padding: 0 0.3rem 4px;
+  border-radius: 8px 8px 0 0;
+  background: rgba(0, 0, 0, 0.28);
+  text-align: left;
+}
+
+.hud--crew .side-card:nth-of-type(3) {
+  --seat: #5aa2ff;
+}
+
+.hud--crew .side-card:nth-of-type(4) {
+  --seat: #f0bb55;
+}
+
+.hud--crew .side-card:nth-of-type(5) {
+  --seat: #45d86f;
+}
+
+.hud--crew .side-card::after {
+  background: var(--seat);
+  opacity: 0.45;
+}
+
+.hud--crew .side-card--active {
+  background: rgba(255, 220, 150, 0.2);
+}
+
+.hud--crew .side-card--active::after {
+  height: 6px;
+  opacity: 1;
+}
+
+.hud--crew .side-card__score {
+  justify-self: start;
+  font-size: 1.7rem;
+}
+
+.hud--crew .side-card__note,
+.hud--crew .side-card__units {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .hud--crew .side-card,
+  .hud--crew .side-card--right {
+    grid-template: 'name' auto 'score' auto / minmax(0, 1fr);
+    text-align: center;
+  }
+
+  .hud--crew .side-card__score {
+    justify-self: center;
+  }
+
+  .hud--crew .portrait {
+    display: none;
   }
 }
 
@@ -752,7 +861,7 @@
     text-align: center;
   }
 
-  .side-card:last-child {
+  .side-card--right {
     grid-template: 'portrait score name' auto 'portrait score note' auto / auto auto minmax(0, 1fr);
     text-align: left;
   }
@@ -762,6 +871,44 @@
     width: 4px;
     height: auto;
     border-radius: 0 4px 4px 0;
+  }
+
+  .hud--crew .bar {
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-rows: 38px;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .hud--crew .bar__middle {
+    grid-area: auto;
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+  }
+
+  .hud--crew .side-card,
+  .hud--crew .side-card--right {
+    grid-row: auto;
+    grid-template: 'score name' auto / auto minmax(0, 1fr);
+    margin-top: 2px;
+    padding: 0 0.4rem;
+    border-radius: 6px;
+    text-align: left;
+  }
+
+  .hud--crew .side-card::after,
+  .hud--crew .side-card--active::after {
+    inset: 4px auto 4px 0;
+    width: 4px;
+    height: auto;
+  }
+
+  .hud--crew .side-card__score {
+    font-size: 1.5rem;
+  }
+
+  .hud--crew .portrait {
+    display: none;
   }
 
   .strip {

@@ -13,5 +13,8 @@ export const edartDe = {
   visit: (points: number) => `${points}!`,
   leg: (name: string) => `Leg: ${name}`,
   win: (name: string) => (name === 'Du' ? 'Du gewinnst!' : `${name} gewinnt!`),
+  shut: 'Erst ein Doppel!',
+  playoff: 'Stechen!',
+  fromBull: (mm: number | null) => (mm === null ? 'Autsch!' : `${Math.round(mm)} mm`),
   timeUp: 'Zeit ist um!'
 };

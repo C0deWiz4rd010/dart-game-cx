@@ -158,6 +158,17 @@ export class CharacterLibrary {
     });
   }
 
+  /** Lädt eine Figur auf Vorrat und behält sie, bis die Rückgabe aufgerufen wird. */
+  hold(spec: FigureSpec): () => void {
+    const entry = this.load(spec, 'full');
+    entry.users += 1;
+    let held = true;
+    return () => {
+      if (held) entry.users -= 1;
+      held = false;
+    };
+  }
+
   /** Gibt Modelle frei, die gerade niemand zeigt. */
   async trim(): Promise<void> {
     for (const [id, entry] of [...this.shared]) {

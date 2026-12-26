@@ -98,6 +98,9 @@ export interface LegLog {
   won: boolean;
 }
 
+export const GUEST_IDS = ['guest', 'guest2', 'guest3'] as const;
+export type ProfileId = 'owner' | (typeof GUEST_IDS)[number];
+
 export interface SaveV2 {
   version: 2;
   revision: number;
@@ -107,6 +110,9 @@ export interface SaveV2 {
   tutorialVersion: 0 | 1 | 2;
   owner: PlayerProfile;
   guest: PlayerProfile;
+  /** Dritter und vierter Mitspieler. Ältere Stände bekommen sie beim Laden dazu. */
+  guest2: PlayerProfile;
+  guest3: PlayerProfile;
   /** Wenigste Darts je Format, z. B. `x01:501:double`. */
   bests: Record<string, number | null>;
   stats: LifetimeStats;
@@ -147,6 +153,8 @@ export const defaultSave = (): SaveV2 => ({
   tutorialVersion: 0,
   owner: defaultProfile('Du'),
   guest: defaultProfile('Gast'),
+  guest2: defaultProfile('Gast 2'),
+  guest3: defaultProfile('Gast 3'),
   bests: {},
   stats: {
     darts: 0, points: 0, legsWon: 0, legsLost: 0, checkoutDarts: 0, checkouts: 0,
@@ -297,6 +305,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,
     owner: parseProfile(raw.owner, base.owner),
     guest: parseProfile(raw.guest, base.guest),
+    guest2: parseProfile(raw.guest2, base.guest2),
+    guest3: parseProfile(raw.guest3, base.guest3),
     bests: asMap(raw.bests, (v) => (typeof v === 'number' && v > 0 ? Math.round(v) : v === null ? null : undefined)),
     stats: {
       darts: asCount(stats.darts),

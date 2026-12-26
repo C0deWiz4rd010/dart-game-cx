@@ -1,6 +1,6 @@
 import { isCupId } from '../career/career';
 import { engineFor } from '../flow/matchSetup';
-import type { MatchState } from '../flow/matchFlow';
+import { MAX_SEATS, type MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
 import { asRecord } from './schema';
 
@@ -11,6 +11,11 @@ const PHASES = ['intro', 'handover', 'aiming', 'botAiming', 'flight', 'landed', 
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const isCounts = (value: unknown, length: number): boolean => Array.isArray(value) && value.length === length && value.every(isCount);
 
+const isPlayoff = (value: unknown, n: number): boolean => {
+  const { seats, mm, round } = asRecord(value);
+  return Array.isArray(seats) && seats.length > 1 && seats.every((seat) => isCount(seat) && seat < n) && Array.isArray(mm) && mm.length === seats.length && isCount(round);
+};
+
 /** Grobe Prüfung eines gespeicherten Matches. Im Zweifel beginnt lieber ein neues, als dass ein kaputtes hängt. */
 export const parseMatch = (value: unknown): MatchState | null => {
   const raw = asRecord(value);
@@ -19,19 +24,20 @@ export const parseMatch = (value: unknown): MatchState | null => {
   const n = seats.length;
   const valid =
     raw.v === 1 &&
-    (n === 1 || n === 2) &&
+    n >= 1 &&
+    n <= MAX_SEATS &&
     seats.every((seat) => (seat.kind === 'human' || seat.kind === 'bot') && typeof seat.name === 'string') &&
     seats.some((seat) => seat.kind === 'human') &&
     PHASES.includes(raw.phase as string) &&
-    (raw.seat === 0 || raw.seat === n - 1) &&
-    (raw.starter === 0 || raw.starter === n - 1) &&
+    [raw.seat, raw.starter].every((seat) => isCount(seat) && (seat as number) < n) &&
     [raw.seed, raw.unitNo, raw.visitNo, raw.throwId].every(isCount) &&
     isCounts(raw.unitDarts, n) &&
     isCounts(raw.unitsWon, n) &&
     [raw.visitDarts, raw.stuck, raw.stats].every(Array.isArray) &&
     (raw.stats as unknown[]).length === n &&
     (raw.visitDarts as unknown[]).length <= 3 &&
-    isCount(raw.unitsToWin);
+    isCount(raw.unitsToWin) &&
+    (raw.playoff === undefined || isPlayoff(raw.playoff, n));
   if (!valid) return null;
   try {
     const fresh = asRecord(engineFor(format.mode as never).init(format as never, n, 0));

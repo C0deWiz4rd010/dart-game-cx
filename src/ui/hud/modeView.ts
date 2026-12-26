@@ -6,7 +6,9 @@ import type { MatchState } from '../../game/flow/matchFlow';
 import type { ModeId } from '../../game/flow/modeEngine';
 import { CLOCK_NUMBERS, type ClockState } from '../../game/flow/modes/clockMode';
 import { FINISH_COUNT, type FinishState } from '../../game/flow/modes/finishMode';
-import type { X01State } from '../../game/flow/modes/x01Mode';
+import type { CountUpState } from '../../game/flow/modes/countUpMode';
+import { roundOf } from '../../game/flow/modes/rounds';
+import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { de, fieldName } from '../strings.de';
 
 /** Eine Zahl der Cricket-Tafel: Marken je Platz, 0 bis 3. */
@@ -18,7 +20,7 @@ export interface TallyCell {
 }
 
 /** Nur dort ist die Summe der Felder zugleich das Ergebnis. Überall sonst sagen Schnitt und Summe nichts aus. */
-export const countsPoints = (mode: ModeId): boolean => mode === 'x01' || mode === 'practice';
+export const countsPoints = (mode: ModeId): boolean => mode === 'x01' || mode === 'practice' || mode === 'countup';
 
 export const numberName = (n: number): string => (n === 25 ? de.hud.bull : String(n));
 
@@ -31,6 +33,7 @@ export const clockNext = (state: MatchState, seat: number): string => {
 /** Feld, das ein Mensch gerade treffen soll, sofern der Modus eines vorgibt. */
 export const targetOf = (state: MatchState): { id: FieldId; whole: boolean } | null => {
   if (state.seats[state.seat].kind !== 'human' || !['aiming', 'flight', 'landed'].includes(state.phase)) return null;
+  if (state.playoff) return { id: 'D25', whole: false };
   if (state.format.mode === 'challenge') return { id: (state.mode as ChallengeState).target, whole: false };
   if (state.format.mode !== 'clock') return null;
   const next = CLOCK_NUMBERS[(state.mode as ClockState).done[state.seat]] as number | undefined;
@@ -60,6 +63,9 @@ export const tallyOf = (state: MatchState): TallyCell[] | null => {
 
 /** Kleine Zeile unter der großen Zahl. `null` überlässt sie dem Schnitt. */
 export const sideNote = (state: MatchState, seat: number): string | null => {
+  const { playoff } = state;
+  const mm = playoff?.mm[playoff.seats.indexOf(seat)];
+  if (typeof mm === 'number') return de.hud.fromBull(mm < 900 ? mm : null);
   switch (state.format.mode) {
     case 'clock':
       return de.hud.progress((state.mode as ClockState).done[seat], CLOCK_NUMBERS.length);
@@ -80,18 +86,29 @@ export const sideScore = (state: MatchState, seat: number): string | null => {
       return String((state.mode as FinishState).visit.rest);
     case 'cricket':
       return String((state.mode as CricketState).points[seat]);
+    case 'countup':
+      return String((state.mode as CountUpState).points[seat]);
     default:
       return null;
   }
 };
 
-export const modeInfo = (state: MatchState): string | null =>
-  state.format.mode === 'finish' ? de.hud.round((state.mode as FinishState).round + 1, FINISH_COUNT) : null;
+export const modeInfo = (state: MatchState): string | null => {
+  if (state.playoff) return de.hud.playoffInfo;
+  if (state.format.mode === 'finish') return de.hud.round((state.mode as FinishState).round + 1, FINISH_COUNT);
+  if (state.format.mode !== 'countup') return null;
+  const { rounds } = state.mode as CountUpState;
+  return de.hud.rounds(roundOf(rounds, state.seat), rounds.total);
+};
 
 /** Was ein einzelner Dart in diesem Modus gebracht hat. `before` ist der Stand vor dem Wurf. */
 export const dartText = (state: MatchState, seat: number, dart: ScoredDart, hit: boolean, before: MatchState | null): string | null => {
   const field = fieldById(dart.fieldId);
   const { mode } = state.format;
+  if (mode === 'x01') {
+    if (isShut(state.mode as X01State, seat)) return de.msg.shut(fieldName(field));
+    return hit ? de.msg.opened(fieldName(field), dart.points) : null;
+  }
   if (mode === 'challenge') return hit ? de.msg.targetHit : fieldName(field);
   if (mode === 'clock') {
     const next = clockNext(state, seat);
@@ -123,6 +140,12 @@ export const isStrongVisit = (mode: ModeId, score: number, bust: boolean): boole
 export const resultRows = (state: MatchState): string[][] => {
   const each = (label: string, read: (seat: number) => string): string[] => [label, ...state.seats.map((_, i) => read(i))];
   const { rows } = de.card;
+  const { playoff } = state;
+  if (playoff) {
+    const mm = playoff.mm;
+    const far = (value: number | null | undefined): string => (typeof value === 'number' ? de.hud.fromBull(value < 900 ? value : null) : '–');
+    return [...resultRows({ ...state, playoff: undefined }), each(rows.playoff, (i) => far(mm[playoff.seats.indexOf(i)]))];
+  }
   switch (state.format.mode) {
     case 'clock':
       return [each(rows.numbers, (i) => de.hud.progress((state.mode as ClockState).done[i], CLOCK_NUMBERS.length))];
@@ -131,6 +154,8 @@ export const resultRows = (state: MatchState): string[][] => {
         each(rows.points, (i) => String((state.mode as CricketState).points[i])),
         each(rows.closed, (i) => de.hud.progress((state.mode as CricketState).marks[i].filter((count) => count >= CLOSED).length, CRICKET_NUMBERS.length))
       ];
+    case 'countup':
+      return [each(rows.points, (i) => String((state.mode as CountUpState).points[i]))];
     case 'finish':
       return [each(rows.solved, () => de.hud.progress((state.mode as FinishState).solved, FINISH_COUNT))];
     default:

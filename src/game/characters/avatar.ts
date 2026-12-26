@@ -1,4 +1,4 @@
-import type { AvatarConfig, Handedness } from '../save/schema';
+import type { AvatarConfig, Handedness, ProfileId } from '../save/schema';
 import arm from './arm.json';
 import data from './avatar.json';
 import type { FigureSpec } from './types';
@@ -12,13 +12,26 @@ export const DEFAULT_AVATAR: AvatarConfig = {
   colors: { skin: '#d9a07a', hair: '#5a3a26', top: '#2f7f79', bottom: '#33405c', accent: '#e0a03a' }
 };
 
-/** Der Gast sieht von sich aus anders aus, sonst wären beide beim Spiel zu zweit nicht zu unterscheiden. */
+/** Gäste sehen von sich aus anders aus, sonst wären alle an einem Gerät nicht zu unterscheiden. */
 export const GUEST_AVATAR: AvatarConfig = {
   version: 1, head: 2, hair: 2, outfit: 0, accessory: null, logo: 'stern',
   colors: { skin: '#b97a55', hair: '#2a211f', top: '#a8413c', bottom: '#3a3c42', accent: '#efe3c8' }
 };
 
-export const avatarOf = (who: 'owner' | 'guest', avatar: AvatarConfig | null): AvatarConfig => avatar ?? (who === 'owner' ? DEFAULT_AVATAR : GUEST_AVATAR);
+const DEFAULTS: Record<ProfileId, AvatarConfig> = {
+  owner: DEFAULT_AVATAR,
+  guest: GUEST_AVATAR,
+  guest2: {
+    version: 1, head: 1, hair: 3, outfit: 1, accessory: null, logo: 'krone',
+    colors: { skin: '#f3d0b5', hair: '#c9a24a', top: '#d08a2e', bottom: '#33405c', accent: '#26221f' }
+  },
+  guest3: {
+    version: 1, head: 0, hair: 1, outfit: 2, accessory: null, logo: 'blitz',
+    colors: { skin: '#8d5a3b', hair: '#2a211f', top: '#5d7a3a', bottom: '#5b4a3a', accent: '#efe3c8' }
+  }
+};
+
+export const avatarOf = (who: ProfileId, avatar: AvatarConfig | null): AvatarConfig => avatar ?? DEFAULTS[who];
 
 /** Farben, die zu keiner Auswahl gehören. */
 const FIXED: FigureSpec['palette'] = { vest: '#ece6d8', shoes: '#e6e0d2', metal: '#c8ccd2', dark: '#26221f', white: '#f1ebdd' };

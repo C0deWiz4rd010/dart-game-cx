@@ -2,10 +2,10 @@ import { loadArm } from '../characters/CharacterLibrary';
 import { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { FigureSpec } from '../characters/types';
 
-/** Mehr verschiedene Ärmel als zwei Spieler braucht niemand zugleich. */
-const KEEP = 2;
+/** Mehr verschiedene Ärmel als vier Spieler braucht niemand zugleich. */
+const KEEP = 4;
 
-/** Der sichtbare eigene Arm. Zu zweit hat jeder seinen, deshalb liegt der andere fertig geladen bereit. */
+/** Der sichtbare eigene Arm. Jeder Mitspieler hat seinen, deshalb liegen die anderen fertig geladen bereit. */
 export class ArmRack {
   current: FirstPersonArm | null = null;
   private readonly arms = new Map<string, Promise<FirstPersonArm>>();

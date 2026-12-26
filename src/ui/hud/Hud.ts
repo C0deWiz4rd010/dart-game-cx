@@ -44,7 +44,7 @@ interface SideView {
   units: HTMLElement;
 }
 
-const SIDE = `<div class="side-card">
+const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
   <span class="side-card__name"></span>
   <span class="side-card__units"></span>
@@ -97,7 +97,7 @@ export class Hud {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
-      <div class="bar">${SIDE}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${SIDE}</div>
+      <div class="bar">${side()}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${side(' side-card--right')}${side()}${side()}</div>
       <div class="strip">
         <span class="slot"></span><span class="slot"></span><span class="slot"></span>
         <span class="strip__sum" aria-label="${de.hud.sum}"></span>
@@ -153,6 +153,8 @@ export class Hud {
 
   render(model: HudModel): void {
     this.bar.classList.toggle('bar--solo', model.sides.length === 1);
+    this.root.classList.toggle('hud--crew', model.sides.length > 2);
+    this.bar.style.setProperty('--seats', String(model.sides.length));
     this.sides.forEach((view, i) => this.renderSide(view, model.sides[i], model, i));
     put(this.title, model.title);
     put(this.info, model.info);

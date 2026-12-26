@@ -42,10 +42,9 @@ import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig 
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, x01Format } from './flow/matchSetup';
+import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
-import type { FinishState } from './flow/modes/finishMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
@@ -56,7 +55,7 @@ import { SaveStore, browserStorage } from './save/SaveStore';
 import { armSpec, avatarOf, avatarSpec } from './characters/avatar';
 import { winClip } from './characters/gestures';
 import type { ClipId, FigureSpec } from './characters/types';
-import type { PlayerProfile, SaveV2 } from './save/schema';
+import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
@@ -67,6 +66,7 @@ import type { BarCall } from './three/BarStage';
 import { BoardScene } from './three/BoardScene';
 import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
+import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist } from './throw/assist';
@@ -81,6 +81,8 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
+/** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
+const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
 const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
@@ -105,7 +107,27 @@ interface Launched {
 const HIT_SCORES = [10, 45, 60, 100];
 
 /** Wer auf diesem Platz sitzt: man selbst oder das Gegenüber, also Gegner oder Gast. */
-const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].rivalId !== null || seats[seat].profile === 'guest' ? 'rival' : 'self');
+const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].profile === 'owner' ? 'self' : 'rival');
+
+const lineUp = ({ seats }: MatchState): string => seats.map(({ name }) => name).join(seats.length > 2 ? ', ' : ' gegen ');
+
+/** Standbild für alle, die gerade nicht an der Linie stehen. */
+const stillOf = ({ rivalId }: SeatConfig): HTMLElement | null => {
+  if (rivalId === null) return null;
+  const image = document.createElement('img');
+  image.alt = '';
+  image.src = assetUrl(`portraits/${rivalId}.webp`);
+  image.addEventListener('error', () => image.remove());
+  return image;
+};
+
+const copyOf = (source: HTMLCanvasElement): HTMLCanvasElement => {
+  const copy = document.createElement('canvas');
+  copy.width = source.width;
+  copy.height = source.height;
+  copy.getContext('2d')?.drawImage(source, 0, 0);
+  return copy;
+};
 
 export class GameApp {
   private readonly store = new SaveStore(browserStorage());
@@ -238,7 +260,7 @@ export class GameApp {
       install: this.install,
       get turn() {
         const { match } = app;
-        return match?.seats[match.seat].profile === 'guest' ? 'guest' : 'owner';
+        return match?.seats[match.seat].profile ?? 'owner';
       },
       preview: (who, match) => {
         if (this.runner) return;
@@ -320,22 +342,27 @@ export class GameApp {
 
   /** Wer gerade wirft, bringt eigene Hilfe, Hand und Darts mit. */
   private get thrower(): PlayerProfile {
+    return this.save[this.throwerId];
+  }
+
+  private get throwerId(): ProfileId {
     const { match } = this;
-    return match?.seats[match.seat].profile === 'guest' ? this.save.guest : this.save.owner;
+    return match?.seats[match.seat].profile ?? 'owner';
   }
 
   /** Dart des Werfers oder seines Gegners. */
   private dartOf(bot: boolean): DartSet {
-    const rivalId = bot ? this.match?.seats.find((seat) => seat.rivalId !== null)?.rivalId : null;
+    const { match } = this;
+    const rivalId = bot && match ? (match.seats[match.seat].rivalId ?? match.seats.find((seat) => seat.rivalId !== null)?.rivalId) : null;
     return dartSetById(rivalId ? (this.career?.opponent.dart ?? rivalById(rivalId).dart) : this.thrower.dart.barrelId);
   }
 
-  private figureOf(who: 'owner' | 'guest'): FigureSpec {
+  private figureOf(who: ProfileId): FigureSpec {
     const { avatar, handedness } = this.save[who];
     return avatarSpec(avatarOf(who, avatar), handedness);
   }
 
-  private armOf(who: 'owner' | 'guest'): FigureSpec {
+  private armOf(who: ProfileId): FigureSpec {
     return armSpec(avatarOf(who, this.save[who].avatar));
   }
 
@@ -602,7 +629,7 @@ export class GameApp {
     const { title, text, resume, fresh, cancel } = de.overwrite;
     const choice = await openDialog<'resume' | 'fresh' | null>({
       title,
-      text: text(open.seats.map(({ name }) => name).join(' gegen '), matchTitle(open)),
+      text: text(lineUp(open), matchTitle(open)),
       actions: [{ label: resume, value: 'resume', kind: 'primary' }, { label: fresh, value: 'fresh', kind: 'danger' }, { label: cancel, value: null }],
       cancelValue: null
     });
@@ -729,17 +756,49 @@ export class GameApp {
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
-    const rivalSeat = seats.findIndex((seat) => seat.rivalId !== null || seat.profile === 'guest');
-    const guest = seats.some(({ profile }) => profile === 'guest');
-    this.entrance = this.show.load(guest ? this.figureOf('guest') : guestSpec(career?.opponent ?? seats[rivalSeat]?.rivalId ?? null), this.figureOf('owner'));
-    if (guest) this.scene.prepareArm(this.armOf('guest'));
+    const rivals = seats.flatMap(({ profile }, seat) => (profile === 'owner' ? [] : [seat]));
+    const rivalSeat = rivals.length > 0 ? rivals[0] : -1;
+    this.castSeat = rivalSeat;
+    this.show.keep(rivals.length > 1 ? rivals.flatMap((seat) => this.rivalSpec(seats[seat]) ?? []) : []);
+    this.entrance = this.show.load(rivalSeat < 0 ? null : career ? guestSpec(career.opponent) : this.rivalSpec(seats[rivalSeat]), this.figureOf('owner'));
+    seats.forEach(({ profile }) => {
+      if (profile && profile !== 'owner') this.scene.prepareArm(this.armOf(profile));
+    });
     this.scene.portraitWanted = rivalSeat >= 0;
     this.scene.clearPortrait();
     begin(this.runner);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
-    [0, 1].forEach((seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : seats[seat] ? this.scene.selfPortrait : null));
+    seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
+  }
+
+  private rivalSpec({ rivalId, profile }: SeatConfig): FigureSpec | null {
+    return profile ? this.figureOf(profile) : guestSpec(rivalId);
+  }
+
+  /**
+   * Holt den Spieler dieses Platzes an die Linie und macht danach weiter. Steht er schon dort, sofort.
+   * Zu dritt und zu viert ist nur der zu sehen, der gerade wirft.
+   */
+  private withCast(state: MatchState, seat: number, run: () => void): void {
+    const spec = whoOf(state, seat) === 'rival' && seat !== this.castSeat ? this.rivalSpec(state.seats[seat]) : null;
+    if (!spec) return run();
+    const { hud } = this.ui;
+    if (this.castSeat >= 0) hud.setPortrait(this.castSeat, copyOf(this.scene.portrait));
+    this.castSeat = seat;
+    this.scene.clearPortrait();
+    hud.setPortrait(seat, this.scene.portrait);
+    const { runner } = this;
+    let done = false;
+    const go = (): void => {
+      if (done || this.runner !== runner || this.castSeat !== seat || this.match?.throwId !== state.throwId || this.match.phase !== state.phase) return;
+      done = true;
+      run();
+    };
+    // Lädt die Figur zu lange, geht es ohne sie weiter.
+    this.pace(CAST_WAIT_MS, go);
+    void this.show.swap(spec).then(go);
   }
 
   private recorderSetup(): RecorderSetup {
@@ -839,7 +898,7 @@ export class GameApp {
     }
     if (effect.t === 'phase' && effect.phase === 'result') {
       this.bookCareer(state);
-      this.recordFinishes(state);
+      this.recordScore(state);
     }
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
@@ -915,7 +974,9 @@ export class GameApp {
       case 'handover': {
         const { name } = state.seats[state.seat];
         this.scene.lowerArm();
-        if (!this.isCalm) this.show.next(whoOf(state, state.seat));
+        this.withCast(state, state.seat, () => {
+          if (!this.isCalm) this.show.next(whoOf(state, state.seat));
+        });
         hud.showCard(`wechsel-${state.unitNo}-${state.visitNo}`, {
           title: de.card.ready(name),
           lines: [de.card.readyText],
@@ -931,8 +992,10 @@ export class GameApp {
         this.scene.beginAim(this.dartOf(false));
         break;
       case 'botAiming':
-        this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
-        if (state.dartInVisit === 0 && this.styleInput(state).canFinish) this.speak(state, 'chance');
+        this.withCast(state, state.seat, () => {
+          this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
+          if (state.dartInVisit === 0 && this.styleInput(state).canFinish) this.speak(state, 'chance');
+        });
         break;
       case 'landed':
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
@@ -957,11 +1020,14 @@ export class GameApp {
         this.pace(PACE_MS.unitEnd);
         break;
       case 'result': {
-        const partyMs = state.winner === null ? 0 : this.show.finale(whoOf(state, state.winner), this.winClipOf(state, state.winner), this.isCalm);
-        if (state.winner === null) this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
-        this.speak(state, state.winner === null ? null : state.seats[state.winner].kind === 'bot' ? 'win' : 'lose');
+        const { winner } = state;
         hud.setSkippable(true);
-        this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
+        this.withCast(state, winner ?? this.castSeat, () => {
+          const partyMs = winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm);
+          if (winner === null && this.castSeat >= 0) this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
+          this.speak(state, winner === null ? null : state.seats[winner].kind === 'bot' ? 'win' : 'lose');
+          this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
+        });
         break;
       }
       default:
@@ -984,7 +1050,7 @@ export class GameApp {
 
   /** Der Gegner sagt etwas, falls ihm danach ist. Gäste am selben Gerät reden selbst. */
   private speak(state: MatchState, occasion: Occasion | null): void {
-    const rivalId = state.seats.find((seat) => seat.rivalId !== null)?.rivalId;
+    const rivalId = state.seats[this.castSeat]?.rivalId;
     const lines = occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
     if (!lines || !occasion) return;
     this.quips ??= new QuipPicker(state.seed);
@@ -1020,7 +1086,7 @@ export class GameApp {
 
   /** Der Gegner tritt auf, sofern seine Figur schon geladen ist. Ein Tipp auf „Vorspulen“ beginnt sofort. */
   private playIntro(state: MatchState, waited = false): void {
-    const rival = state.seats.find((_, seat) => whoOf(state, seat) === 'rival');
+    const rival = this.castSeat >= 0 ? state.seats[this.castSeat] : undefined;
     const calm = this.isCalm;
     if (rival && !calm && !waited && !this.show.isThere) {
       this.ui.hud.setSkippable(true);
@@ -1033,8 +1099,8 @@ export class GameApp {
     if (ms === 0) return this.begin();
     this.ui.hud.setSkippable(true);
     const { career } = this;
-    if (rival?.rivalId) this.notice(rival.name, career ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
-    else this.notice(state.seats.map(({ name }) => name).join(' gegen '));
+    if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
+    else this.notice(lineUp(state));
     this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
   }
@@ -1050,7 +1116,8 @@ export class GameApp {
     return {
       visit: state.stats[state.seat].visits,
       canFinish: state.format.mode === 'x01' && canFinish((state.mode as X01State).rests[state.seat], 1, state.format.out ?? 'double'),
-      calm: prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'
+      // Zu dritt und zu viert dauern die langen Kamerafahrten zu lange.
+      calm: state.seats.length > 2 || prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'
     };
   }
 
@@ -1114,6 +1181,8 @@ export class GameApp {
     return [{ label, primary: true, run: () => this.playCareer(next) }, back];
   }
 
+  /** Platz, dessen Figur gerade an der Linie steht, -1 ohne Gegenüber. */
+  private castSeat = -1;
   /** Lampen und Anzeige, nur am Automaten. */
   private arcade: ArcadeShow | null = null;
   private isBest = false;
@@ -1135,19 +1204,20 @@ export class GameApp {
     this.store.update((save) => void (save.bests[key] = fewerDarts(save.bests[key], darts)));
   }
 
-  /** Beim Finish-Training sind mehr geschaffte Aufgaben besser. */
-  private recordFinishes({ format, mode }: MatchState): void {
-    if (format.mode !== 'finish') return;
-    const { solved } = mode as FinishState;
-    if (solved <= (this.save.bests.finish ?? 0)) return;
+  /** In Modi mit Punktzahl ist mehr besser, etwa Aufgaben im Finish-Training. */
+  private recordScore({ format, mode, seats }: MatchState): void {
+    const key = scoreKey(format);
+    const seat = seats.findIndex(({ profile }) => profile === 'owner');
+    const score = key === null || seat < 0 ? 0 : (engineFor(format.mode).score?.(mode, seat) ?? 0);
+    if (key === null || score <= (this.save.bests[key] ?? 0)) return;
     this.isBest = true;
-    this.store.update((save) => void (save.bests.finish = solved));
+    this.store.update((save) => void (save.bests[key] = score));
   }
 
   // --- Wurf ----------------------------------------------------------------
 
   private throwDart(aim: PointMm, holdMs: number, kind: InputKind): void {
-    const { match, runner, thrower, assist } = this;
+    const { match, runner, assist } = this;
     if (!match || !runner || !this.canHold) return;
     this.hush();
     const key = dartKey(match);
@@ -1158,7 +1228,7 @@ export class GameApp {
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board }, streamFor(key, 'settle'));
     if (assist.timing > 0) {
       const { rawMs } = raw.breakdown.timing;
-      const profile = thrower === this.save.guest ? 'guest' : 'owner';
+      const profile = this.throwerId;
       this.store.update((save) => {
         const calibration = new Calibration(save[profile].timingErrorsMs[kind]);
         calibration.add(rawMs);
@@ -1299,7 +1369,7 @@ export class GameApp {
     });
     // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
     if (this.scene.bar.isOpen) return;
-    this.scene.wearArm(this.armOf(this.thrower === this.save.guest ? 'guest' : 'owner'));
+    this.scene.wearArm(this.armOf(this.throwerId));
   }
 
   private syncHud(): void {

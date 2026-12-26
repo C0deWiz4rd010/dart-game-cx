@@ -1,8 +1,10 @@
 import type { OutRule } from '../rules/x01';
-import { twoHumans, type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
+import { sharesDevice, type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
 import type { MatchFormat, ModeEngine, ModeId } from './modeEngine';
+import type { ProfileId } from '../save/schema';
 import { challengeMode } from './modes/challengeMode';
 import { clockMode } from './modes/clockMode';
+import { countUpMode } from './modes/countUpMode';
 import { cricketMode } from './modes/cricketMode';
 import { finishMode } from './modes/finishMode';
 import { practiceMode } from './modes/practiceMode';
@@ -14,7 +16,8 @@ const ENGINES: Record<ModeId, ModeEngine> = {
   challenge: challengeMode,
   clock: clockMode,
   finish: finishMode,
-  cricket: cricketMode
+  cricket: cricketMode,
+  countup: countUpMode
 };
 
 export const engineFor = (mode: ModeId): ModeEngine => {
@@ -24,15 +27,16 @@ export const engineFor = (mode: ModeId): ModeEngine => {
   return engine;
 };
 
-export const x01Format = (start: 170 | 301 | 501, out: OutRule, legsToWin = 1): MatchFormat => ({ mode: 'x01', start, out, legsToWin });
+export const x01Format = (start: NonNullable<MatchFormat['start']>, out: OutRule, legsToWin = 1): MatchFormat => ({ mode: 'x01', start, out, legsToWin });
 export const PRACTICE_FORMAT: MatchFormat = { mode: 'practice', legsToWin: 1 };
+export const COUNT_UP_FORMAT: MatchFormat = { mode: 'countup', legsToWin: 1 };
 export const CHALLENGE_FORMAT: MatchFormat = { mode: 'challenge', legsToWin: 1 };
 
 export const CLOCK_FORMAT: MatchFormat = { mode: 'clock', legsToWin: 1 };
 export const FINISH_FORMAT: MatchFormat = { mode: 'finish', out: 'double', legsToWin: 1 };
 export const CRICKET_FORMAT: MatchFormat = { mode: 'cricket', legsToWin: 1 };
 
-export const humanSeat = (name: string, profile: 'owner' | 'guest'): SeatConfig => ({
+export const humanSeat = (name: string, profile: ProfileId): SeatConfig => ({
   kind: 'human',
   name,
   profile,
@@ -56,20 +60,25 @@ export const matchConfig = (format: MatchFormat, seats: SeatConfig[], seed: numb
   starter
 });
 
-/** Zu zweit beginnt bei der Revanche der andere. Gegen einen Bot fängt immer derselbe Platz an. */
+/** Unter Menschen beginnt bei der Revanche der Nächste. Gegen Bots fängt immer derselbe Platz an. */
 export const rematchConfig = (state: MatchState, seed: number): MatchConfig => {
   // Der Anwurf wechselt mit jedem Leg, der erste ergibt sich also aus der Legzahl.
-  const first = state.seats.length === 2 ? (state.starter + state.unitNo) % 2 : 0;
-  return matchConfig(state.format, state.seats, seed, (twoHumans(state) ? 1 - first : first) as Seat);
+  const n = state.seats.length;
+  const first = (((state.starter - state.unitNo) % n) + n) % n;
+  return matchConfig(state.format, state.seats, seed, sharesDevice(state) ? (first + 1) % n : first);
 };
 
 /** Schlüssel für den Bestwert, z. B. `x01:501:double` oder `clock`. `null` in Modi, in denen wenige Darts nichts bedeuten. */
-export const bestKey = ({ mode, start, out, board }: MatchFormat): string | null => {
+export const bestKey = ({ mode, start, out, in: opening, board }: MatchFormat): string | null => {
   // Auf der Lochscheibe sind die Felder größer, deshalb zählt sie für sich.
-  const end = board === 'soft' ? ':soft' : '';
+  const end = `${opening ? ':in' : ''}${board === 'soft' ? ':soft' : ''}`;
   if (mode === 'clock') return mode + end;
   return mode === 'x01' && start && out ? `${mode}:${start}:${out}${end}` : null;
 };
+
+/** Schlüssel für das höchste Ergebnis, `null` in Modi ohne Punktzahl. */
+export const scoreKey = ({ mode, board }: MatchFormat): string | null =>
+  engineFor(mode).score ? `${mode}${board === 'soft' ? ':soft' : ''}` : null;
 
 /** Wenigste Darts gewinnen. Ohne bisherigen Wert zählt der neue. */
 export const fewerDarts = (best: number | null | undefined, darts: number): number =>

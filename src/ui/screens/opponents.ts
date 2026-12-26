@@ -5,7 +5,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
-import { requestOf, type SetupChoice } from './setup';
+import { namesOf, requestOf, type SetupChoice } from './setup';
 
 /** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
 export const opponentPicker = (value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
@@ -40,7 +40,7 @@ export const createOpponents = (router: Router, app: AppPort, choice: SetupChoic
       ...(choice.opponent === 'guest'
         ? [
             textField(t.ownName, owner.name, 14, (name) => app.change((save) => void (save.owner.name = name || save.owner.name))),
-            textField(t.guestName, guest.name, 14, (name) => app.change((save) => void (save.guest.name = name || save.guest.name)))
+            textField(t.guestName(2), guest.name, 14, (name) => app.change((save) => void (save.guest.name = name || save.guest.name)))
           ]
         : []),
       chips('start', t.start, [['170', '170'], ['301', '301'], ['501', '501']], String(choice.start), (value) => void (choice.start = Number(value) as SetupChoice['start'])),
@@ -60,7 +60,7 @@ export const createOpponents = (router: Router, app: AppPort, choice: SetupChoic
         box.replaceChildren(...details());
         app.preview(RIVALS.some((rival) => rival.id === id) ? id : null);
       };
-      const play = button(t.play, () => app.play(requestOf(choice, { owner: app.save.owner.name, guest: app.save.guest.name })), 'primary');
+      const play = button(t.play, () => app.play(requestOf(choice, namesOf(app.save))), 'primary');
       play.classList.add('sticky');
       return [opponentPicker(choice.opponent, pick), box, play];
     },

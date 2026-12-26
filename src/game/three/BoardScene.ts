@@ -283,7 +283,12 @@ export class BoardScene {
     void this.rack.wear(spec);
   }
 
-  /** Lädt den Arm des zweiten Spielers, bevor er dran ist. */
+  /** Behält das Modell einer Figur, bis die Rückgabe aufgerufen wird. */
+  holdFigure(spec: FigureSpec): () => void {
+    return this.library.hold(spec);
+  }
+
+  /** Lädt den Arm eines Mitspielers, bevor er dran ist. */
   prepareArm(spec: FigureSpec): void {
     void this.rack.load(spec);
   }

@@ -1,13 +1,14 @@
 import type { BoardId } from '../rules/board';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
-export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket';
+export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup';
 
 export interface MatchFormat {
   mode: ModeId;
   /** Nur bei x01. */
-  start?: 170 | 301 | 501;
+  start?: 170 | 301 | 501 | 701;
   out?: OutRule;
+  in?: 'double';
   legsToWin: number;
   /** Fehlt bei der Sisalscheibe. */
   board?: BoardId;
@@ -26,6 +27,10 @@ export interface ApplyResult<S> {
   sessionOver: boolean;
   /** Der Dart hätte das Leg beenden können. Grundlage der Finish-Quote. */
   couldFinish?: boolean;
+  /** Gewertete Punkte, falls der Modus andere zählt als das Feld. */
+  points?: number;
+  /** Gleichstand am Ende: Diese Plätze werfen je einen Dart aufs Bull. Nur mit `sessionOver` und ohne Sieger. */
+  tied?: number[];
   /** Die Zeit aus `timeLimitMs` beginnt von vorn. */
   restartClock?: boolean;
 }
@@ -45,4 +50,6 @@ export interface ModeEngine<S = unknown> {
   onTimeout?(state: S): ApplyResult<S>;
   /** Wer vorn liegt, falls ein Abschnitt nur unter Bots kein Ende findet. */
   leader?(state: S): number;
+  /** Ergebnis eines Platzes, mehr ist besser. Grundlage des Bestwerts. */
+  score?(state: S, seat: number): number;
 }

@@ -56,7 +56,7 @@ export const throwAt = (input: BotThrow, aim: PointMm, spread: number): SettledT
 
 /** Ein Dart der KI bei x01. Hängt nur von der Eingabe ab, deshalb ändert Vorspulen nie das Ergebnis. */
 export const planDart = (input: PlanDartInput): SettledThrow => {
-  const sigma = rivalSigma(input.rival, input.strengthOffset);
+  const sigma = rivalSigma(input.rival, input.strengthOffset, input.board?.id);
   const target = chooseTarget(input, sigma, input.rival.traits.scoringAim);
   return throwAt(input, target.aim, sigma * spreadFactor(input, target));
 };

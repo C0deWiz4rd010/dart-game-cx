@@ -90,6 +90,8 @@ export interface TargetInput {
   rest: number;
   dartsLeft: 1 | 2 | 3;
   out: OutRule;
+  /** Doppel-In: Vorher zählt nichts. */
+  shut?: boolean;
   /** Fehlt bei der Sisalscheibe. */
   board?: BoardSpec;
 }
@@ -111,6 +113,7 @@ const planning = (sigmaMm: number): { rest: number; darts: number } => {
 export const chooseTarget = (s: TargetInput, sigmaMm: number, scoringAim: RivalTraits['scoringAim']): Target => {
   const board = s.board ?? STEEL;
   const fieldTarget = (id: string): Target => ({ aim: board.aimPoint(id), field: fieldById(id) });
+  if (s.shut) return fieldTarget('D20');
   const plan = planning(sigmaMm);
   if (s.rest <= plan.rest) {
     const first = bestRoute(s.rest, Math.min(s.dartsLeft, plan.darts), s.out)?.darts[0];
@@ -120,7 +123,7 @@ export const chooseTarget = (s: TargetInput, sigmaMm: number, scoringAim: RivalT
     const id = bullTooEarly ? setup : (first ?? setup);
     if (id) return fieldTarget(id);
     // In dieser Aufnahme geht nichts mehr. So bleibt nach dem Triple meist ein Doppel und auch nach dem Einfachfeld ein gerader Rest.
-    if (s.out === 'double' && s.rest <= 100) return fieldTarget(s.rest % 2 === 0 ? 'T20' : 'T19');
+    if (s.out !== 'single' && s.rest <= 100) return fieldTarget(s.rest % 2 === 0 ? 'T20' : 'T19');
   }
   if (scoringAim === 'T20') return fieldTarget('T20');
   const aim = bestScoringAim(sigmaMm, board);
