@@ -41,6 +41,7 @@ import { settle, withCoaster, type Award, type Honoured } from './album/award';
 import type { AlbumState } from './album/state';
 import { hiddenAt } from './album/coasters';
 import { hasMedal, honourOf, MEDALS } from './album/medals';
+import { remark } from '../ui/texts/memory.de';
 import { quips } from '../ui/texts/quips.de';
 import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
@@ -58,7 +59,7 @@ import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
-import { guestsOf } from './bar/guests';
+import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
@@ -219,6 +220,12 @@ export class GameApp {
   /** Die Bar misst für sich. Sechs Figuren sagen nichts über das Tempo im Match. */
   private barGovernor: QualityGovernor | null = null;
   private barVisit = 0;
+  /** Wer beim letzten Besuch wo saß. */
+  private readonly seated: Partial<Record<SiteId, FigureId[]>> = {};
+  /** Gegner des Matches, aus dem man gerade kommt. */
+  private freshRival: string | null = null;
+  /** Eigene stärkste Aufnahme in diesem Match. */
+  private bigVisit = 0;
   private onBarReady: () => void = () => undefined;
   private onBarFrame: () => void = () => undefined;
   private onBarDuel: () => void = () => undefined;
@@ -677,6 +684,7 @@ export class GameApp {
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.barCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
+      this.freshRival = null;
       this.onBarReady();
       if (isWelcome) this.crowd(0.5);
     });
@@ -686,24 +694,39 @@ export class GameApp {
     return this.site === 'halle' ? this.hallCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
   }
 
+  private seat(guests: readonly FigureId[]): FigureId[] {
+    const seats = keepSeat(guests, this.seated[this.site] ?? [], this.save.album?.last?.id);
+    this.seated[this.site] = seats;
+    return seats;
+  }
+
+  /** Wer im Vorbeigehen etwas sagt und wer gleich beim Eintreten. In der Halle stehen die Turniergegner in fremder Haut. */
+  private greeters(present: readonly FigureId[]): Pick<BarCall, 'remark' | 'welcome'> {
+    const isHall = this.site === 'halle';
+    const who = (id: FigureId): string => (isHall ? hallGuests(this.save.career).find(({ baseId }) => baseId === id)?.id : null) ?? id;
+    const rival = this.freshRival;
+    return { remark: (id) => remark(this.save, who(id)), welcome: present.find((id) => who(id) === rival) ?? (this.site === 'spielhalle' && rival === 'lotte' ? 'lotte' : null) };
+  }
+
   /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
   private arcadeCall(): BarCall {
     const { bests, owner, stats, wallet } = this.save;
-    const guests = guestsOf(stats.legsWon + stats.legsLost + 3);
+    const guests = this.seat(guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
 
   private pubCall(): BarCall {
     const { career, wallet } = this.save;
-    const guests = pubGuests(this.save);
+    const guests = this.seat(pubGuests(this.save));
     const best = bestLeg(this.save);
     return {
       guests: guests.map((id) => ({ id, spec: FIGURES[id] })),
       talks,
+      ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
       honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
       medals: this.ownMedals(),
@@ -725,7 +748,7 @@ export class GameApp {
       return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -906,6 +929,7 @@ export class GameApp {
     this.career = null;
     this.booking = null;
     this.featCoins = 0;
+    this.bigVisit = 0;
     this.news = [];
     this.feats = [];
     this.runner?.dispose();
@@ -1102,9 +1126,11 @@ export class GameApp {
     if (this.honours.length === 0 || this.isHonouring || this.replay.isOn) return;
     this.keepHonours();
     this.isHonouring = true;
+    this.scene.bar.hushed = true;
     const items = this.honours.splice(0);
     void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (medal) => this.audio.play(medal ? 'win' : 'good')).then(() => {
       this.isHonouring = false;
+      this.scene.bar.hushed = false;
       this.keepHonours();
       this.honour();
     });
@@ -1129,6 +1155,7 @@ export class GameApp {
       if (!this.booking) return;
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
+      this.noteVisit(save);
     });
     this.keepHonours();
   }
@@ -1141,9 +1168,19 @@ export class GameApp {
     this.store.update((save) => {
       const album = rivals.reduce((sum, id) => withMeeting(sum, id, winner === null ? null : winner === own), albumOf(save));
       const lines = albumLines(save, { ...save, album });
+      // Zu dritt und zu viert weiß hinterher keiner mehr, wer gegen wen gewonnen hat.
+      if (rivals.length > 1) album.last = save.album?.last;
       save.album = album;
+      if (rivals.length === 1) this.noteVisit(save);
       this.announce([], 0, lines);
     });
+  }
+
+  /** Hängt die eigene stärkste Aufnahme an das eben gebuchte Match. */
+  private noteVisit({ album }: SaveV2): void {
+    if (!album?.last) return;
+    if (this.bigVisit > 0) album.last.big = this.bigVisit;
+    this.freshRival = album.last.id;
   }
 
   /** Höchste Aufnahme je Figur, nur wo Punkte zählen wie im Wettkampf. */
@@ -1152,6 +1189,7 @@ export class GameApp {
     const { seats } = state;
     const id = (rivalId: string | null): string => this.career?.opponent.id ?? rivalId ?? '';
     const own = seats[seat].profile === 'owner';
+    if (own) this.bigVisit = Math.max(this.bigVisit, points);
     const rival = own ? (seats.length === 2 ? seats[1 - seat].rivalId : null) : seats[seat].rivalId;
     if (!rival || !seats.some(({ profile }) => profile === 'owner')) return;
     const mark = (save: SaveV2): AlbumState => withVisit(albumOf(save), id(rival), points, own ? 'own' : 'high');

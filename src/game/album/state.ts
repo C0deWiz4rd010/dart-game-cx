@@ -15,9 +15,21 @@ export interface RivalRecord {
   comeback?: number;
 }
 
+/** Das letzte entschiedene Match zu zweit, damit die Gäste darüber reden können. */
+export interface LastMeeting {
+  id: string;
+  won: boolean;
+  /** Eigene stärkste Aufnahme darin. */
+  big?: number;
+  /** Damit war das Turnier gewonnen. */
+  cup?: true;
+}
+
 export interface AlbumState {
   rivals: Record<string, RivalRecord>;
+  last?: LastMeeting;
 }
+
 
 export const emptyRecord = (): RivalRecord => ({ met: 0, won: 0, lost: 0, high: 0, own: 0, stages: [0, 0, 0] });
 
@@ -39,5 +51,9 @@ export const parseAlbum = (value: unknown): AlbumState => {
       ...(raw.comeback !== undefined && { comeback: asCount(raw.comeback) })
     };
   }
-  return { rivals };
+  const last = asRecord(asRecord(value).last);
+  return {
+    rivals,
+    ...(typeof last.id === 'string' && typeof last.won === 'boolean' && { last: { id: last.id, won: last.won, ...(last.big !== undefined && { big: asCount(last.big, 180) }), ...(last.cup === true && { cup: true as const }) } })
+  };
 };

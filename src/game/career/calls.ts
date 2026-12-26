@@ -35,14 +35,14 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   return match || league || errand ? { match, league, errand } : null;
 };
 
-/** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere ist immer dabei. */
-export const pubGuests = ({ career, stats }: Pick<SaveV2, 'career' | 'stats'>): FigureId[] => {
+/** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere und der letzte sind immer dabei. */
+export const pubGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | 'career' | 'stats'>): FigureId[] => {
   const next = nextUp(career)?.opponent.id;
-  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null);
+  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id);
 };
 
 /** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. */
-export const pubNews = (save: Known & Pick<SaveV2, 'stats'>): { match: CareerMatch | null; errands: number } => {
+export const pubNews = (save: Known & Pick<SaveV2, 'album' | 'stats'>): { match: CareerMatch | null; errands: number } => {
   const calls = (['kalle', ...pubGuests(save)] as FigureId[]).map((id) => callOf(save, 'kneipe', id));
   const free = calls.filter((call) => call?.errand?.n === null).length;
   const next = nextUp(save.career);

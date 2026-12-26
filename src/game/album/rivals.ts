@@ -34,7 +34,7 @@ const slumpOf = ({ slump, won, lost }: RivalRecord): number => slump ?? (won ===
 
 /** Nach einem zu Ende gespielten Match. `won` ist `null`, wenn niemand gewonnen hat. */
 export const withMeeting = (album: AlbumState, id: string, won: boolean | null, stage: Stage = 1, isRematch = false): AlbumState =>
-  withRecord(album, id, (old) => ({
+  withRecord(won === null || !CARD_IDS.includes(id) ? album : { ...album, last: { id, won } }, id, (old) => ({
     ...old,
     ...(won === false && { slump: slumpOf(old) + 1 }),
     ...(won && slumpOf(old) > 0 && { slump: 0, comeback: Math.max(old.comeback ?? 0, slumpOf(old)) }),

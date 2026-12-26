@@ -36,6 +36,9 @@ import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
 /** So nah muss man sein, damit ein Gast herschaut. */
 const NOTICE_M = 2.6;
+/** So nah kommt man vorbei, damit jemand etwas sagt, und höchstens so oft. */
+const REMARK_M = 1.9;
+const REMARK_MS = 40000;
 /** Entfernte Gäste bewegen sich nur in jedem so vielten Bild. */
 const FAR_M = 3.6;
 const FAR_EVERY = 3;
@@ -84,6 +87,10 @@ export interface Visitor {
 export interface BarCall {
   guests: readonly Visitor[];
   talks: readonly Talk[];
+  /** Was jemand im Vorbeigehen sagt, `null` für nichts. */
+  remark(id: FigureId): string | null;
+  /** Wer beim Betreten gleich etwas zum letzten Match sagt. */
+  welcome: FigureId | null;
   /** Sprüche zur Partie der Gäste, `null`, wenn hier nur der Spieler wirft. */
   game: PubLines | null;
   honours: Honours | null;
@@ -153,6 +160,14 @@ export class BarStage {
   private frames = 0;
   private readonly steps = new Footfall();
   private chatter: Chatter | null = null;
+  private remark: BarCall['remark'] = () => null;
+  private welcome: FigureId | null = null;
+  /** Solange etwas verliehen wird, sagt niemand nebenher etwas zum Spieler. */
+  hushed = false;
+  /** So lange sagt im Vorbeigehen niemand etwas. */
+  private remarkMs = REMARK_MS;
+  /** Neben wem man schon steht. Er redet erst, wenn man wiederkommt. */
+  private readonly beside = new Set<FigureId>();
   private speech: { id: FigureId; text: string; ms: number; isChat: boolean } | null = null;
   private duel: Duel | null = null;
   private readonly shiftTo = new THREE.Vector2();
@@ -201,7 +216,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
     const site = SITES[where];
     const { host, seats, door } = site;
     const moved = site !== this.site;
@@ -218,6 +233,10 @@ export class BarStage {
     if (scores) this.scoreBoard.show(scores);
     else this.scoreBoard.clear();
     this.chatter = new Chatter(talks, Math.random);
+    this.remark = remark;
+    this.welcome = welcome;
+    // Wer gerade erst hereinkommt, wird nicht sofort von allen angesprochen.
+    this.remarkMs = REMARK_MS / 4;
     this.lines = game;
     this.game.reset();
     this.speech = null;
@@ -687,6 +706,7 @@ export class BarStage {
   private gossip(dtMs: number): void {
     if (this.speech && (this.speech.ms -= dtMs) <= 0) this.speech = null;
     const free = this.duel ? [] : this.guests.filter((guest) => guest.id !== this.wanted && guest.id !== this.host && !this.game.has(guest));
+    this.remarks(dtMs, free);
     const event = this.chatter?.step(dtMs, free.map(({ id }) => id));
     if (!event) return;
     if (event.t === 'line') {
@@ -707,6 +727,41 @@ export class BarStage {
     }
     pair.forEach((guest) => guest.sip());
     this.onToast();
+  }
+
+  /** Der letzte Gegner meldet sich, sobald man wieder da ist, andere ab und zu im Vorbeigehen. */
+  private remarks(dtMs: number, free: readonly Guest[]): void {
+    this.remarkMs -= dtMs;
+    const { at } = this.walker;
+    const idle = !this.hushed && this.speech === null && this.host === null && this.wanted === null;
+    const first = idle ? free.find((guest) => guest.id === this.welcome && this.isInView(guest)) : undefined;
+    if (first) {
+      this.welcome = null;
+      return this.comment(first);
+    }
+    for (const guest of free) {
+      const { id, at: spot, focus } = guest;
+      if (Math.hypot(at.x - spot.x, at.z - spot.z) > REMARK_M) {
+        this.beside.delete(id);
+        continue;
+      }
+      const isNew = !this.beside.has(id);
+      this.beside.add(id);
+      // Wer sich gerade unterhält, wird nicht unterbrochen.
+      if (isNew && idle && focus === null && this.remarkMs <= 0) return this.comment(guest);
+    }
+  }
+
+  /** Kopf gut im Bild, sonst sähe man die Sprechblase nicht. */
+  private isInView({ view, at, headY }: Guest): boolean {
+    const { x, y, z } = point.set(at.x, headY, at.z).project(this.camera);
+    return view.root.visible && Math.abs(x) < 0.8 && Math.abs(y) < 0.8 && z < 1;
+  }
+
+  private comment({ id }: Guest): void {
+    this.remarkMs = REMARK_MS;
+    const text = this.remark(id);
+    if (text) this.say(id, text, 1800 + text.length * 55);
   }
 
   private endTalk(): void {

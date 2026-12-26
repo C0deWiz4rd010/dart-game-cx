@@ -270,9 +270,10 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
   const rpg = rpgOf(save);
   const coins = (won ? winCoins(rpg, match.opponent.strength) : COINS.loss) + (cupWon ? cupCoins(rpg) : 0);
   const unlocked = prizes(career, save.wallet);
+  const met = withMeeting(albumOf(save), match.opponent.id, won);
   const booked: SaveV2 = {
     ...save,
-    album: withMeeting(albumOf(save), match.opponent.id, won),
+    album: cupWon && met.last ? { ...met, last: { ...met.last, cup: true } } : met,
     career,
     wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] }
   };

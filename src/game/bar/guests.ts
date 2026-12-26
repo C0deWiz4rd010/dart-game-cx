@@ -54,11 +54,19 @@ export const PLACES: readonly Place[] = [
 
 const REGULARS: readonly FigureId[] = ['heinz', 'mia', 'bruno', 'selma', 'rex'];
 
-/** Wer heute da ist. `day` zählt gespielte Partien: Nach jeder wechselt einer. `wanted` ist auf jeden Fall dabei, etwa der nächste Gegner der Karriere. */
-export const guestsOf = (day: number, wanted: FigureId | null = null): FigureId[] => {
+/** Wer heute da ist. `day` zählt gespielte Partien: Nach jeder wechselt einer. `wanted` ist auf jeden Fall dabei, etwa der nächste Gegner der Karriere, danach `last`, der letzte Gegner. */
+export const guestsOf = (day: number, wanted: FigureId | null = null, last: string | null = null): FigureId[] => {
   const turn = REGULARS.map((_, i) => REGULARS[(i + day) % REGULARS.length]);
-  const others = turn.filter((id) => id !== wanted);
+  const others = turn.filter((id) => id !== wanted).sort((a, b) => Number(b === last) - Number(a === last));
   return (wanted && wanted !== 'kalle' ? [wanted, ...others] : others).slice(0, PLACES.length);
+};
+
+/** Wer gerade noch neben einem saß, sitzt nach dem Match wieder dort. Mit ihm tauscht, wer inzwischen da wäre. */
+export const keepSeat = (guests: readonly FigureId[], before: readonly FigureId[], last: string | null | undefined): FigureId[] => {
+  const seats = [...guests];
+  const [old, now] = [before, seats].map((list) => list.findIndex((id) => id === last));
+  if (old >= 0 && now >= 0 && old < seats.length) [seats[old], seats[now]] = [seats[now], seats[old]];
+  return seats;
 };
 
 const GUEST_R = 0.27;

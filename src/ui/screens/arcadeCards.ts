@@ -44,13 +44,13 @@ const shopAction = ({ app, shop }: CardContext): Action => ({
 const train = ({ router }: CardContext): Action => ({ label: trainingDe.title, text: trainingDe.tile, run: () => router.go('training') });
 
 /** Gäste und Lotte in der Spielhalle. */
-export const arcadeGuest = (id: FigureId, context: CardContext, says: string): BarCard => {
+export const arcadeGuest = (id: FigureId, context: CardContext, note: string, news: string | null, says: string): BarCard => {
   const { app } = context;
   const { name } = rivalById(id);
-  const card = { title: name, note: de.rivals[id].title, says };
+  const card = { title: name, note, says: news ?? says };
   const errand = errandOffer(app, id, context.again);
   const errands = errand.action ? [errand.action] : [];
-  if (errand.says) card.says = errand.says;
+  if (errand.says && !news) card.says = errand.says;
   // Wer in der Liga als Nächstes dran ist, lässt sich gleich hier fordern.
   const step = nextStep(app.save.career);
   const league = step?.rivalId === id ? [{ label: barDe.calls.league, text: arcadeModesDe.list[step.mode].name, run: () => app.playLeague(step.id) }] : [];
