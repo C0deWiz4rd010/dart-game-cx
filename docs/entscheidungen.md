@@ -213,3 +213,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2U | Stufe I bis III sind Matches von der Karte, +0, +8 und +16 im Schnitt, der erste Sieg zahlt doppelt | Stärkere Gegner nur, wenn man sie selbst wählt | `album/rivals.ts` | Ist Stufe III bei Rex noch zu schaffen? |
 | 2U | Alte Siege aus Karriere und Liga zählen als Stufe I | Niemand fängt bei null an | `album/rivals.ts` | – |
 | 2S | Wasserglas lernt keinen Zeitausgleich mehr, Probewurf zählt nicht als Match, Fair-Schalter merkt sich allein und zu mehreren getrennt | Funde der Prüfung nach Phase 4 | `GameApp.ts`, `career/stats.ts`, `ui/screens/setup.ts` | – |
+| 2V | 37 Orden statt rund 30, die elf alten Erfolge sind dabei und behalten Datum und Kennung | Je Gruppe gibt es so in jeder Spielphase etwas zu holen | `album/medals.ts` | Sind die Ziele erreichbar? |
+| 2V | Verliehen wird nur an einer Stelle, nach dem Match erst nach der Ergebniskarte | Kein Orden doppelt, keiner mitten im Wurf | `album/award.ts`, `GameApp.ts` | Stört die Szene? |
+| 2V | Ab vier Orden auf einmal kommt eine gemeinsame Seite | Alte Stände bekommen vieles nachträglich | `ui/ceremony.ts` | – |
+| 2W | Bierdeckel steckt man durch Hingehen ein, ohne Knopf | Geht mit Finger, Maus und Tastatur gleich | `three/BarFinds.ts`, `bar/finds.ts` | Findet man sie ohne Hilfe? |
+| 2W | Am Handy stecken die Orden klein am Porträt, der Titel steht erst ab 900 Pixeln Breite neben dem Namen | Sonst verschwindet der Name | `styles/hud.css` | Lesbar? |
+| 2W | Hat man den Lohn einer Reihe schon, gibt es dessen Preis in Münzen | Eine volle Reihe geht nie leer aus | `album/award.ts` | – |

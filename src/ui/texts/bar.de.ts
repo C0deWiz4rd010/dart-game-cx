@@ -4,6 +4,7 @@ import type { PlaceId } from '../../game/bar/places';
 const places: Record<PlaceId, string> = {
   scheibe: 'Scheibe',
   pokale: 'Pokale',
+  orden: 'Orden',
   tafel: 'Statistik',
   koffer: 'Dartkoffer',
   spiegel: 'Spiegel',

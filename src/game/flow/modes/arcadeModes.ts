@@ -31,6 +31,7 @@ export const ARCADE_ENGINES: Record<ArcadeModeId, ModeEngine> = {
   boss: bossMode
 };
 
+export const ARCADE_MODE_IDS = Object.keys(ARCADE_ENGINES) as ArcadeModeId[];
 export const isArcadeMode = (mode: string): mode is ArcadeModeId => mode in ARCADE_ENGINES;
 
 /** `duel` braucht mindestens zwei, `team` spielt nur mit Menschen zusammen. */

@@ -32,6 +32,12 @@ import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
+import { coasterDe } from '../ui/texts/coasters.de';
+import { medalDe } from '../ui/texts/medals.de';
+import { showCeremony, type Honoured } from '../ui/ceremony';
+import { settle, withCoaster } from './album/award';
+import { hiddenAt } from './album/coasters';
+import { hasMedal, honourOf, MEDALS } from './album/medals';
 import { quips } from '../ui/texts/quips.de';
 import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
@@ -95,6 +101,8 @@ import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
 import { Calibration, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
+/** So lange steht das Ergebnis allein da, bevor ein Orden verliehen wird. */
+const HONOUR_MS = 900;
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
@@ -185,6 +193,9 @@ export class GameApp {
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
+  /** Was noch feierlich überreicht wird, sobald kein Pfeil mehr fliegt. */
+  private honours: Honoured[] = [];
+  private isHonouring = false;
   private venue: SiteId = 'kneipe';
   /** Wo man herumgeht. Von der Startseite aus beginnt es immer in der Kneipe. */
   private site: SiteId = 'kneipe';
@@ -328,6 +339,7 @@ export class GameApp {
       });
       this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
     };
+    this.scene.bar.finds.onFind = (id) => this.pocket(id);
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
     this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
@@ -355,7 +367,8 @@ export class GameApp {
     this.keys.push({
       onKeyDown: (event) => {
         // Im Match bricht Escape nur den Wurf ab, dort führt der Knopf ins Menü.
-        if (event.key !== 'Escape' || ['home', 'match'].includes(this.ui.router.current)) return false;
+        // Offene Dialoge schließen sich selbst.
+        if (event.key !== 'Escape' || document.querySelector('dialog[open]') || ['home', 'match'].includes(this.ui.router.current)) return false;
         this.ui.router.back();
         return true;
       }
@@ -393,7 +406,7 @@ export class GameApp {
     const seats = cfg.seats.map((seat): SeatConfig => {
       if (!seat.profile) return seat;
       const own = seat.profile === 'owner' && !format.fair;
-      return { ...seat, gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
+      return { ...seat, ...(seat.profile === 'owner' && { honour: honourOf(this.save) }), gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
     });
     const rpg = rpgOf(this.save);
     const perks = {
@@ -607,6 +620,8 @@ export class GameApp {
       this.closeMatch();
       this.clock.resume('menu');
       this.syncDay();
+      this.settleAwards();
+      this.honour();
     }
     this.scene.setFreeArea(view);
     if (id === 'home') this.site = 'kneipe';
@@ -649,7 +664,7 @@ export class GameApp {
     const guests = guestsOf(stats.legsWon + stats.legsLost + 3);
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
@@ -664,6 +679,8 @@ export class GameApp {
       talks,
       game: pubGameDe,
       honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
+      medals: MEDALS.filter(({ id }) => hasMedal(this.save, id)).map(({ id }) => id),
+      finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
       cup: null,
       scores: null
@@ -677,7 +694,7 @@ export class GameApp {
       return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -975,13 +992,51 @@ export class GameApp {
     this.recorder = emptied(rec);
   }
 
+  /** Ein versteckter Bierdeckel ist gefunden. */
+  private pocket(id: string): void {
+    this.scene.bar.halt();
+    this.store.update((save) => void Object.assign(save, withCoaster(save, id, localDay())));
+    this.honours.push({ kind: 'coaster', id });
+    this.settleAwards();
+    this.honour();
+  }
+
+  /** Verleiht, was außerhalb einer Aufnahme verdient wurde, und schreibt neue Bierdeckel auf. */
+  private settleAwards(): void {
+    const award = settle(this.save, localDay());
+    if (!award) return;
+    this.store.update((save) => void Object.assign(save, award.save));
+    const rows = award.rows.map((row) => ({ kind: 'row' as const, row }));
+    if (this.runner) {
+      this.announce(award.medals, 0, award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []);
+      this.honours.push(...rows);
+      return;
+    }
+    // Viele Bierdeckel auf einmal bekommt nur, wer mit einem Stand von früher kommt.
+    const coasters = award.coasters.length > 3 ? [] : award.coasters.map((id) => ({ kind: 'coaster' as const, id }));
+    this.honours.push(...award.medals.map((id) => ({ kind: 'medal' as const, id })), ...coasters, ...rows);
+    this.honour();
+  }
+
+  /** Überreicht alles, was sich angesammelt hat. Mitten im Match wartet es. */
+  private honour(): void {
+    if (this.honours.length === 0 || this.isHonouring) return;
+    this.isHonouring = true;
+    const items = this.honours.splice(0);
+    void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (medal) => this.audio.play(medal ? 'win' : 'good')).then(() => {
+      this.isHonouring = false;
+      this.honour();
+    });
+  }
+
   private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly string[] = []): void {
     const daily = [...(dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups];
-    const lines = [...achievements.map(careerDe.achievements.unlocked), ...daily];
+    const lines = [...achievements.map(medalDe.unlocked), ...daily];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
-    // Auf der Ergebniskarte stehen alle Erfolge in einer Zeile.
+    // Auf der Ergebniskarte stehen alle Orden in einer Zeile. Verliehen werden sie danach.
     this.feats.push(...achievements);
+    this.honours.push(...achievements.map((id) => ({ kind: 'medal' as const, id })));
     this.news.push(...daily);
   }
 
@@ -1116,6 +1171,7 @@ export class GameApp {
       this.bookCareer(state);
       this.bookDrill(state);
       this.recordScore(state);
+      this.settleAwards();
     }
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
@@ -1378,7 +1434,7 @@ export class GameApp {
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(best ? [de.card.best] : []),
         ...careerLines(this.booking, this.featCoins),
-        ...(this.feats.length > 0 ? [careerDe.achievements.summary(this.feats)] : []),
+        ...(this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
         ...this.news,
         ...(this.gainedXp > 0 ? [rpgDe.gain(this.gainedXp, playerLevel(rpgOf(this.save)))] : [])
       ],
@@ -1406,6 +1462,9 @@ export class GameApp {
         drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     });
+    // Erst das Ergebnis, dann die Ehrung. Wer schon weitergeklickt hat, bekommt sie danach.
+    const { runner } = this;
+    setTimeout(() => this.runner === runner && this.honour(), HONOUR_MS);
   }
 
   /** Nach einem Sieg geht es auf die nächste Stufe, sonst gibt es noch eine Revanche. */
@@ -1566,6 +1625,7 @@ export class GameApp {
   private change(edit: (save: SaveV2) => void): void {
     this.store.update(edit);
     this.applySave();
+    this.settleAwards();
   }
 
   /** Überträgt Einstellungen und Ausrüstung in Ansicht und Eingabe. */

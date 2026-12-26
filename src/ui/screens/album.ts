@@ -10,6 +10,8 @@ import { setLevel } from '../../game/rpg/setLevel';
 import { STAT_IDS } from '../../game/rpg/state';
 import { assetUrl } from '../../game/three/assets';
 import { DartStage } from '../../game/three/DartStage';
+import { MedalStage } from '../../game/three/MedalStage';
+import { hasMedal, medalById, MEDALS, type Medal } from '../../game/album/medals';
 import { prefersReducedMotion } from '../a11y/motion';
 import { button, facts, h, selectField } from '../dom';
 import { icon } from '../icons';
@@ -21,15 +23,19 @@ import { albumDe as t } from '../texts/album.de';
 import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { face } from './face';
+import { coasterShelf, medalShelf, type Shelf } from './albumShelf';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
 import { statistics } from './workshop';
 
-type Tab = keyof typeof t.tabs;
+export type Tab = keyof typeof t.tabs;
 type Filter = keyof typeof t.filters;
 const TABS = Object.keys(t.tabs) as Tab[];
 const ALONE = '';
+
+/** Welcher Reiter beim nächsten Öffnen vorn liegt. */
+export const albumStart: { tab: Tab | null } = { tab: null };
 
 export const mottoOf = (id: string): string => careerDe.opponents[id] ?? de.rivals[id]?.text ?? '';
 const isArcade = (id: string): boolean => ARCADE_RIVALS.some((rival) => rival.id === id);
@@ -43,30 +49,27 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
   /** Aufgeschlagener Eintrag, `null` in der Übersicht. */
   let open: string | null = null;
   let against = ALONE;
-  let stage3d: DartStage | null = null;
+  let stage3d: DartStage | MedalStage | null = null;
   let stage: Stage = 1;
   const box = h('div', { class: 'stack album' });
 
   const isMet = (id: string): boolean => knowledge(recordOf(app.save, id)) > 0;
-  const nameOf = (id: string): string => (tab === 'sets' ? dartSetById(id).name : isMet(id) ? cardOpponent(id).name : t.unknown);
-  const has = (id: string): boolean => (tab === 'sets' ? isCollected(app.save, id) : isMet(id));
-  const all = (): readonly string[] => (tab === 'sets' ? DART_SETS.map(({ id }) => id) : CARD_IDS);
+  const nameOf = (id: string): string => shelves[tab].nameOf(id);
+  const has = (id: string): boolean => shelves[tab].has(id);
+  const all = (): readonly string[] => shelves[tab].ids;
   const listed = (): string[] => all().filter((id) => (filter === 'all' || has(id) === (filter === 'got')) && nameOf(id).toLowerCase().includes(query.trim().toLowerCase()));
 
   // --- Übersicht ---------------------------------------------------------------
 
   const sticker = (id: string): HTMLElement => {
     const got = has(id);
-    const look = tab === 'sets'
-      ? { mark: `sticker--${rarityOf(id)}`, image: setPicture(id), note: got ? rpgDe.level(setLevel(app.save.setStats?.[id]).level) : t.rarity[rarityOf(id)] }
-      : { mark: `sticker--rim${rimOf(recordOf(app.save, id))}`, image: face(got ? cardOpponent(id).portrait : null, cardOpponent(id).name), note: got ? careerDe.strength(cardOpponent(id).strength) : '' };
-    const rim = tab === 'rivals' && got ? `, ${t.rival.rim[rimOf(recordOf(app.save, id))]}` : '';
+    const look = shelves[tab].look(id, got);
     return h(
       'li',
       {},
       h(
         'button',
-        { type: 'button', class: `sticker ${look.mark}${got ? '' : ' sticker--open'}`, 'data-id': id, 'aria-label': `${nameOf(id)}, ${got ? look.note : t.set.missing}${rim}`, onclick: () => show(id) },
+        { type: 'button', class: `sticker ${look.mark}${got ? '' : ' sticker--open'}`, 'data-id': id, 'aria-label': [nameOf(id), got ? look.note : t.set.missing, look.spoken].filter(Boolean).join(', '), onclick: () => show(id) },
         look.image,
         // Weiche Trennstelle für das einzige Wort, das nicht auf die Karte passt
         h('strong', {}, nameOf(id).replace('Haifisch', 'Haifisch\u00AD')),
@@ -80,11 +83,20 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
     const none = h('p', { class: 'note', role: 'status' });
     const fill = (): void => {
       const ids = listed();
-      grid.replaceChildren(...ids.map(sticker));
+      const { group } = shelves[tab];
+      let last = '';
+      grid.replaceChildren(
+        ...ids.flatMap((id) => {
+          const head = group?.(id) ?? '';
+          const fresh = head !== last;
+          last = head;
+          return [...(fresh ? [h('li', { class: 'album__row' }, h('h2', {}, head))] : []), sticker(id)];
+        })
+      );
       grid.hidden = ids.length === 0;
       none.textContent = ids.length === 0 ? t.nothing : '';
     };
-    const share = Math.floor((tab === 'sets' ? setShare(app.save) : rivalShare(app.save)) * 100);
+    const share = Math.floor(shelves[tab].share() * 100);
     const label = t.progress(all().filter(has).length, all().length, share);
     const search = h('input', { type: 'search', value: query, placeholder: t.search, 'aria-label': t.search, autocomplete: 'off', maxLength: 20, oninput: () => {
       query = search.value;
@@ -235,6 +247,30 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
     ];
   };
 
+  const shelves: Record<Tab, Shelf> = {
+    sets: {
+      ids: DART_SETS.map(({ id }) => id),
+      nameOf: (id) => dartSetById(id).name,
+      has: (id) => isCollected(app.save, id),
+      share: () => setShare(app.save),
+      look: (id, got) => ({ mark: `sticker--${rarityOf(id)}`, image: setPicture(id), note: got ? rpgDe.level(setLevel(app.save.setStats?.[id]).level) : t.rarity[rarityOf(id)] }),
+      page: setPage
+    },
+    rivals: {
+      ids: CARD_IDS,
+      nameOf: (id) => (isMet(id) ? cardOpponent(id).name : t.unknown),
+      has: isMet,
+      share: () => rivalShare(app.save),
+      look: (id, got) => {
+        const rim = rimOf(recordOf(app.save, id));
+        return { mark: `sticker--rim${rim}`, image: face(got ? cardOpponent(id).portrait : null, cardOpponent(id).name), note: got ? careerDe.strength(cardOpponent(id).strength) : '', spoken: got ? t.rival.rim[rim] : undefined };
+      },
+      page: rivalPage
+    },
+    medals: medalShelf(app, () => draw()),
+    coasters: coasterShelf(app)
+  };
+
   // --- Seite -------------------------------------------------------------------
 
   const page = (id: string): Node[] => {
@@ -248,29 +284,49 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
     const arrow = (side: 'left' | 'right', label: string, by: number): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: turn(by) }, icon(side));
     return [
       h('div', { class: 'album__head' }, arrow('left', t.previous, -1), h('h2', { tabIndex: -1, 'aria-live': 'polite' }, nameOf(id)), arrow('right', t.next, 1)),
-      ...(tab === 'sets' ? setPage(id) : rivalPage(id)).filter((node): node is Node => node !== null)
+      ...shelves[tab].page(id).filter((node): node is Node => node !== null)
     ];
+  };
+
+  /** Der zuletzt verliehene Orden, sonst der erste. */
+  const newest = (): Medal => {
+    const { achievements } = app.save;
+    const own = MEDALS.filter(({ id }) => id in achievements);
+    return own.reduce<Medal | null>((best, medal) => (best && achievements[best.id] >= achievements[medal.id] ? best : medal), null) ?? MEDALS[0];
   };
 
   const preview = async (): Promise<void> => {
     const { view } = screen;
+    const calm = prefersReducedMotion(app.save.settings.reducedMotion);
     const set = tab === 'sets' ? dartSetById(open ?? app.save.owner.dart.barrelId) : null;
-    view.classList.toggle('is-open', set !== null && !isCollected(app.save, set.id));
+    const medal = tab === 'medals' ? medalById(open ?? '') ?? newest() : null;
+    view.classList.toggle('is-open', (set !== null && !isCollected(app.save, set.id)) || (medal !== null && !hasMedal(app.save, medal.id)));
+    if (!set || !(stage3d instanceof DartStage)) {
+      if (!medal || !(stage3d instanceof MedalStage)) {
+        stage3d?.dispose();
+        stage3d = null;
+      }
+    }
+    if (medal) {
+      app.preview(null);
+      stage3d ??= new MedalStage(view, calm);
+      return (stage3d as MedalStage).show(medal, !hasMedal(app.save, medal.id));
+    }
+    if (tab === 'coasters') return app.preview(null);
     if (!set) {
-      stage3d?.dispose();
-      stage3d = null;
       const known = open !== null && isMet(open);
       const match = known ? cardMatch(app.save, open as string, stage) ?? undefined : undefined;
       return app.preview(match?.opponent ?? null, match, open !== null && isArcade(open) ? 'soft' : 'steel');
     }
     app.preview(null);
-    stage3d ??= new DartStage(view, prefersReducedMotion(app.save.settings.reducedMotion));
-    await stage3d.show(dressedSet(app.save, set.id));
+    stage3d ??= new DartStage(view, calm);
+    await (stage3d as DartStage).show(dressedSet(app.save, set.id));
   };
 
   const draw = (): void => {
     screen.el.classList.toggle('album--page', open !== null);
-    screen.el.classList.toggle('album--sets', tab === 'sets');
+    screen.el.classList.toggle('album--model', tab === 'sets' || tab === 'medals');
+    screen.el.classList.toggle('album--flat', tab === 'coasters');
     box.replaceChildren(...(open === null ? overview() : page(open)));
     void preview();
   };
@@ -308,6 +364,12 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
   const screen: FramedScreen = createFrame(router, 'album', t.title, () => [box], {
     onEnter: () => {
       open = null;
+      if (albumStart.tab) {
+        tab = albumStart.tab;
+        filter = 'all';
+        query = '';
+        albumStart.tab = null;
+      }
       draw();
     },
     onLeave: () => {

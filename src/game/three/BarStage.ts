@@ -20,12 +20,14 @@ import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
 import { ArcadeDecor } from './ArcadeDecor';
 import { BarDecor } from './BarDecor';
+import { BarFinds } from './BarFinds';
 import { BarGame, type PubLines } from './BarGame';
 import { Guest } from './BarGuest';
 import { BarTrophies, type Honours } from './BarTrophies';
 import { CupBoard, type CupNotice } from './CupBoard';
 import type { DartModelCache } from './dartFactory';
 import { GAIT_CLIP, GuestWalk } from './GuestWalk';
+import { MedalCase } from './MedalCase';
 import { createFootShadow } from './room';
 import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 
@@ -84,6 +86,10 @@ export interface BarCall {
   /** Sprüche zur Partie der Gäste, `null`, wenn hier nur der Spieler wirft. */
   game: PubLines | null;
   honours: Honours | null;
+  /** Eigene Orden für die Vitrine, nur in der Kneipe. */
+  medals: readonly string[];
+  /** Bierdeckel, die hier noch versteckt liegen. */
+  finds: readonly string[];
   decor: readonly Decor[];
   /** Turnierplan an der Wand der Halle. */
   cup: CupNotice | null;
@@ -123,6 +129,8 @@ export class BarStage {
   private readonly sky = new THREE.HemisphereLight();
   private readonly cupBoard = new CupBoard();
   private readonly scoreBoard = new ScoreBoard();
+  readonly finds = new BarFinds();
+  private readonly medals = new MedalCase();
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
   private readonly neon = new ArcadeDecor();
@@ -168,7 +176,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
@@ -192,7 +200,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
     const site = SITES[where];
     const { host, seats, door } = site;
     const moved = site !== this.site;
@@ -202,6 +210,8 @@ export class BarStage {
     this.company = [...(host ? [{ id: host.who, spec: FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
+    this.medals.show(medals);
+    this.finds.show(finds);
     if (cup) this.cupBoard.show(cup);
     else this.cupBoard.clear();
     if (scores) this.scoreBoard.show(scores);
@@ -266,6 +276,7 @@ export class BarStage {
     this.shiftTo.set(0, 0);
     this.decor.clear();
     this.neon.clear();
+    this.finds.clear();
     this.cupBoard.clear();
     this.scoreBoard.clear();
     this.gestureMs = 0;
@@ -300,8 +311,19 @@ export class BarStage {
     const target = pickTarget(this.targets(), at);
     if (target) return this.walkTo(target);
     this.forget();
+    const found = this.findAt(at);
+    if (found) return this.go(found, found, null);
     const spot = this.floorAt(at);
     if (spot) this.go(spot, null, null);
+  }
+
+  /** Ein liegender Bierdeckel unter dem Finger. */
+  private findAt(at: Pixel): Spot | null {
+    for (const { at: spot } of this.finds.spots) {
+      const pixel = this.project(spot.x, spot.y, spot.z);
+      if (pixel && Math.hypot(pixel.x - at.x, pixel.y - at.y) < Math.max(26, (0.12 * this.size.h) / pixel.far)) return spot;
+    }
+    return null;
   }
 
   private setDecor(decor: readonly Decor[]): void {
@@ -466,6 +488,7 @@ export class BarStage {
     this.moveGuests(dtMs);
     this.decor.update(dtMs, this.calm);
     this.neon.update(dtMs, this.calm);
+    if (this.host === null && !this.duel) this.finds.update(dtMs, walker.at, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
     this.mark.material.opacity = walker.goal ? 0.85 : 0.85 * (this.markMs / MARK_MS);

@@ -1209,3 +1209,78 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Orden und Titel neben dem Namen */
+.side-card__name {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.side-card--right .side-card__name {
+  flex-direction: row-reverse;
+}
+
+.side-card__name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pins {
+  display: inline-flex;
+  flex: none;
+}
+
+.pins:empty,
+.rank:empty {
+  display: none;
+}
+
+.pins .medal {
+  width: 16px;
+  height: 20px;
+  margin-left: -2px;
+  filter: none;
+}
+
+.rank {
+  display: none;
+  color: var(--brass);
+  font-size: 0.75rem;
+}
+
+/* Schmal ist neben dem Namen kein Platz, da stecken sie am Porträt. */
+@media (max-width: 899px) {
+  .side-card .pins {
+    position: absolute;
+    left: -2px;
+    bottom: 4px;
+    z-index: 1;
+  }
+
+  .side-card--right .pins {
+    right: -2px;
+    left: auto;
+  }
+
+  .pins .medal {
+    width: 13px;
+    height: 17px;
+    margin-left: -1px;
+  }
+}
+
+@media (min-width: 900px) {
+  .rank {
+    display: inline;
+  }
+
+  .pins .medal {
+    width: 20px;
+    height: 26px;
+  }
+}
+
+.hud--crew .rank {
+  display: none;
+}

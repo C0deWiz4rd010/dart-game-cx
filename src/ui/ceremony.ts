@@ -1,0 +1,99 @@
+import type { Award } from '../game/album/award';
+import { COASTER_ROWS } from '../game/album/coasters';
+import { medalById } from '../game/album/medals';
+import { MedalStage } from '../game/three/MedalStage';
+import { button, h } from './dom';
+import { coasterPicture, medalPicture } from './medalPicture';
+import { coasterDe } from './texts/coasters.de';
+import { careerDe } from './texts/career.de';
+import { medalDe } from './texts/medals.de';
+
+type Row = Award['rows'][number];
+export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Row };
+
+/** Ab so vielen Orden auf einmal kommt eine gemeinsame Seite, etwa bei einem Stand von früher. */
+const CROWD = 4;
+
+interface Page {
+  kicker: string;
+  title: string;
+  lines: string[];
+  picture: HTMLElement | null;
+  medal: string | null;
+  metal?: string;
+}
+
+const pagesOf = (items: readonly Honoured[]): Page[] => {
+  const medals = items.flatMap((item) => (item.kind === 'medal' ? [item.id] : []));
+  const crowd = medals.length >= CROWD;
+  const t = medalDe.award;
+  return [
+    ...(crowd ? [{ kicker: medalDe.title, title: t.many(medals.length), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map(medalPicture)), medal: null }] : []),
+    ...items.flatMap((item): Page[] => {
+      if (item.kind === 'medal') {
+        const [name, text, title] = medalDe.list[item.id];
+        const { metal } = medalById(item.id) ?? { metal: 'bronze' as const };
+        return crowd ? [] : [{ kicker: `${t.medal} · ${medalDe.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
+      }
+      if (item.kind === 'coaster') return [{ kicker: coasterDe.found, title: coasterDe.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
+      const { id, unlock, coins } = item.row;
+      return [{ kicker: coasterDe.row, title: coasterDe.rows[id], lines: [coasterDe.prize(unlock ? coasterDe.prizes[unlock] : careerDe.coins(coins))], picture: h('div', { class: 'ceremony__crowd' }, ...picturesOf(id)), medal: null }];
+    })
+  ];
+};
+
+const picturesOf = (row: string): HTMLElement[] => (COASTER_ROWS.find(({ id }) => id === row)?.coasters ?? []).map(({ id }) => coasterPicture(id));
+
+/** Verleihung: je Ehrung eine Seite, Escape überspringt den Rest. */
+export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: (medal: boolean) => void): Promise<void> =>
+  new Promise((resolve) => {
+    const pages = pagesOf(items);
+    if (pages.length === 0) return resolve();
+    const opener = document.activeElement;
+    const t = medalDe.award;
+    const stageHost = h('div', { class: 'ceremony__stage', 'aria-hidden': 'true' });
+    const body = h('div', { class: 'ceremony__text', 'aria-live': 'polite' });
+    const dialog = h('dialog', { class: 'dialog ceremony', 'aria-labelledby': 'ceremony-title' });
+    let stage: MedalStage | null = null;
+    let at = -1;
+    const next = button('', () => turn(), 'primary');
+    const skip = button(t.skip, () => dialog.close(), 'ghost');
+    const turn = (): void => {
+      at += 1;
+      const page = pages[at];
+      if (!page) return dialog.close();
+      const { kicker, title, lines, picture, medal, metal } = page;
+      dialog.dataset.metal = metal ?? '';
+      if (medal) {
+        const entry = medalById(medal);
+        stageHost.querySelectorAll(':scope > :not(canvas)').forEach((node) => node.remove());
+        try {
+          stage ??= new MedalStage(stageHost, calm);
+          if (entry) void stage.show(entry);
+        } catch {
+          // Ohne zweite Grafikfläche tut es das Bild.
+          stageHost.replaceChildren(medalPicture(medal));
+        }
+      } else {
+        stage?.dispose();
+        stage = null;
+        stageHost.replaceChildren(...(picture ? [picture] : []));
+      }
+      body.replaceChildren(h('small', {}, kicker), h('h2', { id: 'ceremony-title' }, title), ...lines.map((line) => h('p', {}, line)));
+      const last = at === pages.length - 1;
+      next.textContent = last ? t.done : t.next;
+      skip.hidden = last;
+      onPage(medal !== null || picture?.className === 'ceremony__crowd');
+    };
+    dialog.append(stageHost, body, h('div', { class: 'dialog__actions' }, skip, next));
+    dialog.addEventListener('close', () => {
+      stage?.dispose();
+      dialog.remove();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      resolve();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    turn();
+    next.focus({ preventScroll: true });
+  });

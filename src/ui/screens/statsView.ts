@@ -1,4 +1,3 @@
-import { ACHIEVEMENTS } from '../../game/career/achievements';
 import { goalById } from '../../game/career/dailyGoal';
 import { finishRate } from '../../game/career/stats';
 import { threeDartAverage } from '../../game/rules/average';
@@ -63,12 +62,6 @@ export const modeRows = ({ stats }: SaveV2): [string, string][] =>
   Object.entries(stats.perMode)
     .filter(([mode, { played }]) => played > 0 && mode in de.modeNames)
     .map(([mode, { played, won }]) => [de.modeNames[mode as keyof typeof de.modeNames], careerDe.stats.played(played, won)]);
-
-export const achievementRows = ({ achievements }: SaveV2): { id: string; name: string; text: string; day: string | null }[] =>
-  ACHIEVEMENTS.map(({ id }) => {
-    const [name, text] = careerDe.achievements.list[id];
-    return { id, name, text, day: achievements[id] ?? null };
-  });
 
 export const dailyView = ({ daily }: SaveV2): { text: string; progress: number; target: number; done: boolean } | null => {
   const goal = daily && goalById(daily.goalId);

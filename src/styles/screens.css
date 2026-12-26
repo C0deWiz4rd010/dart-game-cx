@@ -1746,28 +1746,13 @@
   column-gap: 0.8rem;
 }
 
-.awards__medal {
+.awards__item .medal {
   grid-row: span 2;
-  display: grid;
-  place-items: center;
   width: 40px;
-  height: 40px;
-  border: 2px dashed var(--line);
-  border-radius: 50%;
-  font-size: 1.3rem;
-}
-
-.awards__item--done .awards__medal {
-  border: 0;
-  background: linear-gradient(#ffdc8e, #dfa03a);
-  color: #2b1808;
+  height: 52px;
 }
 
 .awards__item small {
-  color: var(--muted);
-}
-
-.awards__item:not(.awards__item--done) strong {
   color: var(--muted);
 }
 
@@ -1898,6 +1883,10 @@
   transform: translateX(-50%);
 }
 
+.bar__card p {
+  text-wrap: balance;
+}
+
 .bar__card h2 {
   padding-inline: 2.4rem;
   font-size: 1.5rem;
@@ -1949,6 +1938,11 @@
     left: auto;
     width: min(400px, 46%);
     transform: none;
+  }
+
+  /* Hier ist es eng, der Text läuft sonst unter das Kreuz. */
+  .bar__card p {
+    padding-inline: 2.4rem;
   }
 }
 
@@ -2722,14 +2716,14 @@
   overflow: hidden;
 }
 
-.album--sets .screen__view {
+.album--model .screen__view {
   background: radial-gradient(closest-side, rgba(110, 70, 38, 0.92), rgba(29, 17, 10, 0.9));
   cursor: grab;
   pointer-events: auto;
 }
 
 /* Fehlendes nur als Umriss */
-.album--sets .screen__view.is-open canvas {
+.album--model .screen__view.is-open canvas {
   filter: brightness(0) drop-shadow(0 0 1px #ffe3a6) drop-shadow(0 0 5px rgba(255, 200, 110, 0.7));
 }
 
@@ -3010,4 +3004,192 @@
 
 .album p:empty {
   display: none;
+}
+
+/* Orden und Bierdeckel */
+.medal,
+.coaster {
+  display: inline-block;
+  flex: none;
+  background-repeat: no-repeat;
+}
+
+.medal {
+  width: 62px;
+  height: 80px;
+  filter: drop-shadow(0 2px 2px rgba(40, 20, 5, 0.45));
+}
+
+.coaster {
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 2px 2px rgba(40, 20, 5, 0.5));
+}
+
+.coaster--big {
+  justify-self: center;
+  width: min(260px, 62vw);
+  height: min(260px, 62vw);
+}
+
+.sticker--open .medal,
+.sticker--open .coaster,
+.coaster.is-open {
+  filter: brightness(0) opacity(0.3);
+}
+
+.sticker--bronze,
+.seal--bronze {
+  --rim: #b0703a;
+}
+
+.sticker--silber,
+.seal--silber {
+  --rim: #a9b4bd;
+}
+
+.sticker--gold,
+.seal--gold {
+  --rim: #e5ac2c;
+}
+
+.sticker--platin,
+.seal--platin {
+  --rim: #7fb9e6;
+}
+
+.sticker--coaster {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.album__row {
+  grid-column: 1 / -1;
+}
+
+.album__row h2 {
+  margin: 0.3rem 0 0;
+  border-bottom: 2px solid rgba(120, 80, 40, 0.35);
+  color: #5a3a22;
+  font-size: 1.15rem;
+}
+
+.screen--album.album--flat.album--page {
+  grid-template-rows: 0 minmax(0, 1fr);
+}
+
+.album__lead {
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.wearing {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.coasters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 0.3rem;
+}
+
+.coasters .coaster {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.ceremony {
+  --shine: #f5b52e;
+  display: grid;
+  gap: 0.8rem;
+  max-height: 94dvh;
+  overflow: hidden auto;
+  text-align: center;
+}
+
+.ceremony:not([open]) {
+  display: none;
+}
+
+.ceremony[data-metal='bronze'] {
+  --shine: #c98549;
+}
+
+.ceremony[data-metal='silber'] {
+  --shine: #d3d8dd;
+}
+
+.ceremony[data-metal='platin'] {
+  --shine: #a9d4f5;
+}
+
+.ceremony__stage {
+  display: grid;
+  place-items: center;
+  height: min(300px, 40dvh);
+  border-radius: 12px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--shine) 42%, transparent), transparent), #22130b;
+  overflow: hidden;
+}
+
+.ceremony__crowd {
+  display: flex;
+  flex-wrap: wrap;
+  place-content: center;
+  gap: 0.2rem;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.ceremony__crowd .medal {
+  width: 47px;
+  height: 60px;
+}
+
+.ceremony__crowd .coaster {
+  width: 58px;
+  height: 58px;
+}
+
+.ceremony__stage > .coaster {
+  width: 190px;
+  height: 190px;
+}
+
+.ceremony__text small {
+  color: var(--shine);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ceremony__text h2 {
+  margin: 0.1rem 0 0.3rem;
+}
+
+.ceremony__text p {
+  margin: 0.2rem 0;
+}
+
+.ceremony .dialog__actions {
+  justify-content: center;
+}
+
+@media (max-height: 460px) {
+  .ceremony {
+    grid-template-columns: auto minmax(0, 1fr);
+    width: min(640px, 94vw);
+  }
+
+  .ceremony__stage {
+    grid-row: span 2;
+    width: 220px;
+    height: 66dvh;
+  }
+
+  .ceremony .dialog__actions {
+    align-items: center;
+  }
 }

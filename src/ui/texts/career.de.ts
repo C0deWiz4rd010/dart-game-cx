@@ -125,31 +125,9 @@ export const careerDe = {
       sieg: 'Gewinne ein Match gegen einen Gegner'
     } as Record<string, string>
   },
-  achievements: {
-    title: 'Erfolge',
-    unlocked: (id: string): string => `Erfolg: ${careerDe.achievements.list[id]?.[0] ?? id}`,
-    summary: (ids: readonly string[]): string => `${ids.length > 1 ? 'Erfolge' : 'Erfolg'}: ${ids.map((id) => careerDe.achievements.list[id]?.[0] ?? id).join(', ')}`,
-    since: (day: string) => `Seit dem ${day.split('-').reverse().join('.')}`,
-    reached: 'Erreicht',
-    open: 'Noch offen',
-    count: (n: number, all: number) => `${n} von ${all}`,
-    list: {
-      erstesLeg: ['Erstes Leg', 'Gewinne ein Leg gegen einen Gegner'],
-      hunderter: ['Dreistellig', 'Wirf 100 Punkte oder mehr in einer Aufnahme'],
-      erste180: ['Einhundertachtzig!', 'Wirf dreimal Triple 20 in einer Aufnahme'],
-      hohesFinish: ['Hohes Finish', 'Checke 100 oder mehr aus'],
-      tausendDarts: ['Warmer Arm', 'Wirf 1.000 Darts in X01-Spielen'],
-      fuenfzigLegs: ['Dauerbrenner', 'Gewinne 50 Legs'],
-      stammgast: ['Stammgast', 'Schlag alle Gegner in der Kneipe'],
-      vereinsmeister: ['Vereinsmeister', 'Schlag Bruno und Dr. Frost'],
-      stadtmeister: ['Stadtmeister', 'Gewinne die Stadtmeisterschaft'],
-      revanche: ['Doppelt hält besser', 'Schlag denselben Gegner zweimal'],
-      steckerZiehen: ['Stecker gezogen', 'Schlag den DART-O-MAT in der Arcade-Liga']
-    } as Record<string, readonly [name: string, text: string]>
-  },
   stats: {
     title: 'Statistik',
-    tile: 'Schnitt, Bestwerte und Erfolge',
+    tile: 'Schnitt, Bestwerte und Orden',
     averageText: 'Punkte im Schnitt mit drei Darts',
     trend: (n: number) => `Schnitt der letzten ${n} Legs. Gefüllt heißt gewonnen.`,
     trendText: (values: number[]) => `Verlauf des Schnitts, ältestes Leg zuerst: ${values.join(', ')}`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../src/game/ai/roster';
-import { ACHIEVEMENTS, newAchievements } from '../src/game/career/achievements';
+import { newMedals } from '../src/game/album/medals';
 import {
   UNLOCKS, bookMatch, bookRecord, buy, canStartCup, careerConfig, isUnlocked, openMatches, startCup, withDaily, type CareerMatch
 } from '../src/game/career/career';
@@ -222,16 +222,17 @@ describe('Münzen und Freischaltungen', () => {
   });
 });
 
+/** Die Erfolge aus der Zeit vor den Orden. Ihre Kennungen stehen in alten Spielständen. */
+const ELEVEN = ['erstesLeg', 'hunderter', 'erste180', 'hohesFinish', 'tausendDarts', 'fuenfzigLegs', 'stammgast', 'vereinsmeister', 'stadtmeister', 'revanche', 'steckerZiehen'];
+
 describe('Erfolge', () => {
-  it('sind elf, alle erreichbar und werden einmal mit Datum vermerkt', () => {
-    expect(ACHIEVEMENTS).toHaveLength(11);
-    expect(ACHIEVEMENTS.map((a) => a.id).sort()).toEqual(Object.keys(careerDe.achievements.list).sort());
-    expect(newAchievements(defaultSave())).toEqual([]);
+  it('sind als Orden alle erreichbar und werden einmal mit Datum vermerkt', () => {
+    expect(newMedals(defaultSave())).toEqual([]);
     const cup = winCup(cityPlayer());
     const champion = win({ ...cup, career: { ...cup.career, league: { automat1: 1 } } }, 'heinz');
     const stats = { ...champion.stats, darts: 1000, legsWon: 50, highestVisit: 180, count180: 1, highestCheckout: 100 };
     const save = { ...champion, stats };
-    expect([...Object.keys(champion.achievements), ...newAchievements(save)].sort()).toEqual(ACHIEVEMENTS.map((a) => a.id).sort());
+    expect([...Object.keys(champion.achievements), ...newMedals(save)]).toEqual(expect.arrayContaining(ELEVEN));
     expect(champion.achievements.stammgast).toBe(DAY);
     const again = bookMatch(champion, find(champion, 'mia'), [2, 0], '2026-12-25');
     expect(again.achievements).toEqual([]);

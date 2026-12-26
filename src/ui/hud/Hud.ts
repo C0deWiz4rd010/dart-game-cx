@@ -1,4 +1,6 @@
 import { de } from '../strings.de';
+import { medalPicture } from '../medalPicture';
+import { medalDe } from '../texts/medals.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
@@ -41,6 +43,8 @@ interface SideView {
   root: HTMLElement;
   initial: HTMLElement;
   name: HTMLElement;
+  rank: HTMLElement;
+  pins: HTMLElement;
   score: HTMLElement;
   note: HTMLElement;
   units: HTMLElement;
@@ -48,7 +52,7 @@ interface SideView {
 
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
-  <span class="side-card__name"></span>
+  <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
   <span class="side-card__note"></span>
@@ -129,7 +133,9 @@ export class Hud {
     this.sides = [...root.querySelectorAll<HTMLElement>('.side-card')].map((side) => ({
       root: side,
       initial: side.querySelector('.portrait') as HTMLElement,
-      name: side.querySelector('.side-card__name') as HTMLElement,
+      name: side.querySelector('.side-card__name > span') as HTMLElement,
+      rank: side.querySelector('.rank') as HTMLElement,
+      pins: side.querySelector('.pins') as HTMLElement,
       score: side.querySelector('.side-card__score') as HTMLElement,
       note: side.querySelector('.side-card__note') as HTMLElement,
       units: side.querySelector('.side-card__units') as HTMLElement
@@ -221,6 +227,13 @@ export class Hud {
     else view.root.removeAttribute('aria-current');
     put(view.initial.firstElementChild as HTMLElement, side.name.slice(0, 1).toUpperCase());
     put(view.name, side.name);
+    put(view.rank, side.rank);
+    const pins = side.pins.join();
+    if (view.pins.dataset.ids !== pins) {
+      view.pins.dataset.ids = pins;
+      view.pins.replaceChildren(...side.pins.map(medalPicture));
+      view.pins.title = side.pins.map(medalDe.nameOf).join(', ');
+    }
     put(view.score, side.score);
     put(view.note, side.note);
     put(view.units, model.unitsToWin > 1 ? de.hud.legs(side.units) : '');

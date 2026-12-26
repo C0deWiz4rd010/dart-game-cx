@@ -1,3 +1,4 @@
+import { hasMedal, MEDALS } from '../../game/album/medals';
 import { rivalById } from '../../game/ai/roster';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
@@ -15,7 +16,9 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
+import { medalDe } from '../texts/medals.de';
 import { quips } from '../texts/quips.de';
+import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { namesOf, requestOf, type SetupChoice } from './setup';
@@ -156,6 +159,17 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     const { cupsWon, tier } = app.save.career;
     const t = barDe.cups;
     return { title: barDe.places.pokale, text: cupsWon > 0 ? t.won(cupsWon) : tier === 'stadt' ? t.none : t.locked, actions: [{ label: t.go, run: () => router.go('career') }] };
+  },
+  orden: ({ app, router }) => {
+    const own = MEDALS.filter(({ id }) => hasMedal(app.save, id)).length;
+    return {
+      title: medalDe.title,
+      text: own > 0 ? medalDe.caseText(own, MEDALS.length) : medalDe.none,
+      actions: [{ label: medalDe.all, run: () => {
+        albumStart.tab = 'medals';
+        router.go('album');
+      } }]
+    };
   },
   tafel: ({ app, router }) => {
     const best = bestLeg(app.save);
