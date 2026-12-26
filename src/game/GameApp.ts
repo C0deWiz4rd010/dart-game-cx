@@ -296,6 +296,7 @@ export class GameApp {
         onSigns: () => undefined,
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
         zoom: (by) => this.scene.bar.zoom(by),
+        center: () => this.scene.bar.center(),
         approach: (id) => this.scene.bar.walkTo(id),
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),

@@ -19,9 +19,12 @@ Kneipe, Spielhalle und ab der Stadtmeisterschaft die Stadthalle sind begehbar, E
 | | Tastatur und Maus | Handy |
 |---|---|---|
 | Gehen | WASD, schneller mit Umschalttaste, oder Klick auf den Boden | Knopf unten links oder Tipp auf den Boden |
-| Umsehen | ziehen mit linker oder rechter Maustaste, Pfeil links und rechts | mit dem anderen Daumen ziehen |
+| Umsehen | ziehen mit linker, mittlerer oder rechter Maustaste, Pfeil links und rechts | mit dem anderen Daumen ziehen |
+| Kamera zurück hinter die Figur | Klick mit der mittleren Taste oder R | – |
 | Näher oder weiter | Mausrad, bis zur eigenen Sicht | – |
 | Benutzen, ansprechen | E, Enter oder Klick | Knopf unten rechts oder Tipp |
+
+Der Blick geht dorthin, wohin du ziehst. Beide Richtungen und das Tempo lassen sich in den Optionen ändern.
 
 ## Als App installieren
 

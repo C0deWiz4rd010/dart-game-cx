@@ -81,6 +81,8 @@ export interface BarPort {
   turn(yaw: number, pitch: number): void;
   /** Kamera heran (unter 1) oder weg (über 1). */
   zoom(by: number): void;
+  /** Kamera zurück hinter die Figur. */
+  center(): void;
   /** Geht zu Fuß zu einem Ort oder Gast. */
   approach(id: TargetId): void;
   steer(steering: Steering): void;

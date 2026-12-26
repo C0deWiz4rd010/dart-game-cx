@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FollowCamera, fovOf } from '../src/game/bar/camera';
+import { FollowCamera, fovOf, turnOf } from '../src/game/bar/camera';
 import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, untilWall, type FloorPlan, type Spot } from '../src/game/bar/floor';
 import { TapGesture, pickTarget } from '../src/game/bar/TapGesture';
 import { Stroll } from '../src/game/bar/Stroll';
@@ -299,6 +299,43 @@ describe('Gehen mit Tasten', () => {
         for (let i = 0; i < 60; i += 1) last = far();
       }
     }
+  });
+
+  it('der Blick geht dorthin, wohin man zieht, und lässt sich umkehren', () => {
+    const look = new FollowCamera(0);
+    const ahead = (): { x: number; y: number } => {
+      const { eye, target } = look.place({ x: 0, z: 2.4 }, 1.4, 1.6, 16);
+      return { x: target.x - eye.x, y: target.y - eye.y };
+    };
+    const before = ahead();
+    const { yaw, pitch } = turnOf({ x: 60, y: 40 }, 1200, {});
+    look.drag(yaw, pitch);
+    for (let i = 0; i < 60; i += 1) look.glide(16, false);
+    // Beim Blick zur Theke liegt rechts die negative Seite.
+    expect(ahead().x).toBeLessThan(before.x - 0.1);
+    expect(ahead().y).toBeLessThan(before.y - 0.05);
+    expect(look.yaw).toBeCloseTo(yaw, 3);
+    const flipped = turnOf({ x: 60, y: 40 }, 1200, { flipX: true, flipY: true, lookSpeed: 2 });
+    expect([flipped.yaw, flipped.pitch]).toEqual([-2 * yaw, -2 * pitch]);
+  });
+
+  it('am Anschlag klebt der Blick nicht fest', () => {
+    const look = new FollowCamera(0);
+    look.drag(0, -5);
+    for (let i = 0; i < 60; i += 1) look.glide(16, false);
+    const low = look.pitch;
+    look.drag(0, 0.1);
+    for (let i = 0; i < 60; i += 1) look.glide(16, false);
+    expect(look.pitch).toBeCloseTo(low + 0.1, 3);
+  });
+
+  it('die Kamera lässt sich hinter die Figur zurückstellen', () => {
+    const stroll = new Stroll(PUB, { x: 0, z: 2 }, 1);
+    stroll.look.turn(2, 0.3);
+    stroll.look.center(stroll.walker.heading);
+    for (let t = 0; t < 1500; t += 16) stroll.step(16, false);
+    expect(stroll.look.yaw).toBeCloseTo(1, 2);
+    expect(stroll.look.pitch).toBeCloseTo(-0.2, 2);
   });
 
   it('nach einem Tipp folgt die Kamera wieder', () => {

@@ -35,9 +35,9 @@ const decor: Record<DecorId, readonly [string, string]> = {
 
 export const barDe = {
   title: 'Zum Pfeil',
-  stage: 'W, A, S und D oder Pfeil hoch und runter gehen, mit Umschalttaste schneller. Pfeil links und rechts drehen den Blick, E oder Enter benutzt, was vor dir ist.',
+  stage: 'W, A, S und D oder Pfeil hoch und runter gehen, mit Umschalttaste schneller. Pfeil links und rechts drehen den Blick, R stellt ihn zurück, E oder Enter benutzt, was vor dir ist.',
   touch: 'Laufen mit dem Knopf unten links, Ziehen dreht den Blick. Oder tippe dorthin, wo du hinwillst.',
-  mouse: 'Laufen mit WASD, schneller mit Umschalttaste. Maus ziehen dreht den Blick, das Mausrad holt ihn heran, E benutzt.',
+  mouse: 'Laufen mit WASD, schneller mit Umschalttaste. Maus ziehen dreht den Blick, das Mausrad zoomt, ein Klick darauf stellt die Kamera zurück. E benutzt.',
   enter: 'Reingehen',
   enterText: 'Durch die Kneipe gehen, Gegner treffen',
   places,

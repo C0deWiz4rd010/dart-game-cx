@@ -240,3 +240,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2Z | Eine weiter gehaltene Taste schließt keine Karte, die gerade aufging | „Wohin?“ beim Laufen angeklickt blitzte sonst nur auf | `onKey` in `ui/screens/bar.ts` | – |
 | 2Z | Aufträge zählen, wo der Pfeil steckt, nicht was der Modus dafür gibt | In Gebietskampf und Drei gewinnt zählte sonst kein Treffer | `hit` in `extras/errands.ts` | – |
 | 2Z | „Zu zweit“ und „Allein“ zeigen Bilder statt Buchstaben | Das angeforderte Porträt gab es nie | `ui/screens/opponents.ts` | – |
+| 2Z | Der Blick geht dorthin, wohin man zieht, bei Maus und Finger. Umkehren je Achse und Tempo stehen in den Optionen | Johns Wunsch, das Schieben des Raums fühlte sich verkehrt an | `turnOf` in `bar/camera.ts` | Tempo am Handy |
+| 2Z | Die mittlere Maustaste dreht nur den Blick, ein kurzer Klick oder R stellt die Kamera hinter die Figur | Johns Wunsch. Gehen bleibt der linken Taste, sonst liefe man beim Umsehen versehentlich los | `bar.ts`, `FollowCamera.center` | – |
+| 2Z | Drehung und Zoom laufen Hundertstel nach, bei „Weniger Bewegung“ dreht der Blick sofort | Glättet Ruckler der Maus | `glide` in `bar/camera.ts` | Fühlt es sich direkt genug an? |

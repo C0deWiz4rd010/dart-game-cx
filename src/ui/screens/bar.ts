@@ -1,4 +1,5 @@
 import type { DecorId } from '../../game/bar/decor';
+import { turnOf } from '../../game/bar/camera';
 import { isPlace, type CardId, type TargetId } from '../../game/bar/places';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
@@ -21,8 +22,8 @@ export const barWanted = (): boolean => new URLSearchParams(window.location.sear
 const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'turnLeft' | 'turnRight'> = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight'
 };
-/** Ein Zug über das halbe Bild dreht etwa um 65 Grad. */
-const TURN_PER_WIDTH = 2.3;
+/** Maustasten: links geht und dreht, Mitte und rechts drehen nur. */
+const BUTTON = { left: 0, middle: 1, right: 2 };
 const STICK_TURN = 0.45;
 /** Eine Raste des Mausrads (100 Bildpunkte) ändert den Abstand um etwa 14 Prozent. Ein Touchpad schickt viele kleine Schritte. */
 const ZOOM_PER_PX = 0.0013;
@@ -276,14 +277,13 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     return { x: event.clientX - left, y: event.clientY - top };
   };
 
-  let lookOnly = false;
+  let pressedWith = BUTTON.left;
   stage.addEventListener('contextmenu', (event) => event.preventDefault());
-  // Ein Klick soll den Rahmen für die Tastatur nicht einschalten.
+  // Ein Klick soll den Rahmen für die Tastatur nicht einschalten, die mittlere Taste nicht das Rollen des Browsers.
   stage.addEventListener('mousedown', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', (event) => {
-    // Die rechte Taste dreht nur den Blick, sie geht nirgends hin.
-    if (![0, 2].includes(event.button) || !ready || isEcho(event)) return;
-    lookOnly = event.button === 2;
+    if (!Object.values(BUTTON).includes(event.button) || !ready || isEcho(event)) return;
+    pressedWith = event.button;
     try {
       stage.setPointerCapture(event.pointerId);
     } catch {
@@ -295,14 +295,14 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     const by = gesture.move(event.pointerId, pixel(event));
     if (!by) return;
     stage.classList.add('is-dragging');
-    // Man schiebt den Raum, nicht den Kopf: Ziehen nach rechts holt, was links liegt.
-    const k = TURN_PER_WIDTH / Math.min(stage.clientWidth, 620);
-    app.bar.turn(by.x * k, by.y * k * 0.7);
+    const { yaw, pitch } = turnOf(by, stage.clientWidth, app.save.settings);
+    app.bar.turn(yaw, pitch);
   });
   stage.addEventListener('pointerup', (event) => {
     const at = gesture.lift(event.pointerId, pixel(event), event.timeStamp);
     stage.classList.remove('is-dragging');
-    if (!at || lookOnly) return;
+    if (at && pressedWith === BUTTON.middle) app.bar.center();
+    if (!at || pressedWith !== BUTTON.left) return;
     close();
     const sign = walking ? null : signAt(at);
     if (sign) app.bar.approach(sign);
@@ -336,6 +336,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       event.preventDefault();
       return openCard(near);
     }
+    if (event.code === 'KeyR' && event.type === 'keydown' && !event.repeat && ready && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) return app.bar.center();
     if (!(event.code in KEYS)) return;
     // Loslassen zählt immer, auch mit gedrückter Strg-Taste. Sonst liefe die Figur von allein weiter.
     if (event.type === 'keyup') held.delete(event.code);

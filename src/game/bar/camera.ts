@@ -39,6 +39,29 @@ const HANDS_OFF_MS = 1400;
 /** Rückt die Wand heran, muss die Kamera sofort weichen. Zurück darf sie sich Zeit lassen. */
 const EASE_OUT = 3;
 const EASE_SIDE = 5;
+/** Der Blick läuft dem Finger um Hundertstel nach. Das glättet Ruckler und lässt ihn weich ausrollen. */
+const EASE_LOOK = 24;
+const EASE_CENTER = 7;
+const EASE_ZOOM = 12;
+
+/** Ein Zug über die ganze Bühne dreht um so viel, Bogenmaß. Hoch und runter braucht es weniger. */
+const TURN_PER_WIDTH = 2.3;
+const PITCH_SHARE = 0.7;
+const WIDEST_PX = 620;
+
+/** Wie der Spieler sich umsehen möchte. Fehlt etwas, gilt: Der Blick geht dorthin, wohin man zieht. */
+export interface LookTaste {
+  flipX?: boolean;
+  flipY?: boolean;
+  lookSpeed?: number;
+}
+
+/** Zug in Bildpunkten (nach rechts und nach unten positiv) als Drehung der Kamera. */
+export const turnOf = (by: { x: number; y: number }, width: number, { flipX, flipY, lookSpeed = 1 }: LookTaste): { yaw: number; pitch: number } => {
+  const k = (TURN_PER_WIDTH * lookSpeed) / Math.min(width, WIDEST_PX);
+  // Der Winkel wächst nach links.
+  return { yaw: by.x * k * (flipX ? 1 : -1), pitch: by.y * k * PITCH_SHARE * (flipY ? 1 : -1) };
+};
 
 export interface Eye {
   eye: Vec3;
@@ -80,6 +103,10 @@ export class FollowCamera {
   private farSpace: ViewSpace = { ...PUB_VIEW, box: { ...PUB_VIEW.box, minY: FAR_MIN_Y } };
   /** So weit weg möchte der Spieler die Kamera haben. */
   private wish = DISTANCE;
+  /** So weit ist der Zoom schon. */
+  private range = DISTANCE;
+  /** Drehung, die noch aussteht. */
+  private rest = { yaw: 0, pitch: 0, ease: EASE_LOOK };
   private distance = DISTANCE;
   private shoulder: number | null = null;
   private quietMs = HANDS_OFF_MS;
@@ -104,6 +131,31 @@ export class FollowCamera {
     this.quietMs = 0;
   }
 
+  /** Wie `turn`, aber weich verteilt auf die nächsten Bilder. */
+  drag(yaw: number, pitch: number): void {
+    const { rest } = this;
+    if (rest.ease !== EASE_LOOK) this.rest = { yaw: 0, pitch: 0, ease: EASE_LOOK };
+    this.rest.yaw += yaw;
+    // Über den Anschlag hinaus sammelt sich nichts an, sonst klebte der Blick dort fest.
+    this.rest.pitch = clamp(this.pitch + this.rest.pitch + pitch, PITCH.min, PITCH.max) - this.pitch;
+    this.quietMs = 0;
+  }
+
+  /** Zurück hinter die Figur, im üblichen Abstand. */
+  center(heading: number): void {
+    this.wish = DISTANCE;
+    this.rest = { yaw: angleTo(this.yaw, heading + this.aside), pitch: PITCH.start - this.pitch, ease: EASE_CENTER };
+  }
+
+  /** Ein Bild weiter mit dem, was von `drag` und `center` noch aussteht. */
+  glide(dtMs: number, calm: boolean): void {
+    const { yaw, pitch, ease } = this.rest;
+    if (yaw === 0 && pitch === 0) return;
+    const share = calm || Math.hypot(yaw, pitch) < 1e-4 ? 1 : 1 - Math.exp((-ease * dtMs) / 1000);
+    this.turn(yaw * share, pitch * share);
+    this.rest = { yaw: yaw * (1 - share), pitch: pitch * (1 - share), ease };
+  }
+
   /** Kamera heran oder weg, `by` ist der Faktor. */
   zoom(by: number): void {
     // Unter dieser Nähe füllt die Figur nur das Bild, also gleich bis zu den Augen.
@@ -120,7 +172,8 @@ export class FollowCamera {
   snap(heading: number): void {
     this.yaw = heading + this.aside;
     this.pitch = PITCH.start;
-    this.distance = this.wish;
+    this.distance = this.range = this.wish;
+    this.rest = { yaw: 0, pitch: 0, ease: EASE_LOOK };
     this.shoulder = null;
   }
 
@@ -139,17 +192,20 @@ export class FollowCamera {
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
     const y = headY + 0.06;
+    this.range += (this.wish - this.range) * (1 - Math.exp((-EASE_ZOOM * dtMs) / 1000));
+    if (Math.abs(this.wish - this.range) < 0.002) this.range = this.wish;
+    const { range } = this;
     const back = { x: -dir.x, y: -dir.y, z: -dir.z };
     const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.space);
     const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
     const freeAt = (shoulder: number): number => {
       const from = pivotAt(shoulder);
-      const near = Math.min(reach(from, back, this.space), this.wish, DISTANCE);
+      const near = Math.min(reach(from, back, this.space), range, DISTANCE);
       // Erst jenseits des üblichen Abstands zählt die höhere Grenze, sonst spränge die Kamera beim Herauszoomen heran.
-      return this.wish > DISTANCE ? Math.max(near, Math.min(reach(from, back, this.farSpace), this.wish)) : near;
+      return range > DISTANCE ? Math.max(near, Math.min(reach(from, back, this.farSpace), range)) : near;
     };
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
-    const most = Math.min((aspect < 1 ? SHOULDER.tall : SHOULDER.wide) * Math.min(this.wish, 1), side);
+    const most = Math.min((aspect < 1 ? SHOULDER.tall : SHOULDER.wide) * Math.min(range, 1), side);
     let best = 0;
     for (let i = 1, top = freeAt(0); i <= SHOULDER_STEPS; i += 1) {
       const shoulder = (most * i) / SHOULDER_STEPS;

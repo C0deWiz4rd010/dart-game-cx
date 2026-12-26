@@ -170,6 +170,10 @@ export const de = {
   settings: {
     title: 'Optionen',
     throwing: (name: string) => (name === 'Du' ? 'Werfen' : `Werfen: ${name}`),
+    looking: 'Umsehen in den Räumen',
+    lookSpeed: 'Tempo der Kamera',
+    flipX: 'Links und rechts umkehren',
+    flipY: 'Hoch und runter umkehren',
     senses: 'Ton und Bild',
     assist: 'Wurfhilfe',
     assists: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig (ohne Timing)' },
@@ -262,7 +266,7 @@ export const de = {
       ['Loslassen', 'Lass los, wenn der Ring das Fadenkreuz berührt. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'],
       ['Abbrechen', 'Zieh den Finger weg, lass sofort wieder los oder drück Escape. Der Dart bleibt in der Hand.'],
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.'],
-      ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, das Mausrad zoomt bis zur eigenen Sicht, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links und drehst mit dem anderen Daumen.']
+      ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, egal mit welcher Taste. Das Mausrad zoomt bis zur eigenen Sicht, ein Klick darauf oder R stellt die Kamera wieder hinter dich, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links und drehst mit dem anderen Daumen.']
     ] as const
   },
   card: {

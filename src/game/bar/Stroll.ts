@@ -56,7 +56,8 @@ export class Stroll {
   step(dtMs: number, calm: boolean): boolean {
     const { walker, look } = this;
     const { ahead, side, turn, run } = this.keys;
-    if (turn !== 0) look.turn(-turn * KEY_TURN * dtMs, 0);
+    if (turn !== 0) look.drag(-turn * KEY_TURN * dtMs, 0);
+    look.glide(dtMs, calm);
     if (ahead !== 0 || side !== 0) {
       this.byHand = true;
       look.talking = false;

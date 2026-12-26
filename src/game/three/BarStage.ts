@@ -301,7 +301,13 @@ export class BarStage {
 
   /** Blick drehen, Winkel im Bogenmaß. */
   turn(yaw: number, pitch: number): void {
-    this.look.turn(yaw, pitch);
+    this.look.drag(yaw, pitch);
+    this.stroll.idleMs = 0;
+  }
+
+  /** Kamera zurück hinter die Figur. */
+  center(): void {
+    this.look.center(this.walker.heading);
     this.stroll.idleMs = 0;
   }
 

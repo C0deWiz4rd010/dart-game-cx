@@ -62,6 +62,10 @@ export interface SettingsV2 {
   palette: 'classic' | 'colorblind';
   /** Einmal drücken zum Ausholen, noch einmal zum Werfen. */
   pressToThrow: boolean;
+  /** Umsehen in den Räumen, siehe `LookTaste`. Fehlt in älteren Ständen. */
+  flipX?: boolean;
+  flipY?: boolean;
+  lookSpeed?: number;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
   pixels?: boolean;
 }
@@ -340,6 +344,9 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       reducedMotion: asOneOf(settings.reducedMotion, ['system', 'on', 'off'], base.settings.reducedMotion),
       palette: asOneOf(settings.palette, ['classic', 'colorblind'], base.settings.palette),
       pressToThrow: asBool(settings.pressToThrow, base.settings.pressToThrow),
+      ...(settings.flipX === true && { flipX: true }),
+      ...(settings.flipY === true && { flipY: true }),
+      ...(settings.lookSpeed !== undefined && { lookSpeed: asNumber(settings.lookSpeed, 0.5, 2, 1) }),
       ...(settings.pixels === true && { pixels: true })
     },
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,
