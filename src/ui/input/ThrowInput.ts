@@ -12,6 +12,8 @@ export interface ThrowInputPort {
   boardAt(clientX: number, clientY: number): PointMm | null;
   pressToThrow(): boolean;
   onThrow(aim: PointMm, holdMs: number, kind: InputKind): void;
+  /** Taste S: Punkte der Aufnahme sichern. */
+  onBank(): void;
   onAbort(reason: 'early' | 'cancel'): void;
 }
 
@@ -151,6 +153,10 @@ export class ThrowInput {
         this.hover = null;
         this.machine.down({ x: 0, y: 0 }, event.timeStamp, 'key');
       }
+      return true;
+    }
+    if (event.key.toLowerCase() === 's' && !event.repeat) {
+      this.port.onBank();
       return true;
     }
     if (!this.keyboard.keydown(event.key, event.shiftKey, event.repeat, event.timeStamp)) return false;

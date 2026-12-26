@@ -42,7 +42,11 @@ export const DECOR: readonly Decor[] = [
   },
   { id: 'schild', site: 'spielhalle', parts: [], at: { x: 4.9, z: 3.05 }, stand: { x: 1.6, z: 2.2 } },
   { id: 'leuchtboden', site: 'spielhalle', low: true, parts: [], at: { x: 0, z: 1.3 }, stand: { x: 0.3, z: 2.9 } },
-  { id: 'discokugel', site: 'spielhalle', parts: [], at: { x: 0, z: 2.35 }, stand: { x: -0.4, z: 0.75 } }
+  {
+    id: 'discokugel', site: 'spielhalle', parts: [], at: { x: 0, z: 2.35 }, stand: { x: -0.4, z: 0.75 },
+    // Die Kamera soll nicht hineinfahren.
+    solid: { minX: -0.3, maxX: 0.3, minY: 2.32, maxY: 3.16, minZ: 2.05, maxZ: 2.65 }
+  }
 ];
 
 /** Was es an diesem Ort zu kaufen gibt. In der Stadthalle nichts. */

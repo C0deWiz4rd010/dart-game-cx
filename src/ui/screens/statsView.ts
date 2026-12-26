@@ -3,6 +3,9 @@ import { goalById } from '../../game/career/dailyGoal';
 import { finishRate } from '../../game/career/stats';
 import { threeDartAverage } from '../../game/rules/average';
 import type { LegLog, SaveV2 } from '../../game/save/schema';
+import { engineFor } from '../../game/flow/matchSetup';
+import type { ModeId } from '../../game/flow/modeEngine';
+import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { formatName } from '../hud/matchView';
 import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
@@ -45,7 +48,7 @@ export const bestRows = ({ bests }: SaveV2): [string, string][] =>
   Object.entries(bests)
     .filter((entry): entry is [string, number] => typeof entry[1] === 'number' && entry[1] > 0)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => [formatName(key), key === 'finish' ? careerDe.stats.solved(value) : key.startsWith('countup') ? de.msg.visit(value) : de.dart.record.bestDarts(value)]);
+    .map(([key, value]) => [formatName(key), key === 'finish' ? careerDe.stats.solved(value) : key.startsWith('bomb') ? arcadeModesDe.wires(value) : engineFor(key.split(':')[0] as ModeId).score ? de.msg.visit(value) : de.dart.record.bestDarts(value)]);
 
 /** Bestes X01-Leg für die Kreidetafel, das längste Format zuerst. */
 export const bestLeg = ({ bests }: SaveV2): { start: number; darts: number } | null => {

@@ -11,6 +11,7 @@ import { openDialog } from '../ui/a11y/dialog';
 import { arcadeDe } from '../ui/texts/arcade.de';
 import { barDe } from '../ui/texts/bar.de';
 import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin } from '../ui/hud/matchView';
+import { arcadeTip, lightsOf } from '../ui/hud/arcadeViews';
 import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
@@ -23,7 +24,7 @@ import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
-import { planBotDart } from './ai/botPlanner';
+import { botBanks, planBotDart } from './ai/botPlanner';
 import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
@@ -179,7 +180,7 @@ export class GameApp {
   /** Setzt die laufende Phase nach einer Weile fort. */
   private cancelPace: (() => void) | null = null;
   private history: HistoryEntry[] = [];
-  private shownSecond = -1;
+  private shownTime = '';
   /** Doppel, Triple und Bull in Folge. */
   private strongStreak = 0;
   private sway: { key: string; phases: SwayPhases } | null = null;
@@ -273,6 +274,7 @@ export class GameApp {
     };
     this.ui = new Shell(root, port, {
       onSkip: () => this.skip(),
+      onBank: () => this.runner?.send({ t: 'bank' }),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
       hasMatch: () => this.runner !== null
@@ -316,6 +318,7 @@ export class GameApp {
       boardAt: (x, y) => this.scene.boardAt(x, y),
       pressToThrow: () => this.save.settings.pressToThrow,
       onThrow: (aim, holdMs, kind) => this.throwDart(aim, holdMs, kind),
+      onBank: () => this.runner?.send({ t: 'bank' }),
       onAbort: (reason) => this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
     });
     this.keys.push({
@@ -485,12 +488,21 @@ export class GameApp {
     this.flights.step(nowMs);
     this.scene.animate(dtMs);
     this.ui.hud.setMessage(this.messages.tick(nowMs));
-    if (this.match?.format.mode !== 'challenge') return;
-    const second = Math.ceil(this.match.clockMs / 1000);
-    if (second !== this.shownSecond) {
-      this.shownSecond = second;
-      this.syncHud();
-    }
+    this.syncTime();
+  }
+
+  /** Uhr und wandernde Lichter ändern sich auch ohne Wurf. */
+  private syncTime(): void {
+    const { match } = this;
+    if (!match || match.paused) return;
+    const { timeLimitMs, tick } = engineFor(match.format.mode);
+    if (!timeLimitMs && !tick) return;
+    const targets = tick ? (lightsOf(match)?.targets.join() ?? '') : '';
+    const shown = `${timeLimitMs ? Math.ceil(match.clockMs / 1000) : ''}|${targets}|${tick ? arcadeTip(match) : ''}`;
+    if (shown === this.shownTime) return;
+    this.shownTime = shown;
+    if (match.format.mode === 'memory' && match.phase === 'aiming' && targets) this.audio.play('arcadeTurn', { gain: 0.6, rate: 0.8 + (Number(targets.split(',')[0]) % 20) * 0.05 });
+    this.syncHud();
   }
 
   private notice(text: string, sub = ''): void {
@@ -769,7 +781,7 @@ export class GameApp {
     this.career = career;
     this.setVenue(career, boardOf(format).id);
     this.runner = new MatchRunner(
-      { engine: engineFor(format.mode), planBotDart },
+      { engine: engineFor(format.mode), planBotDart, botBanks },
       this.clock,
       (effect, state) => this.onFlow(effect, state),
       // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
@@ -969,6 +981,9 @@ export class GameApp {
         break;
       case 'unitWon':
         this.recordBest(effect.seat, effect.darts, state);
+        break;
+      case 'banked':
+        this.audio.play('coin');
         break;
       default:
         break;
@@ -1425,7 +1440,9 @@ export class GameApp {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
     this.arcade?.sync(this.match);
-    if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
+    const lights = lightsOf(this.match);
+    if (lights) this.scene.setLights(lights);
+    else if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
   }
 }
 

@@ -1,21 +1,35 @@
-import type { FlowDeps } from '../flow/matchFlow';
+import type { FlowDeps, MatchState } from '../flow/matchFlow';
 import type { ClockState } from '../flow/modes/clockMode';
 import { isShut, type X01State } from '../flow/modes/x01Mode';
 import { boardOf } from '../rules/board';
 import type { CricketState } from '../rules/cricket';
+import type { DartKey } from '../rules/rng';
+import { engineFor } from '../flow/matchSetup';
 import { DARTS_PER_VISIT } from '../rules/x01';
 import { planDart, type BotThrow } from './planDart';
 import { planClock, planCricket, planMarksDart } from './planMarks';
+import { banksNow, planWorthDart } from './planWorth';
 import { rivalById } from './roster';
 
 /** Rest, bei dem niemand an ein Ende denkt. */
 const SCORING_ONLY = 1001;
 
+const throwOf = ({ seat, seats, stuck, format }: MatchState, key: DartKey): BotThrow => {
+  const { rivalId, strengthOffset } = seats[seat];
+  return { stuck, key, rival: rivalById(rivalId ?? ''), strengthOffset, board: boardOf(format) };
+};
+
+/** Sichern oder weiter riskieren, nur in Modi mit `bank`. */
+export const botBanks: NonNullable<FlowDeps['botBanks']> = (state, key) => {
+  const engine = engineFor(state.format.mode);
+  if (!engine.bank?.(state.mode, state.seat)) return false;
+  return banksNow(throwOf(state, key), (field) => engine.worth?.(state.mode, state.seat, field) ?? 0);
+};
+
 /** Verbindet den Ablauf mit der KI. Im Training, bei den Finishes und in der Challenge gibt es keine Gegner. */
 export const planBotDart: FlowDeps['planBotDart'] = (state, key) => {
-  const { seat, seats, stuck, format } = state;
-  const { rivalId, strengthOffset } = seats[seat];
-  const input: BotThrow = { stuck, key, rival: rivalById(rivalId ?? ''), strengthOffset, board: boardOf(format) };
+  const { seat, seats, format } = state;
+  const input = throwOf(state, key);
   if (state.playoff) return planMarksDart(input, { field: 'D25', threatened: false });
   const dartsLeft = (DARTS_PER_VISIT - key.dart) as 1 | 2 | 3;
   switch (format.mode) {
@@ -36,7 +50,10 @@ export const planBotDart: FlowDeps['planBotDart'] = (state, key) => {
       return planMarksDart(input, planClock(state.mode as ClockState, seat));
     case 'cricket':
       return planMarksDart(input, planCricket(state.mode as CricketState, seat));
-    default:
-      throw new Error(`Modus ohne Gegner: ${format.mode}`);
+    default: {
+      const { worth } = engineFor(format.mode);
+      if (!worth) throw new Error(`Modus ohne Gegner: ${format.mode}`);
+      return planWorthDart(input, (field) => worth(state.mode, seat, field));
+    }
   }
 };

@@ -1,7 +1,8 @@
 import type { OutRule } from '../rules/x01';
 import { sharesDevice, type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
-import type { MatchFormat, ModeEngine, ModeId } from './modeEngine';
+import type { ArcadeModeId, MatchFormat, ModeEngine, ModeId } from './modeEngine';
 import type { ProfileId } from '../save/schema';
+import { ARCADE_ENGINES } from './modes/arcadeModes';
 import { challengeMode } from './modes/challengeMode';
 import { clockMode } from './modes/clockMode';
 import { countUpMode } from './modes/countUpMode';
@@ -17,7 +18,8 @@ const ENGINES: Record<ModeId, ModeEngine> = {
   clock: clockMode,
   finish: finishMode,
   cricket: cricketMode,
-  countup: countUpMode
+  countup: countUpMode,
+  ...ARCADE_ENGINES
 };
 
 export const engineFor = (mode: ModeId): ModeEngine => {
@@ -35,6 +37,9 @@ export const CHALLENGE_FORMAT: MatchFormat = { mode: 'challenge', legsToWin: 1 }
 export const CLOCK_FORMAT: MatchFormat = { mode: 'clock', legsToWin: 1 };
 export const FINISH_FORMAT: MatchFormat = { mode: 'finish', out: 'double', legsToWin: 1 };
 export const CRICKET_FORMAT: MatchFormat = { mode: 'cricket', legsToWin: 1 };
+
+/** Ein Modus, den es nur am Automaten gibt. */
+export const arcadeModeFormat = (mode: ArcadeModeId): MatchFormat => ({ mode, legsToWin: 1, board: 'soft' });
 
 export const humanSeat = (name: string, profile: ProfileId): SeatConfig => ({
   kind: 'human',
@@ -72,7 +77,7 @@ export const rematchConfig = (state: MatchState, seed: number): MatchConfig => {
 export const bestKey = ({ mode, start, out, in: opening, board }: MatchFormat): string | null => {
   // Auf der Lochscheibe sind die Felder größer, deshalb zählt sie für sich.
   const end = `${opening ? ':in' : ''}${board === 'soft' ? ':soft' : ''}`;
-  if (mode === 'clock') return mode + end;
+  if (mode === 'clock' || mode === 'ladder') return mode + end;
   return mode === 'x01' && start && out ? `${mode}:${start}:${out}${end}` : null;
 };
 

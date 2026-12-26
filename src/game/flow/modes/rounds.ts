@@ -24,6 +24,29 @@ export const useDart = (rounds: Rounds): { rounds: Rounds; done: boolean } => {
   return { rounds: next, done: next.left === 0 && next.visits.every((count) => count >= next.total) };
 };
 
+/** Stand eines Modus mit fester Rundenzahl und Punkten je Platz. */
+export interface Tally {
+  rounds: Rounds;
+  points: number[];
+}
+
+export const newTally = (seats: number, total: number): Tally => ({ rounds: newRounds(seats, total), points: Array.from({ length: seats }, () => 0) });
+
+export const openTally = <S extends Tally>(state: S, seat: number): S => ({ ...state, rounds: openRound(state.rounds, seat) });
+
+/** Bucht einen Dart und beendet die Partie nach der letzten Aufnahme. `visitOver` lässt die restlichen Darts verfallen. */
+export const tallyDart = <S extends Tally>(state: S, seat: number, gain: number, { visitOver = false, hit = gain > 0 } = {}): ApplyResult<S> => {
+  const { rounds, done } = useDart(visitOver ? { ...state.rounds, left: 1 } : state.rounds);
+  const points = state.points.map((sum, i) => (i === seat ? sum + gain : sum));
+  return {
+    state: { ...state, rounds, points },
+    verdict: { kind: hit ? 'hit' : 'miss' },
+    visitOver,
+    points: Math.max(0, gain),
+    ...(done ? decide(points) : { unitWonBy: null, sessionOver: false })
+  };
+};
+
 /** Laufende Runde ab 1. */
 export const roundOf = ({ visits }: Rounds, seat: number): number => Math.max(1, visits[seat]);
 

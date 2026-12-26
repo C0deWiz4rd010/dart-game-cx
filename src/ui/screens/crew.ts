@@ -4,10 +4,10 @@ import { chips, h, textField } from '../dom';
 import type { AppPort } from '../port';
 import { de } from '../strings.de';
 import { face } from './face';
-import { MAX_RIVALS, type Crew } from './setup';
+import { MAX_RIVALS, crewFor, type Crew, type CrewNeed } from './setup';
 
-/** Allein, gegen bis zu drei Gegner oder zu zweit bis viert an einem Gerät. `onChange` meldet jede Änderung an der Runde. */
-export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void): HTMLElement => {
+/** Allein, gegen bis zu drei Gegner oder zu zweit bis viert an einem Gerät. `onChange` meldet jede Änderung an der Runde. Was `need` ausschließt, fehlt in der Auswahl. */
+export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?: CrewNeed): HTMLElement => {
   const t = de.modes;
   const box = h('div', { class: 'stack' });
 
@@ -37,11 +37,12 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void): HTML
     );
 
   const fill = (): void => {
-    const value = crew.kind === 'people' ? `people${crew.people}` : crew.kind;
+    const { kind } = crewFor(crew, need);
+    const value = kind === 'people' ? `people${crew.people}` : kind;
     const kinds = chips(
       'crew-kind',
       t.crew,
-      [['solo', de.setup.solo], ['rivals', t.rivals], ...t.together.map((label, i): [string, string] => [`people${i + 2}`, label])],
+      [...(need === 'duel' ? [] : [['solo', de.setup.solo] as [string, string]]), ...(need === 'team' ? [] : [['rivals', t.rivals] as [string, string]]), ...t.together.map((label, i): [string, string] => [`people${i + 2}`, label])],
       value,
       (id) => {
         crew.kind = id.startsWith('people') ? 'people' : (id as 'solo' | 'rivals');
@@ -53,9 +54,9 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void): HTML
     );
     box.replaceChildren(
       kinds,
-      ...(crew.kind === 'rivals'
+      ...(kind === 'rivals'
         ? [h('p', { class: 'note' }, t.crewHint), rivals()]
-        : crew.kind === 'people' ? names() : [])
+        : kind === 'people' ? names() : [])
     );
   };
   fill();

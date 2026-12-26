@@ -82,6 +82,7 @@ export class Hud {
   private readonly toastText: HTMLElement;
   private readonly toastSub: HTMLElement;
   private readonly skip: HTMLButtonElement;
+  private readonly bank: HTMLButtonElement;
   private readonly card: HTMLElement;
   private readonly history: HTMLElement;
   private readonly historyHint: HTMLElement;
@@ -93,7 +94,7 @@ export class Hud {
   private message: Message | null = null;
   private cardKey: string | null = null;
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -114,6 +115,7 @@ export class Hud {
         <p class="bubble" role="status" hidden></p>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
+      <button type="button" class="bank primary" aria-keyshortcuts="S" hidden></button>
       <section class="card" role="dialog" aria-labelledby="card-title" hidden></section>
       <aside class="side"><h2>${de.hud.history}</h2><p class="side__hint">${de.hud.historyEmpty}</p><ol class="history"></ol></aside>
     `;
@@ -137,6 +139,7 @@ export class Hud {
     this.toastText = find('.toast strong');
     this.toastSub = find('.toast span');
     this.skip = find<HTMLButtonElement>('.skip');
+    this.bank = find<HTMLButtonElement>('.bank');
     this.card = find('.card');
     this.history = find('.history');
     this.historyHint = find('.side__hint');
@@ -149,6 +152,11 @@ export class Hud {
     });
     find('.coach button').addEventListener('click', onSkipTutorial);
     this.skip.addEventListener('click', onSkip);
+    this.bank.addEventListener('click', () => {
+      // Der Knopf verschwindet gleich, der Fokus gehört wieder der Scheibe.
+      this.stage.focus({ preventScroll: true });
+      onBank();
+    });
   }
 
   render(model: HudModel): void {
@@ -165,11 +173,13 @@ export class Hud {
     });
     put(this.sum, model.sum);
     put(this.tip, model.tip);
+    put(this.bank, model.bank);
+    this.bank.hidden = model.bank === '';
     this.renderTally(model);
     this.root.classList.toggle('hud--edart', model.edart);
   }
 
-  /** Cricket-Tafel: oben die eigenen Marken, unten die des anderen. */
+  /** Cricket-Tafel: oben die eigenen Marken, unten die des anderen. Ab drei Spielern stehen alle zusammen in ihren Farben. */
   private renderTally({ tally, sides }: HudModel): void {
     const key = JSON.stringify(tally);
     if (key === this.tallyKey) return;
@@ -185,7 +195,12 @@ export class Hud {
         const spoken = document.createElement('span');
         spoken.className = 'sr-only';
         spoken.textContent = marks.map((n, i) => de.hud.marks(sides[i].name, n)).join(', ');
-        cell.append(markIcon(marks[0]), label, ...(marks.length > 1 ? [markIcon(marks[1])] : []), spoken);
+        if (marks.length > 2) {
+          const crew = document.createElement('span');
+          crew.className = 'tally__crew';
+          crew.append(...marks.map(markIcon));
+          cell.append(label, crew, spoken);
+        } else cell.append(markIcon(marks[0]), label, ...(marks.length > 1 ? [markIcon(marks[1])] : []), spoken);
         return cell;
       })
     );

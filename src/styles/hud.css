@@ -296,6 +296,51 @@
   stroke: var(--brass);
 }
 
+/* Ab drei Spielern: Marken im Viereck, in den Farben der Plätze */
+.tally__crew {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 4px;
+}
+
+.tally__crew svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+.tally__crew svg:first-child {
+  stroke: #ff6257;
+}
+
+.tally__crew svg:nth-child(2) {
+  stroke: #5fa8ff;
+}
+
+.tally__crew svg:nth-child(3) {
+  stroke: #ffc83d;
+}
+
+.tally__crew svg:nth-child(4) {
+  stroke: #45d86f;
+}
+
+[data-palette='colorblind'] .tally__crew svg:first-child {
+  stroke: #ff8a4a;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(2) {
+  stroke: #6f97ff;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(3) {
+  stroke: #ffec50;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(4) {
+  stroke: #fff;
+}
+
 /* Tutorial: Lektion zwischen Leiste und Scheibe */
 .coach {
   grid-area: tally;
@@ -375,15 +420,23 @@
 .bubble[hidden],
 .toast[hidden],
 .skip[hidden],
+.bank[hidden],
 .card[hidden] {
   display: none;
 }
 
-.skip {
+.skip,
+.bank {
   grid-area: stage;
   align-self: end;
   justify-self: center;
   margin-bottom: 0.8rem;
+}
+
+.bank {
+  z-index: 1;
+  min-width: 9rem;
+  min-height: 48px;
 }
 
 .card {
@@ -850,8 +903,22 @@
 
 /* Querformat am Handy: eine schmale Spalte statt Balken oben und unten. */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Der Hinweis bekommt eine eigene Zeile unter den Darts. */
+  .strip {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  .strip__tip:not(:empty) {
+    flex: 1 0 100%;
+    padding-bottom: 0.3rem;
+    line-height: 1.15;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
   .hud {
-    grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
 
   .coach {
@@ -876,7 +943,7 @@
 
   .hud--coach,
   .hud--tally {
-    grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
 
   .bar,
@@ -1012,12 +1079,12 @@
   }
 
   [data-handedness='left'] .hud {
-    grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
 
   [data-handedness='left'] .hud--coach,
   [data-handedness='left'] .hud--tally {
-    grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
 }
 
@@ -1063,6 +1130,15 @@
 
   .strip {
     background: none;
+  }
+
+  /* Ohne Balken dahinter braucht der Hinweis seinen eigenen Grund. */
+  .strip__tip:not(:empty) {
+    flex: 0 1 auto;
+    margin-left: auto;
+    padding: 0.15rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(10, 28, 21, 0.88);
   }
 
   .foot {

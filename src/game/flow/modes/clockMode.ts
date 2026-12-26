@@ -1,4 +1,6 @@
 import { fieldById } from '../../rules/board';
+import { lampsOf } from '../../rules/lamps';
+import { paint, wedge } from './lights';
 import type { ModeEngine } from '../modeEngine';
 
 /** Verlangte Zahlen der Reihe nach, 25 steht für das Bull. */
@@ -19,6 +21,11 @@ export const clockMode: ModeEngine<ClockState> = {
     const done = hit ? state.done.map((count, i) => (i === seat ? count + 1 : count)) : state.done;
     const won = done[seat] === CLOCK_NUMBERS.length;
     return { state: { done }, verdict: { kind: hit ? 'hit' : 'miss' }, visitOver: won, unitWonBy: won ? seat : null, sessionOver: false };
+  },
+  lights: ({ done }, seat) => {
+    const next = CLOCK_NUMBERS[done[seat]] as number | undefined;
+    // Was schon getroffen ist, leuchtet in der eigenen Farbe.
+    return { targets: next === undefined ? [] : wedge(next), painted: paint(CLOCK_NUMBERS.slice(0, done[seat]).map((n) => [lampsOf(`D${n}`), seat])) };
   },
   leader: ({ done }) => done.indexOf(Math.max(...done))
 };

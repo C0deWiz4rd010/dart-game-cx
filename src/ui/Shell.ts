@@ -23,6 +23,8 @@ const footButton = (id: IconId, label: string, onclick: () => void): HTMLButtonE
 export interface ShellEvents {
   onSkip(): void;
   onSkipTutorial(): void;
+  /** Punkte der Aufnahme sichern. */
+  onBank(): void;
   /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
   onScreen(id: ScreenId, view: HTMLElement): void;
   hasMatch(): boolean;
@@ -44,7 +46,7 @@ export class Shell {
   );
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
-    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial());
+    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank());
     const views = new Map<ScreenId, HTMLElement>([['match', this.hud.stage]]);
     this.router = new Router(
       browserHistory(),

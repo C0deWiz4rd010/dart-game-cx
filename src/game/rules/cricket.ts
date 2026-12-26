@@ -12,6 +12,9 @@ export interface CricketState {
   points: number[];
 }
 
+/** `cut` ist Cut-Throat: Die Punkte bekommen alle, die eine Zahl noch offen haben, und wenig ist gut. */
+export type CricketKind = 'normal' | 'cut';
+
 export const newCricket = (seats: number): CricketState => ({
   marks: Array.from({ length: seats }, () => CRICKET_NUMBERS.map(() => 0)),
   points: Array.from({ length: seats }, () => 0)
@@ -34,7 +37,8 @@ export const allClosed = (marks: readonly number[]): boolean => marks.every((cou
 export const applyCricketDart = (
   state: CricketState,
   seat: number,
-  dart: ScoredDart
+  dart: ScoredDart,
+  kind: CricketKind = 'normal'
 ): { state: CricketState; counted: boolean; won: boolean } => {
   const field = fieldById(dart.fieldId);
   const index = field.segment === null ? -1 : CRICKET_NUMBERS.indexOf(field.segment);
@@ -45,10 +49,11 @@ export const applyCricketDart = (
   const after = Math.min(CLOSED, total);
   const scored = closedByOthers(state, seat, index) ? 0 : (total - after) * CRICKET_NUMBERS[index];
   const marks = state.marks.map((row, i) => (i === seat ? row.map((count, k) => (k === index ? after : count)) : row));
-  const points = state.points.map((sum, i) => (i === seat ? sum + scored : sum));
+  const gets = (i: number): boolean => (kind === 'cut' ? i !== seat && state.marks[i][index] < CLOSED : i === seat);
+  const points = state.points.map((sum, i) => (gets(i) ? sum + scored : sum));
   return {
     state: { marks, points },
     counted: after > before || scored > 0,
-    won: allClosed(marks[seat]) && points[seat] >= Math.max(...points)
+    won: allClosed(marks[seat]) && points[seat] === (kind === 'cut' ? Math.min(...points) : Math.max(...points))
   };
 };
