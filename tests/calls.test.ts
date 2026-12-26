@@ -39,8 +39,13 @@ describe('Wer etwas von einem will', () => {
 
   it('sagt der Startseite dasselbe, was in der Kneipe wartet', () => {
     const save = defaultSave();
-    expect(pubNews(save).match?.opponent.id).toBe('heinz');
-    expect(pubNews(save).errands).toBe(pubGuests(save).length + 1);
+    const all = ['kalle' as const, ...pubGuests(save)];
+    expect(pubNews(save, all).match?.opponent.id).toBe('heinz');
+    // Kalle bietet Neulingen erst das Tutorial an.
+    expect(pubNews(save, all).errands).toBe(all.length - 1);
+    save.tutorialVersion = 2;
+    expect(pubNews(save, all).errands).toBe(all.length);
+    expect(pubNews(save, all.slice(0, 3)).errands).toBe(3);
     expect(pubGuests(save)[0]).toBe('heinz');
   });
 });

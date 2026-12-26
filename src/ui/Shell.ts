@@ -21,6 +21,7 @@ import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
 import { icon, type IconId } from './icons';
+import { forgetTalks } from './texts/memory.de';
 
 const footButton = (id: IconId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', onclick }, icon(id), h('span', {}, label));
 
@@ -66,6 +67,7 @@ export class Shell {
       app.change((save) => void (save.setup = parseChoice(choice)));
     };
     this.forget = () => {
+      forgetTalks();
       Object.assign(choice, parseChoice(app.save.setup));
       kept = JSON.stringify(choice);
     };

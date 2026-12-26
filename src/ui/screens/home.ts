@@ -2,8 +2,9 @@ import { dartSetById } from '../../game/darts/catalogue';
 import { freePolish } from '../../game/rpg/gear';
 import { freePoints, playerLevel, rpgOf } from '../../game/rpg/player';
 import { RIVALS } from '../../game/ai/roster';
-import { isCupId, matchOf, nextUp, winCoins, type CareerMatch } from '../../game/career/career';
-import { pubNews } from '../../game/career/calls';
+import { cupCoins, isCupId, matchOf, nextUp, winCoins, type CareerMatch } from '../../game/career/career';
+import { isNewcomer, pubNews } from '../../game/career/calls';
+import { CUP_ROUNDS } from '../../game/career/cup';
 import type { MatchState } from '../../game/flow/matchFlow';
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile, seal } from '../dom';
@@ -61,6 +62,18 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
     app.preview(choice.opponent);
   };
 
+  const show = (): void => {
+    const next = onStage();
+    if (next) app.preview(next.opponent, next);
+    else app.preview(rival().id);
+  };
+  /** Was ein Sieg einbringt, im letzten Match des Turniers mit dem Pokal. */
+  const prizeOf = ({ kind, opponent }: CareerMatch): number => {
+    const rpg = rpgOf(app.save);
+    const isFinal = kind === 'cup' && app.save.career.cup?.round === CUP_ROUNDS.length - 1;
+    return winCoins(rpg, opponent.strength) + (isFinal ? cupCoins(rpg) : 0);
+  };
+
   /** Leiste über der Bühne und das Namensschild des Gegners. */
   const stage = (): Node[] => {
     const own = playerLevel(rpgOf(app.save)).level;
@@ -75,7 +88,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const { id, name: who, strength } = next?.opponent ?? rival();
       name.textContent = who;
       motto.textContent = next ? (next.kind === 'cup' ? t.nextCup : t.nextCareer) : de.rivals[id].title;
-      level.textContent = t.level(strength);
+      // In der Karriere gilt die eigene Einstellung nicht.
+      level.textContent = t.level(strength + (next ? 0 : choice.strength));
       paint();
     };
     return [
@@ -105,16 +119,21 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           'div',
           { class: 'split' },
           tile(t.resume, against ? `${against} · ${matchTitle(state)}` : matchTitle(state), () => app.resume(state.matchId), { class: first ? 'tile tile--primary' : 'tile' }),
-          button(t.discard, () => void discard(state).then((done) => done && refresh()), 'ghost')
+          button(t.discard, () => void discard(state).then((done) => {
+            if (!done) return;
+            refresh();
+            // Jetzt steht vielleicht wieder der nächste Karrieregegner auf dem Schild.
+            show();
+          }), 'ghost')
         );
       };
       // Wer schon spielt, braucht die Einladung nicht mehr.
-      const fresh = app.save.tutorialVersion < 2 && app.save.stats.darts < 60 && open.length === 0;
+      const fresh = isNewcomer(app.save) && open.length === 0;
       const names = namesOf(app.save);
       const next = ahead();
       const main = (is: boolean): string => (is && open.length === 0 && !fresh ? 'tile tile--primary' : 'tile');
-      const play = tile('', t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: main(!next) });
-      const news = pubNews(app.save);
+      const play = tile('', t.quickText(choice.start, de.hud.out[choice.out], choice.legs), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: main(!next) });
+      const news = pubNews(app.save, app.bar.tonight);
       label = () => void ((play.firstElementChild as HTMLElement).textContent = t.quick(rival().name));
       const small = (id: PictureId, text: string, run: () => void, free = 0): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text), free > 0 && seal(rpgDe.points.polish(free)));
       return [
@@ -125,7 +144,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           installTile(app, refresh),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
-          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : careerDe.title, winCoins(rpgOf(app.save), next.opponent.strength)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
+          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
           h('div', { class: `split split--play${next ? ' split--second' : ''}` }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           tile(barDe.enter, barDe.calls.news(news.match?.opponent.name ?? null, news.errands) || barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
           h(
@@ -158,11 +177,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         label();
         return nodes;
       },
-      onEnter: () => {
-        const next = onStage();
-        if (next) app.preview(next.opponent, next);
-        else app.preview(rival().id);
-      }
+      onEnter: show
     }
   );
 };

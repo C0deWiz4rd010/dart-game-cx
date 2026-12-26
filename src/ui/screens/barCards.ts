@@ -4,6 +4,7 @@ import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
 import { UNLOCKS, canStartCup, isAvailable, matchOf, openMatches, payRound, priceOf, PUB_ROUND, type CareerMatch, type Unlock } from '../../game/career/career';
+import { isNewcomer } from '../../game/career/calls';
 import { hallGuests } from '../../game/career/hall';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
@@ -18,7 +19,7 @@ import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { medalDe } from '../texts/medals.de';
-import { remember, tally } from '../texts/memory.de';
+import { news, tally } from '../texts/memory.de';
 import { quips } from '../texts/quips.de';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
@@ -62,18 +63,6 @@ export const nameOf = (app: AppPort, id: TargetId): string => (isPlace(id) ? bar
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
-/** Zum letzten Match sagt jeder seinen Satz auf der Karte nur einmal. */
-let told = '';
-let heard = new Set<string>();
-export const news = (app: AppPort, id: string): string | null => {
-  const { album } = app.save;
-  const now = JSON.stringify([album?.last, album?.last && album.rivals[album.last.id]?.met]);
-  if (now !== told) [told, heard] = [now, new Set()];
-  if (heard.has(id)) return null;
-  heard.add(id);
-  return remember(app.save, id);
-};
-
 /** Beiname und Bilanz unter dem Namen. */
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
@@ -93,10 +82,10 @@ const guestCard = (id: FigureId, { app, choice, shop, again, wave }: CardContext
     : [{ label: t.challenge, text: level, run: friendly }];
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
-  const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: news(app, id) ?? errand.says ?? oneOf(quips[id].greet) };
+  const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle') {
     const { save } = app;
-    const fresh = save.tutorialVersion < 2 && save.stats.darts < 60;
+    const fresh = isNewcomer(save);
     return {
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
@@ -125,7 +114,7 @@ const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard
   return {
     title: guest.name,
     note: noteOf(app, guest.id, guest.id === id ? de.rivals[id as keyof typeof de.rivals].title : undefined),
-    says: news(app, guest.id) ?? oneOf(quips[guest.id].greet),
+    says: news(app.save, guest.id) ?? oneOf(quips[guest.id].greet),
     text: careerDe.opponents[guest.id],
     actions: next?.opponent.id === guest.id ? [{ label: careerDe.cup.rounds[app.save.career.cup?.round ?? 0], text: barDe.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
   };
@@ -281,7 +270,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
-  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, noteOf(context.app, id, de.rivals[id].title), news(context.app, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, noteOf(context.app, id, de.rivals[id].title), news(context.app.save, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

@@ -6,7 +6,8 @@ import { memoryOf } from '../src/game/bar/memory';
 import { bookMatch, openMatches, startCup } from '../src/game/career/career';
 import { pubGuests } from '../src/game/career/calls';
 import { defaultSave, parseSave } from '../src/game/save/schema';
-import { memories, remark, remember, tally } from '../src/ui/texts/memory.de';
+import { accept } from '../src/game/extras/errands';
+import { forgetTalks, memories, news, remark, remember, tally } from '../src/ui/texts/memory.de';
 
 const after = (id: string, ...results: boolean[]) => {
   const save = defaultSave();
@@ -35,6 +36,29 @@ describe('Gäste erinnern sich', () => {
     expect(memoryOf(save, 'mia')).toBe('won');
   });
 
+  it('zählt Niederlagen in Folge richtig', () => {
+    const five = after('selma', false, false, false, false, false);
+    expect(remember(five, 'selma', () => 0)).toContain('fünf');
+    expect(remember(after('mia', ...Array<boolean>(14).fill(false)), 'mia', () => 0)).toContain('14');
+  });
+
+  it('sagt nichts zweimal und kennt, wer schon einen Auftrag hat', () => {
+    forgetTalks();
+    const save = after('heinz', true);
+    expect(news(save, 'heinz', () => 0)).toBe(memories.heinz.beaten[0]);
+    expect(news(save, 'heinz', () => 0)).toBeNull();
+    expect(memories.heinz.beaten).not.toContain(remark(save, 'heinz', () => 0));
+    expect(news(save, 'mia', () => 0)).toBe(memories.mia.first[0]);
+    // Ein weiteres Match macht aus Mia keine Fremde.
+    save.album = withMeeting(albumOf(save), 'heinz', false);
+    expect(news(save, 'mia', () => 0)).toBeNull();
+    expect(news(save, 'heinz', () => 0)).toBe(memories.heinz.won[0]);
+    save.errands = { open: [], done: { bruno: 1 } };
+    expect(memoryOf(save, 'bruno')).toBeNull();
+    save.errands = accept(save, 'rex');
+    expect(memoryOf(save, 'rex')).toBeNull();
+  });
+
   it('feiert den Pokal in der ganzen Kneipe, bis das nächste Match kommt', () => {
     let save = defaultSave();
     save.career = startCup({ ...save.career, tier: 'stadt', beaten: { heinz: 1, mia: 1, kalle: 1, bruno: 1, selma: 1 } });
@@ -51,6 +75,8 @@ describe('Gäste erinnern sich', () => {
       for (const text of list) {
         expect(text.length, text).toBeLessThanOrEqual(90);
         expect(text.includes('{n}'), text).toBe(memory === 'big');
+        if (text.includes('{v}')) expect(memory).toBe('slump');
+        expect(/drei|dritte/i.test(text), text).toBe(false);
       }
     }
     // Turniergäste nehmen ihre Sätze aus dem Match, wer sich an nichts erinnert, grüßt.

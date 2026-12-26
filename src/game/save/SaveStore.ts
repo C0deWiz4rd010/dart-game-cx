@@ -1,4 +1,5 @@
 import { migrateV1 } from './migrateV1';
+import { rpgOf } from '../rpg/player';
 import { asRecord, defaultSave, parseSave, type SaveV2 } from './schema';
 
 export interface KeyValue {
@@ -31,6 +32,8 @@ const parseJson = (raw: string | null): unknown => {
 export class SaveStore {
   private current: SaveV2 = defaultSave();
   private writable = true;
+  /** Was in diesem Tab seit dem Start dazukam. Ein Unterschied zweier Stände enthielte auch, was ein anderer Tab verdient oder ausgibt. */
+  private readonly own = { coins: 0, xp: 0 };
 
   constructor(
     private readonly storage: KeyValue | null,
@@ -39,6 +42,16 @@ export class SaveStore {
 
   get data(): SaveV2 {
     return this.current;
+  }
+
+  get gained(): { coins: number; xp: number } {
+    return { ...this.own };
+  }
+
+  /** Übernimmt, was ein zweiter Tab inzwischen gespeichert hat. */
+  refresh(): void {
+    const stored = this.readStored();
+    if (stored && stored.revision > this.current.revision) this.current = stored;
   }
 
   load(): SaveStatus {
@@ -70,7 +83,10 @@ export class SaveStore {
   update(change: (save: SaveV2) => void): SaveStatus {
     const stored = this.readStored();
     const next = structuredClone(stored && stored.revision > this.current.revision ? stored : this.current);
+    const [coins, { xp }] = [next.wallet.coins, rpgOf(next)];
     change(next);
+    this.own.coins += next.wallet.coins - coins;
+    this.own.xp += rpgOf(next).xp - xp;
     this.current = next;
     if (!this.writable) return 'newerVersion';
     return this.persist() ? 'ok' : 'memoryOnly';

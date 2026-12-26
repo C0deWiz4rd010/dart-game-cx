@@ -33,7 +33,7 @@ import { createFootShadow } from './room';
 import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 
 /** Kalle eingerechnet. */
-const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
+export const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
 /** So nah muss man sein, damit ein Gast herschaut. */
 const NOTICE_M = 2.6;
 /** So nah kommt man vorbei, damit jemand etwas sagt, und höchstens so oft. */
@@ -409,6 +409,7 @@ export class BarStage {
     const goal = this.goalOf(id);
     if (this.duel || !goal) return;
     this.wanted = id;
+    this.isBeside = true;
     this.look.talking = goal.aside;
     this.stroll.face(goal.at);
     if (!this.calm) return;
@@ -416,6 +417,12 @@ export class BarStage {
     this.walker.stop();
     this.walker.heading = headingTo(this.walker.at, goal.at);
     this.arrive();
+  }
+
+  /** Mit wem die Karte offen ist. Seine Begrüßung hat er damit gesagt. */
+  attend(id: CardId | null): void {
+    this.host = id;
+    if (id === this.welcome) this.welcome = null;
   }
 
   /** Ein stehender Gast kommt mit zur Scheibe. Liefert `false`, wenn es gleich losgehen kann. */
@@ -486,6 +493,8 @@ export class BarStage {
   /** Wer etwas von einem will. Diese Schilder sieht man auch von weitem. */
   callers: ReadonlySet<TargetId> = new Set();
   private front: TargetId | null = null;
+  /** `wanted` stand beim Ansprechen schon vor einem. */
+  private isBeside = false;
 
   /** Was man gerade vor sich hat, auch im Gehen. Wer schon ein Ziel hat, bekommt unterwegs nichts angeboten. */
   get near(): TargetId | null {
@@ -526,6 +535,7 @@ export class BarStage {
 
   private forget(): void {
     this.wanted = null;
+    this.isBeside = false;
     this.look.talking = false;
   }
 
@@ -591,6 +601,7 @@ export class BarStage {
 
   /** `wanted` ist der Ort oder Gast, dessen Karte bei der Ankunft aufgeht. */
   private go(to: Spot, face: Spot | null, wanted: TargetId | null, now = this.calm): void {
+    this.isBeside = false;
     const show = (goal: Spot): void => {
       this.mark.position.x = goal.x;
       this.mark.position.z = goal.z;
@@ -616,11 +627,17 @@ export class BarStage {
     const id = this.wanted;
     this.wanted = null;
     const goal = id && this.goalOf(id);
+    // Beim Ansprechen war man schon nah genug, auch wenn der Schwung noch ein Stück weiterträgt.
+    const { isBeside } = this;
+    this.isBeside = false;
     if (!id || !goal) return;
     const { at } = this.walker;
     if (!isPlace(id)) {
       // Er ist inzwischen gegangen, oder der Weg endete vorher.
-      if (Math.hypot(at.x - goal.at.x, at.z - goal.at.z) > GREET_M && inReach([{ id, ...goal }], at, headingTo(at, goal.at)) === null) return;
+      if (!isBeside && Math.hypot(at.x - goal.at.x, at.z - goal.at.z) > GREET_M && inReach([{ id, ...goal }], at, headingTo(at, goal.at)) === null) {
+        this.look.talking = false;
+        return;
+      }
       const guest = this.guests.find((entry) => entry.id === id);
       if (guest) {
         this.game.hurryHome(guest);
@@ -707,7 +724,9 @@ export class BarStage {
     if (this.speech && (this.speech.ms -= dtMs) <= 0) this.speech = null;
     const free = this.duel ? [] : this.guests.filter((guest) => guest.id !== this.wanted && guest.id !== this.host && !this.game.has(guest));
     this.remarks(dtMs, free);
-    const event = this.chatter?.step(dtMs, free.map(({ id }) => id));
+    // Was jemand zu einem selbst sagt, darf man zu Ende lesen.
+    const waits = this.speech !== null && !this.speech.isChat;
+    const event = this.chatter?.step(waits ? 0 : dtMs, free.map(({ id }) => id));
     if (!event) return;
     if (event.t === 'line') {
       const [speaker, listener] = [event.speaker, event.listener].map((id) => this.guests.find((guest) => guest.id === id));

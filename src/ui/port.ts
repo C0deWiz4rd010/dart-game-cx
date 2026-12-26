@@ -46,7 +46,9 @@ export interface AppPort {
   /** Kurze Meldung am oberen Rand. */
   tell(text: string, sub?: string): void;
   /** Ersetzt den Spielstand durch einen mitgebrachten. Der jetzige bleibt als `previous` aufgehoben. */
-  adopt(save: SaveV2): void;
+  adopt(save: SaveV2, matches: readonly unknown[]): void;
+  /** Holt, was ein zweiter Tab inzwischen gespeichert hat. */
+  sync(): void;
   /** Der Stand vor dem letzten Tausch, `null` ohne Tausch. */
   readonly previous: SaveV2 | null;
   /** Holt ihn zurück. Der jetzige wird dabei selbst zu `previous`. */
@@ -88,6 +90,8 @@ export interface BarPort {
   wave(): void;
   /** Wer heute da ist. */
   readonly present: readonly FigureId[];
+  /** Wen man heute in der Kneipe trifft, auch ohne schon dort zu sein. */
+  readonly tonight: readonly FigureId[];
   turn(yaw: number, pitch: number): void;
   /** Kamera heran (unter 1) oder weg (über 1). */
   zoom(by: number): void;

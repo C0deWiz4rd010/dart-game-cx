@@ -34,4 +34,4 @@ export class KeyRouter {
 
 /** Tasten wie Leertaste und Pfeile gehören dem Bedienelement, das gerade den Fokus hat. */
 export const isControl = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest('button, input, select, textarea, a[href], dialog') !== null;
+  target instanceof Element && target.closest('button, input, select, textarea, summary, a[href], dialog') !== null;

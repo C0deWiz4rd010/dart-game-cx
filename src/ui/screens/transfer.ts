@@ -29,18 +29,26 @@ const compare = (here: SaveV2, there: SaveV2): HTMLElement => {
   );
 };
 
-const confirmSwap = async (app: AppPort, next: SaveV2): Promise<boolean> =>
-  openDialog({
+/** Alles, was mitkommt. Ein zweiter Tab kann weiter sein als dieser. */
+const packed = (app: AppPort): string => {
+  app.sync();
+  return packSave(app.save, app.openMatches());
+};
+
+const confirmSwap = async (app: AppPort, next: SaveV2): Promise<boolean> => {
+  app.sync();
+  return openDialog({
     title: t.swap.title,
     text: t.swap.text,
     body: [compare(app.save, next)],
     actions: [{ label: t.swap.no, value: false }, { label: t.swap.yes, value: true, kind: 'primary' }],
     cancelValue: false
   });
+};
 
 /** Am Handy das Teilen-Menü, sonst eine Datei im Ordner für Downloads. */
 const take = async (app: AppPort): Promise<void> => {
-  const file = new File([packSave(app.save)], t.file(new Date().toLocaleDateString('sv')), { type: 'text/plain' });
+  const file = new File([packed(app)], t.file(new Date().toLocaleDateString('sv')), { type: 'text/plain' });
   if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {
       return await navigator.share({ files: [file], title: t.title });
@@ -65,7 +73,7 @@ const area = (value: string, isFixed = false): HTMLTextAreaElement => {
 };
 
 const copy = async (app: AppPort): Promise<void> => {
-  const text = packSave(app.save);
+  const text = packed(app);
   try {
     await navigator.clipboard.writeText(text);
     app.tell(t.copied, t.copiedText);
@@ -102,7 +110,7 @@ const read = async (app: AppPort): Promise<void> => {
       alert.textContent = t.problems[result.problem];
       continue;
     }
-    if (await confirmSwap(app, result.save)) app.adopt(result.save);
+    if (await confirmSwap(app, result.save)) app.adopt(result.save, result.matches);
     return;
   }
 };

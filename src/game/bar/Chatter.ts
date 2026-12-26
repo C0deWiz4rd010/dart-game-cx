@@ -26,13 +26,13 @@ export class Chatter {
     this.waitMs = this.between(FIRST_MS);
   }
 
-  /** Einmal je Bild. `present` ist, wer da ist und Zeit hat. */
+  /** Einmal je Bild. `present` ist, wer da ist und Zeit hat. Mit 0 ms geht das Gespräch nicht weiter, es kann aber enden. */
   step(dtMs: number, present: readonly FigureId[]): TalkEvent | null {
     const { talk } = this;
     // Wer angesprochen wird, hört mitten im Satz auf.
     if (talk && !talk.who.every((id) => present.includes(id))) return this.stop(talk);
     this.waitMs -= dtMs;
-    if (this.waitMs > 0) return null;
+    if (this.waitMs > 0 || dtMs === 0) return null;
     if (!talk) {
       this.talk = this.pick(present);
       if (!this.talk) this.waitMs = this.between(PAUSE_MS);

@@ -43,7 +43,6 @@ const AGAINST: Partial<Record<Entry, { solo: boolean }>> = { cricket: { solo: fa
 export const createModes = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const chosen: Record<BoardId, Entry> = { steel: 'cricket', soft: 'x01' };
   const t = de.modes;
-  const { arcade } = choice;
   const isSoft = (): boolean => choice.board === 'soft';
   const mode = (): Entry => chosen[choice.board];
   const need = (): CrewNeed => ARCADE_NEEDS[mode() as keyof typeof ARCADE_NEEDS];
@@ -56,7 +55,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
   /** Am Automaten steht der zuletzt gewählte Gegner im Bild. */
   const shown = (): string | null => {
     if (!isSoft()) return RIVALS.some(({ id }) => id === opponent()) ? opponent() : null;
-    const { kind, rivals } = crewFor(arcade.crew, need());
+    const { kind, rivals } = crewFor(choice.arcade.crew, need());
     return kind === 'rivals' && mode() !== 'practice' ? rivals[rivals.length - 1] : null;
   };
   const stage = (): void => app.preview(shown(), undefined, choice.board);
@@ -64,7 +63,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
     const id = mode();
     if (isArcadeMode(id)) return arcadeModeFormat(id);
     const formats: Record<Exclude<Entry, ArcadeModeId>, MatchFormat> = {
-      x01: arcadeFormat(arcade), countup: COUNT_UP_FORMAT, cricket: CRICKET_FORMAT, clock: CLOCK_FORMAT, finish: FINISH_FORMAT, challenge: CHALLENGE_FORMAT, practice: PRACTICE_FORMAT
+      x01: arcadeFormat(choice.arcade), countup: COUNT_UP_FORMAT, cricket: CRICKET_FORMAT, clock: CLOCK_FORMAT, finish: FINISH_FORMAT, challenge: CHALLENGE_FORMAT, practice: PRACTICE_FORMAT
     };
     const format = formats[id];
     return isSoft() ? { ...format, board: 'soft' } : format;
@@ -72,7 +71,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
   const play = (): void => {
     const names = namesOf(app.save);
     const { strength } = choice;
-    const seats = isSoft() && mode() !== 'practice' ? crewSeats(crewFor(arcade.crew, need()), strength, names) : seatsOf({ opponent: opponent(), strength }, names);
+    const seats = isSoft() && mode() !== 'practice' ? crewSeats(crewFor(choice.arcade.crew, need()), strength, names) : seatsOf({ opponent: opponent(), strength }, names);
     app.play(fairly({ format: formatOf(), seats }, choice));
   };
   const strengthChips = (): HTMLElement =>
@@ -99,7 +98,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
         const { out } = de.hud;
         const strength = h('div', { class: 'stack' });
         const people = (): number => {
-          const crew = crewFor(arcade.crew, need());
+          const crew = crewFor(choice.arcade.crew, need());
           return crew.kind === 'people' && mode() !== 'practice' ? crew.people : 1;
         };
         const fillStrength = (): void => strength.replaceChildren(...(shown() ? [strengthChips()] : []), fairField(choice, people()));
@@ -109,12 +108,12 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
         };
         fillStrength();
         const rules = [
-          chips('start', de.setup.start, [['301', '301'], ['501', '501'], ['701', '701']], String(arcade.start), (value) => void (arcade.start = Number(value) as typeof arcade.start)),
-          chips('in', t.opening, [['straight', t.openings.straight], ['double', t.openings.double]], arcade.doubleIn ? 'double' : 'straight', (value) => void (arcade.doubleIn = value === 'double')),
-          chips('out', de.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], arcade.out, (value) => void (arcade.out = value)),
-          chips('legs', de.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(arcade.legs), (value) => void (arcade.legs = Number(value)))
+          chips('start', de.setup.start, [['301', '301'], ['501', '501'], ['701', '701']], String(choice.arcade.start), (value) => void (choice.arcade.start = Number(value) as typeof choice.arcade.start)),
+          chips('in', t.opening, [['straight', t.openings.straight], ['double', t.openings.double]], choice.arcade.doubleIn ? 'double' : 'straight', (value) => void (choice.arcade.doubleIn = value === 'double')),
+          chips('out', de.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], choice.arcade.out, (value) => void (choice.arcade.out = value)),
+          chips('legs', de.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(choice.arcade.legs), (value) => void (choice.arcade.legs = Number(value)))
         ];
-        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []));
+        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, choice.arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []));
       };
       const fill = (): void => (isSoft() ? fillSoft() : fillSteel());
       const board = chips('board', t.board, [['steel', t.boards.steel], ['soft', t.boards.soft]], choice.board, (id) => {

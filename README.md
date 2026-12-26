@@ -10,6 +10,8 @@ Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und T
 2. **Halten:** Finger kurz ruhen lassen, der Arm holt aus und ein Ring schließt sich.
 3. **Loslassen**, wenn der Ring das Ziel trifft. Zu früh fliegt der Dart zu hoch, zu spät zu tief.
 
+Wer zu früh drückt, hält einfach weiter: Ausgeholt wird, sobald der nächste Dart bereitliegt. Ein kurzer Tipp auf die Scheibe spult den Wurf des Gegners vor.
+
 Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten kann, schaltet in den Einstellungen „Tippen statt Halten“ ein. Das Tutorial auf der Startseite zeigt alles in fünf kurzen Lektionen.
 
 ## So gehst du herum
@@ -41,6 +43,7 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Zweiundzwanzig Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
 - **Statistik und Tagesziel**
+- **Gäste mit Gedächtnis:** Wer zuletzt gegen dich gespielt hat, spricht dich darauf an
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
 - **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
@@ -52,7 +55,9 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Aufträge der Gäste, Geisterduell** gegen den eigenen besten Durchgang, **Automat der Woche** und die Zeitlupe des besten Wurfs
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
-Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.
+## Spielstand
+
+Er liegt nur im Browser dieses Geräts. Umziehen geht in den Optionen unter „Spielstand“: „Mitnehmen“ speichert oder teilt eine Datei, „Einlesen“ zeigt beide Stände nebeneinander und tauscht erst nach deinem Ja. Der vorige Stand lässt sich zurückholen. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.
 
 ## Entwickeln
 

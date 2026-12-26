@@ -51,6 +51,13 @@ describe('Gespräche', () => {
     expect(listen(chatter, ['kalle'], 20000)).toEqual([]);
   });
 
+  it('wartet mit 0 ms, hört aber trotzdem auf, sobald einer gebraucht wird', () => {
+    const chatter = new Chatter([pair], () => 0);
+    listen(chatter, ['heinz', 'kalle'], 4200);
+    for (let i = 0; i < 1000; i += 1) expect(chatter.step(0, ['heinz', 'kalle'])).toBeNull();
+    expect(chatter.step(0, ['kalle'])).toEqual({ t: 'end', who: ['heinz', 'kalle'] });
+  });
+
   it('hat für jede Besetzung etwas zu sagen, auch auf schwachen Geräten, und wiederholt sich nicht gleich', () => {
     for (let day = 0; day < 5; day += 1) {
       for (const guests of [2, 4]) {

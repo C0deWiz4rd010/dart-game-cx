@@ -54,7 +54,7 @@ export const rpgDe = {
     noTrait: 'Dieses Set bleibt, wie es ist',
     strip: 'Alles zurück auf Original',
     tryOn: (name: string) => `${name} ist nur zur Ansicht angebaut.`,
-    hits: (n: number) => `Trefferbild mit ${n} Pfeilen`,
+    hits: (n: number) => (n === 1 ? 'Trefferbild mit einem Pfeil' : `Trefferbild mit ${n} Pfeilen`),
     spread: (mm: number) => `Streuung ${mm} mm`,
     back: 'Zur Werkbank',
     finishes: { gold: 'Gold', schwarzchrom: 'Schwarzchrom', anlauf: 'Anlauffarben' } as Record<FinishId, string>,

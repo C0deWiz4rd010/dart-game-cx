@@ -25,7 +25,8 @@ const rich = (): SaveV2 => {
 describe('Spielstand mitnehmen', () => {
   it('kommt unverändert an, auch mit Text drumherum', () => {
     const text = packSave(rich());
-    for (const sent of [text, `\uFEFF${text}\r\n`, `Mein Stand:\n${text}\n-- gesendet vom Handy`]) expect(unpackSave(sent)).toEqual({ save: rich() });
+    for (const sent of [text, `\uFEFF${text}\r\n`, `Mein Stand:\n${text}\n-- gesendet vom Handy`]) expect(unpackSave(sent)).toEqual({ save: rich(), matches: [] });
+    expect(unpackSave(packSave(rich(), [{ matchId: 'a' }]))).toEqual({ save: rich(), matches: [{ matchId: 'a' }] });
   });
 
   it('sagt, was nicht stimmt', () => {
@@ -73,6 +74,23 @@ describe('Stand austauschen', () => {
     a.replace(rich(), []);
     b.update((save) => void (save.wallet.coins += 1));
     expect(b.data.wallet.coins).toBe(1235);
+  });
+
+  it('trennt den eigenen Verdienst von dem eines zweiten Tabs und holt dessen Stand', () => {
+    const storage = memory();
+    const [a, b] = [new SaveStore(storage), new SaveStore(storage)];
+    a.load();
+    a.update((save) => void (save.wallet.coins = 200));
+    b.load();
+    const start = a.gained.coins;
+    b.update((save) => void (save.wallet.coins -= 120));
+    a.update((save) => void (save.wallet.coins += 38));
+    expect(a.data.wallet.coins).toBe(118);
+    expect(a.gained.coins - start).toBe(38);
+    expect(b.data.wallet.coins).toBe(80);
+    b.refresh();
+    expect(b.data.wallet.coins).toBe(118);
+    expect(b.gained.coins).toBe(-120);
   });
 
   it('ändert nichts, wenn für den alten Stand kein Platz ist, und vergisst ihn beim Zurücksetzen', () => {

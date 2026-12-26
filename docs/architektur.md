@@ -94,6 +94,13 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `src/ui/router.ts` wechselt zwischen ihnen. Die Zurück-Taste des Geräts geht genau einen Schritt zurück, ein Neuladen beginnt auf der Startseite.
 - Bildschirme (`src/ui/screens/*`) kennen das Spiel nur über `AppPort` aus `src/ui/port.ts`. `GameApp` erfüllt ihn. Ein neuer Bildschirm braucht eine Kennung in `ScreenId` und einen Eintrag in `Shell.ts`.
 - Optionen und Hilfe über einem Match halten nur die Uhr an. Jeder andere Bildschirm schließt das Match. „Weiterspielen“ öffnet es aus dem gesicherten Stand, der nach jedem Dart geschrieben wird.
+- Das Ergebnis baut `ui/hud/slip.ts` als Zettel. Jeder Druck zeigt sofort die Endwerte. Karten brauchen `position: relative`, sonst liegt die durchsichtige Wurffläche darüber und fängt die Klicks.
+- Kurze Meldungen in Menüs zeigt `AppPort.tell`, im Match die Tafel über `GameApp.notice`.
+
+## Spielstand umziehen
+
+- `src/game/save/transfer.ts` packt und liest den Text, `ui/screens/transfer.ts` enthält die Dialoge. Gelesen wird immer durch `parseSave`, also Feld für Feld.
+- `SaveStore.replace` hebt den alten Stand samt offenen Matches unter `KEYS.previous` auf und vergibt eine höhere Revision, damit ein zweiter Tab den neuen Stand übernimmt. `GameApp.swapSave` schließt vorher das laufende Match.
 
 ## Oberfläche
 
@@ -158,6 +165,8 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 - Kaufbare Stücke baut `node tools/blender/build.mjs einrichtung` aus `einrichtung.py`: je Stück ein Netz in `einrichtung.glb`, alle teilen ein Bild, dazu die kleinen Bilder `deko-*.webp` für Kalles Liste. `src/game/bar/decor.ts` hält Lage, Hindernis und Standpunkt, `BarDecor.ts` zeigt, was gekauft ist. Geladen wird nur, wenn einem etwas gehört. Preise stehen als `deko:…` in `UNLOCKS`.
 - Die Partie der Gäste: `src/game/bar/PubGame.ts` rechnet sie ohne Three.js mit Regeln und KI des Matches, `src/game/three/BarGame.ts` führt Regie, `GuestWalk.ts` bewegt einen Gast und bringt ihn zurück an seinen Platz (auch beim Weg zum eigenen Match), `ChalkScore.ts` schreibt den Stand an. Standpunkte stehen in `src/game/bar/oche.ts`.
 - Kneipe und Halle sind zwei Einträge in `SITES` (`src/game/bar/sites.ts`): Grundriss, Raum für die Kamera, Orte, Gästeplätze, Tür und Licht. `BarStage` kennt nur den Eintrag. `GameApp.pubCall` und `hallCall` stellen zusammen, wer da ist und was zu sehen ist, `GameApp.travel` wechselt im Dunkeln hinüber.
+- Zeichen an Schildern, in „Wohin?“ und auf der Startseite kommen alle aus `callOf` und `pubNews` in `src/game/career/calls.ts`, `ui/screens/callMarks.ts` macht daraus Bilder.
+- `src/game/bar/memory.ts` liest aus `album.last` und der Bilanz, woran sich ein Gast erinnert, die Sätze stehen in `ui/texts/memory.de.ts`. `BarStage.remarks` lässt sie im Vorbeigehen sagen, solange kein Dialog offen ist (`hushed`) und der Gast im Bild steht.
 - Die Halle: `node tools/blender/build.mjs halle-bar` baut den Raum. `src/game/career/hall.ts` bestimmt die Teilnehmer auf der Bühne und den Inhalt der Tafel, `CupBoard.ts` zeichnet sie. Turniergegner wie Paul stehen dort unter der Kennung ihrer Figur, ihr Name kommt aus `hallGuests`. Das Backen dauert gut zehn Minuten. Mit `--samples=1 --size=256` steht die Form in etwa 20 Sekunden für `tests/barRoom.test.mjs` und `tests/roomFiles.test.mjs` bereit, danach muss der volle Lauf folgen.
 - Die Spielhalle: `spielhalle.py` und `spielhalle_teile.py` bauen beide Fassungen (`build.mjs spielhalle spielhalle-bar`, gut 15 Minuten). Grundriss und Plätze stehen in `bar/arcade.ts`, Karten in `ui/screens/arcadeCards.ts`. Die laufenden Bildschirme sind ein eigenes Netz `schirme` mit acht Bildern aus Aseprite (`three/arcadeScreens.ts`), die Leuchtröhren pulsieren über die Farbe ihres Materials (`Room.animate`). Kaufbare Stücke mit `site: 'spielhalle'` baut `ArcadeDecor.ts`, die Bestenliste zeichnet `ScoreBoard.ts`.
 - `src/game/three/BarStage.ts` hält Figur, Gäste, Licht und Kamera. `BoardScene.enterBar` räumt dafür Gegner, Wurfarm und ungenutzte Darts weg, `leaveBar` stellt das Match-Licht wieder her.

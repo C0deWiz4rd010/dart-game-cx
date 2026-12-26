@@ -17,7 +17,10 @@ export interface Call {
   errand: { id: string; n: number | null; target: number } | null;
 }
 
-type Known = Pick<SaveV2, 'career' | 'errands'>;
+type Known = Pick<SaveV2, 'career' | 'errands' | 'stats' | 'tutorialVersion'>;
+
+/** Wer noch nie richtig gespielt hat, bekommt zuerst das Tutorial angeboten. */
+export const isNewcomer = ({ stats, tutorialVersion }: Pick<SaveV2, 'stats' | 'tutorialVersion'>): boolean => tutorialVersion < 2 && stats.darts < 60;
 
 const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | null => {
   const open = openMatches(career);
@@ -31,7 +34,9 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   const step = site === 'spielhalle' ? nextStep(save.career) : null;
   const league = step && id === (step.rivalId === MACHINE ? 'strikeomat' : step.rivalId) ? step : null;
   const offer = site === 'halle' ? null : offerOf(save, id);
-  const errand = offer && (offer.n !== null || !isFull(save)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;
+  // Neulingen bietet Kalle erst das Tutorial an, noch keinen Auftrag.
+  const waits = id === 'kalle' && isNewcomer(save);
+  const errand = offer && (offer.n !== null || (!isFull(save) && !waits)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;
   return match || league || errand ? { match, league, errand } : null;
 };
 
@@ -41,9 +46,9 @@ export const pubGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | 'care
   return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id);
 };
 
-/** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. */
-export const pubNews = (save: Known & Pick<SaveV2, 'album' | 'stats'>): { match: CareerMatch | null; errands: number } => {
-  const calls = (['kalle', ...pubGuests(save)] as FigureId[]).map((id) => callOf(save, 'kneipe', id));
+/** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. `guests` sind alle, die man dort trifft. */
+export const pubNews = (save: Known, guests: readonly FigureId[]): { match: CareerMatch | null; errands: number } => {
+  const calls = guests.map((id) => callOf(save, 'kneipe', id));
   const free = calls.filter((call) => call?.errand?.n === null).length;
   const next = nextUp(save.career);
   return { match: next?.kind === 'ladder' ? next : null, errands: free };

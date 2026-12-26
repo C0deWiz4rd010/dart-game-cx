@@ -57,7 +57,7 @@ export const de = {
     previous: 'Vorheriger Gegner',
     next: 'Nächster Gegner',
     level: (points: number) => `Schnitt ${points}`,
-    quickText: (start: number, out: string) => `${start} · ${out}`,
+    quickText: (start: number, out: string, legs: number) => `${start} · ${out}${legs > 1 ? ` · bis ${legs} Legs` : ''}`,
     change: 'Regeln ändern',
     modes: 'Spielmodi',
     duo: 'Zu zweit',
@@ -269,6 +269,7 @@ export const de = {
       ['Halten', 'Lass den Finger ruhen oder halte die Maustaste. Du holst aus, das Fadenkreuz schwankt und ein Ring schließt sich.'],
       ['Loslassen', 'Lass los, wenn der Ring das Fadenkreuz berührt. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'],
       ['Abbrechen', 'Zieh den Finger weg, lass sofort wieder los oder drück Escape. Der Dart bleibt in der Hand.'],
+      ['Vorspulen', 'Ein kurzer Tipp auf die Scheibe überspringt den Wurf des Gegners. Hältst du schon gedrückt, holst du aus, sobald du dran bist.'],
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.'],
       ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, egal mit welcher Taste. Das Mausrad zoomt bis zur eigenen Sicht, ein Klick darauf oder R stellt die Kamera wieder hinter dich, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links und drehst mit dem anderen Daumen.']
     ] as const

@@ -96,7 +96,7 @@ import { QualityGovernor } from './systems/QualityGovernor';
 import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline } from '../pwa';
-import type { BarCall } from './three/BarStage';
+import { GUEST_COUNT, type BarCall } from './three/BarStage';
 import { BoardScene } from './three/BoardScene';
 import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
@@ -201,8 +201,7 @@ export class GameApp {
   private entrance: Promise<void> = Promise.resolve();
   /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
   private featCoins = 0;
-  /** Erfahrung aus diesem Match. */
-  /** Münzen und Erfahrung beim Betreten des Matches. Was danach dazukam, steht auf dem Zettel. */
+  /** Verdienst dieses Tabs beim Betreten des Matches. Was danach dazukam, steht auf dem Zettel. */
   private purse = { coins: 0, xp: 0 };
   /** Eigene Treffer, `null` in einem fortgesetzten Match, dort fehlen die ersten. */
   private ownHits: PointMm[] | null = null;
@@ -275,7 +274,10 @@ export class GameApp {
         get present() {
           return app.scene.bar.present;
         },
-        attend: (id) => void (this.scene.bar.host = id),
+        attend: (id) => this.scene.bar.attend(id),
+        get tonight() {
+          return app.tonight();
+        },
         furnish: (id) => {
           this.change((save) => void (save.wallet = buy(save, decorKey(id)) ?? save.wallet));
           const owned = ownedDecor(this.save.wallet.unlocked, this.site);
@@ -330,7 +332,8 @@ export class GameApp {
         this.ui.router.home();
       },
       tell: (text, sub) => this.ui.tell(text, sub),
-      adopt: (save) => this.swapSave(save, []),
+      adopt: (save, matches) => this.swapSave(save, matches),
+      sync: () => this.store.refresh(),
       get previous() {
         return app.store.previous?.save ?? null;
       },
@@ -721,10 +724,18 @@ export class GameApp {
     return this.site === 'halle' ? this.hallCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
   }
 
-  private seat(guests: readonly FigureId[]): FigureId[] {
-    const seats = keepSeat(guests, this.seated[this.site] ?? [], this.save.album?.last?.id);
-    this.seated[this.site] = seats;
-    return seats;
+  /** So viele Gäste sind auf diesem Gerät zu sehen, ohne Kalle oder Lotte. */
+  private get visible(): number {
+    return GUEST_COUNT[resolveQuality(this.save.settings.quality)] - 1;
+  }
+
+  private seat(site: SiteId, guests: readonly FigureId[]): FigureId[] {
+    return keepSeat(guests, (this.seated[site] ?? []).slice(0, this.visible), this.save.album?.last?.id);
+  }
+
+  /** Wen man heute in der Kneipe wirklich trifft, Kalle zuerst. */
+  private tonight(): FigureId[] {
+    return ['kalle', ...this.seat('kneipe', pubGuests(this.save)).slice(0, this.visible)];
   }
 
   /** Wer im Vorbeigehen etwas sagt und wer gleich beim Eintreten. In der Halle stehen die Turniergegner in fremder Haut. */
@@ -738,7 +749,8 @@ export class GameApp {
   /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
   private arcadeCall(): BarCall {
     const { bests, owner, stats, wallet } = this.save;
-    const guests = this.seat(guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
+    const guests = this.seat('spielhalle', guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
+    this.seated.spielhalle = guests;
     const { scores: title, game } = arcadeDe;
     return {
       guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
@@ -748,7 +760,8 @@ export class GameApp {
 
   private pubCall(): BarCall {
     const { career, wallet } = this.save;
-    const guests = this.seat(pubGuests(this.save));
+    const guests = this.seat('kneipe', pubGuests(this.save));
+    this.seated.kneipe = guests;
     const best = bestLeg(this.save);
     return {
       guests: guests.map((id) => ({ id, spec: FIGURES[id] })),
@@ -812,8 +825,8 @@ export class GameApp {
 
   /** Neuer Tag, neues Ziel. Nie während eines Matches. */
   private syncDay(): void {
-    const next = withDaily(this.save, localDay());
-    if (next.daily !== this.save.daily) this.store.update((save) => void (save.daily = next.daily));
+    // Gerechnet wird auf dem gespeicherten Stand, sonst zahlte ein Ziel nach einem zweiten Tab noch einmal.
+    if (withDaily(this.save, localDay()).daily !== this.save.daily) this.store.update((save) => void (save.daily = withDaily(save, localDay()).daily));
   }
 
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
@@ -1019,7 +1032,7 @@ export class GameApp {
     this.scene.portraitWanted = hasFigure;
     this.scene.clearPortrait();
     begin(this.runner);
-    this.purse = { coins: this.save.wallet.coins, xp: rpgOf(this.save).xp };
+    this.purse = this.store.gained;
     this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     if (this.runner.state) this.extras.begin(this.runner.state);
@@ -1623,19 +1636,21 @@ export class GameApp {
   /** Lohn, eigene Treffer und freie Punkte. `undefined`, wenn es davon nichts gibt. */
   private slip({ format }: MatchState): HTMLElement | undefined {
     const { save, purse, booking, featCoins } = this;
+    const { gained } = this.store;
     const { xp } = rpgOf(save);
-    const coins = Math.max(0, save.wallet.coins - purse.coins);
+    const coins = Math.max(0, gained.coins - purse.coins);
+    const grown = Math.max(0, gained.xp - purse.xp);
     const talents = freePoints(rpgOf(save));
     const setId = dartSetById(save.owner.dart.barrelId).id;
     const polish = freePolish(save, setId);
     const hits = format.mode === 'drill' || !this.ownHits?.length ? null : hitPicture(this.ownHits, format.board);
-    if (coins === 0 && xp <= purse.xp && !hits) return undefined;
+    if (coins === 0 && grown === 0 && !hits) return undefined;
     const { match, feats, other } = de.card.sources;
     const won = booking?.coins ?? 0;
     return createSlip({
       coins,
       sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
-      xp: { from: Math.min(purse.xp, xp), to: xp },
+      xp: { from: Math.max(0, xp - grown), to: xp },
       hits,
       points: [
         ...(talents > 0 ? [{ label: rpgDe.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
