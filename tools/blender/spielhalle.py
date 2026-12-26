@@ -13,10 +13,10 @@ SIDE_X, BACK_Z, CEIL_Y = 5.0, 5.0, 3.2
 NEAR = "vorn" if opt.bar else "raum"
 
 M.update(
-    front=plaster("vorderwand", "#17123a", "#241a55", 0.7),
-    side=plaster("seitenwand", "#161338", "#231c56", 0.75),
-    skirt=wood("sockel", "#0c0d18", "#151728", "#1e2138", along="y", rough=0.35, planks=("z", 0.2)),
-    skirt_x=wood("sockel-x", "#0c0d18", "#151728", "#1e2138", along="y", rough=0.35, planks=("x", 0.2)),
+    front=plaster("vorderwand", "#2a1f66", "#3d2c8a", 0.7),
+    side=plaster("seitenwand", "#272062", "#3a2c84", 0.75),
+    skirt=wood("sockel", "#141630", "#20244a", "#2c3162", along="y", rough=0.35, planks=("z", 0.2)),
+    skirt_x=wood("sockel-x", "#141630", "#20244a", "#2c3162", along="y", rough=0.35, planks=("x", 0.2)),
     ceiling_=plaster("hallendecke", "#0a0a12", "#13131f", 0.9),
     beam_=paint("raster", "#1b1c2a", 0.6),
     tile=paint("fliese", "#0a0b14", 0.12),
@@ -30,7 +30,7 @@ MURAL_X, MURAL_Y = 0.35, 1.62
 
 
 def painted_brick():
-    mat = brick("ziegel-bemalt", "#4b2540", "#3a1c38", "#191022")
+    mat = brick("ziegel-bemalt", "#7a3a5c", "#5c2c50", "#2a1a36")
     n, links = nodes_of(mat)
     bsdf = n["Principled BSDF"]
     under = bsdf.inputs["Base Color"].links[0].from_socket
@@ -193,7 +193,11 @@ lamp(-3.6, 2.6, 1.2, 16, "#ffe0c0", 0.2, "SPOT", (-5.0, 1.5, 1.05), 70)
 lamp(-2.9, 2.7, 2.5, 18, "#ffd0ee", 0.2, "SPOT", (-4.6, 1.2, 2.55), 60)
 lamp(4.2, 2.8, 0.95, 14, "#c8ffe0", 0.15, "SPOT", (5.0, 1.3, 0.95), 85)
 lamp(4.2, 1.7, WIN_Z, 12, "#7aa0ff", 1.4, "AREA", (2.5, 0.5, WIN_Z))
-lamp(0, 3.0, 2.2, 16, "#c9b8ff", 2.4, "AREA", (0, 0, 2.2))
+lamp(0, 3.0, 2.2, 22, "#c9b8ff", 2.4, "AREA", (0, 0, 2.2))
+for s, tint in ((-1, "#ff7ac0"), (1, "#7ac8ff")):
+    # Streiflicht auf Seiten- und Vorderwand
+    lamp(s * 3.6, 3.0, 2.0, 34, tint, 1.2, "AREA", (s * 5.0, 1.7, 2.2))
+    lamp(s * 3.0, 3.0, 1.5, 26, "#b7a4ff", 1.0, "AREA", (s * 3.0, 1.9, 0))
 
 LOOK = {
     "exposure": 1.9, "world_colour": (0.010, 0.008, 0.020), "wall_gain": 1.0, "extras": SCREENS, "sheet": "spielhalle-schirme.png",

@@ -165,7 +165,7 @@ def mural():
     # Abgeplatzte Ränder
     edge = np.minimum(np.minimum(p.x, w - p.x), np.minimum(p.y, h - p.y))
     rough = noise(p.x.shape, 22, 3) * 0.6 + noise(p.x.shape, 7, 4) * 0.4
-    return p.done(np.clip((edge - 0.02 - rough * 0.09) / 0.02, 0, 1) * np.clip((rough - 0.2) / 0.08, 0.35, 1))
+    return p.done(np.clip((edge - 0.02 - rough * 0.09) / 0.02, 0, 1) * np.clip((rough - 0.13) / 0.08, 0.45, 1))
 
 
 STREET = (2.6, 1.3)
@@ -181,7 +181,7 @@ def street():
     x = 0.0
     while x < w:
         wide, high = draw.uniform(0.24, 0.46), draw.uniform(0.34, 0.76)
-        p.put(np.maximum(np.maximum(x - p.x, p.x - x - wide), np.maximum(kerb - p.y, p.y - kerb - high)), ("#0d1330", "#111a3e", "#0a0f28")[int(draw.integers(3))])
+        p.put(np.maximum(np.maximum(x - p.x, p.x - x - wide), np.maximum(kerb - p.y, p.y - kerb - high)), ("#1a2556", "#22306a", "#141d46")[int(draw.integers(3))])
         for wx in np.arange(x + 0.05, x + wide - 0.04, 0.075):
             for wy in np.arange(kerb + 0.3, kerb + high - 0.04, 0.085):
                 if draw.random() < 0.38:
