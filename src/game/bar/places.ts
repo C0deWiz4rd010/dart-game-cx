@@ -1,7 +1,7 @@
 import { FIGURES, type FigureId } from '../characters/figures';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste';
+export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste';
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
@@ -23,6 +23,7 @@ export interface BarPlace {
 export const BAR_PLACES: readonly BarPlace[] = [
   { id: 'scheibe', at: { x: 0, y: 1.73, z: 0 }, r: 0.32, sign: 2.16, stand: { x: 0, z: 2.57 } },
   { id: 'pokale', at: { x: -3.85, y: 1.96, z: 6.2 }, r: 0.24, sign: 1.72, stand: { x: -3.85, z: 4.34 } },
+  { id: 'orden', at: { x: -4.4, y: 1.8, z: 3.78 }, r: 0.42, sign: 2.52, stand: { x: -3.62, z: 3.05 }, low: true },
   { id: 'tafel', at: { x: -3.85, y: 2.34, z: 6.2 }, r: 0.24, sign: 2.62, stand: { x: -3.3, z: 4.34 } },
   { id: 'koffer', at: { x: 2.82, y: 1.2, z: 3.58 }, r: 0.3, sign: 1.55, stand: { x: 2.85, z: 2.9 }, low: true },
   { id: 'spiegel', at: { x: 3.42, y: 1.4, z: 0.05 }, r: 0.4, sign: 2.2, stand: { x: 3.42, z: 1.15 }, low: true },

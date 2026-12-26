@@ -13,6 +13,7 @@ export class MedalStage {
   private readonly swing = new THREE.Group();
   private model: MedalModel | null = null;
   private call = 0;
+  private shown = '';
   private ms = 0;
 
   constructor(host: HTMLElement, private readonly calm: boolean) {
@@ -26,6 +27,9 @@ export class MedalStage {
 
   /** `open` ist ein Orden, der noch fehlt: nur sein Umriss, ohne Auftritt. */
   async show(medal: Medal, open = false): Promise<void> {
+    const key = `${medal.id}${open ? '?' : ''}`;
+    if (key === this.shown) return;
+    this.shown = key;
     const call = (this.call += 1);
     const model = await createMedal(medal);
     if (call !== this.call) return model.dispose();

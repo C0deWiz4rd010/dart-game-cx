@@ -71,6 +71,7 @@ export const medalDe = {
   grants: 'Titel',
   none: 'Noch kein Orden. Der erste kommt schneller, als du denkst.',
   all: 'Alle Orden im Album',
+  caseText: (n: number, all: number) => `${n === 1 ? 'Einer hängt' : `${n} hängen`} schon in der Vitrine. Platz ist für ${all}.`,
   pin: 'Anstecken',
   unpin: 'Abnehmen',
   pinNote: (n: number, most: number) => `${n} von ${most} angesteckt. Sie stehen im Match neben deinem Namen.`,

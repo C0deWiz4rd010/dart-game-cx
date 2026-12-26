@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { BODY_R, clearance, findPath, type FloorPlan } from '../src/game/bar/floor';
 import { footprint } from '../src/game/bar/guests';
 import { DUEL } from '../src/game/bar/oche';
+import { hiddenAt } from '../src/game/album/coasters';
+import { DECOR, withDecor } from '../src/game/bar/decor';
+import { FINDS, PICK_M } from '../src/game/bar/finds';
 import { inReach } from '../src/game/bar/places';
-import { SITES } from '../src/game/bar/sites';
+import { SITES, type SiteId } from '../src/game/bar/sites';
 import { layoutSigns, type Sign } from '../src/game/bar/signs';
 import { headingTo } from '../src/game/bar/Walker';
 
@@ -61,5 +64,22 @@ describe('Schilder', () => {
     expect(left).toEqual({ id: 'tuer', left: 8, top: 376 });
     expect(high.top).toBe(60);
     expect(layoutSigns([sign('tuer', -20, 400, 1)], size, view)).toEqual([]);
+  });
+});
+
+describe('Versteckte Bierdeckel', () => {
+  it('liegen dort, wo das Album sie verspricht, und man kommt nah genug heran', () => {
+    expect(FINDS.map(({ id, site }) => [id, site]).sort()).toEqual((Object.keys(SITES) as SiteId[]).flatMap((site) => hiddenAt({}, site).map((id) => [id, site])).sort());
+    for (const { id, site, at } of FINDS) {
+      const { plan, door } = SITES[site];
+      const decor = withDecor(plan, DECOR.filter((entry) => (entry.site ?? 'kneipe') === site));
+      const spots = Array.from({ length: 625 }, (_, i) => ({ x: at.x + ((i % 25) - 12) * 0.05, z: at.z + (Math.floor(i / 25) - 12) * 0.05 }));
+      const free = spots.filter((spot) => Math.hypot(spot.x - at.x, spot.z - at.z) <= PICK_M - 0.04 && clearance(decor, spot) >= 0);
+      expect(free.length, id).toBeGreaterThan(0);
+      expect(free.some((spot) => {
+        const end = findPath(decor, door.at, spot).pop();
+        return end !== undefined && Math.hypot(end.x - at.x, end.z - at.z) <= PICK_M;
+      }), id).toBe(true);
+    }
   });
 });

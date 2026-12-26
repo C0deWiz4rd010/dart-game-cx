@@ -1,5 +1,6 @@
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { DrillState } from '../../game/flow/modes/drillMode';
+import { medalDe } from '../texts/medals.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { trainingDe } from '../texts/training.de';
 import { arcadeGain, arcadeLoss, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
@@ -24,6 +25,10 @@ export interface HudSide {
   note: string;
   units: number;
   rivalId: string | null;
+  /** Angesteckte Orden. */
+  pins: readonly string[];
+  /** Titel, leer ohne. */
+  rank: string;
 }
 
 export interface HudModel {
@@ -115,7 +120,9 @@ export const hudModel = (state: MatchState): HudModel => ({
       score: scoreOf(state, i),
       note: sideNote(state, i) ?? (darts > 0 && countsPoints(state.format.mode) ? de.hud.average(threeDartAverage([{ points, dartsThrown: darts }])) : ''),
       units: state.unitsWon[i],
-      rivalId: seat.rivalId
+      rivalId: seat.rivalId,
+      pins: seat.honour?.pins ?? [],
+      rank: seat.honour?.title ? medalDe.titleOf(seat.honour.title) : ''
     };
   }),
   active: state.seat,

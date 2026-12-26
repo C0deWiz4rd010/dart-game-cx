@@ -35,7 +35,9 @@ import { careerDe } from '../ui/texts/career.de';
 import { coasterDe } from '../ui/texts/coasters.de';
 import { medalDe } from '../ui/texts/medals.de';
 import { showCeremony, type Honoured } from '../ui/ceremony';
-import { settle } from './album/award';
+import { settle, withCoaster } from './album/award';
+import { hiddenAt } from './album/coasters';
+import { hasMedal, honourOf, MEDALS } from './album/medals';
 import { quips } from '../ui/texts/quips.de';
 import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
@@ -337,6 +339,7 @@ export class GameApp {
       });
       this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
     };
+    this.scene.bar.finds.onFind = (id) => this.pocket(id);
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
     this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
@@ -402,7 +405,7 @@ export class GameApp {
     const seats = cfg.seats.map((seat): SeatConfig => {
       if (!seat.profile) return seat;
       const own = seat.profile === 'owner' && !format.fair;
-      return { ...seat, gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
+      return { ...seat, ...(seat.profile === 'owner' && { honour: honourOf(this.save) }), gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
     });
     const rpg = rpgOf(this.save);
     const perks = {
@@ -660,7 +663,7 @@ export class GameApp {
     const guests = guestsOf(stats.legsWon + stats.legsLost + 3);
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
@@ -675,6 +678,8 @@ export class GameApp {
       talks,
       game: pubGameDe,
       honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
+      medals: MEDALS.filter(({ id }) => hasMedal(this.save, id)).map(({ id }) => id),
+      finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
       cup: null,
       scores: null
@@ -688,7 +693,7 @@ export class GameApp {
       return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -984,6 +989,15 @@ export class GameApp {
       Object.assign(save, booking.save);
     });
     this.recorder = emptied(rec);
+  }
+
+  /** Ein versteckter Bierdeckel ist gefunden. */
+  private pocket(id: string): void {
+    this.scene.bar.halt();
+    this.store.update((save) => void Object.assign(save, withCoaster(save, id, localDay())));
+    this.honours.push({ kind: 'coaster', id });
+    this.settleAwards();
+    this.honour();
   }
 
   /** Verleiht, was außerhalb einer Aufnahme verdient wurde, und schreibt neue Bierdeckel auf. */

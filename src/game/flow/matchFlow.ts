@@ -1,6 +1,7 @@
 import type { PointMm } from '../rules/board';
 import { hashInts, type DartKey } from '../rules/rng';
 import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
+import type { Honour } from '../album/medals';
 import type { Gear } from '../rpg/gear';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
@@ -19,6 +20,8 @@ export interface SeatConfig {
   strengthOffset: number;
   /** Pfeil und Werte eines Menschen beim Beginn des Matches. Fehlt in älteren Ständen und bei Gegnern. */
   gear?: Gear;
+  /** Angesteckte Orden und Titel, nur Schmuck. */
+  honour?: Honour;
 }
 
 export interface MatchConfig {
