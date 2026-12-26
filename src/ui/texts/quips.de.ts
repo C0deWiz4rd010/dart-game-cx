@@ -76,6 +76,18 @@ export const quips: Record<string, Lines> = {
     win: ['Dreimal Meisterin, falls du fragst.', 'Gut gekämpft. Noch eine Münze?'],
     lose: ['Mein Lieblingsschüler. Sag es keinem.', 'Den Wurf hast du von mir.']
   },
+  dartomat: {
+    greet: ['Bitte Münze und Würde einwerfen.', 'Ich zähle mit. Gewöhn dich dran.'],
+    good: ['Piep. Das heißt: Ich bin toll.', 'Berechnet. Geworfen. Gegähnt.'],
+    bad: ['Messfehler. Deiner natürlich.', 'Wer hat an mir gewackelt?'],
+    bust: ['Rundungsfehler!', 'Das war ein Test.'],
+    chance: ['Siegesmelodie wird geladen.', 'Gleich darfst du klatschen.'],
+    youGood: ['Zufall erkannt.', 'Das muss ein Kurzschluss sein.'],
+    youBad: ['Soll ich die Felder größer machen?', 'Die Wand bedankt sich.'],
+    youBust: ['Rechnen wäre mein Teil.', 'Piep. Zu viel.'],
+    win: ['Game over. Für dich.', 'Neuer Rekord: ich.'],
+    lose: ['Fehler 404: Sieg nicht gefunden.', 'Wer hat den Stecker gezogen?']
+  },
   rex: {
     greet: ['Autogramme gibt’s danach.', 'Du darfst zuschauen. Und werfen.'],
     good: ['Und? Hat’s jemand gefilmt?', 'Rex. Wie immer.'],

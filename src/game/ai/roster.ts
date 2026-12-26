@@ -34,7 +34,8 @@ export const RIVALS: readonly RivalSpec[] = [
 
 /** Wer nur in der Spielhalle antritt. In der Auswahl der Kneipe stehen sie nicht. */
 export const ARCADE_RIVALS: readonly RivalSpec[] = [
-  { id: 'lotte', name: 'Lotte', strength: 66, sigmaMm: 14.4, softSigmaMm: 15.9, dart: 'highscore', traits: { moodSwing: 0.04, doublePressure: 0, clutch: 0.08, scoringAim: 'best', tempo: 'normal' } }
+  { id: 'lotte', name: 'Lotte', strength: 66, sigmaMm: 14.4, softSigmaMm: 15.9, dart: 'highscore', traits: { moodSwing: 0.04, doublePressure: 0, clutch: 0.08, scoringAim: 'best', tempo: 'normal' } },
+  { id: 'dartomat', name: 'DART-O-MAT', strength: 68, sigmaMm: 14, softSigmaMm: 15.4, dart: 'laserlicht', traits: { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast' } }
 ];
 
 export const rivalById = (id: string): RivalSpec => {

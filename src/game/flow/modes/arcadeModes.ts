@@ -1,5 +1,6 @@
 import type { ArcadeModeId, ModeEngine } from '../modeEngine';
 import { bombMode } from './bombMode';
+import { bossMode } from './bossMode';
 import { cutthroatMode } from './cricketMode';
 import { highScoreMode } from './highScoreMode';
 import { jackpotMode } from './jackpotMode';
@@ -26,12 +27,13 @@ export const ARCADE_ENGINES: Record<ArcadeModeId, ModeEngine> = {
   bomb: bombMode,
   jackpot: jackpotMode,
   lucky: luckyMode,
-  ladder: ladderMode
+  ladder: ladderMode,
+  boss: bossMode
 };
 
 export const isArcadeMode = (mode: string): mode is ArcadeModeId => mode in ARCADE_ENGINES;
 
 /** `duel` braucht mindestens zwei, `team` spielt nur mit Menschen zusammen. */
 export const ARCADE_NEEDS: Partial<Record<ArcadeModeId | 'cricket', 'duel' | 'team'>> = {
-  cricket: 'duel', cutthroat: 'duel', killer: 'duel', territory: 'duel', tictac: 'duel', bomb: 'team'
+  cricket: 'duel', cutthroat: 'duel', killer: 'duel', territory: 'duel', tictac: 'duel', bomb: 'team', boss: 'duel'
 };

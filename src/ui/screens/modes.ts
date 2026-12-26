@@ -1,6 +1,7 @@
 import { RIVALS } from '../../game/ai/roster';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, COUNT_UP_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT, arcadeModeFormat } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, MatchFormat, ModeId } from '../../game/flow/modeEngine';
+import { LEAGUE } from '../../game/career/league';
 import { ARCADE_NEEDS, isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { BoardId } from '../../game/rules/board';
 import { button, centreChecked, chips, h } from '../dom';
@@ -9,12 +10,15 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
+import { leagueDe } from '../texts/league.de';
 import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
+import { leagueWon } from './league';
 import { opponentPicker } from './opponents';
 import { arcadeFormat, crewFor, crewSeats, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
 
-type Entry = ModeId;
+/** Das Lichterduell gibt es nur in der Arcade-Liga. */
+type Entry = Exclude<ModeId, 'boss'>;
 
 const PICTURES: Record<Entry, PictureId> = {
   x01: 'duell', countup: 'pokal', cricket: 'kreide', clock: 'uhr', finish: 'ziel', challenge: 'blitz', practice: 'scheibe',
@@ -136,7 +140,8 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
       fill();
       const start = button(t.play, play, 'primary');
       start.classList.add('sticky');
-      return [board, cards, box, start];
+      const league = isSoft() ? h('button', { type: 'button', class: 'tile league-tile', onclick: () => router.go('league') }, picture('pokal'), h('span', {}, h('strong', {}, leagueDe.title), h('small', {}, leagueDe.tile(leagueWon(app.save), LEAGUE.length)))) : null;
+      return [board, league, cards, box, start];
     },
     { onEnter: stage }
   );

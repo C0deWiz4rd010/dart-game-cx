@@ -85,6 +85,8 @@ export interface CareerState {
   cup: CupState | null;
   cupsWon: number;
   seedCounter: number;
+  /** Siege in der Arcade-Liga je Schritt aus `career/league.ts`. Fehlt in älteren Ständen. */
+  league?: Record<string, number>;
 }
 
 export interface LegLog {
@@ -329,7 +331,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       met: asMap(career.met, asCount),
       cup: parseCup(career.cup),
       cupsWon: asCount(career.cupsWon),
-      seedCounter: asCount(career.seedCounter)
+      seedCounter: asCount(career.seedCounter),
+      ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) })
     },
     wallet: { coins: asCount(wallet.coins), unlocked: [...new Set(texts(wallet.unlocked))] },
     daily:

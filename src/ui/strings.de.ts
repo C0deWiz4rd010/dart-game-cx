@@ -89,7 +89,8 @@ export const de = {
     bruno: { title: 'Schmied mit Nervenflattern', text: 'Stark im Punkten. Auf das letzte Doppel zittert ihm die Hand.' },
     selma: { title: 'Rechnet jeden Wurf aus', text: 'Kühl, genau, immer gleich gut. Fehler macht sie selten, Pausen nie.' },
     rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' },
-    lotte: { title: 'Chefin der Strike Zone', text: 'War dreimal Meisterin. Heute führt sie die Spielhalle und trainiert, wer sich traut.' }
+    lotte: { title: 'Chefin der Strike Zone', text: 'War dreimal Meisterin. Heute führt sie die Spielhalle und trainiert, wer sich traut.' },
+    dartomat: { title: 'Der Automat persönlich', text: 'Wirft aus der Klappe, zählt selbst mit und hält sich für unschlagbar.' }
   } as Record<string, { title: string; text: string }>,
   graphics: {
     lost: 'Die Grafik wurde unterbrochen',

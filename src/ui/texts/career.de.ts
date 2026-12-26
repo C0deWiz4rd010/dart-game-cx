@@ -97,6 +97,8 @@ export const careerDe = {
     needs: (needs: Unlock['needs']) =>
       needs === 'cup'
         ? 'Gewinne die Stadtmeisterschaft'
+        : needs === 'liga'
+          ? 'Schlag den DART-O-MAT in der Arcade-Liga'
         : needs in tiers
           ? `Ab Stufe ${tiers[needs as TierId].name}`
           : `Schlag zuerst ${rivalNames[needs]}`
@@ -140,7 +142,8 @@ export const careerDe = {
       stammgast: ['Stammgast', 'Schlag alle Gegner in der Kneipe'],
       vereinsmeister: ['Vereinsmeister', 'Schlag Bruno und Dr. Frost'],
       stadtmeister: ['Stadtmeister', 'Gewinne die Stadtmeisterschaft'],
-      revanche: ['Doppelt hält besser', 'Schlag denselben Gegner zweimal']
+      revanche: ['Doppelt hält besser', 'Schlag denselben Gegner zweimal'],
+      steckerZiehen: ['Stecker gezogen', 'Schlag den DART-O-MAT in der Arcade-Liga']
     } as Record<string, readonly [name: string, text: string]>
   },
   stats: {

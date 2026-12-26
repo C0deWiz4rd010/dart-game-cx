@@ -6,6 +6,7 @@ import type { FramedScreen } from './screens/frame';
 import { createAvatar } from './screens/avatar';
 import { createBar } from './screens/bar';
 import { createCareer } from './screens/career';
+import { createLeague } from './screens/league';
 import { createCredits } from './screens/credits';
 import { createHelp } from './screens/help';
 import { createHome } from './screens/home';
@@ -61,6 +62,7 @@ export class Shell {
       ['opponents', createOpponents(router, app, choice)],
       ['modes', createModes(router, app, choice)],
       ['career', createCareer(router, app)],
+      ['league', createLeague(router, app)],
       ['workshop', createWorkshop(router, app)],
       ['avatar', createAvatar(router, app)],
       ['stats', createStats(router, app)],

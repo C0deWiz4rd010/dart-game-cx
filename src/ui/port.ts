@@ -28,6 +28,8 @@ export interface AppPort {
   learn(): void;
   /** Startet ein Match aus `openMatches`. */
   playCareer(matchId: string): void;
+  /** Startet einen Schritt der Arcade-Liga, Kennung aus `career/league.ts`. */
+  playLeague(stepId: string): void;
   /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */
   openMatches(): MatchState[];
   resume(matchId: string): void;

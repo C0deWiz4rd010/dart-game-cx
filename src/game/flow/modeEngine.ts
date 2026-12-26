@@ -5,7 +5,8 @@ import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 export type ArcadeModeId =
   | 'cutthroat' | 'shanghai' | 'split' | 'killer' | 'highscore'
   | 'runner' | 'memory' | 'territory' | 'tictac'
-  | 'bomb' | 'jackpot' | 'lucky' | 'ladder';
+  | 'bomb' | 'jackpot' | 'lucky' | 'ladder'
+  | 'boss';
 
 export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | ArcadeModeId;
 
@@ -17,6 +18,8 @@ export interface ModeLights {
   /** Pulsieren in Gold: Da soll der nächste Dart hin. */
   targets: readonly number[];
   painted: ReadonlyMap<number, Tint>;
+  /** Alle übrigen Felder bleiben schwarz. */
+  dark?: boolean;
 }
 
 export interface MatchFormat {
@@ -28,6 +31,8 @@ export interface MatchFormat {
   legsToWin: number;
   /** Fehlt bei der Sisalscheibe. */
   board?: BoardId;
+  /** Stufe des DART-O-MAT, nur im Modus `boss`. */
+  stage?: 1 | 2 | 3;
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

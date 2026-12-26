@@ -2147,3 +2147,122 @@
 [data-motion='reduced'] .bar__fade {
   transition: opacity 0.15s !important;
 }
+
+/* Arcade-Liga: eine Leiter aus Leuchttafeln */
+.league {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+}
+
+.league__item {
+  position: relative;
+}
+
+.league__item input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.league__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.35rem 0.8rem 0.35rem 0.5rem;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #2b1746, #1b1030 70%);
+  box-shadow: inset 0 0 0 2px #5a2f86, 0 3px 0 #0f0720;
+  color: #fff4e0;
+}
+
+.league__card .face {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+
+.league__card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.league__card small {
+  color: #d9c4f2;
+}
+
+.league__state {
+  color: #ffd27a;
+  font-weight: 700;
+}
+
+.league__state.is-won {
+  color: #5ff0b4;
+  font-size: 1.3rem;
+}
+
+.league__item.is-locked .face {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.league__item input:checked + .league__card {
+  box-shadow: inset 0 0 0 3px #ff5fb0, 0 0 0 2px #ffd27a, 0 0 18px rgba(255, 79, 158, 0.45);
+}
+
+.league__item input:focus-visible + .league__card {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.league__about {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0.5rem 0.3rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0 0 14px 14px;
+  background: rgba(20, 8, 38, 0.75);
+  color: #f3e6ff;
+}
+
+.league__about strong {
+  display: none;
+}
+
+.league__about p {
+  margin: 0;
+}
+
+.league-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  margin-bottom: 0.8rem;
+  background: linear-gradient(100deg, #4a1d72, #23103d);
+  color: #fff4e0;
+  text-align: left;
+}
+
+.league-tile img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.league-tile strong,
+.league-tile small {
+  display: block;
+  color: inherit;
+}

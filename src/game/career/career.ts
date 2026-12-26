@@ -6,6 +6,7 @@ import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
 import { newAchievements } from './achievements';
+import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin } from './league';
 import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { TIERS, TIER_IDS, ladderRivals, opponentOf, tierAfter, tierReached, type Opponent, type TierId } from './ladder';
@@ -95,7 +96,7 @@ export interface Unlock {
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
-  /** Stufe, geschlagener Gegner oder `cup` für ein gewonnenes Turnier. */
+  /** Stufe, geschlagener Gegner, `cup` für ein gewonnenes Turnier oder `liga` für die Arcade-Liga. */
   needs: string;
 }
 
@@ -116,7 +117,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'set:gluehwurm', price: 170, needs: 'verein' },
   { id: 'set:muenzfresser', price: 210, needs: 'verein' },
   { id: 'set:highscore', price: 260, needs: 'stadt' },
-  { id: 'set:laserlicht', price: 380, needs: 'stadt' },
+  { id: 'set:laserlicht', price: 0, needs: 'liga' },
   { id: 'outfit:1', price: 100, needs: 'kneipe' },
   { id: 'outfit:2', price: 200, needs: 'verein' },
   { id: 'geste:heinz', price: 50, needs: 'heinz' },
@@ -138,6 +139,7 @@ export const UNLOCKS: readonly Unlock[] = [
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
   if (needs === 'cup') return career.cupsWon > 0;
+  if (needs === 'liga') return leagueWins(career, LEAGUE_FINAL) > 0;
   const tier = TIER_IDS.find((id) => id === needs);
   return tier ? tierReached(career, tier) : (career.beaten[needs] ?? 0) > 0;
 };
@@ -199,13 +201,27 @@ export interface CareerBooking {
   achievements: string[];
 }
 
+const prizes = (career: CareerState, { unlocked }: SaveV2['wallet']): string[] =>
+  UNLOCKS.filter((entry) => entry.price === 0 && isAvailable(career, entry) && !unlocked.includes(entry.id)).map(({ id }) => id);
+
+/** Nach einem Match der Arcade-Liga. `null`, wenn es schon entschieden ist. */
+const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): CareerBooking | null => {
+  const step = stepByMatch(save.career, matchId);
+  if (!step) return null;
+  const career = won ? withLeagueWin(save.career, step) : save.career;
+  const coins = won ? leagueCoins(save.career, step) : COINS.loss;
+  const unlocked = prizes(career, save.wallet);
+  const booked: SaveV2 = { ...save, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] } };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked, tierUp: null, cupWon: false };
+};
+
 /** Nach einem zu Ende gespielten Karriere-Match, `legs` mit den eigenen zuerst. Eine Niederlage nimmt nie etwas weg. */
 export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
   const career = withResult(save.career, match, legs);
   const won = legs[0] > legs[1];
   const cupWon = career.cupsWon > save.career.cupsWon;
   const coins = (won ? COINS.winBase + match.opponent.strength : COINS.loss) + (cupWon ? COINS.cupWin : 0);
-  const unlocked = UNLOCKS.filter((entry) => entry.price === 0 && isAvailable(career, entry) && !save.wallet.unlocked.includes(entry.id)).map(({ id }) => id);
+  const unlocked = prizes(career, save.wallet);
   const booked: SaveV2 = {
     ...save,
     career,
@@ -216,6 +232,7 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
 
 /** Wie `bookMatch`, aber nur solange das Match offen ist. So zahlt derselbe Sieg auch mit zwei Tabs nur einmal. */
 export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string): CareerBooking | null => {
+  if (isLeagueId(matchId)) return bookLeague(save, matchId, legs[0] > legs[1], day);
   const match = matchById(save.career, matchId);
   return match && bookMatch(save, match, legs, day);
 };

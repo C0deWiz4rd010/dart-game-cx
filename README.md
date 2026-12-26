@@ -26,8 +26,10 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
 - **Sechzehn Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
-- **Statistik, Tagesziel und zehn Erfolge**
+- **Statistik, Tagesziel und elf Erfolge**
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
+- **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
+- **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.

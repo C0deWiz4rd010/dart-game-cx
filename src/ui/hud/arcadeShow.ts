@@ -3,8 +3,10 @@ import type { LightDesk, ShowId } from '../../game/flow/lightShow';
 import { DOT, seatDot, type Dot, type DotScreen, type PitPose } from '../../game/flow/dotScreen';
 import { fieldById } from '../../game/rules/board';
 import type { ModeId } from '../../game/flow/modeEngine';
+import { bossRound, type BossState } from '../../game/flow/modes/bossMode';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { edartDe } from '../texts/edart.de';
+import { leagueDe } from '../texts/league.de';
 import { hudModel, shortField } from './matchView';
 
 /** Übersetzt den Spielverlauf in Lampen und Anzeige des Automaten. */
@@ -39,6 +41,8 @@ export class ArcadeShow {
         if (effect.phase === 'intro') this.play('start', edartDe.start, 'jubel', DOT.mint);
         else if ((effect.phase === 'aiming' || effect.phase === 'botAiming') && state.dartInVisit === 0 && state.seats.length > 1) {
           desk.play('change', null, state.seat);
+          const tricks = state.format.mode === 'boss' && !state.playoff ? bossRound(state.mode as BossState, state.seat).tricks : [];
+          if (tricks.length > 0) return this.tell(tricks.map((id) => leagueDe.tricks[id].name).join(' + '), 'frech', DOT.red, 2600);
           this.tell(edartDe.turn(state.seats[state.seat].name), 'ruhe', seatDot(state.seat, desk.colourblind), 900);
         }
         break;
@@ -69,6 +73,11 @@ export class ArcadeShow {
       default:
         break;
     }
+  }
+
+  /** Pit Pixel spricht für den Automaten. */
+  taunt(text: string, ms: number): void {
+    this.tell(text, 'frech', DOT.pink, ms);
   }
 
   private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>, mode: ModeId): void {

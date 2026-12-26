@@ -1,5 +1,6 @@
 import type { SaveV2 } from '../save/schema';
 import { tierReached } from './ladder';
+import { LEAGUE_FINAL, leagueWins } from './league';
 
 export interface Achievement {
   id: string;
@@ -16,7 +17,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'stammgast', test: ({ career }) => tierReached(career, 'verein') },
   { id: 'vereinsmeister', test: ({ career }) => tierReached(career, 'stadt') },
   { id: 'stadtmeister', test: ({ career }) => career.cupsWon >= 1 },
-  { id: 'revanche', test: ({ career }) => Object.values(career.beaten).some((times) => times >= 2) }
+  { id: 'revanche', test: ({ career }) => Object.values(career.beaten).some((times) => times >= 2) },
+  { id: 'steckerZiehen', test: ({ career }) => leagueWins(career, LEAGUE_FINAL) > 0 }
 ];
 
 /** Neu erreichte Erfolge. */

@@ -5,6 +5,9 @@ import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
+import { stepName } from '../ui/screens/league';
+import { leagueDe } from '../ui/texts/league.de';
+import { LEAGUE, MACHINE, isLeagueId, isOpenStep, leagueConfig, nextStep, stepByMatch, type LeagueStep } from './career/league';
 import { barWanted } from '../ui/screens/bar';
 import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
@@ -109,6 +112,11 @@ interface Launched {
 /** Wie sich eine Aufnahme ohne Punkte anfühlt, je nachdem, wie viele Darts gezählt haben. */
 const HIT_SCORES = [10, 45, 60, 100];
 
+/** Rückgabefach des Automaten. Von dort fliegen die Pfeile des DART-O-MAT in einem Bogen auf die Scheibe. */
+const FLAP = { x: 0, y: 0.79, z: 0.08 };
+const LOOP = { x: 0.12, y: 1.62, z: 1.9 };
+const LOOP_MS = 620;
+
 /** Wer auf diesem Platz sitzt: man selbst oder das Gegenüber, also Gegner oder Gast. */
 const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].profile === 'owner' ? 'self' : 'rival');
 
@@ -200,6 +208,10 @@ export class GameApp {
       playCareer: (matchId) => {
         const match = matchById(this.save.career, matchId);
         void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
+      },
+      playLeague: (stepId) => {
+        const step = LEAGUE.find(({ id }) => id === stepId);
+        if (step) void this.unlessOpen(() => this.playLeague(step), false);
       },
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
@@ -637,7 +649,8 @@ export class GameApp {
 
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
   private openMatches(): MatchState[] {
-    return this.saved.list().filter(({ matchId }) => !isCupId(matchId) || matchById(this.save.career, matchId) !== null);
+    const { career } = this.save;
+    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : !isCupId(matchId) || matchById(career, matchId) !== null));
   }
 
   /** Nur hier kostet ein offenes Turniermatch die Runde. Die Oberfläche fragt vorher nach. */
@@ -738,6 +751,12 @@ export class GameApp {
     this.open(cfg.format, cfg.seats, (runner) => runner.start(cfg), match);
   }
 
+  private playLeague(step: LeagueStep): void {
+    if (!isOpenStep(this.save.career, step)) return;
+    const cfg = leagueConfig(this.save.career, step, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
+    this.open(cfg.format, cfg.seats, (runner) => runner.start(cfg));
+  }
+
   private closeMatch(): void {
     this.bookOpenVisit();
     this.arcade?.rest();
@@ -799,11 +818,13 @@ export class GameApp {
     seats.forEach(({ profile }) => {
       if (profile && profile !== 'owner') this.scene.prepareArm(this.armOf(profile));
     });
-    this.scene.portraitWanted = rivalSeat >= 0;
+    // Der Automat hat keine Figur, nur ein Bild.
+    const hasFigure = rivalSeat >= 0 && !this.isMachine(seats[rivalSeat]);
+    this.scene.portraitWanted = hasFigure;
     this.scene.clearPortrait();
     begin(this.runner);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
-    seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
+    seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
   }
@@ -817,6 +838,10 @@ export class GameApp {
       this.arcade.rest();
       this.audio.prepareArcade();
     }
+  }
+
+  private isMachine({ rivalId }: SeatConfig): boolean {
+    return rivalId === MACHINE;
   }
 
   private rivalSpec({ rivalId, profile }: SeatConfig): FigureSpec | null {
@@ -883,7 +908,7 @@ export class GameApp {
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
   private bookCareer({ matchId, unitsWon }: MatchState): void {
-    if (!this.career) return;
+    if (!this.career && !isLeagueId(matchId)) return;
     this.store.update((save) => {
       this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay());
       if (!this.booking) return;
@@ -1115,6 +1140,7 @@ export class GameApp {
     this.hush();
     this.ui.hud.setBubble(lines[choice]);
     this.show.talk(ms);
+    if (rivalId === MACHINE) this.arcade?.taunt(lines[choice], ms);
     this.hushBubble = this.clock.after(ms, () => this.hush());
   }
 
@@ -1150,7 +1176,7 @@ export class GameApp {
         if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
       });
     }
-    const ms = rival ? this.show.intro(calm) : 0;
+    const ms = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm);
     if (ms === 0) return this.begin();
     this.ui.hud.setSkippable(true);
     const { career } = this;
@@ -1212,7 +1238,7 @@ export class GameApp {
           ...(format.mode === 'x01' ? [[de.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
         ]
       },
-      actions: this.career ? this.careerActions(this.career) : [
+      actions: this.career ? this.careerActions(this.career) : isLeagueId(state.matchId) ? this.leagueActions(state) : [
         {
           label: duel ? de.card.rematch : de.card.again,
           primary: true,
@@ -1234,6 +1260,17 @@ export class GameApp {
     if (!next) return [{ ...back, primary: true }];
     const label = next.kind === 'cup' ? careerDe.cup.next(this.save.career.cup?.round ?? 0) : careerDe.rematch;
     return [{ label, primary: true, run: () => this.playCareer(next) }, back];
+  }
+
+  /** Nach einem Sieg geht es zum Nächsten, sonst gibt es Revanche. */
+  private leagueActions({ seats, winner }: MatchState): CardAction[] {
+    const { career } = this.save;
+    const played = LEAGUE.find(({ rivalId, offset }) => rivalId === seats[1].rivalId && offset === seats[1].strengthOffset);
+    const fresh = winner === 0 ? nextStep(career) : null;
+    const step = fresh ?? played;
+    const back: CardAction = { label: leagueDe.back, run: () => this.ui.router.backTo('league') };
+    if (!step) return [{ ...back, primary: true }];
+    return [{ label: fresh ? leagueDe.goOn(stepName(fresh)) : leagueDe.again, primary: true, run: () => this.playLeague(step) }, back];
   }
 
   /** Platz, dessen Figur gerade an der Linie steht, -1 ohne Gegenüber. */
@@ -1304,8 +1341,9 @@ export class GameApp {
   private launch(throwId: number, settled: SettledThrow, bot: boolean): void {
     this.audio.play('whoosh');
     const to = boardToWorld(settled.settled.point, new Vector3());
-    const { from, delayMs } = bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
-    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: settled.flightMs };
+    const machine = bot && this.match !== null && this.isMachine(this.match.seats[this.match.seat]);
+    const { from, delayMs } = machine ? { from: FLAP, delayMs: 0 } : bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
+    const path = { from, to: { x: to.x, y: to.y, z: to.z }, startDelayMs: delayMs, durationMs: settled.flightMs, ...(machine && { via: LOOP, durationMs: LOOP_MS }) };
     const flight = this.flights.launch(path, { throwId, settled }, this.clock.nowMs);
     this.scene.showFlight(flight.id, this.dartOf(bot));
   }

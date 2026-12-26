@@ -2,6 +2,7 @@ import { timeLeftMs, type MatchState } from '../../game/flow/matchFlow';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, ModeLights } from '../../game/flow/modeEngine';
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
+import { bossRound, type BossState } from '../../game/flow/modes/bossMode';
 import type { BombState } from '../../game/flow/modes/bombMode';
 import { jackpotDart, type JackpotState } from '../../game/flow/modes/jackpotMode';
 import { KILLER_MARKS, type KillerState } from '../../game/flow/modes/killerMode';
@@ -19,6 +20,7 @@ import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cri
 import type { ScoredDart } from '../../game/rules/x01';
 import { de, fieldName } from '../strings.de';
 import { arcadeModesDe as t } from '../texts/arcadeModes.de';
+import { leagueDe } from '../texts/league.de';
 
 /** Ein Dart, der in der Scheibe steckt. `before` ist der Stand vor dem Wurf. */
 export interface ModeHit {
@@ -178,6 +180,19 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
       return Object.values(LADDERS).includes(to) && to - from > 5 ? t.ladder.climbed(to) : t.ladder.at(to);
     },
     rows: [[t.rows.place, ({ mode }, seat) => (mode as LadderState).at[seat]]]
+  },
+  boss: {
+    info: (state) => {
+      const mode = state.mode as BossState;
+      const left = state.seats[state.seat].kind === 'human' ? timeLeftMs(state, engineFor('boss')) : null;
+      return [t.round(roundOf(mode.rounds, state.seat), mode.rounds.total), ...(left === null ? [] : [leagueDe.time(Math.ceil(left / 1000))])].join(' · ');
+    },
+    tip: ({ mode, seat }) => {
+      const { tricks } = bossRound(mode as BossState, seat);
+      return tricks.length === 0 ? leagueDe.tip : tricks.map((id) => leagueDe.tricks[id][tricks.length > 1 ? 'short' : 'tip']).join(' · ');
+    },
+    tipForAll: true,
+    dart: ({ dart, hit }) => (hit ? leagueDe.hit(fieldName(fieldById(dart.fieldId)), dart.points) : dart.points > 0 ? t.gain(fieldName(fieldById(dart.fieldId)), dart.points) : null)
   }
 };
 

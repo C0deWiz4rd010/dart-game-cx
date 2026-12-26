@@ -19,7 +19,8 @@ export const arcadeModesDe = {
     bomb: { name: 'Bombe', text: 'Alle gegen die Uhr: Triff die goldenen Drähte. Ein roter kostet Zeit.' },
     jackpot: { name: 'Jackpot', text: 'Jeder Dart zählt mehr, aber immer mehr Felder werden rot. Sichern oder weiter?' },
     lucky: { name: 'Glücksfeld', text: 'Jede Runde gilt eine neue Regel, für alle dieselbe.' },
-    ladder: { name: 'Leiter und Rutsche', text: 'Doppel zwei Felder, Triple drei. Grün geht hinauf, Rot rutscht ab.' }
+    ladder: { name: 'Leiter und Rutsche', text: 'Doppel zwei Felder, Triple drei. Grün geht hinauf, Rot rutscht ab.' },
+    boss: { name: 'Lichterduell', text: 'Acht Runden, das Leuchtfeld zählt vierfach. Der Automat trickst, aber er sagt es vorher an.' }
   } as Record<ArcadeModeId, { name: string; text: string }>,
   groups: { classic: 'Klassiker', light: 'Mit Licht', party: 'Party' },
   bank: (points: number) => `${points} sichern`,

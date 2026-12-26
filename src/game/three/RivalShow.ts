@@ -74,9 +74,10 @@ export class RivalShow {
   async present(who: Guest): Promise<void> {
     this.cancel();
     this.scene.rivalDart(null);
-    this.scene.setShot({ kind: who ? 'lounge' : 'board' });
+    const spec = guestSpec(who);
+    this.scene.setShot({ kind: spec ? 'lounge' : 'board' });
     const before = this.scene.rival.view;
-    await this.scene.rival.load(guestSpec(who));
+    await this.scene.rival.load(spec);
     const { view, subject } = this.scene.rival;
     // Im Menü gilt der Blick dir, nicht der Scheibe.
     this.scene.rival.watch(viewOf({ kind: 'lounge' }, subject).eye);
@@ -93,6 +94,12 @@ export class RivalShow {
     this.act('rival', { clip: 'intro', expression: 'smile' });
     // Nicht dieselbe Bewegung im Gleichschritt
     this.act('self', { clip: 'good', expression: 'smile' });
+    return INTRO_MS;
+  }
+
+  /** Auftritt eines Gegners ohne Figur: ein Blick auf den Automaten. */
+  introMachine(): number {
+    this.scene.setShot({ kind: 'board' });
     return INTRO_MS;
   }
 
@@ -177,7 +184,8 @@ export class RivalShow {
 
   /** Sieger und Verlierer nebeneinander, hinter der Ergebniskarte. */
   together(winner: Who): void {
-    this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true, who: winner });
+    // Der Automat hat keine Figur, sein Gesicht ist die Scheibe.
+    this.scene.setShot(this.isThere ? { kind: 'duel' } : this.view(winner) ? { kind: 'reaction', wide: true, who: winner } : { kind: 'board' });
   }
 
   private act(who: Who, { clip, expression }: Pick<Mood, 'clip' | 'expression'>): void {

@@ -517,10 +517,10 @@ export class BoardScene {
   }
 
   /** Lampen eines Spielmodus am Automaten. */
-  setLights({ targets, painted }: ModeLights): void {
+  setLights({ targets, painted, dark = false }: ModeLights): void {
     if (!this.led) return;
     const { desk } = this.led;
-    desk.input = { ...desk.input, targets, painted: new Map([...painted].map(([lamp, tint]) => [lamp, desk.tintColour(tint)])) };
+    desk.input = { ...desk.input, targets, dark, painted: new Map([...painted].map(([lamp, tint]) => [lamp, desk.tintColour(tint)])) };
     this.targetMark.set(null);
   }
 

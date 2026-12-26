@@ -187,6 +187,7 @@ describe('Münzen und Freischaltungen', () => {
 
   it('jede Freischaltung ist erreichbar', () => {
     let save = winCup(cityPlayer());
+    save = { ...save, career: { ...save.career, league: { automat1: 1 } } };
     for (let i = 0; i < 125; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {
       if (price > 0) save = { ...save, wallet: buy(save, id) ?? save.wallet };
@@ -222,11 +223,12 @@ describe('Münzen und Freischaltungen', () => {
 });
 
 describe('Erfolge', () => {
-  it('sind zehn, alle erreichbar und werden einmal mit Datum vermerkt', () => {
-    expect(ACHIEVEMENTS).toHaveLength(10);
+  it('sind elf, alle erreichbar und werden einmal mit Datum vermerkt', () => {
+    expect(ACHIEVEMENTS).toHaveLength(11);
     expect(ACHIEVEMENTS.map((a) => a.id).sort()).toEqual(Object.keys(careerDe.achievements.list).sort());
     expect(newAchievements(defaultSave())).toEqual([]);
-    const champion = win(winCup(cityPlayer()), 'heinz');
+    const cup = winCup(cityPlayer());
+    const champion = win({ ...cup, career: { ...cup.career, league: { automat1: 1 } } }, 'heinz');
     const stats = { ...champion.stats, darts: 1000, legsWon: 50, highestVisit: 180, count180: 1, highestCheckout: 100 };
     const save = { ...champion, stats };
     expect([...Object.keys(champion.achievements), ...newAchievements(save)].sort()).toEqual(ACHIEVEMENTS.map((a) => a.id).sort());

@@ -183,3 +183,8 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2L | Lampen: Gold ist Ziel, Rot Gefahr, Grün gut, Violett trennt Flächen, sonst Farbe des Platzes | Eine Sprache für alle Modi, auch mit der Farbenblind-Palette | `flow/lightShow.ts` | Reicht die Helligkeit bei Tageslicht? |
 | 2M | Bombe: Drähte werden schmaler und bringen weniger Zeit | Sonst liefe das Spiel für gute Spieler endlos | `modes/bombMode.ts` | Dauer einer Runde |
 | 2M | Jackpot: 4, 8 und 12 rote Zahlen, dritter Dart sichert von selbst | Drei klare Entscheidungen statt eines weiteren Knopfdrucks | `modes/jackpotMode.ts` | Sichern Spieler zu oft oder zu selten? |
+| 2N | Der DART-O-MAT spielt einen eigenen Modus, das Lichterduell: acht Runden, das Leuchtfeld zählt vierfach | Seine Tricks brauchen ein Licht, auf das es ankommt | `modes/bossMode.ts` | Ist vierfach zu stark? |
+| 2N | Tricks gelten in ihrer Runde für beide und stehen vor dem Wurf auf der Anzeige | Der Automat soll frech sein, aber nicht betrügen | `modes/bossMode.ts` | Reichen 9, 7,5 und 6 s? |
+| 2N | Rex fehlt in der Liga, Lotte ist die Sechste | Rex gehört in die Stadthalle | `career/league.ts` | – |
+| 2N | „Laserlicht“ ist nicht mehr zu kaufen, sondern der Lohn der Liga. Wer es schon hat, behält es | So steht es im Plan | `career/career.ts` | – |
+| 2N | Ein Matchsieg in der Liga ist nötig, um den Nächsten zu öffnen. Wiederholungen zahlen ein Drittel | Fortschritt ohne Münzfarm | `career/league.ts` | Höhe der Preise |

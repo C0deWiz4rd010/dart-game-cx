@@ -1,5 +1,6 @@
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
+import { LEAGUE } from '../../game/career/league';
 import { decorAt, ownedDecor } from '../../game/bar/decor';
 import type { PlaceId } from '../../game/bar/places';
 import type { FigureId } from '../../game/characters/figures';
@@ -11,8 +12,10 @@ import { coinChip } from '../picture';
 import { de } from '../strings.de';
 import { arcadeDe } from '../texts/arcade.de';
 import { barDe } from '../texts/bar.de';
+import { leagueDe } from '../texts/league.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
+import { leagueWon } from './league';
 import { arcadeFormat, crewSeats, namesOf } from './setup';
 
 type Action = BarCard['actions'][number];
@@ -64,6 +67,7 @@ export const ARCADE_CARDS = {
       actions: [
         ...app.openMatches().filter(({ format }) => format.board === 'soft').map((state) => ({ label: de.home.resume, text: matchTitle(state), run: () => app.resume(state.matchId) })),
         against(context, rival, barDe.board.against(rivalById(rival).name)),
+        { label: leagueDe.title, text: leagueDe.tile(leagueWon(app.save), LEAGUE.length), run: () => router.go('league') },
         alone(context, COUNT_UP_FORMAT, arcadeDe.countUp),
         alone(context, PRACTICE_FORMAT, arcadeDe.warmUp),
         {

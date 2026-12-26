@@ -167,3 +167,12 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 - Karten liegen über `router.cover` im Verlauf des Browsers, `uncover` nimmt sie weg. Der Browser geht erst einen Augenblick später zurück, bis dahin warten weitere Wechsel im Router. `leave` führt aus Match und Ergebniskarte zurück in die Bar, wenn man von dort kam.
 - Jeder Start eines freien Spiels oder Karriere-Matches aus der Bar läuft durch `GameApp.unlessOpen` (fragt vor dem Überschreiben) und `withRival` (ein stehender Gegner geht mit, `BarStage.walkToBoard`).
 - `Chatter.ts` steuert die Gespräche, die Texte stehen in `src/ui/texts/talks.de.ts`. `Footfall.ts` sagt, wann ein Fuß aufsetzt. `Ambience.place` stellt Stimmen und Musik nach dem Standort ein.
+
+## Spiele am Automaten
+
+- Jeder Modus ist eine `ModeEngine` in `flow/modes/`, eingetragen in `modes/arcadeModes.ts`. Runden, Punkte und Gleichstand kommen aus `modes/rounds.ts`.
+- `worth` sagt, was ein Feld gerade wert ist. Mehr braucht die KI nicht, `ai/planWorth.ts` sucht damit den besten Zielpunkt.
+- `lights` liefert Ziele und Farben für die Lampen. `tick` läuft nur, solange ein Mensch zielt oder sein Dart fliegt.
+- Anzeige, Tipps und Meldungen stehen je Modus in `ui/hud/arcadeViews.ts`, Texte in `ui/texts/arcadeModes.de.ts`.
+- Die Arcade-Liga (`career/league.ts`) erkennt ihre Matches an der `matchId` (`liga:<Schritt>:<Siege>`). Dadurch zahlt ein Sieg nur einmal, auch nach dem Fortsetzen.
+- Der DART-O-MAT ist ein Gegner ohne Figur: Porträt, Kamera und Flug aus der Klappe behandelt `GameApp.ts` gesondert (`isMachine`).
