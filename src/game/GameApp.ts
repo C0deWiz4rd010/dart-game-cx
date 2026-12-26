@@ -83,7 +83,7 @@ import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
 import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
-import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklySeed } from './extras/weekly';
+import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
 import { ThrowReplay } from './three/ThrowReplay';
 import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
@@ -868,7 +868,8 @@ export class GameApp {
   }
 
   private playWeekly(): void {
-    const week = weekOf(localDay());
+    // Dieselbe Woche wie auf der Kachel, auch wenn die Uhr zurückgestellt wurde.
+    const { week } = weeklyOf(this.save, weekOf(localDay()));
     const cfg = { ...matchConfig(taskOf(week).format, [humanSeat(this.save.owner.name, 'owner')], weeklySeed(week)), matchId: weeklyMatchId(week) };
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)));
   }

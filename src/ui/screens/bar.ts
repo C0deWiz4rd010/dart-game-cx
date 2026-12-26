@@ -24,8 +24,13 @@ const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'turnLeft' | 'turn
 /** Ein Zug über das halbe Bild dreht etwa um 65 Grad. */
 const TURN_PER_WIDTH = 2.3;
 const STICK_TURN = 0.45;
-/** Eine Raste des Mausrads. */
-const ZOOM_STEP = 1.14;
+/** Eine Raste des Mausrads (100 Bildpunkte) ändert den Abstand um etwa 14 Prozent. Ein Touchpad schickt viele kleine Schritte. */
+const ZOOM_PER_PX = 0.0013;
+const ZOOM_MOST = 0.14;
+/** Firefox zählt in Zeilen statt in Bildpunkten. */
+const LINE_PX = 33;
+/** So lange zählt ein zweiter Klick noch zum ersten. */
+const DOUBLE_MS = 300;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
@@ -91,6 +96,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     else app.bar.cover(0, panel.offsetHeight);
   };
   const sizes = new ResizeObserver(measure);
+  let shownAt = -Infinity;
+  let closedAt = -Infinity;
+  // Der zweite Klick eines Doppelklicks soll nicht treffen, was erst mit dem ersten erschienen ist.
+  panel.addEventListener('click', (event) => {
+    if (event.detail > 1 && performance.now() - shownAt < DOUBLE_MS) event.stopPropagation();
+  }, { capture: true });
   const hide = (): void => {
     if (!shown) return;
     const inside = panel.contains(document.activeElement);
@@ -107,11 +118,17 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.uncover();
   };
   const show = (what: CardId, title: string, note: string, content: (Node | null)[]): void => {
+    // Sonst liefe die Figur hinter der Karte weiter.
+    letGo();
     shown = what;
+    shownAt = performance.now();
     app.bar.attend(what);
     quiet();
     panel.replaceChildren(
-      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
+      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: () => {
+        closedAt = performance.now();
+        close();
+      } }, '×'),
       h('h2', { id: 'bar-card' }, title, note !== '' && h('small', {}, note)),
       ...content.filter((node) => node !== null)
     );
@@ -260,7 +277,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   stage.addEventListener('mousedown', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', (event) => {
     // Die rechte Taste dreht nur den Blick, sie geht nirgends hin.
-    if (![0, 2].includes(event.button) || !ready) return;
+    if (![0, 2].includes(event.button) || !ready || performance.now() - closedAt < DOUBLE_MS) return;
     lookOnly = event.button === 2;
     try {
       stage.setPointerCapture(event.pointerId);
@@ -289,7 +306,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   });
   stage.addEventListener('wheel', (event) => {
     event.preventDefault();
-    if (ready && event.deltaY !== 0) app.bar.zoom(event.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    if (!ready || event.deltaY === 0) return;
+    const by = event.deltaY * (event.deltaMode === 0 ? 1 : LINE_PX) * ZOOM_PER_PX;
+    app.bar.zoom(Math.exp(Math.min(Math.max(by, -ZOOM_MOST), ZOOM_MOST)));
   }, { passive: false });
   stage.addEventListener('pointercancel', () => {
     gesture.cancel();
@@ -356,7 +375,10 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       if (now && !saying) quiet();
     }
     use.hidden = !ready || near === null || shown !== null || walking;
-    const still = !ready || shown !== null || walking;
+    // Auch eine Ehrung hält an, die sich mitten im Gehen öffnet.
+    const isAsking = document.querySelector('dialog[open]') !== null;
+    if (isAsking) letGo();
+    const still = !ready || shown !== null || walking || isAsking;
     if (still) stick.release();
     stick.el.classList.toggle('is-off', still);
     hang(ready ? list : []);

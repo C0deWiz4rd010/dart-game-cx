@@ -231,3 +231,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2Y | Feste Modelle sind gepackt und werden beim Laden entpackt | 9 MB werden zu 2,7 MB, Abweichung höchstens 0,25 mm | `tools/glb.mjs`, `three/assets.ts` | Ladezeit am Handy |
 | 2Y | Einführungen für Automat, Werkbank und Training stehen als Kasten im Bildschirm und bleiben, bis man sie wegtippt | Ein Fenster davor würde stören | `ui/screens/tip.ts` | Verständlich? |
 | 2Y | Lokalrunde für 100 Münzen bringt 40 Erfahrung | Wer alles gekauft hat, hatte sonst keinen Platz für Münzen | `payRound` in `career.ts` | Lohnt sie sich? |
+| 2Z | Karten und Ehrungen lassen gehaltene Tasten und den Daumenknopf los | Sonst liefe die Figur dahinter weiter | `letGo` in `ui/screens/bar.ts` | – |
+| 2Z | Der zweite Klick eines Doppelklicks zählt nicht für das, was erst mit dem ersten erschienen ist | Doppelklick auf „×“ schickte die Figur los | `DOUBLE_MS` in `bar.ts` | – |
+| 2Z | Weit herausgezoomt bleibt die Kamera über 0,85 m | Darunter stehen Hocker im Weg | `FAR_MIN_Y` in `bar/camera.ts` | – |
+| 2Z | Wer die Uhr vor- und zurückstellt, spielt die gespeicherte Woche weiter | Kachel und Spiel müssen dieselbe Aufgabe zeigen | `playWeekly` in `GameApp.ts` | – |
+| 2Z | Hingenommen: Eine Revanche auf Stufe I, die vor dem 26.12.2026 abends offen blieb, zählt nur noch als freies Spiel. Eine noch offene alte Fassung kann neue gepackte Modelle nicht lesen, bis sie neu lädt | Betrifft nur die Stunden rund um das Update | `album/rivals.ts`, `three/assets.ts` | – |
+| 2Z | Simulierte Karriere: In drei von vier Sitzungen kommt etwas Neues dazu, nach etwa 30 Sitzungen ist fast alles gekauft | Danach bleibt die Lokalrunde für Münzen | `tools/balance/career.mjs` | Fühlt sich das Tempo gut an? |

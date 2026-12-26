@@ -12,6 +12,17 @@ Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und T
 
 Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten kann, schaltet in den Einstellungen „Tippen statt Halten“ ein. Das Tutorial auf der Startseite zeigt alles in fünf kurzen Lektionen.
 
+## So gehst du herum
+
+Kneipe, Spielhalle und ab der Stadtmeisterschaft die Stadthalle sind begehbar, Eingang über „Reingehen“.
+
+| | Tastatur und Maus | Handy |
+|---|---|---|
+| Gehen | WASD, schneller mit Umschalttaste, oder Klick auf den Boden | Knopf unten links oder Tipp auf den Boden |
+| Umsehen | ziehen mit linker oder rechter Maustaste, Pfeil links und rechts | mit dem anderen Daumen ziehen |
+| Näher oder weiter | Mausrad, bis zur eigenen Sicht | – |
+| Benutzen, ansprechen | E, Enter oder Klick | Knopf unten rechts oder Tipp |
+
 ## Als App installieren
 
 - **Android und Rechner (Chrome, Edge):** Optionen → „Als App installieren“
@@ -24,15 +35,18 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Sechs Gegner** mit eigenem Wurfstil, eigenen Sprüchen und Stärken von Schnitt 28 bis 75
 - **Karriere** von der Kneipe über den Verein bis zur Stadtmeisterschaft in der Halle
 - **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
-- **Sechzehn Dart-Sets** mit eigenen Werten und eigener Statistik
+- **Zweiundzwanzig Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
-- **Statistik, Tagesziel und elf Erfolge**
+- **Statistik und Tagesziel**
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
 - **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
 - **Werkbank:** Pfeile steigen bis Stufe 10 auf, mit Schliff, Teilen, Veredelung, Eigenart und Gravur
 - **Spielerbogen:** Spielerstufe, sechs Fertigkeiten und drei Talentzweige. „Gleiche Bedingungen“ schaltet alle Boni ab
 - **Training:** sechs Übungen bei Lotte (Dosenwerfen, Wasserglas, Ballonwand, Metronom, Letzter Pfeil, Marathon), je eine pro Fertigkeit
+- **Album:** Pfeile und Gegner sammeln und nachschlagen, mit Werten, Vergleich und Revanche direkt von der Karte
+- **37 Orden** in einer Vitrine in der Kneipe, dazu Titel neben dem Namen und **40 Bierdeckel**, einige davon versteckt
+- **Aufträge der Gäste, Geisterduell** gegen den eigenen besten Durchgang, **Automat der Woche** und die Zeitlupe des besten Wurfs
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.
@@ -63,19 +77,30 @@ Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also n
 node tools/blender/build.mjs board dart room halle            # --preview zeigt nur Ansichten
 node tools/audio/clips.mjs                                    # Musik und Aufnahmen, Quellen stehen im Skript
 npm run characters -- kalle mia                               # Figuren
+node tools/glb.mjs public/assets/room/halle.glb               # Modell packen, geschieht beim Bauen von allein
+```
+
+### Balance messen
+
+```bash
+node tools/balance/career.mjs      # ganze Karrieren: Münzen, Stufen, Orden je Sitzung
+node tools/balance/dartSets.mjs    # Dart-Sets im Vergleich
+node tools/balance/growth.mjs      # wie viel Training und Aufstieg ausmachen
+node tools/balance/drills.mjs      # Sterne der Übungen
+node tools/balance/weekly.mjs      # Ziele des Automaten der Woche
 ```
 
 ### Aufbau
 
 | Ordner | Inhalt |
 |---|---|
-| `src/game/rules`, `flow`, `ai`, `throw`, `career`, `darts` | Regeln und Ablauf, ohne DOM, ohne Three.js, ohne echten Zufall |
+| `src/game/rules`, `flow`, `ai`, `throw`, `career`, `darts`, `rpg`, `album`, `extras`, `bar` | Regeln und Ablauf, ohne DOM, ohne Three.js, ohne echten Zufall |
 | `src/game/three`, `characters`, `audio` | Darstellung, Figuren, berechnete Klänge und Musik |
 | `src/game/save` | Spielstand und offene Matches |
 | `src/ui` | Menüs, Anzeige und alle Texte |
 | `tools` | Bauen der Modelle mit Blender |
 
-Mehr dazu: [Konzept](docs/concept.md), [Architektur](docs/architektur.md), [Plan](docs/plan.md), [Entscheidungen und offene Prüfungen](docs/entscheidungen.md).
+Mehr dazu: [Konzept](docs/concept.md), [Architektur](docs/architektur.md), Pläne ([Spiel](docs/plan.md), [Bar](docs/plan-bar.md), [E-Dart und RPG](docs/plan-edart-rpg.md)), [Entscheidungen und offene Prüfungen](docs/entscheidungen.md).
 
 ### Zweige
 

@@ -149,6 +149,8 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit `?bar`. Plan und Etappen in [plan-bar.md](plan-bar.md).
 
 - `src/game/bar/` rechnet ohne DOM und Three.js: `floor.ts` (Grundriss, Wegsuche), `Walker.ts` (Gehen, Drehen, Anhalten), `camera.ts` (Blick über die Schulter, bleibt vor Wänden), `Stroll.ts` (Figur und Kamera zusammen, Tasten), `TapGesture.ts` (Tipp oder Ziehen).
+- Bedienung in `ui/screens/bar.ts`: Tasten, Mausrad, Ziehen und Tippen auf der Bühne, der Daumenknopf in `joystick.ts` hat einen eigenen Zeiger und erscheint nur ohne Maus. `Steering` sammelt beides je Bild.
+- `.screen` lässt Zeiger zum 3D-Bild durch. Die Regel `.screen :is(button, …)` in `screens.css` nimmt alles Bedienbare davon aus. Prüfen lässt sich das nur mit echten Zeigern oder `elementFromPoint`, denn `element.click()` trifft immer.
 - `tests/barRoom.test.mjs` vergleicht die Grundrisse mit `kneipe-bar.glb` und `halle-bar.glb` und sucht mit Strahlen aus der Kamera nach Lücken. Wer in `room.py` oder `bar_teile.py` Möbel verschiebt, muss `PUB` in `floor.ts` anpassen, für `halle.py` und `halle_teile.py` gilt `HALL` in `sites.ts`.
 - `src/game/bar/guests.ts` legt Plätze, Haltungen und Treffpunkte fest, `src/game/three/BarGuest.ts` setzt die Figur darauf, gibt ihr ein Glas und lässt sie trinken und grüßen. Die Abstände zum Glas stehen auch in `grip` in `tools/characters/clips.py`. Vorschau der Haltungen: `npm run characters -- heinz --bar --draft`.
 - Fällt eine der beiden Fassungen der Kneipe aus, springt die andere ein. Erst wenn beide fehlen, kommt der Ersatzraum aus Code.
@@ -185,3 +187,20 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 - `ModeEngine.applyDart` bekommt als vierte Angabe den ganzen Wurf mit seiner Aufschlüsselung. Nur Probewurf und Übungen nutzen sie.
 - Übungen: `flow/modes/drillMode.ts` rechnet Ziele in mm allein aus Startwert und Stand, `drillView` sagt der Szene, was vor der Scheibe hängt. `three/DrillProps.ts` zeigt es und lässt fallen, was im neuen Stand fehlt. `rpg/drills.ts` kennt Sterngrenzen und Lottes Rat.
 - Die Requisiten baut `tools/blender/uebung.py`, die Sterne misst `node tools/balance/drills.mjs`.
+
+## Album und Orden
+
+- `album/` rechnet ohne Oberfläche: `rivals.ts` (was man über einen Gegner weiß), `medals.ts`, `coasters.ts`. `award.ts settle` ist die einzige Stelle, die Orden, Deckel und Reihen vergibt. Sie rechnet immer im frischen Spielstand, damit ein zweiter Tab nichts überschreibt.
+- Noch nicht gezeigte Ehrungen stehen in `SaveV2.unseen`. Die Oberfläche zeigt sie als Fenster, wenn gerade niemand wirft.
+- Orden baut `tools/blender/orden.py`, die Vitrine in der Kneipe zeigt `three/MedalCase.ts`.
+
+## Extras
+
+- `extras/keeper.ts` hört im Match dieselben Effekte wie die Statistik und verteilt sie an Aufträge, Geist, Woche und besten Wurf. Jedes Extra ist eine reine Funktion.
+- Ein Geist ist die Liste der eigenen Würfe. Dieselben Regeln darauf angewendet ergeben wieder denselben Durchgang.
+- Der Automat der Woche folgt aus der Kalenderwoche, ohne Server. Ziele misst `tools/balance/weekly.mjs`.
+
+## Gepackte Modelle
+
+- Unbewegte Modelle liegen mit `EXT_meshopt_compression` in `public/assets`. `tools/blender/build.mjs` packt nach jedem Bau, `tools/glb.mjs` kann es auch einzeln. Tests lesen sie über `readGlb`.
+- Figuren mit Skelett bleiben ungepackt.

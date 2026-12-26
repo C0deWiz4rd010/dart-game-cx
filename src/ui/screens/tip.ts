@@ -16,7 +16,7 @@ export const tip = (app: AppPort, id: TipId, again: () => void): HTMLElement | n
       app.change((save) => void (save.tips = [...(save.tips ?? []), id]));
       again();
       // Der Knopf ist weg, weiter geht es am Anfang des Bildschirms.
-      const next = document.querySelector<HTMLElement>('.screen:not([hidden]) :is(.back, .bar__close)');
+      const next = document.querySelector<HTMLElement>('.screen:not([hidden]) .bar__card:not([hidden]) .bar__close') ?? document.querySelector<HTMLElement>('.screen:not([hidden]) .back');
       next?.focus({ preventScroll: true });
     }, 'ghost')
   );

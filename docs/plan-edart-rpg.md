@@ -1,5 +1,7 @@
 # Dart Strike, Teil 2: E-Dart, Spielhalle, RPG und Sammeln (A bis Z)
 
+**Stand 26.12.2026:** A bis Z sind umgesetzt und online. Abweichungen und offene Prüfungen stehen in [entscheidungen.md](entscheidungen.md), Zeilen `2A` bis `2Z`.
+
 ## Context
 
 Der erste Plan (A bis Z, Look, PWA, begehbare Bar B1 bis B8) ist fertig und online. Jetzt kommen dazu:

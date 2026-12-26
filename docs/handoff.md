@@ -2,7 +2,17 @@
 
 Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für eine neue Session und die technischen Details, die im Plan nur zusammengefasst sind.
 
-**Stand:** A bis Z ist seit dem 25.12.2026 umgesetzt. Der folgende Startprompt ist damit erledigt und bleibt nur als Nachweis stehen. Aktuell gelten [entscheidungen.md](entscheidungen.md) und [architektur.md](architektur.md).
+**Stand 26.12.2026:** Alle drei Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md) sowie [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
+
+**Worauf eine neue Session achten sollte**
+- Klicks im Raum immer mit echten Zeigern prüfen, siehe Abschnitt „Bar“ in [architektur.md](architektur.md).
+- Der Spielstand bleibt bei Version 2, neue Felder sind optional und werden in `save/schema.ts` einzeln geprüft.
+- Niemand wirft durch das RPG schlechter als ohne, am Ende höchstens 10 % besser. `tools/balance/growth.mjs` misst das.
+- Neue Modelle baut `tools/blender/build.mjs` und packt sie gleich.
+
+---
+
+**Teil 1:** A bis Z ist seit dem 25.12.2026 umgesetzt. Der folgende Startprompt ist damit erledigt und bleibt nur als Nachweis stehen. Aktuell gelten [entscheidungen.md](entscheidungen.md) und [architektur.md](architektur.md).
 
 ---
 
