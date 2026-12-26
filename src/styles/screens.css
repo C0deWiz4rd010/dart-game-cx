@@ -1907,6 +1907,24 @@
   left: 0.6rem;
 }
 
+/* Neben langen Überschriften ist sonst kein Platz. */
+@media (max-width: 380px) {
+  .bar__card .coins {
+    position: static;
+    justify-self: center;
+    margin-inline: auto;
+  }
+
+  .bar__scores {
+    column-gap: 0.2rem;
+    font-size: 0.9rem;
+  }
+
+  .bar__scores li {
+    padding-inline: 0.3rem;
+  }
+}
+
 /* Quer steht die Karte am Rand, sonst verdeckte sie die Leute. */
 @media (orientation: landscape) {
   .bar__card {
@@ -2028,6 +2046,7 @@
 .bar__scores span {
   flex: 1;
   overflow: hidden;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

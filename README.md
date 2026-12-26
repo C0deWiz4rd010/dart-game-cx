@@ -27,6 +27,7 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Sechzehn Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
 - **Statistik, Tagesziel und zehn Erfolge**
+- **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.

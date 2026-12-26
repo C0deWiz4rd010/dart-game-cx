@@ -14,7 +14,7 @@ const render = async (withBase, only) => {
   const source = await (await fetch('/src/game/characters/CharacterLibrary.ts')).text();
   const THREE = await import(source.match(/from "([^"]*\/three\.js[^"]*)"/)[1]);
   const { CharacterLibrary } = await import('/src/game/characters/CharacterLibrary.ts');
-  const { dressed } = await import('/src/game/characters/figures.ts');
+  const { FIGURES, dressed } = await import('/src/game/characters/figures.ts');
   const { CUP_GUESTS, opponentAt } = await import('/src/game/career/ladder.ts');
   const { ARCADE_RIVALS, RIVALS } = await import('/src/game/ai/roster.ts');
 
@@ -39,9 +39,9 @@ const render = async (withBase, only) => {
   for (const id of [...RIVALS.map((rival) => rival.id), ...CUP_GUESTS, ...arcade]) {
     // Umgefärbt kommen nur Turniergegner wieder.
     for (const times of arcade.includes(id) ? [0] : [0, 1, 2]) {
-      const opponent = opponentAt(id, times);
+      const opponent = arcade.includes(id) ? { portrait: id, baseId: id } : opponentAt(id, times);
       if (images[opponent.portrait] || (only.length > 0 ? !only.includes(opponent.portrait) : opponent.portrait === opponent.baseId && !withBase && !arcade.includes(id))) continue;
-      const view = await library.create(dressed(opponent));
+      const view = await library.create(arcade.includes(id) ? FIGURES[id] : dressed(opponent));
       scene.add(view.root);
       view.update(400);
       view.root.updateMatrixWorld(true);

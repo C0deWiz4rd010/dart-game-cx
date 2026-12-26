@@ -8,7 +8,7 @@ const TABLE_R = 0.32;
 
 /** Die Spielhalle, Lage wie in `spielhalle.py`. `tests/barRoom.test.mjs` vergleicht sie mit der gebauten Datei. */
 export const ARCADE: FloorPlan = {
-  area: { minX: -4.86, maxX: 4.86, minZ: 0.02, maxZ: 4.16 },
+  area: { minX: -4.8, maxX: 4.8, minZ: 0.02, maxZ: 4.16 },
   pillars: [
     { x: -1.62, z: 2.95, r: TABLE_R },
     { x: 1.55, z: 3, r: TABLE_R },
@@ -30,7 +30,7 @@ export const ARCADE: FloorPlan = {
     // Gewinntheke
     { minX: -5, maxX: -2.22, minZ: 3.68, maxZ: 4.4 },
     // Zwei Flipper vor den Spielautomaten
-    { minX: -0.64, maxX: 0.64, minZ: 3.6, maxZ: 4.4 }
+    { minX: -0.64, maxX: 0.64, minZ: 3.55, maxZ: 4.4 }
   ]
 };
 
@@ -43,7 +43,7 @@ export const ARCADE_VIEW: ViewSpace = {
     { minX: 2.16, maxX: 4.34, minY: 0, maxY: 1, minZ: 2.5, maxZ: 3.8 },
     { minX: -5, maxX: -3.92, minY: 0, maxY: 2.2, minZ: 1.96, maxZ: 3.14 },
     { minX: -5, maxX: -2.1, minY: 0, maxY: 1.52, minZ: 3.56, maxZ: 4.4 },
-    { minX: -0.76, maxX: 0.76, minY: 0, maxY: 1.86, minZ: 3.48, maxZ: 4.4 },
+    { minX: -0.76, maxX: 0.76, minY: 0, maxY: 1.86, minZ: 3.44, maxZ: 4.4 },
     { minX: -2.04, maxX: -1.2, minY: 0.9, maxY: 1.4, minZ: 2.53, maxZ: 3.37 },
     { minX: 1.13, maxX: 1.97, minY: 0.9, maxY: 1.4, minZ: 2.58, maxZ: 3.42 }
   ]

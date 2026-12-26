@@ -93,7 +93,7 @@ export const SITES: Record<SiteId, Site> = {
     places: ARCADE_PLACES,
     host: LOTTE,
     seats: ARCADE_SEATS,
-    door: { at: { x: 4.12, z: 0.98 }, heading: -0.9 },
+    door: { at: { x: 2.15, z: 2.2 }, heading: -1.75 },
     light: { sky: '#e3cfff', ground: '#3a1d52', power: 1.2, lamp: '#ffe4f2' }
   }
 };

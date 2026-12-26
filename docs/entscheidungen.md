@@ -169,3 +169,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2F | Gleichstand: je ein Dart aufs Bull, höchstens sechs Runden | Der Rest der Statistik bleibt davon unberührt | `flow/matchFlow.ts` | – |
 | 2F Nacharbeit | Alleinspiele ohne Sieger (Finish-Training, Challenge, Count-Up) zeigen die Ergebniskarte wieder von selbst | `withCast` suchte einen Platz −1 und brach den Ablauf ab | `GameApp.ts`, `withCast` | Challenge allein zu Ende spielen, die Karte kommt ohne Tippen |
 | 2F Nacharbeit | Vier eigene Platzfarben für die Farbenblind-Palette: Zinnober, Blau, Gelb, Weiß | Orange und Gold waren kaum zu unterscheiden | `flow/lightShow.ts`, `flow/dotScreen.ts`, `styles/hud.css` | Zu viert mit „Gut unterscheidbar“ |
+| 2G–2J | Die Spielhalle ist von Anfang an offen, die Stadthalle weiter erst ab der Stadtmeisterschaft | E-Dart soll niemand erst freispielen | `ui/screens/barCards.ts`, Karte `tuer` | Findet man den Weg durch die Kneipentür? |
+| 2I | E-Dart wird immer in der Spielhalle gespielt, Steeldart nie | Der Automat steht nur dort | `GameApp.setVenue` | – |
+| 2I | In der Trainingsecke gibt es vorerst nur freies Einwerfen | Das Training kommt mit Schritt R | `ui/screens/arcadeCards.ts` | – |
+| 2I | Bestenliste im Count-Up gegen feste Bestwerte der Stammgäste | Ohne Server gibt es sonst nichts zu schlagen | `bar/arcadeScores.ts` | Sind 337 bis 846 Punkte ein guter Anreiz? |
+| 2J | Musik und Klangteppich der Halle selbst gerechnet, zusammen 500 KB | Kein Download, keine fremden Rechte | `tools/audio/spielhalle.mjs` | Lautstärke und Geschmack am Handy |
+| 2J | Leuchtschild, Leuchtboden und Discokugel entstehen im Code | Sie leuchten selbst und brauchen kein gebackenes Licht | `three/ArcadeDecor.ts` | Ist der Boden zu unruhig beim Zielen? |
