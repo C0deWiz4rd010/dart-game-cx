@@ -32,6 +32,7 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
 - **Werkbank:** Pfeile steigen bis Stufe 10 auf, mit Schliff, Teilen, Veredelung, Eigenart und Gravur
 - **Spielerbogen:** Spielerstufe, sechs Fertigkeiten und drei Talentzweige. „Gleiche Bedingungen“ schaltet alle Boni ab
+- **Training:** sechs Übungen bei Lotte (Dosenwerfen, Wasserglas, Ballonwand, Metronom, Letzter Pfeil, Marathon), je eine pro Fertigkeit
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 
 Der Spielstand liegt nur im Browser dieses Geräts. Es gibt kein Konto, keine Werbung und keine Verbindung zu anderen Diensten.

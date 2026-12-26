@@ -17,8 +17,8 @@ import { leagueWon } from './league';
 import { fairField, opponentPicker } from './opponents';
 import { arcadeFormat, crewFor, crewSeats, fairly, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
 
-/** Das Lichterduell gibt es nur in der Arcade-Liga. */
-type Entry = Exclude<ModeId, 'boss'>;
+/** Das Lichterduell gibt es nur in der Arcade-Liga, die Übungen haben einen eigenen Bildschirm. */
+type Entry = Exclude<ModeId, 'boss' | 'drill'>;
 
 const PICTURES: Record<Entry, PictureId> = {
   x01: 'duell', countup: 'pokal', cricket: 'kreide', clock: 'uhr', finish: 'ziel', challenge: 'blitz', practice: 'scheibe',

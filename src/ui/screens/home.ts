@@ -12,6 +12,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
+import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
 import { createFrame, type FramedScreen } from './frame';
@@ -120,6 +121,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             { class: 'picks' },
             small('scheibe', t.modes, go('modes')),
             small('pfeile', t.workshop, go('workshop')),
+            small('dose', trainingDe.title, go('training')),
             small('tafel', t.stats, go('stats'))
           ),
           dailyCard(app)

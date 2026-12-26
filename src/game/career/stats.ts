@@ -175,7 +175,8 @@ export const isDue = (rec: Recorder, effect: FlowEffect): boolean =>
  */
 export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder | null => {
   const seat = state.seats.findIndex((entry) => entry.profile === 'owner') as Seat | -1;
-  if (seat < 0) return null;
+  // Übungen haben eigene Sterne und sollen die Quoten nicht verzerren.
+  if (seat < 0 || state.format.mode === 'drill') return null;
   const own = seat as Seat;
   const others = state.seats.filter((_, i) => i !== own);
   // In einer Runde gibt es keinen einzelnen Gegner, der ins Protokoll gehört.

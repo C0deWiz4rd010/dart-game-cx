@@ -200,3 +200,10 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2K | Gegner wägen bei Leiter und Rutsche ab, wie viele Darts ab einem Feld noch fehlen, und zielen nie neben die Felder | Vorher warfen sie vor einer Rutsche absichtlich daneben | `modes/ladderMode.ts`, `ai/planWorth.ts` | – |
 | 2K | Bei Cut-Throat geht Schließen vor Beladen | Vorher endeten Partien zu viert oft nie | `modes/cricketMode.ts` | – |
 | 2M | Für 180 und Tagesziel zählt in Automatenspielen nur, was in der Scheibe steckt | Vervielfachte Punkte ergaben falsche 180er | `career/stats.ts` | – |
+| 2R | Übungen sind ein eigener Modus `drill` mit eigenen Sternen, ohne Statistik, Tagesziel oder Weiterspielen | Dosen und Ballons sollen Quoten und Bestwerte nicht verzerren | `flow/modes/drillMode.ts` | – |
+| 2R | Sterngrenzen an einem schwachen und einem guten Musterspieler gemessen: schwach meist ein Stern, gut zwei bis drei | Sonst wäre eine Übung geschenkt und die nächste unmöglich | `rpg/drills.ts`, `tools/balance/drills.mjs` | Passen die Grenzen am Handy? |
+| 2R | Wasserglas wertet nur Zielpunkt und Schwanken, Metronom nur den Zeitpunkt | Jede Übung soll genau eine Sache zeigen | `drillMode.ts` | Ist zwei Sekunden Halten zu lang? |
+| 2R | Lotte rät nach den letzten rund 60 eigenen Würfen, alte verblassen | Der Rat soll zum heutigen Spiel passen | `rpg/drills.ts` | – |
+| 2R | Glas und Metronom hängen leicht nach vorn geneigt | Die Kamera steht fast auf gleicher Höhe, sonst sähe man weder Rand noch Wasserfläche | `three/DrillProps.ts` | – |
+| 2R | Das Metronom schwingt auch bei „Weniger Bewegung“, nur flacher | Das Pendel ist die Aufgabe selbst | `three/DrillProps.ts` | – |
+| 2R | Der Modus „Freies Training“ heißt jetzt „Einwerfen“ | Zwei Dinge namens Training wären verwirrend | `strings.de.ts` | – |

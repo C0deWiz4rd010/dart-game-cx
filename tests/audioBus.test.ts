@@ -150,7 +150,7 @@ describe('AudioBus', () => {
     bus.setSpace('arena');
     bus.unlock();
     expect(drain()).toBeGreaterThan(100);
-    const variants = (arcade: boolean): number => SOUND_IDS.filter((id) => arcade || !SOUNDS[id].arcade).reduce((sum, id) => sum + SOUNDS[id].variants, 0);
+    const variants = (arcade: boolean, drill = false): number => SOUND_IDS.filter((id) => (arcade || !SOUNDS[id].arcade) && (drill || !SOUNDS[id].drill)).reduce((sum, id) => sum + SOUNDS[id].variants, 0);
     expect(ctx.buffers).toHaveLength(variants(false) + 1);
     expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(3.1e6);
     expect(ctx.reverb.buffer?.rate).toBe(48000);
@@ -160,6 +160,10 @@ describe('AudioBus', () => {
     drain();
     expect(ctx.buffers).toHaveLength(variants(true) + 1);
     expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(5.2e6);
+    bus.prepareDrill();
+    drain();
+    expect(ctx.buffers).toHaveLength(variants(true, true) + 1);
+    expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(5.6e6);
   });
 
   it('spielt schon vor dem Ende der Erzeugung und nie zweimal dieselbe Variante', () => {

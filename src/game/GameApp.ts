@@ -6,9 +6,13 @@ import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
 import { NO_TWEAK, dressedSet, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
-import { hasTalent, playerLevel, rpgOf } from './rpg/player';
+import { hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
 import { hitPicture } from '../ui/hitPicture';
+import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
+import { trainingDe } from '../ui/texts/training.de';
+import { starRow } from '../ui/screens/training';
+import { starsFor, withFault } from './rpg/drills';
 import { rpgDe } from '../ui/texts/rpg.de';
 import { stepName } from '../ui/screens/league';
 import { leagueDe } from '../ui/texts/league.de';
@@ -53,7 +57,7 @@ import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
+import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
@@ -201,6 +205,8 @@ export class GameApp {
   private dartMemo: { key: string; set: DressedSet } | null = null;
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
+  /** Umstände des letzten eigenen Wurfs. */
+  private lastTweak = { finishing: false, tiredMs: Infinity };
   private lastFrame = 0;
   private frames = 0;
 
@@ -211,7 +217,7 @@ export class GameApp {
         return app.save;
       },
       change: (edit) => this.change(edit),
-      play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), request.format.mode === 'practice'),
+      play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchById(this.save.career, matchId);
@@ -330,6 +336,9 @@ export class GameApp {
       this.ui.setGraphicsLost(!there);
     };
     // Die Punkte kleben am Einschlag. Nach einem Schnitt stünden sie irgendwo im Bild.
+    this.scene.drill.onBeat = () => {
+      if (this.match && !this.match.paused && this.match.phase === 'aiming') this.audio.play('tick', { gain: 0.5 });
+    };
     this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
@@ -395,15 +404,22 @@ export class GameApp {
     return { ...cfg, seats, format: alone && !format.fair && Object.keys(perks).length > 0 ? { ...plain, perks } : plain };
   }
 
+  /** Dieser Dart kann das Leg beenden. */
+  private isFinishing({ playoff, format, mode, seat }: MatchState): boolean {
+    return !playoff && format.mode === 'x01' && isFinishDart((mode as X01State).rests[seat], format.out ?? 'double');
+  }
+
   /** Was Training und Eigenart an genau diesem Dart ändern. */
   private tweak(aim: PointMm): Tweak {
     const { match } = this;
     const gear = match?.seats[match.seat].gear;
     if (!match || !gear) return NO_TWEAK;
     const last = match.visitDarts[match.visitDarts.length - 1];
-    const { mode, out } = match.format;
-    const finishing = !match.playoff && mode === 'x01' && isFinishDart((match.mode as X01State).rests[match.seat], out ?? 'double');
-    return tweakOf(gear, { dart: match.dartInVisit, missed: last !== undefined && last.points === 0, aimed: boardOf(match.format).fieldAt(aim), finishing });
+    const { mode } = match.format;
+    const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
+    const finishing = strain?.finishing ?? this.isFinishing(match);
+    const tweak = tweakOf(gear, { dart: match.dartInVisit, missed: last !== undefined && last.points === 0, aimed: boardOf(match.format).fieldAt(aim), finishing });
+    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : tweak;
   }
 
   /** Der eigene Pfeil mit Teilen, Veredelung und den Werten dieses Matches. Wird in jedem Bild gebraucht, darum gemerkt. */
@@ -526,6 +542,7 @@ export class GameApp {
     } else {
       this.swayShown = NO_SWAY;
     }
+    this.scene.drill.hold(holding ? holdMs : null, this.swayShown);
     const human = match.seats[match.seat].kind === 'human';
     // Der Zoom bleibt bis zum Einschlag stehen.
     this.scene.focus(holding || (human && this.flights.active.length > 0) ? machine.aim : null);
@@ -548,6 +565,7 @@ export class GameApp {
 
   private step(dtMs: number, nowMs: number): void {
     this.flights.step(nowMs);
+    if (this.input.machine.state !== 'holding') this.scene.drill.idle(dtMs);
     this.scene.animate(dtMs);
     this.ui.hud.setMessage(this.messages.tick(nowMs));
     this.syncTime();
@@ -841,6 +859,7 @@ export class GameApp {
     this.scene.lowerArm();
     this.scene.setConfetti(false);
     this.scene.clearBoard();
+    this.scene.drill.set(null);
   }
 
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
@@ -850,13 +869,14 @@ export class GameApp {
     const matchId = career?.id ?? '';
     this.career = career;
     this.setVenue(career, boardOf(format).id);
+    if (format.mode === 'drill') this.audio.prepareDrill();
     this.runner = new MatchRunner(
       { engine: engineFor(format.mode), planBotDart, botBanks },
       this.clock,
       (effect, state) => this.onFlow(effect, state),
       // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
       (state) => {
-        if (format.mode !== 'practice') this.saved.save(matchId, state);
+        if (!isTraining(format.mode)) this.saved.save(matchId, state);
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
@@ -973,6 +993,44 @@ export class GameApp {
     });
   }
 
+  /** Übungen bringen Übungspunkte und Erfahrung nach Sternen, sonst nichts. */
+  private bookDrill({ format, mode, seats }: MatchState): void {
+    if (format.mode !== 'drill' || seats[0].profile !== 'owner') return;
+    const { drill, score } = mode as DrillState;
+    const stars = starsFor(drill, score);
+    this.store.update((save) => {
+      const before = playerLevel(rpgOf(save)).level;
+      const { rpg, points, xp, raised } = practise(rpgOf(save), drill, stars, localDay());
+      save.rpg = rpg;
+      this.gainedXp += xp;
+      const { level } = playerLevel(rpg);
+      const [name] = rpgDe.skills[drill];
+      this.announce([], 0, [...(raised !== null ? [trainingDe.raised(name, raised)] : []), ...(level > before ? [rpgDe.levelUp(level)] : [])]);
+      this.news.unshift(points > 0 ? trainingDe.points(name, points) : trainingDe.none);
+    });
+  }
+
+  /** Merkt sich für Lottes Rat, woran eigene Würfe scheitern. In den Übungen selbst zählt das nicht. */
+  private learnFrom({ settled, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>, { format, seats }: MatchState): void {
+    const { breakdown } = settled;
+    if (!breakdown || isTraining(format.mode) || seats[seat].profile !== 'owner') return;
+    const { finishing, tiredMs } = this.lastTweak;
+    this.store.update((save) => {
+      const rpg = rpgOf(save);
+      save.rpg = { ...rpg, faults: withFault(rpg.faults, breakdown, { finishing: finishing && verdict.kind !== 'checkout', tired: heldMs(settled) > tiredMs }) };
+    });
+  }
+
+  private soundDrill({ format, mode }: MatchState): void {
+    if (format.mode !== 'drill') return;
+    const { drill, last } = mode as DrillState;
+    if (drill === 'auge' && last > 0) this.audio.play('tin');
+    if (drill === 'arm' && last > 0) this.audio.play('pop');
+    if (drill === 'ruhe' && last < 3) this.audio.play('splash', { gain: 1 - 0.25 * Math.max(last, 0) });
+    if (drill === 'timing' && last > 0) this.audio.play('good', { gain: 0.2 * last });
+    if (drill === 'nerven' && last > 1) this.crowd(1);
+  }
+
   /** Beim Verlassen zählt für das Dart-Set auch die offene Aufnahme. Alles andere holt das Weiterspielen nach. */
   private bookOpenVisit(): void {
     const rec = this.recorder;
@@ -1027,6 +1085,7 @@ export class GameApp {
     }
     if (effect.t === 'phase' && effect.phase === 'result') {
       this.bookCareer(state);
+      this.bookDrill(state);
       this.recordScore(state);
     }
     const now = this.clock.nowMs;
@@ -1042,6 +1101,8 @@ export class GameApp {
         break;
       case 'dartScored':
         if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
+        this.learnFrom(effect, state);
+        this.soundDrill(state);
         if (this.visit.closed) this.visit = { fields: [], hits: 0, closed: false };
         this.visit.fields.push(effect.dart.bounced ? de.hud.bounced : shortField(effect.dart.fieldId));
         if (effect.verdict.kind === 'hit') this.visit.hits += 1;
@@ -1122,6 +1183,8 @@ export class GameApp {
         this.applyThrower();
         this.show.watch();
         this.scene.beginAim(this.dartOf(false));
+        // Beim letzten Pfeil ist es nie still.
+        if (state.format.drill === 'nerven') this.crowd(0.7);
         break;
       case 'botAiming':
         this.withCast(state, state.seat, () => {
@@ -1212,7 +1275,7 @@ export class GameApp {
 
   /** 180, Überworfen oder Leg-Gewinn eines Spielers bekommt ein Bild von ihm. Liefert die Dauer, 0 ohne Bild. */
   private ownMoment(state: MatchState): number {
-    const mood = state.format.mode !== 'practice' && !this.isCalm ? humanMood(this.visitResult(state)) : null;
+    const mood = !isTraining(state.format.mode) && !this.isCalm ? humanMood(this.visitResult(state)) : null;
     // Das erste Überwerfen ist ein Auftritt, jedes weitere nur noch Wartezeit. Dafür reicht die Meldung.
     if (!mood || (mood.clip === 'bust' && this.bustShown)) return 0;
     this.bustShown ||= mood.clip === 'bust';
@@ -1271,9 +1334,12 @@ export class GameApp {
     this.scene.lowerArm();
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
     const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
+    const drill = format.mode === 'drill' ? (state.mode as DrillState) : null;
+    const stars = drill ? starsFor(drill.drill, drill.score) : 0;
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
-      title:
-        winner === null
+      title: drill
+        ? trainingDe.result[stars]
+        : winner === null
           ? de.card.over
           : duel
             ? de.msg.matchWon(seats[winner].name)
@@ -1287,6 +1353,7 @@ export class GameApp {
         ...(this.gainedXp > 0 ? [rpgDe.gain(this.gainedXp, playerLevel(rpgOf(this.save)))] : [])
       ],
       ...(tried && { picture: hitPicture(tried.hits, format.board) }),
+      ...(drill && { picture: starRow(stars) }),
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
@@ -1306,7 +1373,7 @@ export class GameApp {
             this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
+        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     });
   }
@@ -1375,6 +1442,7 @@ export class GameApp {
     this.hush();
     const key = dartKey(match);
     const tweak = this.tweak(aim);
+    this.lastTweak = { finishing: this.isFinishing(match), tiredMs: tweak.tiredMs };
     const raw = resolveThrow(
       { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format), tweak },
       streamFor(key, 'skill')
@@ -1539,6 +1607,7 @@ export class GameApp {
   private syncHud(): void {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
+    this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);
     if (lights) this.scene.setLights(lights);

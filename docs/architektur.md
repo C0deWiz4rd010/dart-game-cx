@@ -183,3 +183,5 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 - `SeatConfig.gear` hält die Werte beim Matchstart fest. Der Wurf bekommt daraus `throwParams` und für den Augenblick `tweakOf` (Eigenart, Nerven, Ausdauer).
 - `SaveV2.rpg` ist optional. Fehlt es, rechnet `rpgOf` die Erfahrung aus der Statistik hoch.
 - `ModeEngine.applyDart` bekommt als vierte Angabe den ganzen Wurf mit seiner Aufschlüsselung. Nur Probewurf und Übungen nutzen sie.
+- Übungen: `flow/modes/drillMode.ts` rechnet Ziele in mm allein aus Startwert und Stand, `drillView` sagt der Szene, was vor der Scheibe hängt. `three/DrillProps.ts` zeigt es und lässt fallen, was im neuen Stand fehlt. `rpg/drills.ts` kennt Sterngrenzen und Lottes Rat.
+- Die Requisiten baut `tools/blender/uebung.py`, die Sterne misst `node tools/balance/drills.mjs`.

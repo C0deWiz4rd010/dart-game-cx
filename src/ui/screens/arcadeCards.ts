@@ -13,6 +13,7 @@ import { de } from '../strings.de';
 import { arcadeDe } from '../texts/arcade.de';
 import { barDe } from '../texts/bar.de';
 import { leagueDe } from '../texts/league.de';
+import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
 import { leagueWon } from './league';
@@ -35,6 +36,8 @@ const shopAction = ({ app, shop }: CardContext): Action => ({
   label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
 });
 
+const train = ({ router }: CardContext): Action => ({ label: trainingDe.title, text: trainingDe.tile, run: () => router.go('training') });
+
 /** Gäste und Lotte in der Spielhalle. */
 export const arcadeGuest = (id: FigureId, context: CardContext, says: string): BarCard => {
   const { app } = context;
@@ -46,6 +49,7 @@ export const arcadeGuest = (id: FigureId, context: CardContext, says: string): B
     extra: [coinChip(app.save.wallet.coins)],
     actions: [
       against(context, id, barDe.guest.challenge),
+      train(context),
       { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },
       shopAction(context)
     ]
@@ -85,7 +89,7 @@ export const ARCADE_CARDS = {
     extra: [coinChip(context.app.save.wallet.coins)],
     actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
   }),
-  training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),
+  training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),
   bestenliste: (context) => {
     const { app } = context;
     const best = countUpBest(app.save.bests);

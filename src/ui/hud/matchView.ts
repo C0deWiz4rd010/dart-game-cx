@@ -1,5 +1,7 @@
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
+import type { DrillState } from '../../game/flow/modes/drillMode';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
+import { trainingDe } from '../texts/training.de';
 import { arcadeGain, arcadeLoss, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
 import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
@@ -99,6 +101,7 @@ const infoOf = (state: MatchState): string => {
 };
 
 export const matchTitle = ({ format }: Pick<MatchState, 'format'>): string => {
+  if (format.mode === 'drill') return trainingDe.drills[format.drill ?? 'auge'].name;
   if (format.mode !== 'x01') return de.modeNames[format.mode];
   return `${format.board === 'soft' ? 'E-' : ''}${format.start} · ${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[format.out ?? 'double']}`;
 };
@@ -137,6 +140,10 @@ export interface HitPop {
 /** Was am Einschlag kurz aus der Scheibe springt. Fehlwürfe und Überwerfen erklärt schon die Meldung. */
 export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState): HitPop | null => {
   if (state.playoff) return kind === 'stuck' ? { text: de.hud.fromBull(Math.hypot(point.x, point.y)), level: field.segment === 25 ? 2 : 0 } : null;
+  if (state.format.mode === 'drill') {
+    const { last } = state.mode as DrillState;
+    return last > 0 ? { text: `+${last}`, level: last > 2 ? 2 : last > 1 ? 1 : 0 } : null;
+  }
   if (kind !== 'stuck' || field.ring === 'miss' || state.outcome?.verdict.kind === 'bust') return null;
   // Vor dem Doppel-In zählt der Treffer noch nicht.
   if (state.format.mode === 'x01' && state.outcome?.verdict.kind === 'miss') return { text: shortField(field.id), level: 0 };
@@ -149,7 +156,7 @@ export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState
 const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? de.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
 
 /** Allein gibt es keinen Gegner zu besiegen, nur eine Aufgabe zu schaffen. */
-export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (isArcadeMode(format.mode) ? arcadeModesDe.solo : format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
+export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (isArcadeMode(format.mode) || format.mode === 'drill' ? arcadeModesDe.solo : format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
 
 /** Übersetzt Ereignisse des Ablaufs in Meldungen. `note` erklärt den eigenen Wurf. */
 export const messageFor = (effect: FlowEffect, state: MatchState, note = '', before: MatchState | null = null): Message | null => {

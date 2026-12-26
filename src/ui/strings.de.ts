@@ -41,7 +41,7 @@ export const de = {
     board: 'Dartscheibe. Pfeiltasten zielen, Leertaste halten und loslassen wirft, Escape bricht ab.'
   },
   modeNames: {
-    x01: 'X01', practice: 'Training', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket', countup: 'Count-Up',
+    x01: 'X01', practice: 'Einwerfen', drill: 'Übung', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket', countup: 'Count-Up',
     ...Object.fromEntries(Object.entries(arcadeModesDe.list).map(([id, { name }]) => [id, name]))
   } as Record<string, string>,
   nav: { menu: 'Menü', settings: 'Optionen', help: 'Hilfe' },
@@ -163,7 +163,7 @@ export const de = {
       clock: { name: 'Rund um die Uhr', text: 'Triff 1 bis 20 der Reihe nach, zum Schluss das Bull.' },
       finish: { name: 'Finish-Training', text: 'Zehn Aufgaben, je eine Aufnahme. Der letzte Dart muss ins Doppel.' },
       challenge: { name: 'Challenge', text: 'Triff das angesagte Feld gegen die Uhr.' },
-      practice: { name: 'Freies Training', text: 'Beliebig viele Würfe ohne Druck.' },
+      practice: { name: 'Einwerfen', text: 'Beliebig viele Würfe ohne Druck.' },
       ...arcadeModesDe.list
     }
   },

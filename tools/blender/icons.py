@@ -486,6 +486,86 @@ def discokugel():
     return (0, 0, 0.12), 2.55
 
 
+def dose():
+    """Dosenwerfen: zwei Dosen, eine fliegt."""
+    for x, z, turn in ((-0.42, 0.0, 0), (0.42, 0.62, -28)):
+        spin = Euler([0, math.radians(turn), 0]).to_matrix()
+        at = lambda dz: Vector((x, 0, z)) + spin @ Vector((0, 0, dz))  # noqa: E731, B023
+        lathe([(0.0, -0.52), (0.36, -0.52), (0.38, -0.49), (0.36, -0.45), (0.36, 0.45), (0.38, 0.49), (0.36, 0.52), (0.3, 0.47), (0, 0.47)], "steel", at=at(0), turn=(0, turn, 0))
+        lathe([(0.366, -0.4), (0.366, 0.4)], "red", at=at(0), turn=(0, turn, 0))
+        for dz in (-0.3, 0.3):
+            lathe([(0.37, dz - 0.03), (0.37, dz + 0.03)], "cream", at=at(0), turn=(0, turn, 0))
+    dart((0.4, -0.36, 0.62), (0.6, -0.8, 0.4), 1.1, "green")
+    return (0.1, 0, 0.32), 2.35
+
+
+def wasserglas():
+    """Ruhige Hand: ein randvolles Glas."""
+    glow("wasserlicht", "#3f9fd0", 0.12)
+    lathe([(0, 0), (0.5, 0), (0.52, 0.03), (0.6, 1.16), (0, 1.16)], "wasserlicht", at=(0, 0, 0.08))
+    lathe([(0, 0), (0.55, 0), (0.58, 0.04), (0.66, 1.42), (0.61, 1.42), (0.6, 1.2), (0.66, 1.2), (0.6, 0.04)], "steel")
+    glas = MATS["steel"].copy()
+    glas.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.28
+    bpy.context.collection.objects[-1].data.materials[0] = glas
+    lathe([(0, 0), (0.92, 0), (0.95, 0.05), (0.9, 0.09), (0, 0.07)], "red", at=(0, 0, -0.1))
+    for x, z, r in ((0.78, 1.5, 0.09), (0.92, 1.18, 0.06)):
+        lathe([(0, -r), (0.7 * r, -0.7 * r), (r, 0), (0.55 * r, 0.8 * r), (0, 1.9 * r)], "blue", at=(x, -0.1, z))
+    return (0.05, 0, 0.72), 2.35
+
+
+def ballon():
+    """Ballonwand: drei Ballons an einer Schnur."""
+    for x, z, y, colour in ((-0.48, 0.5, 0.12, "blue"), (0.46, 0.42, 0.06, "green"), (0.0, 0.86, -0.12, "red")):
+        rows = [(0.44 * math.sin(math.pi * i / 20) * (1 - 0.1 * math.cos(math.pi * i / 20)), -0.52 * math.cos(math.pi * i / 20)) for i in range(21)]
+        lathe([(0, -0.62), (0.07, -0.62), (0.03, -0.52), *rows[2:]], colour, at=(x, y, z))
+        tube = [(x * (1 - t) ** 1.4, y, z - 0.6 - t * (z + 0.42)) for t in np.linspace(0, 1, 8)]
+        for a, b in zip(tube, tube[1:]):
+            d = Vector(b) - Vector(a)
+            lathe([(0.012, 0), (0.012, d.length)], "cream", 8, at=a, turn=tuple(math.degrees(v) for v in d.to_track_quat("Z", "Y").to_euler()))
+    return (0, 0, 0.25), 2.5
+
+
+def metronom():
+    """Im Takt loslassen."""
+    w = 0.62
+    v = [(-w, -0.42, 0.14), (w, -0.42, 0.14), (w, 0.42, 0.14), (-w, 0.42, 0.14), (-0.24, -0.2, 1.62), (0.24, -0.2, 1.62), (0.24, 0.2, 1.62), (-0.24, 0.2, 1.62)]
+    put(mesh(v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]), "wood", bevel=0.035)
+    box((1.5, 1.05, 0.16), "darkwood", 0.04, at=(0, 0, 0.06))
+    box((0.6, 0.5, 0.1), "darkwood", 0.03, at=(0, 0, 1.66))
+    lean = math.degrees(math.atan2(0.22, 1.48))
+    put(mesh([(-0.32, 0, -0.62), (0.32, 0, -0.62), (0.14, 0, 0.6), (-0.14, 0, 0.6)], [(0, 1, 2, 3)]), "cream", at=(0, -0.335, 0.86), turn=(-lean, 0, 0))
+    for k in range(6):
+        box((0.3 - 0.03 * k, 0.012, 0.026), "ink", 0.004, at=(0, -0.42 + 0.0297 * k, 0.4 + 0.2 * k), turn=(-lean, 0, 0))
+    turn = 24
+    box((0.05, 0.03, 1.5), "brass", 0.01, at=(0.75 * math.sin(math.radians(turn)), -0.5, 0.3 + 0.75 * math.cos(math.radians(turn))), turn=(0, turn, 0))
+    box((0.24, 0.08, 0.26), "brass", 0.03, at=(1.12 * math.sin(math.radians(turn)), -0.52, 0.3 + 1.12 * math.cos(math.radians(turn))), turn=(0, turn, 0))
+    return (0.05, 0, 0.86), 2.35
+
+
+def letzter():
+    """Letzter Pfeil: ein einziger Dart im Scheinwerfer."""
+    glow("strahl", "#ffd98a", 0.7)
+    lathe([(0, 0), (0.86, 0), (0.86, 0.1), (0.8, 0.14), (0, 0.14)], "darkwood")
+    lathe([(0, 0.145), (0.7, 0.145)], "strahl")
+    slab(heart(0.62), 0.24, "red", 0.09, at=(0, 0.1, 0.86))
+    dart((0.0, -0.1, 0.84), (0.62, -0.7, 0.42), 1.5, "green")
+    return (0.14, 0, 0.66), 2.35
+
+
+def marathon():
+    """Marathon: Stoppuhr und Pfeil."""
+    lathe([(0, -0.12), (0.74, -0.12), (0.8, -0.06), (0.8, 0.06), (0.74, 0.12), (0.68, 0.1), (0, 0.1)], "brass", turn=(90, 0, 0))
+    lathe([(0, 0.105), (0.67, 0.105)], "cream", turn=(90, 0, 0))
+    for k in range(12):
+        a = math.tau * k / 12
+        box((0.035, 0.02, 0.14 if k % 3 == 0 else 0.08), "ink", 0.004, at=(0.56 * math.sin(a), -0.115, 0.56 * math.cos(a)), turn=(0, math.degrees(a), 0))
+    box((0.05, 0.03, 0.52), "red", 0.01, at=(0.16, -0.14, 0.18), turn=(0, 40, 0))
+    lathe([(0, -0.02), (0.07, -0.02), (0.07, 0.03), (0, 0.03)], "red", at=(0, -0.14, 0), turn=(90, 0, 0))
+    lathe([(0.1, 0), (0.1, 0.16), (0.17, 0.16), (0.17, 0.3), (0, 0.3)], "brass", at=(0, 0, 0.78))
+    lathe([(0.06, 0), (0.06, 0.1), (0.1, 0.1), (0.1, 0.2), (0, 0.2)], "brass", at=(0.6, 0, 0.6), turn=(0, 45, 0))
+    return (0.02, 0, 0.12), 2.3
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -504,7 +584,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

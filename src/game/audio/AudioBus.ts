@@ -64,7 +64,8 @@ export class AudioBus {
   private broken = false;
   private enabled = true;
   private readonly queued = new Set<SoundId>();
-  private arcade = false;
+  /** Welche Klänge nur auf Wunsch geladen werden und schon verlangt sind. */
+  private readonly wanted = { arcade: false, drill: false };
   private held = false;
   /** Zuletzt wurde Anhalten verlangt. `ctx.state` meldet das erst verspätet. */
   private asleep = false;
@@ -217,14 +218,23 @@ export class AudioBus {
 
   /** Klänge des Automaten kosten rund 2 MB und kommen erst dazu, wenn einer da ist. */
   prepareArcade(): void {
-    if (this.arcade) return;
-    this.arcade = true;
+    this.prepare('arcade');
+  }
+
+  /** Dosen, Ballons, Wasser und Metronom gibt es nur in den Übungen. */
+  prepareDrill(): void {
+    this.prepare('drill');
+  }
+
+  private prepare(group: 'arcade' | 'drill'): void {
+    if (this.wanted[group]) return;
+    this.wanted[group] = true;
     if (this.graph) this.enqueueAll();
   }
 
   private enqueueAll(): void {
     for (const id of SOUND_IDS) {
-      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.arcade)) continue;
+      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.wanted.arcade) || (SOUNDS[id].drill && !this.wanted.drill)) continue;
       this.queued.add(id);
       this.enqueue(id);
     }

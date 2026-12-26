@@ -16,6 +16,7 @@ import { createProfile } from './screens/profile';
 import { createSettings } from './screens/settings';
 import { defaultChoice } from './screens/setup';
 import { createStats } from './screens/stats';
+import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
 import { icon, type IconId } from './icons';
@@ -67,6 +68,7 @@ export class Shell {
       ['workshop', createWorkshop(router, app)],
       ['avatar', createAvatar(router, app)],
       ['profile', createProfile(router, app)],
+      ['training', createTraining(router, app)],
       ['stats', createStats(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],

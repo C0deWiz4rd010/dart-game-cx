@@ -292,8 +292,8 @@
 
 .picks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
 .pick {
@@ -2648,4 +2648,61 @@
   fill: #ffd45e;
   stroke: #1a1206;
   stroke-width: 2.5;
+}
+
+/* Trainingsecke */
+.coach-says {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.coach-says .face {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+}
+
+.coach-says p {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px 14px 14px 4px;
+  background: #fff4e0;
+  color: #2a1a10;
+}
+
+.league__card .picture {
+  width: 46px;
+  height: 46px;
+}
+
+.stars {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.stars i {
+  color: rgba(255, 244, 224, 0.28);
+  font-style: normal;
+}
+
+.stars .is-on {
+  color: #ffd27a;
+}
+
+.card .stars {
+  justify-content: center;
+  font-size: 2.8rem;
+}
+
+.card .stars i {
+  color: rgba(120, 90, 60, 0.3);
+}
+
+.card .stars .is-on {
+  color: #e39a1c;
 }

@@ -4,7 +4,8 @@ import { careerDe } from './texts/career.de';
 /** Gerenderte Stillleben für Menüs, gebaut von tools/blender/icons.py. */
 export type PictureId =
   | 'pokal' | 'duell' | 'scheibe' | 'pfeile' | 'tafel' | 'muenze' | 'uhr' | 'kreide' | 'ziel' | 'blitz'
-  | 'gabel' | 'laterne' | 'halbe' | 'herz' | 'podest' | 'lauflicht' | 'farben' | 'turm' | 'dreier' | 'bombe' | 'schatz' | 'klee' | 'leiter';
+  | 'gabel' | 'laterne' | 'halbe' | 'herz' | 'podest' | 'lauflicht' | 'farben' | 'turm' | 'dreier' | 'bombe' | 'schatz' | 'klee' | 'leiter'
+  | 'dose' | 'wasserglas' | 'ballon' | 'metronom' | 'letzter' | 'marathon';
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
 

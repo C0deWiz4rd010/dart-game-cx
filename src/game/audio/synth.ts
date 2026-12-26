@@ -33,7 +33,12 @@ export type SoundId =
   | 'arcadeBust'
   | 'arcadeTurn'
   | 'coin'
-  | 'key';
+  | 'key'
+  // In der Trainingsecke
+  | 'tin'
+  | 'pop'
+  | 'splash'
+  | 'tick';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -662,6 +667,53 @@ const key = (rng: Rng, sr: number): Track => {
   return finish(track, 0.2);
 };
 
+/** Leere Blechdose: heller Schlag, dann scheppert sie auf den Boden. */
+const tin = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.85);
+  const sheet: readonly Partial[] = [[620, 0.7, 0.05], [1130, 0.9, 0.06], [1870, 0.6, 0.045], [2960, 0.45, 0.03], [4300, 0.25, 0.02]];
+  addMetal(track, 0, 1, sheet, 1);
+  addNoise(track, 0, 1.6, { attack: 0.0006, tau: 0.012, length: 0.06, hz: 1700, q: 0.8 });
+  let at = between(rng, 0.42, 0.5);
+  let level = 0.55;
+  for (let i = 0; i < 4; i += 1) {
+    addMetal(track, at, level, sheet, vary(rng, 0.12));
+    addNoise(track, at, level, { attack: 0.0008, tau: 0.01, length: 0.05, hz: between(rng, 1200, 2200), q: 0.8 });
+    at += between(rng, 0.07, 0.11) * (1 - i * 0.18);
+    level *= between(rng, 0.45, 0.65);
+  }
+  return finish(track, 0.5, { fadeOut: 0.04 });
+};
+
+/** Platzender Ballon: sehr kurzer Druckstoß, danach flattert das Gummi. */
+const pop = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.24);
+  const tune = vary(rng, 0.14);
+  addNoise(track, 0, 6, { attack: 0.0006, tau: 0.007, length: 0.05, hz: 900 * tune, q: 0.5, type: 'low' });
+  addTone(track, 0, [230 * tune, 1.1, 0.018], { attack: 0.0006, drop: 0.9 });
+  addNoise(track, 0.012, 0.5, { attack: 0.004, tau: 0.03, length: 0.14, hz: 2300 * tune, q: 1.4, shape: grains(rng, 0.14, 5, 0.006) });
+  return finish(track, 0.62);
+};
+
+/** Wasser schwappt über den Rand. */
+const splash = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.6);
+  addNoise(track, 0, 1.4, { attack: 0.03, tau: 0.1, length: 0.4, hz: 1100, q: 0.9, sweep: (t) => 1500 - 1900 * Math.min(t, 0.4) });
+  for (let i = 0; i < 6; i += 1) {
+    const hz = between(rng, 620, 1500);
+    addTone(track, 0.05 + rng.next() * 0.32, [hz, between(rng, 0.12, 0.34), between(rng, 0.018, 0.04)], { attack: 0.003, drop: -0.35 });
+  }
+  return finish(track, 0.3, { fadeOut: 0.05 });
+};
+
+/** Holz auf Holz im Metronom. */
+const tick = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.12);
+  const tune = vary(rng, 0.015);
+  for (const [hz, amp, tau] of [[1180, 1, 0.011], [1960, 0.6, 0.008], [3120, 0.3, 0.005]] as const) addTone(track, 0, [hz * tune, amp, tau], { attack: 0.0006 });
+  addNoise(track, 0, 0.9, { attack: 0.0005, tau: 0.003, length: 0.02, hz: 2400, q: 0.8 });
+  return finish(track, 0.34);
+};
+
 /** Nachhall eines Raums für den Falter: dunkles Rauschen, dessen Höhen schneller sterben, plus ein paar frühe Rückwürfe. */
 export const roomImpulse = (rng: Rng, sr: number, rt60: number): Track => {
   const track = createTrack(rng, sr, rt60 * 1.1);
@@ -701,6 +753,8 @@ export interface SoundSpec {
   room: boolean;
   /** Wird erst gerechnet, wenn ein Automat in der Nähe ist. */
   arcade?: true;
+  /** Nur in den Übungen der Trainingsecke. */
+  drill?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -738,7 +792,11 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   arcadeBust: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeBust },
   arcadeTurn: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeTurn },
   coin: { rate: IMPACT_RATE, variants: 3, room: true, arcade: true, create: coin },
-  key: { rate: SOFT_RATE, variants: 3, room: true, arcade: true, create: key }
+  key: { rate: SOFT_RATE, variants: 3, room: true, arcade: true, create: key },
+  tin: { rate: SOFT_RATE, variants: 3, room: true, drill: true, create: tin },
+  pop: { rate: SOFT_RATE, variants: 3, room: true, drill: true, create: pop },
+  splash: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: splash },
+  tick: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: tick }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

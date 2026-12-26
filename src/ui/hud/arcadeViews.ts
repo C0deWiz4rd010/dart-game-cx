@@ -3,6 +3,7 @@ import { engineFor } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, ModeLights } from '../../game/flow/modeEngine';
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import { bossRound, type BossState } from '../../game/flow/modes/bossMode';
+import { drillDouble, drillNumber, waterLeft, type DrillState } from '../../game/flow/modes/drillMode';
 import type { BombState } from '../../game/flow/modes/bombMode';
 import { jackpotDart, type JackpotState } from '../../game/flow/modes/jackpotMode';
 import { KILLER_MARKS, type KillerState } from '../../game/flow/modes/killerMode';
@@ -21,6 +22,8 @@ import type { ScoredDart } from '../../game/rules/x01';
 import { de, fieldName } from '../strings.de';
 import { arcadeModesDe as t } from '../texts/arcadeModes.de';
 import { leagueDe } from '../texts/league.de';
+import { trainingDe } from '../texts/training.de';
+import { DRILLS } from '../../game/rpg/drills';
 
 /** Ein Dart, der in der Scheibe steckt. `before` ist der Stand vor dem Wurf. */
 export interface ModeHit {
@@ -222,7 +225,41 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
   }
 };
 
-const viewOf = ({ format }: Pick<MatchState, 'format'>): ModeView | null => (isArcadeMode(format.mode) ? VIEWS[format.mode] : null);
+/** Was der letzte Dart einer Übung gebracht hat, in Worten. */
+const drillText = (now: ModeHit): string => {
+  const { drill, last } = now.state.mode as DrillState;
+  const before = old<DrillState>(now);
+  const say = trainingDe.hits;
+  switch (drill) {
+    case 'auge': return last > 0 ? say.can : say.canMiss;
+    case 'arm': return last > 0 ? say.pop : say.popMiss;
+    case 'ruhe': return last < 0 ? say.short : [say.spilled, say.splash, say.drops, say.dry][last];
+    case 'timing': return [say.off, say.off, say.near, say.beat][last];
+    case 'nerven': return last > 1 ? say.double : last === 1 ? say.almost : say.nerves;
+    case 'ausdauer': return last > 0 ? say.lit : say.dark(before ? drillNumber(before) : 0);
+  }
+};
+
+const DRILL_VIEW: ModeView = {
+  score: ({ mode }) => (mode as DrillState).score,
+  note: ({ mode }) => ((mode as DrillState).drill === 'ruhe' ? trainingDe.water(Math.round(100 * waterLeft(mode as DrillState))) : ''),
+  info: (state) => {
+    const { drill, thrown } = state.mode as DrillState;
+    const { darts } = DRILLS[drill];
+    return darts === null ? trainingDe.time(Math.ceil((timeLeftMs(state, engineFor('drill')) ?? 0) / 1000)) : trainingDe.dart(Math.min(thrown + 1, darts), darts);
+  },
+  tip: ({ mode }) => {
+    const state = mode as DrillState;
+    if (state.drill === 'nerven') return fieldName(fieldById(drillDouble(state)));
+    if (state.drill === 'ausdauer') return String(drillNumber(state));
+    return trainingDe.drills[state.drill].tip;
+  },
+  dart: drillText,
+  loss: drillText,
+  rows: [[t.rows.points, ({ mode }) => (mode as DrillState).score]]
+};
+
+const viewOf = ({ format }: Pick<MatchState, 'format'>): ModeView | null => (isArcadeMode(format.mode) ? VIEWS[format.mode] : format.mode === 'drill' ? DRILL_VIEW : null);
 
 export const arcadeScore = (state: MatchState, seat: number): string | null => {
   const view = viewOf(state);

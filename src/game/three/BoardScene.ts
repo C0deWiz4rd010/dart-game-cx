@@ -19,6 +19,7 @@ import { createBoard } from './boardFactory';
 import { PALETTES, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
+import { DrillProps } from './DrillProps';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { Confetti } from './Confetti';
@@ -73,6 +74,8 @@ export class BoardScene {
   private readonly reticle = new Reticle();
   private readonly targetMark = new TargetMark();
   private readonly particles = new ImpactParticles();
+  /** Requisiten der Übungen. */
+  readonly drill = new DrillProps();
   private readonly layer = new DartLayer(this.scene, this.darts);
   private readonly library = new CharacterLibrary();
   /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
@@ -157,7 +160,7 @@ export class BoardScene {
     key.target.position.set(0, BULL_WORLD.y, 0);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -588,6 +591,8 @@ export class BoardScene {
     this.confetti.update(dtMs);
     this.moveCrowd(dtMs);
     this.layer.animate(dtMs);
+    this.drill.calm = this.options.reducedMotion;
+    this.drill.update(dtMs);
     this.targetMark.calm = this.options.reducedMotion;
     this.targetMark.update(dtMs, this.shot === null);
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);

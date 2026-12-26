@@ -1,4 +1,5 @@
 import type { BoardId, Field } from '../rules/board';
+import type { SkillId } from '../rpg/state';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
@@ -9,7 +10,7 @@ export type ArcadeModeId =
   | 'bomb' | 'jackpot' | 'lucky' | 'ladder'
   | 'boss';
 
-export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | ArcadeModeId;
+export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | 'drill' | ArcadeModeId;
 
 /** Farbe einer Lampe: die eines Platzes, Rot für Gefahr, Grün für etwas Gutes oder Violett, um Flächen zu trennen. */
 export type Tint = number | 'danger' | 'good' | 'zone';
@@ -36,6 +37,8 @@ export interface MatchFormat {
   stage?: 1 | 2 | 3;
   /** Nur beim freien Werfen: So viele Darts, dann zeigt die Karte das Trefferbild. */
   darts?: number;
+  /** Welche Übung, nur im Modus `drill`. */
+  drill?: SkillId;
   /** Gleiche Bedingungen: ohne Training, Schliff, Teile und Talente. */
   fair?: true;
   /** Talente des Spielers. Sie geben Zeit oder eine zweite Chance, keine Punkte. */

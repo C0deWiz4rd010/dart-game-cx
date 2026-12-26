@@ -1,12 +1,14 @@
 import type { OutRule } from '../rules/x01';
 import { sharesDevice, type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
 import type { ArcadeModeId, MatchFormat, ModeEngine, ModeId } from './modeEngine';
+import type { SkillId } from '../rpg/state';
 import type { ProfileId } from '../save/schema';
 import { ARCADE_ENGINES } from './modes/arcadeModes';
 import { challengeMode } from './modes/challengeMode';
 import { clockMode } from './modes/clockMode';
 import { countUpMode } from './modes/countUpMode';
 import { cricketMode } from './modes/cricketMode';
+import { drillMode } from './modes/drillMode';
 import { finishMode } from './modes/finishMode';
 import { practiceMode } from './modes/practiceMode';
 import { x01Mode } from './modes/x01Mode';
@@ -19,6 +21,7 @@ const ENGINES: Record<ModeId, ModeEngine> = {
   finish: finishMode,
   cricket: cricketMode,
   countup: countUpMode,
+  drill: drillMode,
   ...ARCADE_ENGINES
 };
 
@@ -42,6 +45,12 @@ export const CRICKET_FORMAT: MatchFormat = { mode: 'cricket', legsToWin: 1 };
 
 /** Ein Modus, den es nur am Automaten gibt. */
 export const arcadeModeFormat = (mode: ArcadeModeId): MatchFormat => ({ mode, legsToWin: 1, board: 'soft' });
+
+/** Eine Übung in der Trainingsecke. */
+export const drillFormat = (drill: SkillId): MatchFormat => ({ mode: 'drill', drill, legsToWin: 1, board: 'soft' });
+
+/** Zum Üben, ohne Eintrag bei den Matches und ohne etwas zum Fortsetzen. */
+export const isTraining = (mode: ModeId): boolean => mode === 'practice' || mode === 'drill';
 
 export const humanSeat = (name: string, profile: ProfileId): SeatConfig => ({
   kind: 'human',

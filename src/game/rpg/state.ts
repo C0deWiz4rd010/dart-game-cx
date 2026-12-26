@@ -23,6 +23,16 @@ export interface SetGear {
   saved: [Parts | null, Parts | null];
 }
 
+/** Woran die letzten Würfe scheiterten, alte zählen immer weniger. Danach richtet sich Lottes Rat. */
+export interface Faults {
+  throws: number;
+  spread: number;
+  sway: number;
+  timing: number;
+  finish: number;
+  tired: number;
+}
+
 export interface RpgState {
   /** Erfahrung des Spielers. */
   xp: number;
@@ -34,6 +44,7 @@ export interface RpgState {
   practice: { day: string; count: number };
   talents: string[];
   sets: Record<string, SetGear>;
+  faults?: Faults;
 }
 
 const bySkill = (read: (id: SkillId) => number): Record<SkillId, number> => Object.fromEntries(SKILL_IDS.map((id) => [id, read(id)])) as Record<SkillId, number>;
@@ -68,6 +79,12 @@ const parseGear = (value: unknown): SetGear => {
   };
 };
 
+const parseFaults = (value: unknown): Faults => {
+  const raw = asRecord(value);
+  const read = (key: keyof Faults): number => asNumber(raw[key], 1e6);
+  return { throws: read('throws'), spread: read('spread'), sway: read('sway'), timing: read('timing'), finish: read('finish'), tired: read('tired') };
+};
+
 /** Jedes Feld wird für sich gelesen. Ein kaputtes nimmt die anderen nicht mit. */
 export const parseRpg = (value: unknown): RpgState => {
   const raw = asRecord(value);
@@ -80,6 +97,7 @@ export const parseRpg = (value: unknown): RpgState => {
     stars: bySkill((id) => Math.round(asNumber(stars[id], 3))),
     practice: { day: typeof practice.day === 'string' ? practice.day.slice(0, 10) : '', count: Math.round(asNumber(practice.count, 1e4)) },
     talents: [...new Set((Array.isArray(raw.talents) ? raw.talents : []).filter((id): id is string => typeof id === 'string'))].slice(0, 20),
-    sets
+    sets,
+    ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) })
   };
 };
