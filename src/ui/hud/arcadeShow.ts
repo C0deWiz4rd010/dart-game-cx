@@ -54,6 +54,13 @@ export class ArcadeShow {
       case 'matchWon':
         this.play('win', edartDe.win(state.seats[effect.seat].name), 'jubel', DOT.gold, 4200, effect.seat);
         break;
+      case 'playoff':
+        this.play('start', edartDe.playoff, 'staunt', DOT.gold, 2000);
+        break;
+      case 'playoffDart':
+        desk.play(effect.settled.settled.field.segment === 25 && effect.mm !== null ? 'bull' : 'hit', effect.mm === null ? null : effect.settled.settled.field.id, effect.seat);
+        this.tell(edartDe.fromBull(effect.mm), effect.mm === null ? 'weint' : 'staunt', DOT.mint, 1200);
+        break;
       case 'timeUp':
         this.tell(edartDe.timeUp, 'weint', DOT.red, 1800);
         break;
@@ -65,6 +72,8 @@ export class ArcadeShow {
   private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>): void {
     if (verdict.kind === 'bust') return this.play('bust', edartDe.bust, 'weint', DOT.red, 1600);
     if (dart.bounced) return this.play('miss', edartDe.bounce, 'staunt', DOT.red, 900);
+    // Vor dem Doppel-In bleibt die Scheibe dunkel.
+    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(edartDe.shut, 'frech', DOT.red, 900);
     const { ring, segment } = fieldById(dart.fieldId);
     const light = (id: ShowId): void => this.desk.play(id, dart.fieldId, seat);
     switch (ring) {

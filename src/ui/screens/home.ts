@@ -15,7 +15,7 @@ import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
 import { createFrame, type FramedScreen } from './frame';
 import { installTile } from './install';
-import { requestOf, type SetupChoice } from './setup';
+import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
@@ -90,7 +90,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       };
       // Wer schon spielt, braucht die Einladung nicht mehr.
       const fresh = app.save.tutorialVersion < 2 && app.save.stats.darts < 60 && open.length === 0;
-      const names = { owner: app.save.owner.name, guest: app.save.guest.name };
+      const names = namesOf(app.save);
       const play = tile('', t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: open.length > 0 || fresh ? 'tile' : 'tile tile--primary' });
       label = () => void ((play.firstElementChild as HTMLElement).textContent = t.quick(rival().name));
       const small = (id: PictureId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text));

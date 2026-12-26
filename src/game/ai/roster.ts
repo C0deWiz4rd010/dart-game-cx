@@ -16,18 +16,20 @@ export interface RivalSpec {
   strength: number;
   /** Streuung je Achse ohne Laune und Druck. Gelöst mit tools/balance/solveSigma.mjs, nach jeder Änderung an Eigenheiten neu rechnen. */
   sigmaMm: number;
+  /** Dasselbe für die größere Scheibe des Automaten: node tools/balance/solveSigma.mjs 3000 soft */
+  softSigmaMm: number;
   /** Dart-Set aus `darts/catalogue.ts`. Nur Aussehen und Klang, die Stärke steckt in `sigmaMm`. */
   dart: string;
   traits: RivalTraits;
 }
 
 export const RIVALS: readonly RivalSpec[] = [
-  { id: 'heinz', name: 'Heinz', strength: 28, sigmaMm: 38.4, dart: 'ankerwache', traits: { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'slow' } },
-  { id: 'mia', name: 'Mia', strength: 32, sigmaMm: 34.3, dart: 'neonregen', traits: { moodSwing: 0.3, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast' } },
-  { id: 'kalle', name: 'Kalle', strength: 36, sigmaMm: 27.2, dart: 'brummbaer', traits: { moodSwing: 0.1, doublePressure: 0, clutch: 0, scoringAim: 'T20', tempo: 'slow' } },
-  { id: 'bruno', name: 'Bruno', strength: 45, sigmaMm: 19.4, dart: 'dampfhammer', traits: { moodSwing: 0.12, doublePressure: 0.35, clutch: 0, scoringAim: 'best', tempo: 'fast' } },
-  { id: 'selma', name: 'Dr. Frost', strength: 57, sigmaMm: 16.7, dart: 'bergkristall', traits: { moodSwing: 0.03, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'normal' } },
-  { id: 'rex', name: 'Rex', strength: 75, sigmaMm: 12.4, dart: 'thronfolger', traits: { moodSwing: 0.08, doublePressure: 0, clutch: 0.15, scoringAim: 'best', tempo: 'normal' } }
+  { id: 'heinz', name: 'Heinz', strength: 28, sigmaMm: 38.4, softSigmaMm: 44.3, dart: 'ankerwache', traits: { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'slow' } },
+  { id: 'mia', name: 'Mia', strength: 32, sigmaMm: 34.3, softSigmaMm: 40.5, dart: 'neonregen', traits: { moodSwing: 0.3, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast' } },
+  { id: 'kalle', name: 'Kalle', strength: 36, sigmaMm: 27.2, softSigmaMm: 31.4, dart: 'brummbaer', traits: { moodSwing: 0.1, doublePressure: 0, clutch: 0, scoringAim: 'T20', tempo: 'slow' } },
+  { id: 'bruno', name: 'Bruno', strength: 45, sigmaMm: 19.4, softSigmaMm: 22, dart: 'dampfhammer', traits: { moodSwing: 0.12, doublePressure: 0.35, clutch: 0, scoringAim: 'best', tempo: 'fast' } },
+  { id: 'selma', name: 'Dr. Frost', strength: 57, sigmaMm: 16.7, softSigmaMm: 18.8, dart: 'bergkristall', traits: { moodSwing: 0.03, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'normal' } },
+  { id: 'rex', name: 'Rex', strength: 75, sigmaMm: 12.4, softSigmaMm: 13.9, dart: 'thronfolger', traits: { moodSwing: 0.08, doublePressure: 0, clutch: 0.15, scoringAim: 'best', tempo: 'normal' } }
 ];
 
 export const rivalById = (id: string): RivalSpec => {

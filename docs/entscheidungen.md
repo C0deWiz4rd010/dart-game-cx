@@ -161,3 +161,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2D | Am Automaten bekommt jeder Pfeil eine Kunststoffspitze in Schaftfarbe, die Werte bleiben gleich | Stahl würde die Löcher zerstören, das Set soll trotzdem wiedererkennbar bleiben | `src/game/darts/form.ts`, `three/dartFactory.ts` | Erkennst du dein Set am Automaten wieder? |
 | 2D | Sechs neue Sets mit leuchtenden Flights, alle mit 260 Punkten und im selben engen Band wie die alten | Neue Sets sollen anders aussehen, nicht stärker sein | `src/game/darts/catalogue.ts` | Gefallen dir Pixelpfeil bis Laserlicht? |
 | 2D | Der Automat piept je Ring anders und spielt eigene Melodien, die Klänge werden erst am Automaten berechnet | Spart in der Kneipe rund 2 MB Speicher | `src/game/audio/synth.ts`, `audio/AudioBus.ts` | Ist der Piepser leise genug neben dem Klacken? |
+| 2E | Doppel-In zählt den öffnenden Dart mit, alles davor bringt 0 Punkte. Master-Out erlaubt Doppel und Triple | So steht es auf echten Automaten | `flow/modes/x01Mode.ts`, `rules/x01.ts` | Verständlich, warum vor dem Doppel nichts zählt? |
+| 2E | Eigene Streuung der Gegner am Automaten, etwa 14 bis 20 % größer | Die Scheibe ist größer. Mit der alten Streuung wären alle Gegner dort stärker | `ai/skill.ts`, `ai/roster.ts` | Fühlt sich Kalle an beiden Scheiben gleich stark an? |
+| 2E | Umschalter „Steeldart / E-Dart“ in den Spielmodi, bis die Spielhalle steht | Der Automat soll sofort spielbar sein | `ui/screens/modes.ts` | – |
+| 2F | Bis zu drei Gegner oder vier Menschen. Auf der Bühne steht nur, wer gerade wirft | Eine Figur mehr kostet rund 16 MB Texturen | `GameApp.withCast` | Reicht das Bild, um zu wissen, wer dran ist? |
+| 2F | Ab drei Spielern keine langen Kamerafahrten | Eine Runde dauert sonst zu lange | `GameApp.styleInput` | Tempo zu viert |
+| 2F | Gleichstand: je ein Dart aufs Bull, höchstens sechs Runden | Der Rest der Statistik bleibt davon unberührt | `flow/matchFlow.ts` | – |

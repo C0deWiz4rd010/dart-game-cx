@@ -41,5 +41,5 @@ export const planCricket = (state: CricketState, seat: number): MarksPlan => {
 export const planMarksDart = (input: BotThrow, { field, threatened }: MarksPlan): SettledThrow => {
   const { rival, strengthOffset } = input;
   const calm = threatened ? 1 - rival.traits.clutch : 1;
-  return throwAt(input, (input.board ?? STEEL).aimPoint(field), rivalSigma(rival, strengthOffset) * moodFactor(input) * calm);
+  return throwAt(input, (input.board ?? STEEL).aimPoint(field), rivalSigma(rival, strengthOffset, input.board?.id) * moodFactor(input) * calm);
 };

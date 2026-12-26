@@ -2,7 +2,8 @@ import type { AppInstall } from '../appInstall';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
-import type { SaveV2 } from '../game/save/schema';
+import type { ProfileId, SaveV2 } from '../game/save/schema';
+import type { BoardId } from '../game/rules/board';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { DecorId } from '../game/bar/decor';
@@ -16,7 +17,7 @@ import type { MatchRequest } from './screens/setup';
 export interface AppPort {
   readonly save: SaveV2;
   /** Wessen Einstellungen gerade gelten: im Match die des Werfers. */
-  readonly turn: 'owner' | 'guest';
+  readonly turn: ProfileId;
   change(edit: (save: SaveV2) => void): void;
   play(request: MatchRequest): void;
   /** Wechselt auf eine neue Fassung, `null`, solange keine bereitliegt. */
@@ -35,7 +36,7 @@ export interface AppPort {
   readonly bar: BarPort;
   reset(): void;
   /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. Ein Karriere-Match bringt seinen Ort mit. */
-  preview(who: string | Guise | null, match?: CareerMatch): void;
+  preview(who: string | Guise | null, match?: CareerMatch, board?: BoardId): void;
 }
 
 /** Bedienung der begehbaren Bar. */

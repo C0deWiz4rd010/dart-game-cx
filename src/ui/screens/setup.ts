@@ -1,8 +1,28 @@
-import { RIVALS } from '../../game/ai/roster';
+import { RIVALS, rivalById } from '../../game/ai/roster';
 import { botSeat, humanSeat, x01Format } from '../../game/flow/matchSetup';
 import type { SeatConfig } from '../../game/flow/matchFlow';
 import type { MatchFormat } from '../../game/flow/modeEngine';
+import type { BoardId } from '../../game/rules/board';
 import type { OutRule } from '../../game/rules/x01';
+import { GUEST_IDS, type ProfileId, type SaveV2 } from '../../game/save/schema';
+
+/** Mitspieler am Automaten. */
+export interface Crew {
+  kind: 'solo' | 'rivals' | 'people';
+  rivals: string[];
+  /** Menschen am Gerät, 2 bis 4. */
+  people: number;
+}
+
+export const MAX_RIVALS = 3;
+
+export interface ArcadeChoice {
+  start: 301 | 501 | 701;
+  out: OutRule;
+  doubleIn: boolean;
+  legs: number;
+  crew: Crew;
+}
 
 export interface SetupChoice {
   /** `solo`, `guest` oder die Kennung eines Gegners. */
@@ -11,19 +31,27 @@ export interface SetupChoice {
   out: OutRule;
   legs: number;
   strength: number;
+  /** Scheibe in der Modusauswahl. */
+  board: BoardId;
+  arcade: ArcadeChoice;
 }
 
-export interface SetupNames {
-  owner: string;
-  guest: string;
-}
+export type SetupNames = Record<ProfileId, string>;
 
 export interface MatchRequest {
   format: MatchFormat;
   seats: SeatConfig[];
 }
 
-export const DEFAULT_CHOICE: SetupChoice = { opponent: 'kalle', start: 301, out: 'single', legs: 1, strength: 0 };
+/** Jedes Mal neu, denn die Bildschirme ändern sie. */
+export const defaultChoice = (): SetupChoice => ({
+  opponent: 'kalle', start: 301, out: 'single', legs: 1, strength: 0, board: 'steel',
+  arcade: { start: 501, out: 'single', doubleIn: false, legs: 1, crew: { kind: 'rivals', rivals: ['kalle'], people: 2 } }
+});
+
+export const namesOf = (save: Record<ProfileId, Pick<SaveV2['owner'], 'name'>>): SetupNames => ({
+  owner: save.owner.name, guest: save.guest.name, guest2: save.guest2.name, guest3: save.guest3.name
+});
 
 export const seatsOf = (choice: Pick<SetupChoice, 'opponent' | 'strength'>, names: SetupNames): SeatConfig[] => {
   const owner = humanSeat(names.owner, 'owner');
@@ -31,5 +59,15 @@ export const seatsOf = (choice: Pick<SetupChoice, 'opponent' | 'strength'>, name
   const other = rival ? [botSeat(rival.name, rival.id, choice.strength)] : choice.opponent === 'guest' ? [humanSeat(names.guest, 'guest')] : [];
   return [owner, ...other];
 };
+
+export const crewSeats = ({ kind, rivals, people }: Crew, strength: number, names: SetupNames): SeatConfig[] => [
+  humanSeat(names.owner, 'owner'),
+  ...(kind === 'rivals' ? rivals.map((id) => botSeat(rivalById(id).name, id, strength)) : []),
+  ...(kind === 'people' ? GUEST_IDS.slice(0, people - 1).map((id) => humanSeat(names[id], id)) : [])
+];
+
+export const arcadeFormat = ({ start, out, doubleIn, legs }: ArcadeChoice): MatchFormat => ({
+  ...x01Format(start, out, legs), board: 'soft', ...(doubleIn && { in: 'double' as const })
+});
 
 export const requestOf = (choice: SetupChoice, names: SetupNames): MatchRequest => ({ format: x01Format(choice.start, choice.out, choice.legs), seats: seatsOf(choice, names) });

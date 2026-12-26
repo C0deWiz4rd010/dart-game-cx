@@ -17,7 +17,7 @@ import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { quips } from '../texts/quips.de';
 import { bracket, champion } from './career';
-import { requestOf, type SetupChoice } from './setup';
+import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
 import { bestLeg } from './statsView';
 
@@ -56,7 +56,7 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 
 const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard => {
   const t = barDe.guest;
-  const names = { owner: app.save.owner.name, guest: app.save.guest.name };
+  const names = namesOf(app.save);
   const friendly = (): void => {
     choice.opponent = id;
     app.play(requestOf(choice, names));
@@ -120,7 +120,7 @@ const stageCard = (context: CardContext): BarCard => ({
 
 const boardCard = ({ app, router, choice }: CardContext): BarCard => {
   const t = barDe.board;
-  const { owner, guest, career } = app.save;
+  const { career } = app.save;
   const rules = `${choice.start} · ${de.hud.out[choice.out]}`;
   const rival = choice.opponent === 'solo' || choice.opponent === 'guest' ? 'kalle' : choice.opponent;
   return {
@@ -131,7 +131,7 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
         const against = match?.opponent.name ?? state.seats[1]?.name;
         return { label: de.home.resume, text: against ? `${against}, ${matchTitle(state)}` : matchTitle(state), run: () => app.resume(state.matchId) };
       }),
-      { label: t.against(rivalById(rival).name), text: rules, run: () => app.play(requestOf({ ...choice, opponent: rival }, { owner: owner.name, guest: guest.name })) },
+      { label: t.against(rivalById(rival).name), text: rules, run: () => app.play(requestOf({ ...choice, opponent: rival }, namesOf(app.save))) },
       warmUp(app),
       {
         label: de.home.duo, text: de.home.duoText, run: () => {

@@ -58,5 +58,6 @@ export const finishMode: ModeEngine<FinishState> = {
       sessionOver: visitOver && state.round === FINISH_COUNT - 1,
       couldFinish: isFinishDart(state.visit.rest, state.out)
     };
-  }
+  },
+  score: ({ solved }) => solved
 };

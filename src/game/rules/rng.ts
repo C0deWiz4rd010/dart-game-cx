@@ -7,7 +7,7 @@ export interface DartKey {
   matchSeed: number;
   leg: number;
   visit: number;
-  seat: 0 | 1;
+  seat: number;
   dart: 0 | 1 | 2;
 }
 

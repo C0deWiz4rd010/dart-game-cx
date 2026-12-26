@@ -1,0 +1,63 @@
+import { RIVALS } from '../../game/ai/roster';
+import { GUEST_IDS } from '../../game/save/schema';
+import { chips, h, textField } from '../dom';
+import type { AppPort } from '../port';
+import { de } from '../strings.de';
+import { face } from './face';
+import { MAX_RIVALS, type Crew } from './setup';
+
+/** Allein, gegen bis zu drei Gegner oder zu zweit bis viert an einem Gerät. `onChange` meldet jede Änderung an der Runde. */
+export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void): HTMLElement => {
+  const t = de.modes;
+  const box = h('div', { class: 'stack' });
+
+  const rivals = (): HTMLElement =>
+    h(
+      'fieldset',
+      { class: 'rivals' },
+      h('legend', { class: 'sr-only' }, t.crewHint),
+      ...RIVALS.map(({ id, name, strength }) => {
+        const input = h('input', {
+          type: 'checkbox', name: 'crew', value: id, checked: crew.rivals.includes(id),
+          onchange: () => {
+            const rest = crew.rivals.filter((other) => other !== id);
+            // Der letzte bleibt, und wer als Vierter dazukommt, löst den ersten ab.
+            crew.rivals = input.checked ? [...rest, id].slice(-MAX_RIVALS) : rest.length > 0 ? rest : [id];
+            box.querySelectorAll<HTMLInputElement>('.rivals input').forEach((other) => (other.checked = crew.rivals.includes(other.value)));
+            onChange();
+          }
+        });
+        return h('label', { class: 'rivals__item' }, input, h('span', { class: 'rivals__card' }, face(id, name), h('strong', {}, name), h('small', {}, `Ø ${strength}`)));
+      })
+    );
+
+  const names = (): HTMLElement[] =>
+    (['owner', ...GUEST_IDS] as const).slice(0, crew.people).map((id, i) =>
+      textField(i === 0 ? de.setup.ownName : de.setup.guestName(i + 1), app.save[id].name, 14, (name) => app.change((save) => void (save[id].name = name || save[id].name)))
+    );
+
+  const fill = (): void => {
+    const value = crew.kind === 'people' ? `people${crew.people}` : crew.kind;
+    const kinds = chips(
+      'crew-kind',
+      t.crew,
+      [['solo', de.setup.solo], ['rivals', t.rivals], ...t.together.map((label, i): [string, string] => [`people${i + 2}`, label])],
+      value,
+      (id) => {
+        crew.kind = id.startsWith('people') ? 'people' : (id as 'solo' | 'rivals');
+        if (crew.kind === 'people') crew.people = Number(id.slice(-1));
+        fill();
+        box.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+        onChange();
+      }
+    );
+    box.replaceChildren(
+      kinds,
+      ...(crew.kind === 'rivals'
+        ? [h('p', { class: 'note' }, t.crewHint), rivals()]
+        : crew.kind === 'people' ? names() : [])
+    );
+  };
+  fill();
+  return box;
+};

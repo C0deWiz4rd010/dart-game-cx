@@ -1,7 +1,8 @@
 import type { Settled } from '../throw/settleLanding';
 import { MISS_FIELD, type FieldId } from './board';
 
-export type OutRule = 'single' | 'double';
+/** `master` erlaubt zum Schluss Doppel und Triple. */
+export type OutRule = 'single' | 'double' | 'master';
 
 export interface ScoredDart {
   /** Gewertetes Feld, bei Abprallern also MISS. */
@@ -15,6 +16,8 @@ export interface X01Config {
   /** Üblich sind 170, 301 und 501, mit Vorgabe ist jeder positive Rest erlaubt. */
   start: number;
   out: OutRule;
+  /** Punkte zählen erst ab dem ersten Doppel. */
+  in?: 'double';
 }
 
 export interface X01Visit {
@@ -23,7 +26,7 @@ export interface X01Visit {
   darts: readonly ScoredDart[];
 }
 
-export type BustReason = 'over' | 'restOne' | 'noDouble';
+export type BustReason = 'over' | 'restOne' | 'noDouble' | 'noMaster';
 export type DartVerdict = { kind: 'scored' } | { kind: 'bust'; reason: BustReason } | { kind: 'checkout' };
 
 export const DARTS_PER_VISIT = 3;
@@ -35,11 +38,15 @@ export const toScoredDart = (s: Settled): ScoredDart => {
 
 export const beginVisit = (rest: number): X01Visit => ({ startRest: rest, rest, darts: [] });
 
+/** Dieses Feld darf das Leg beenden. */
+export const closesLeg = ({ fieldId, isDouble }: Pick<ScoredDart, 'fieldId' | 'isDouble'>, out: OutRule): boolean =>
+  out === 'single' || isDouble || (out === 'master' && fieldId.startsWith('T'));
+
 const judge = (rest: number, dart: ScoredDart, out: OutRule): DartVerdict => {
   if (rest < 0) return { kind: 'bust', reason: 'over' };
-  if (rest === 0) return out === 'single' || dart.isDouble ? { kind: 'checkout' } : { kind: 'bust', reason: 'noDouble' };
-  // Mit Doppel-Out ist Rest 1 nicht mehr zu beenden.
-  return rest === 1 && out === 'double' ? { kind: 'bust', reason: 'restOne' } : { kind: 'scored' };
+  if (rest === 0) return closesLeg(dart, out) ? { kind: 'checkout' } : { kind: 'bust', reason: out === 'master' ? 'noMaster' : 'noDouble' };
+  // Mit Doppel- und Master-Out ist Rest 1 nicht mehr zu beenden.
+  return rest === 1 && out !== 'single' ? { kind: 'bust', reason: 'restOne' } : { kind: 'scored' };
 };
 
 export const applyDart = (

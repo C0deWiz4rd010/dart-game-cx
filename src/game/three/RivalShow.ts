@@ -27,6 +27,7 @@ export class RivalShow {
   private cues: (() => void)[] = [];
   /** Schon gezeigte Reaktion dieser Aufnahme, damit Leg- und Matchende sie nicht neu starten. */
   private reacted = false;
+  private kept: (() => void)[] = [];
 
   constructor(
     private readonly scene: BoardScene,
@@ -46,6 +47,19 @@ export class RivalShow {
   async load(rival: FigureSpec | null, self: FigureSpec): Promise<void> {
     await Promise.all([this.scene.rival.load(rival), this.loadSelf(self)]);
     this.scene.rival.watch(null);
+  }
+
+  /** Wer gleich an die Linie tritt, soll nicht erst laden müssen. Ersetzt den bisherigen Vorrat. */
+  keep(specs: readonly FigureSpec[]): void {
+    this.kept.forEach((release) => release());
+    this.kept = specs.map((spec) => this.scene.holdFigure(spec));
+  }
+
+  /** Der Nächste tritt an die Linie. */
+  async swap(rival: FigureSpec): Promise<void> {
+    this.cancel();
+    this.scene.rivalDart(null);
+    await this.scene.rival.load(rival);
   }
 
   loadSelf(spec: FigureSpec): Promise<void> {

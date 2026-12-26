@@ -2,7 +2,7 @@ import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avata
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
 import { LOGOS } from '../../game/characters/logos';
 import { isUnlocked } from '../../game/career/career';
-import type { AvatarConfig } from '../../game/save/schema';
+import { GUEST_IDS, type AvatarConfig, type ProfileId as Who } from '../../game/save/schema';
 import { AvatarStage, type AvatarViewId } from '../../game/three/AvatarStage';
 import { assetUrl } from '../../game/three/assets';
 import { prefersReducedMotion } from '../a11y/motion';
@@ -15,7 +15,6 @@ import { careerDe } from '../texts/career.de';
 import { createFrame, type FramedScreen } from './frame';
 import { lockBox } from './lock';
 
-type Who = 'owner' | 'guest';
 type Tab = keyof typeof t.tabs;
 type ColourKey = keyof AvatarConfig['colors'];
 
@@ -251,8 +250,8 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
     },
     {
       headEnd: () => {
-        const { owner, guest } = app.save;
-        const people = chips('figur', t.who, [['owner', owner.name], ['guest', guest.name]], who, (id) => {
+        const { save } = app;
+        const people = chips('figur', t.who, (['owner', ...GUEST_IDS] as const).map((id) => [id, save[id].name] as const), who, (id) => {
           who = id;
           load();
           show();

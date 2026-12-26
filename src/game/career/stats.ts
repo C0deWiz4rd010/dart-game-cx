@@ -159,13 +159,15 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
   const seat = state.seats.findIndex((entry) => entry.profile === 'owner') as Seat | -1;
   if (seat < 0) return null;
   const own = seat as Seat;
-  const other = state.seats.length > 1 ? state.seats[1 - own] : null;
+  const others = state.seats.filter((_, i) => i !== own);
+  // In einer Runde gibt es keinen einzelnen Gegner, der ins Protokoll gehört.
+  const other = others.length === 1 ? others[0] : null;
   const key = bestKey(state.format);
   const rec: Recorder = {
     ...setup,
     seat: own,
     mode: state.format.mode,
-    duel: other !== null,
+    duel: others.length > 0,
     board: boardOf(state.format),
     bestKey: key,
     closed: false,

@@ -44,7 +44,7 @@ interface SideView {
   units: HTMLElement;
 }
 
-const SIDE = `<div class="side-card">
+const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
   <span class="side-card__name"></span>
   <span class="side-card__units"></span>
@@ -97,7 +97,7 @@ export class Hud {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
-      <div class="bar">${SIDE}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${SIDE}</div>
+      <div class="bar">${side()}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${side(' side-card--right')}${side()}${side()}</div>
       <div class="strip">
         <span class="slot"></span><span class="slot"></span><span class="slot"></span>
         <span class="strip__sum" aria-label="${de.hud.sum}"></span>
@@ -153,10 +153,13 @@ export class Hud {
 
   render(model: HudModel): void {
     this.bar.classList.toggle('bar--solo', model.sides.length === 1);
+    this.root.classList.toggle('hud--crew', model.sides.length > 2);
+    this.bar.style.setProperty('--seats', String(model.sides.length));
     this.sides.forEach((view, i) => this.renderSide(view, model.sides[i], model, i));
     put(this.title, model.title);
     put(this.info, model.info);
     this.slots.forEach((slot, i) => {
+      slot.hidden = i >= model.slots;
       put(slot, model.darts[i] ?? '');
       slot.classList.toggle('slot--next', i === model.darts.length);
     });
@@ -281,6 +284,7 @@ export class Hud {
     for (const line of content.lines ?? []) add('p', line);
     if (content.table) {
       const table = add('table');
+      table.classList.toggle('wide', content.table.head.length > 2);
       const head = add('tr', '', table);
       for (const cell of ['', ...content.table.head]) add('th', cell, head);
       for (const [label, ...values] of content.table.rows) {

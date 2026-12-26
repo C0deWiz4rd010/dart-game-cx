@@ -31,11 +31,16 @@ export const de = {
     legs: (n: number) => one(n, 'Leg', 'Legs'),
     setup: (field: string) => `Stellen: ${field}`,
     challenge: (field: string, seconds: number, darts: number) => `${field} · ${seconds} s · ${one(darts, 'Dart', 'Darts')}`,
-    out: { single: 'Einfach-Out', double: 'Doppel-Out' },
+    out: { single: 'Einfach-Out', double: 'Doppel-Out', master: 'Master-Out' },
+    in: 'Doppel-In',
+    rounds: (n: number, all: number) => `Runde ${n} von ${all}`,
+    playoff: 'Stechen',
+    playoffInfo: 'Abstand zum Bull in mm',
+    fromBull: (mm: number | null) => (mm === null ? 'daneben' : `${Math.round(mm)} mm`),
     board: 'Dartscheibe. Pfeiltasten zielen, Leertaste halten und loslassen wirft, Escape bricht ab.'
   },
   modeNames: {
-    x01: 'X01', practice: 'Training', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket'
+    x01: 'X01', practice: 'Training', clock: 'Rund um die Uhr', finish: 'Finish-Training', challenge: 'Challenge', cricket: 'Cricket', countup: 'Count-Up'
   } as Record<string, string>,
   nav: { menu: 'Menü', settings: 'Optionen', help: 'Hilfe' },
   home: {
@@ -96,7 +101,14 @@ export const de = {
     off: 'Neben der Scheibe',
     miss: 'Kein Punktefeld',
     bust: 'Überworfen!',
-    bustReason: { over: 'Zu viele Punkte', restOne: 'Rest 1 ist nicht zu beenden', noDouble: 'Zum Schluss zählt nur ein Doppel' },
+    bustReason: { over: 'Zu viele Punkte', restOne: 'Rest 1 ist nicht zu beenden', noDouble: 'Zum Schluss zählt nur ein Doppel', noMaster: 'Zum Schluss zählt nur Doppel oder Triple' },
+    shut: (field: string) => `${field} zählt noch nicht`,
+    shutText: 'Erst ein Doppel öffnet dein Spiel',
+    opened: (field: string, points: number) => `${field} · du bist drin, ${points} Punkte`,
+    playoff: 'Gleichstand!',
+    playoffText: 'Je ein Dart, der nächste am Bull gewinnt',
+    playoffAgain: 'Gleich weit weg. Noch einmal!',
+    playoffDart: (mm: number | null) => (mm === null ? 'Steckt nicht' : `${Math.round(mm)} mm neben der Mitte`),
     rest: (n: number) => `Rest ${n}`,
     visit: (points: number) => one(points, 'Punkt', 'Punkte'),
     finishChance: (rest: number) => `${rest} zum Sieg`,
@@ -132,7 +144,17 @@ export const de = {
     title: 'Spielmodi',
     pick: 'Modus',
     play: 'Los geht’s',
+    board: 'Scheibe',
+    boards: { steel: 'Steeldart', soft: 'E-Dart' },
+    crew: 'Wer spielt mit?',
+    rivals: 'Gegner',
+    crewHint: 'Bis zu drei Gegner auf einmal',
+    together: ['Zu zweit', 'Zu dritt', 'Zu viert'],
+    opening: 'Beginn',
+    openings: { straight: 'Sofort', double: 'Doppel-In' },
     list: {
+      x01: { name: 'E-501 und Co.', text: 'Von 301, 501 oder 701 genau auf null. Beginn und Schluss bestimmst du.' },
+      countup: { name: 'Count-Up', text: 'Acht Runden, jeder Punkt zählt. Die höchste Summe gewinnt.' },
       cricket: { name: 'Cricket', text: 'Drei Treffer schließen eine Zahl. Danach bringt sie Punkte, bis der andere sie auch zuhat.' },
       clock: { name: 'Rund um die Uhr', text: 'Triff 1 bis 20 der Reihe nach, zum Schluss das Bull.' },
       finish: { name: 'Finish-Training', text: 'Zehn Aufgaben, je eine Aufnahme. Der letzte Dart muss ins Doppel.' },
@@ -248,7 +270,7 @@ export const de = {
     over: 'Vorbei',
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
-    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft' }
+    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen, mm' }
   },
   setup: {
     title: 'Gegner wählen',
@@ -257,7 +279,7 @@ export const de = {
     guestNote: 'am Gerät',
     solo: 'Allein',
     soloNote: 'ohne Druck',
-    guestName: 'Name von Spieler 2',
+    guestName: (n: number) => `Name von Spieler ${n}`,
     ownName: 'Dein Name',
     start: 'Punkte',
     out: 'Schluss',

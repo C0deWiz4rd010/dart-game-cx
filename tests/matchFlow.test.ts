@@ -48,7 +48,7 @@ const plan = (state: MatchState, key: DartKey): SettledThrow => {
 const depsFor = (format: MatchFormat, planBotDart: FlowDeps['planBotDart'] = plan): FlowDeps => ({ engine: engineFor(format.mode), planBotDart });
 
 /** Hält Zustand, Regeln und alle bisherigen Effekte zusammen. */
-const table = (format: MatchFormat, seats: SeatConfig[], seed = 1, starter: 0 | 1 = 0, deps = depsFor(format)) => {
+const table = (format: MatchFormat, seats: SeatConfig[], seed = 1, starter = 0, deps = depsFor(format)) => {
   const cfg = matchConfig(format, seats, seed, starter);
   const t = {
     deps,

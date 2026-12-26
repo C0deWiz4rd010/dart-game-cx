@@ -1,12 +1,14 @@
 import { planDart } from '../../src/game/ai/planDart';
 import type { RivalSpec } from '../../src/game/ai/roster';
-import type { PointMm } from '../../src/game/rules/board';
+import type { BoardSpec, PointMm } from '../../src/game/rules/board';
 import { threeDartAverage, type LegTotals } from '../../src/game/rules/average';
 import { DARTS_PER_VISIT, applyDart, beginVisit, toScoredDart, visitScore, type X01Config } from '../../src/game/rules/x01';
 
 export interface Seat {
   rival: RivalSpec;
   strengthOffset: number;
+  /** Fehlt bei der Sisalscheibe. */
+  board?: BoardSpec;
 }
 
 export interface VisitKey {

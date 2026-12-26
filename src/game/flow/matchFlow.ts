@@ -1,16 +1,19 @@
 import type { PointMm } from '../rules/board';
 import { hashInts, type DartKey } from '../rules/rng';
 import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
+import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
 
-export type Seat = 0 | 1;
+/** Platz ab 0, höchstens `MAX_SEATS`. */
+export type Seat = number;
+export const MAX_SEATS = 4;
 export type Phase = 'intro' | 'handover' | 'aiming' | 'botAiming' | 'flight' | 'landed' | 'visitEnd' | 'unitEnd' | 'result' | 'aborted';
 
 export interface SeatConfig {
   kind: 'human' | 'bot';
   name: string;
-  profile: 'owner' | 'guest' | null;
+  profile: ProfileId | null;
   rivalId: string | null;
   strengthOffset: number;
 }
@@ -19,7 +22,7 @@ export interface MatchConfig {
   matchId: string;
   seed: number;
   format: MatchFormat;
-  /** Ein oder zwei Plätze. */
+  /** Ein bis vier Plätze. */
   seats: SeatConfig[];
   starter: Seat;
 }
@@ -38,6 +41,15 @@ export interface Outcome {
   visitOver: boolean;
   unitWonBy: number | null;
   sessionOver: boolean;
+  tied?: number[];
+}
+
+/** Ein Dart je Platz, der nächste am Bull gewinnt. Bei gleichem Abstand werfen die Besten noch einmal. */
+export interface Playoff {
+  seats: Seat[];
+  /** Abstand zur Mitte, `null` vor dem Wurf. */
+  mm: (number | null)[];
+  round: number;
 }
 
 /** Reines JSON. Ein gespeicherter Stand läuft aus jeder Phase genauso weiter. */
@@ -58,7 +70,7 @@ export interface MatchState<S = unknown> {
   /** Wer den laufenden Abschnitt begonnen hat. */
   starter: Seat;
   unitNo: number;
-  /** Aufnahmen beider Plätze in diesem Abschnitt, ab 0. */
+  /** Aufnahmen aller Plätze in diesem Abschnitt, ab 0. */
   visitNo: number;
   dartInVisit: 0 | 1 | 2;
   visitDarts: ScoredDart[];
@@ -75,6 +87,8 @@ export interface MatchState<S = unknown> {
   mode: S;
   stats: SeatStats[];
   winner: Seat | null;
+  /** Nur während eines Stechens. */
+  playoff?: Playoff;
 }
 
 /**
@@ -101,6 +115,9 @@ export type FlowEffect =
   | { t: 'unitWon'; seat: Seat; darts: number }
   | { t: 'matchWon'; seat: Seat }
   | { t: 'timeUp'; seat: Seat }
+  | { t: 'playoff'; seats: Seat[]; round: number }
+  /** `mm` ist `null`, wenn der Dart nicht steckt. */
+  | { t: 'playoffDart'; seat: Seat; mm: number | null; settled: SettledThrow }
   | { t: 'cancelHold' }
   /** Alle Darts von der Scheibe nehmen. Nach dem Laden stecken danach noch die aus `state.stuck`. */
   | { t: 'clearDarts' }
@@ -145,14 +162,15 @@ export const dartKey = (state: MatchState): DartKey => ({
 
 /** Restliche Zeit zum Zielen oder `null` ohne Zeitgrenze. */
 export const timeLeftMs = (state: MatchState, engine: ModeEngine): number | null => {
-  const limit = engine.timeLimitMs?.(state.mode) ?? null;
+  const limit = state.playoff ? null : (engine.timeLimitMs?.(state.mode) ?? null);
   return limit === null ? null : Math.max(0, limit - state.clockMs);
 };
 
 const isBot = (state: MatchState, seat: Seat): boolean => state.seats[seat].kind === 'bot';
 const botsOnly = (state: MatchState): boolean => state.seats.every((seat) => seat.kind === 'bot');
-export const twoHumans = (state: Pick<MatchState, 'seats'>): boolean => state.seats.length === 2 && state.seats.every((seat) => seat.kind === 'human');
-const nextSeat = (state: MatchState, seat: Seat): Seat => (state.seats.length > 1 && seat === 0 ? 1 : 0);
+/** Mehrere Menschen teilen sich das Gerät. */
+export const sharesDevice = (state: Pick<MatchState, 'seats'>): boolean => state.seats.filter((seat) => seat.kind === 'human').length > 1;
+const nextSeat = (state: MatchState, seat: Seat): Seat => (seat + 1) % state.seats.length;
 const zeros = (state: { seats: readonly SeatConfig[] }): number[] => state.seats.map(() => 0);
 const sum = (darts: readonly ScoredDart[]): number => darts.reduce((total, dart) => total + dart.points, 0);
 
@@ -211,7 +229,7 @@ const beginDart = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): Fl
 const openVisit = (state: MatchState, seat: Seat, deps: FlowDeps): FlowStep => {
   const effects: FlowEffect[] = state.visitDarts.length > 0 ? [{ t: 'clearDarts' }] : [];
   // Wer das Gerät zu Beginn hält, ist unbekannt, bei einer Revanche oft der Falsche.
-  const handover = twoHumans(state) && (seat !== state.seat || state.phase === 'intro');
+  const handover = sharesDevice(state) && !isBot(state, seat) && (seat !== state.seat || state.phase === 'intro');
   const open: MatchState = {
     ...state,
     seat,
@@ -219,7 +237,7 @@ const openVisit = (state: MatchState, seat: Seat, deps: FlowDeps): FlowStep => {
     visitDarts: [],
     stuck: [],
     outcome: null,
-    mode: deps.engine.beginVisit(state.mode, seat)
+    mode: state.playoff ? state.mode : deps.engine.beginVisit(state.mode, seat)
   };
   return handover ? enter(open, 'handover', effects) : beginDart(open, deps, effects);
 };
@@ -236,16 +254,52 @@ const withResult = (state: MatchState, result: ApplyResult<unknown>): MatchState
   ...state,
   mode: result.state,
   clockMs: result.restartClock ? 0 : state.clockMs,
-  outcome: { verdict: result.verdict, visitOver: result.visitOver, unitWonBy: result.unitWonBy, sessionOver: result.sessionOver }
+  outcome: { verdict: result.verdict, visitOver: result.visitOver, unitWonBy: result.unitWonBy, sessionOver: result.sessionOver, ...(result.tied && { tied: result.tied }) }
 });
+
+/** Neben der Scheibe und nach einem Abpraller zählt die größte Entfernung. */
+const FAR_MM = 999;
+/** So oft wird bei gleichem Abstand wiederholt, danach gewinnt der erste. */
+const PLAYOFF_ROUNDS = 6;
+
+/** Ein Dart im Stechen. Er bringt keine Punkte und zählt in keiner Statistik. */
+const landPlayoff = (state: MatchState, playoff: Playoff, settled: SettledThrow): FlowStep => {
+  const { seat } = state;
+  const { kind, point } = settled.settled;
+  const at = kind === 'stuck' ? Math.hypot(point.x, point.y) : null;
+  const mm = playoff.mm.map((old, i) => (playoff.seats[i] === seat ? (at ?? FAR_MM) : old));
+  const all = mm.every((value) => value !== null);
+  const best = Math.min(...mm.map((value) => value ?? Infinity));
+  const first = playoff.seats.filter((_, i) => (mm[i] ?? Infinity) - best < 0.01);
+  const over = all && (first.length === 1 || playoff.round >= PLAYOFF_ROUNDS);
+  return enter(
+    {
+      ...state,
+      pending: null,
+      visitDarts: [...state.visitDarts, { ...toScoredDart(settled.settled), points: 0 }],
+      stuck: at === null ? state.stuck : [...state.stuck, point],
+      playoff: { ...playoff, mm },
+      outcome: { verdict: { kind: 'progress' }, visitOver: true, unitWonBy: over ? first[0] : null, sessionOver: over, ...(all && !over && { tied: first }) }
+    },
+    'landed',
+    [{ t: 'playoffDart', seat, mm: at, settled }]
+  );
+};
+
+const startPlayoff = (state: MatchState, seats: Seat[], effects: FlowEffect[]): FlowStep => {
+  const round = (state.playoff?.round ?? 0) + 1;
+  return enter({ ...state, playoff: { seats, mm: seats.map(() => null), round } }, 'visitEnd', [...effects, { t: 'playoff', seats, round }]);
+};
 
 /** Einzige Stelle, an der ein Dart Punkte bringt. */
 const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   const settled = state.pending;
   if (!settled) return { state, effects: [] };
+  if (state.playoff) return landPlayoff(state, state.playoff, settled);
   const { seat, throwId } = state;
-  const dart = toScoredDart(settled.settled);
-  const result = deps.engine.applyDart(state.mode, seat, dart);
+  const thrown = toScoredDart(settled.settled);
+  const result = deps.engine.applyDart(state.mode, seat, thrown);
+  const dart = result.points === undefined ? thrown : { ...thrown, points: result.points };
   const bust = result.verdict.kind === 'bust';
   const scored: MatchState = {
     ...withResult(state, result),
@@ -280,7 +334,11 @@ const endUnit = (state: MatchState, winner: number | null, last: boolean, effect
 const follow = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowStep => {
   const { outcome, visitDarts, seat } = state;
   if (!outcome) return { state, effects };
-  const { unitWonBy, sessionOver } = outcome;
+  const { unitWonBy, sessionOver, tied } = outcome;
+  if (state.playoff) {
+    if (unitWonBy !== null) return endUnit(state, unitWonBy, true, effects);
+    return tied ? startPlayoff(state, tied, effects) : enter(state, 'visitEnd', effects);
+  }
   const ends = unitWonBy !== null || sessionOver;
   if (!ends && !outcome.visitOver && visitDarts.length < DARTS_PER_VISIT) return beginDart(state, deps, effects);
 
@@ -290,6 +348,7 @@ const follow = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowS
   const all: FlowEffect[] = thrown
     ? [...effects, { t: 'visitClosed', seat, score: bust ? 0 : sum(visitDarts), bust }]
     : effects;
+  if (sessionOver && tied && tied.length > 1) return startPlayoff(closed, tied, all);
   return ends ? endUnit(closed, unitWonBy, sessionOver, all) : enter(closed, 'visitEnd', all);
 };
 
@@ -306,6 +365,12 @@ const nextUnit = (state: MatchState, deps: FlowDeps): FlowStep => {
   );
 };
 
+/** Im Stechen ist nur dran, wer noch nicht geworfen hat. */
+const nextThrower = (state: MatchState): Seat => {
+  const { playoff } = state;
+  return playoff ? (playoff.seats.find((_, i) => playoff.mm[i] === null) ?? playoff.seats[0]) : nextSeat(state, state.seat);
+};
+
 /** Beendet die laufende Phase so, wie es die Darstellung oder der Wächter tun würde. */
 const advance = (state: MatchState, deps: FlowDeps): FlowStep => {
   switch (state.phase) {
@@ -320,10 +385,10 @@ const advance = (state: MatchState, deps: FlowDeps): FlowStep => {
     case 'landed':
       return follow(state, deps, []);
     case 'visitEnd':
-      if (botsOnly(state) && state.visitNo + 1 >= MAX_BOT_VISITS) {
+      if (botsOnly(state) && !state.playoff && state.visitNo + 1 >= MAX_BOT_VISITS) {
         return endUnit(state, deps.engine.leader?.(state.mode) ?? null, false, []);
       }
-      return openVisit({ ...state, visitNo: state.visitNo + 1 }, nextSeat(state, state.seat), deps);
+      return openVisit({ ...state, visitNo: state.visitNo + 1 }, nextThrower(state), deps);
     case 'unitEnd':
       return nextUnit(state, deps);
     default:
@@ -349,7 +414,7 @@ const tick = (state: MatchState, dtMs: number, deps: FlowDeps): FlowStep => {
 const abort = (state: MatchState, deps: FlowDeps): FlowStep => {
   const left: MatchState = { ...state, paused: false, pending: null };
   const { phase, outcome } = state;
-  if (phase !== 'landed' || !outcome || (outcome.unitWonBy === null && !outcome.sessionOver)) return enter(left, 'aborted', []);
+  if (phase !== 'landed' || !outcome || (outcome.unitWonBy === null && (!outcome.sessionOver || outcome.tied))) return enter(left, 'aborted', []);
   const step = follow(left, deps, []);
   return step.state.phase === 'result' ? step : enter(step.state, 'aborted', step.effects.filter((effect) => effect.t !== 'phase'));
 };

@@ -1,5 +1,5 @@
 import { ALL_FIELDS, fieldById, type Field, type FieldId } from './board';
-import type { OutRule } from './x01';
+import { closesLeg, type OutRule } from './x01';
 
 export interface CheckoutRoute {
   darts: readonly FieldId[];
@@ -54,7 +54,7 @@ const search = (rest: number, dartsLeft: number, out: OutRule): CheckoutRoute | 
   let best: CheckoutRoute | null = null;
   for (const field of TARGETS) {
     const after = rest - field.score;
-    const finishes = after === 0 && (out === 'single' || field.isDouble);
+    const finishes = after === 0 && closesLeg({ fieldId: field.id, isDouble: field.isDouble }, out);
     const next = finishes ? null : bestRoute(after, dartsLeft - 1, out);
     if (!finishes && !next) continue;
 

@@ -12,7 +12,7 @@ import { createHome } from './screens/home';
 import { createModes } from './screens/modes';
 import { createOpponents } from './screens/opponents';
 import { createSettings } from './screens/settings';
-import { DEFAULT_CHOICE } from './screens/setup';
+import { defaultChoice } from './screens/setup';
 import { createStats } from './screens/stats';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
@@ -52,7 +52,7 @@ export class Shell {
       (id) => events.onScreen(id, views.get(id) as HTMLElement)
     );
     const { router } = this;
-    const choice = { ...DEFAULT_CHOICE };
+    const choice = defaultChoice();
     this.home = createHome(router, app, choice);
     const screens: [ScreenId, FramedScreen][] = [
       ['home', this.home],
