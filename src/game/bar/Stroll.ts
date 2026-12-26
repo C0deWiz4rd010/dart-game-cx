@@ -44,6 +44,14 @@ export class Stroll {
     return this.walker.goTo(to, face);
   }
 
+  /** Bleibt stehen, wo sie ist, und schaut dorthin. */
+  face(at: Spot): void {
+    this.byHand = false;
+    this.keys = NO_KEYS;
+    this.look.release();
+    this.walker.turnTo(at);
+  }
+
   /** Ohne Weg und ohne Kamerafahrt. */
   jumpTo(to: Spot, face: number | Spot | null): void {
     this.byHand = false;

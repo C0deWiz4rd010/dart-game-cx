@@ -38,9 +38,11 @@ export const BENCH_Y = 0.485;
 /** Wer immer da ist und seinen Laden führt. */
 export interface Host extends Place {
   who: FigureId;
+  /** So weit links und rechts vom Standpunkt spricht man ihn über die Theke hinweg an. */
+  along: number;
 }
 
-export const KALLE: Host = { who: 'kalle', x: 0.02, z: 5.74, heading: Math.PI, pose: 'bar', meet: { x: 0.02, z: 4.36 }, up: 0.2 };
+export const KALLE: Host = { who: 'kalle', x: 0.02, z: 5.74, heading: Math.PI, pose: 'bar', meet: { x: 0.02, z: 4.36 }, up: 0.2, along: 1.8 };
 
 /** Wer vorn steht, wird zuerst besetzt. Schwache Geräte zeigen nur die ersten zwei. */
 export const PLACES: readonly Place[] = [

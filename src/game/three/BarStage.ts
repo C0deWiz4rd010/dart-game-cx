@@ -10,6 +10,7 @@ import { inReach, isPlace, type CardId, type PlaceId, type TargetId } from '../b
 import { SITES, type Site, type SiteId } from '../bar/sites';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
+import { headingTo } from '../bar/Walker';
 import { pickTarget, type Pixel, type Target } from '../bar/TapGesture';
 import type { CharacterLibrary } from '../characters/CharacterLibrary';
 import { FIGURES, type FigureId } from '../characters/figures';
@@ -384,6 +385,20 @@ export class BarStage {
     this.go(goal.stand, goal.at, id, now);
   }
 
+  /** Spricht an, was man schon vor sich hat: hindrehen, Gruß, Karte. */
+  address(id: TargetId): void {
+    const goal = this.goalOf(id);
+    if (this.duel || !goal) return;
+    this.wanted = id;
+    this.look.talking = goal.aside;
+    this.stroll.face(goal.at);
+    if (!this.calm) return;
+    // Bei „Weniger Bewegung“ gleich, ohne Drehung.
+    this.walker.stop();
+    this.walker.heading = headingTo(this.walker.at, goal.at);
+    this.arrive();
+  }
+
   /** Ein stehender Gast kommt mit zur Scheibe. Liefert `false`, wenn es gleich losgehen kann. */
   walkToBoard(id: FigureId, done: () => void): boolean {
     const guest = this.guests.find((entry) => entry.id === id);
@@ -449,14 +464,16 @@ export class BarStage {
     return this.company.slice(0, this.planned).map(({ id }) => id);
   }
 
-  /** Was man gerade vor sich hat. */
+  private front: TargetId | null = null;
+
+  /** Was man gerade vor sich hat, auch im Gehen. Wer schon ein Ziel hat, bekommt unterwegs nichts angeboten. */
   get near(): TargetId | null {
-    if (this.walker.isBusy || this.duel) return null;
+    if (this.walker.goal || this.wanted || this.duel) return (this.front = null);
     const goals = [...this.places, ...this.present].flatMap((id) => {
       const goal = this.goalOf(id);
       return goal ? [{ id: id as TargetId, ...goal }] : [];
     });
-    return inReach(goals, this.walker.at, this.look.yaw);
+    return (this.front = inReach(goals, this.walker.at, this.look.yaw, this.front));
   }
 
   /** Schilder über Orten und nahen Gästen, in Bildpunkten. */
@@ -471,7 +488,7 @@ export class BarStage {
     });
   }
 
-  private goalOf(id: TargetId): { at: Spot; stand: Spot; aside: boolean } | null {
+  private goalOf(id: TargetId): { at: Spot; stand: Spot; aside: boolean; person?: boolean; along?: number } | null {
     const place = this.site.places.find((entry) => entry.id === id);
     if (place) return { at: place.at, stand: place.stand, aside: place.low ?? false };
     const guest = this.company.slice(0, this.planned).find((entry) => entry.id === id);
@@ -481,9 +498,9 @@ export class BarStage {
       const { at } = this.walker;
       const far = Math.max(Math.hypot(at.x - player.at.x, at.z - player.at.z), 0.01);
       const share = TALK_M / far;
-      return { at: player.at, stand: { x: player.at.x + (at.x - player.at.x) * share, z: player.at.z + (at.z - player.at.z) * share }, aside: true };
+      return { at: player.at, stand: { x: player.at.x + (at.x - player.at.x) * share, z: player.at.z + (at.z - player.at.z) * share }, aside: true, person: true };
     }
-    return guest ? { at: guest.place, stand: guest.place.meet, aside: true } : null;
+    return guest ? { at: guest.place, stand: guest.place.meet, aside: true, person: true, along: guest.place === this.site.host ? this.site.host.along : undefined } : null;
   }
 
   private forget(): void {
@@ -581,7 +598,8 @@ export class BarStage {
     if (!id || !goal) return;
     const { at } = this.walker;
     if (!isPlace(id)) {
-      if (Math.hypot(at.x - goal.at.x, at.z - goal.at.z) > GREET_M) return;
+      // Er ist inzwischen gegangen, oder der Weg endete vorher.
+      if (Math.hypot(at.x - goal.at.x, at.z - goal.at.z) > GREET_M && inReach([{ id, ...goal }], at, headingTo(at, goal.at)) === null) return;
       const guest = this.guests.find((entry) => entry.id === id);
       if (guest) {
         this.game.hurryHome(guest);

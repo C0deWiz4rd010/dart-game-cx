@@ -329,6 +329,19 @@ describe('Gehen mit Tasten', () => {
     expect(look.pitch).toBeCloseTo(low + 0.1, 3);
   });
 
+  it('dreht sich auf der Stelle zu dem hin, was sie anspricht', () => {
+    const stroll = new Stroll(PUB, { x: 0, z: 2 }, 0);
+    stroll.keys = { ahead: 1, side: 0, turn: 0 };
+    for (let t = 0; t < 400; t += 16) stroll.step(16, false);
+    const { z } = stroll.walker.at;
+    stroll.face({ x: 2, z });
+    let arrived = 0;
+    for (let t = 0; t < 1000; t += 16) if (stroll.step(16, false)) arrived += 1;
+    expect(arrived).toBe(1);
+    expect(stroll.walker.heading).toBeCloseTo(Math.PI / 2, 1);
+    expect(Math.hypot(stroll.walker.at.x, stroll.walker.at.z - z)).toBeLessThan(0.25);
+  });
+
   it('die Kamera lässt sich hinter die Figur zurückstellen', () => {
     const stroll = new Stroll(PUB, { x: 0, z: 2 }, 1);
     stroll.look.turn(2, 0.3);

@@ -67,6 +67,13 @@ export class Walker {
     return this.goal;
   }
 
+  /** Bleibt stehen und dreht sich zu einem Punkt. */
+  turnTo(face: Spot): void {
+    this.path = [];
+    this.push = null;
+    this.face = face;
+  }
+
   /** Setzt sie ohne Weg ans Ziel. */
   jumpTo(to: Spot, face: number | Spot | null = null): void {
     const path = findPath(this.plan, this.at, to, this.body);

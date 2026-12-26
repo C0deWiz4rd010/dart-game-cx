@@ -47,14 +47,35 @@ const NEAR_M = 0.8;
 /** So weit darf es neben der Blickrichtung liegen. */
 const AHEAD = (70 * Math.PI) / 180;
 
-/** Was man gerade vor sich hat: nah am Standpunkt und im Blick. */
-export const inReach = <Id>(targets: readonly { id: Id; at: Spot; stand: Spot }[], self: Spot, yaw: number): Id | null => {
-  let best: { id: Id; far: number } | null = null;
-  for (const { id, at, stand } of targets) {
-    const far = Math.hypot(stand.x - self.x, stand.z - self.z);
-    if (far > NEAR_M || (best && far >= best.far)) continue;
-    const off = Math.atan2(at.x - self.x, at.z - self.z) - yaw;
-    if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= AHEAD) best = { id, far };
+/** So nah an einer Person genügt es auch, egal von welcher Seite. */
+const PERSON_M = 1.25;
+/** Was man schon vor sich hat, bleibt es noch ein Stück. Sonst flackerte der Knopf beim Vorbeigehen. */
+const KEEP = { m: 0.25, angle: 0.25 };
+/** Ein Bogenmaß neben dem Blick wiegt so viel wie dieser Weg in Metern. */
+const ANGLE_M = 0.45;
+
+export interface Reachable<Id> {
+  id: Id;
+  at: Spot;
+  stand: Spot;
+  person?: boolean;
+  /** Steht hinter einer Theke. So weit links und rechts vom Standpunkt geht es auch. */
+  along?: number;
+}
+
+/** Was man gerade vor sich hat: nah genug und im Blick. `now` ist, was es eben noch war. */
+export const inReach = <Id>(targets: readonly Reachable<Id>[], self: Spot, yaw: number, now: Id | null = null): Id | null => {
+  let best: { id: Id; worth: number } | null = null;
+  for (const { id, at, stand, person, along = 0 } of targets) {
+    const keep = id === now ? 1 : 0;
+    const aside = Math.max(Math.abs(stand.x - self.x) - along, 0);
+    const toStand = Math.hypot(aside, stand.z - self.z);
+    const far = person ? Math.min(toStand, Math.max(Math.hypot(at.x - self.x, at.z - self.z) - PERSON_M + NEAR_M, 0)) : toStand;
+    const turn = Math.atan2(at.x - self.x, at.z - self.z) - yaw;
+    const off = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+    if (far > NEAR_M + keep * KEEP.m || off > AHEAD + keep * KEEP.angle) continue;
+    const worth = far + off * ANGLE_M - keep * KEEP.m;
+    if (!best || worth < best.worth) best = { id, worth };
   }
   return best?.id ?? null;
 };

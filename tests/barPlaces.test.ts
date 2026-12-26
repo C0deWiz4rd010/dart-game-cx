@@ -37,6 +37,24 @@ describe.each(Object.entries(SITES))('Orte: %s', (_, { plan, places, seats, host
     expect(inReach(targets, START, -0.12)).not.toBe('scheibe');
   });
 
+  it('spricht an jedem Standpunkt den Richtigen an, auch wenn Gäste daneben sitzen', () => {
+    const crowd = people.map((one, i) => ({ id: `gast ${i}`, at: one, stand: one.meet, person: true, along: 'along' in one ? (one.along as number) : 0 }));
+    const all = [...places.map(({ id, at, stand }) => ({ id: id as string, at, stand })), ...crowd];
+    for (const { id, at, stand } of all) expect(inReach(all, stand, headingTo(stand, at)), id).toBe(id);
+    // Von der anderen Seite geht es auch, sofern man nah genug ist.
+    const [guest] = crowd.slice(-1);
+    const beside = { x: guest.stand.x + 0.1, z: guest.stand.z };
+    expect(inReach(crowd, beside, headingTo(beside, guest.at))).toBe(guest.id);
+  });
+
+  it('lässt nicht gleich los, was man eben noch vor sich hatte', () => {
+    const [{ id, at, stand }] = places;
+    const away = { x: stand.x + 0.9, z: stand.z };
+    const targets = [{ id, at, stand }];
+    expect(inReach(targets, away, headingTo(away, at))).toBeNull();
+    expect(inReach(targets, away, headingTo(away, at), id)).toBe(id);
+  });
+
   it('niemand steht im anderen oder an der Wurflinie, und zu jedem steht man nah genug', () => {
     const spots = seats.map(footprint);
     spots.forEach((a, i) => {

@@ -58,7 +58,7 @@ export const ARCADE_PLACES: readonly BarPlace[] = [
 ];
 
 /** Lotte steht hinter ihrer Gewinntheke. */
-export const LOTTE: Host = { who: 'lotte', x: -3.7, z: 4.46, heading: Math.PI, pose: 'bar', meet: { x: -3.62, z: 3.32 }, up: 0.12 };
+export const LOTTE: Host = { who: 'lotte', x: -3.7, z: 4.46, heading: Math.PI, pose: 'bar', meet: { x: -3.62, z: 3.32 }, up: 0.12, along: 0.4 };
 
 /** Vorn steht, wer als Erster mit zum Automaten kommt. */
 export const ARCADE_SEATS: readonly Place[] = [

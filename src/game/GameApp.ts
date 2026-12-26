@@ -297,6 +297,7 @@ export class GameApp {
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
         zoom: (by) => this.scene.bar.zoom(by),
         center: () => this.scene.bar.center(),
+        address: (id) => this.scene.bar.address(id),
         approach: (id) => this.scene.bar.walkTo(id),
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),
@@ -379,6 +380,8 @@ export class GameApp {
       pressToThrow: () => this.save.settings.pressToThrow,
       onThrow: (aim, holdMs, kind) => this.throwDart(aim, holdMs, kind),
       onBank: () => this.runner?.send({ t: 'bank' }),
+      canSkip: () => !this.clock.paused && this.ui.hud.isSkippable,
+      onSkip: () => this.skip(),
       onAbort: (reason) => this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
     });
     this.keys.push({

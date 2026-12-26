@@ -46,7 +46,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const fade = h('div', { class: 'bar__fade is-on', 'aria-hidden': 'true' });
   const signs = h('div', { class: 'bar__signs', 'aria-hidden': 'true' });
   const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true });
-  const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => near && openCard(near) });
+  const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => near && address(near) });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
   const title = h('h1', { class: 'sr-only' });
@@ -143,6 +143,11 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     measure();
     router.cover(hide);
     (panel.querySelector<HTMLElement>('.primary, .bar__goal, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
+  };
+  /** Wie ein Tipp darauf, nur ohne Weg: Die Figur wendet sich hin, dann geht die Karte auf. */
+  const address = (id: TargetId): void => {
+    letGo();
+    app.bar.address(id);
   };
   const openCard = (id: TargetId): void => {
     const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
@@ -334,7 +339,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     const uses = event.code === 'KeyE' || (event.code === 'Enter' && !isControl(event.target));
     if (event.type === 'keydown' && uses && near && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
       event.preventDefault();
-      return openCard(near);
+      return address(near);
     }
     if (event.code === 'KeyR' && event.type === 'keydown' && !event.repeat && ready && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) return app.bar.center();
     if (!(event.code in KEYS)) return;
