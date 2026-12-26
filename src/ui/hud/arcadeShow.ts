@@ -1,0 +1,95 @@
+import type { FlowEffect, MatchState } from '../../game/flow/matchFlow';
+import type { LightDesk, ShowId } from '../../game/flow/lightShow';
+import { DOT, SEAT_DOTS, type Dot, type DotScreen, type PitPose } from '../../game/flow/dotScreen';
+import { fieldById } from '../../game/rules/board';
+import { edartDe } from '../texts/edart.de';
+import { hudModel, shortField } from './matchView';
+
+/** Übersetzt den Spielverlauf in Lampen und Anzeige des Automaten. */
+export class ArcadeShow {
+  constructor(
+    private readonly desk: LightDesk,
+    private readonly screen: DotScreen
+  ) {
+    screen.advertise(edartDe.slogans);
+  }
+
+  /** Leerlauf, solange niemand spielt. */
+  rest(): void {
+    this.desk.stop();
+    this.desk.input = { ...this.desk.input, attract: true, targets: [], painted: new Map(), dark: false };
+    this.screen.clearNotice();
+    this.screen.show(null);
+  }
+
+  sync(state: MatchState): void {
+    const { sides, active } = hudModel(state);
+    this.desk.input = { ...this.desk.input, attract: false };
+    const darts = state.visitDarts.map((dart) => (dart.bounced ? '×' : dart.fieldId === 'MISS' ? '-' : shortField(dart.fieldId)));
+    const human = state.seats[active].kind === 'human';
+    this.screen.show({ name: sides[active].name, score: sides[active].score, seat: active, darts, pit: human && state.phase === 'aiming' ? 'zeigt' : 'ruhe' });
+  }
+
+  on(effect: FlowEffect, state: MatchState): void {
+    const { desk } = this;
+    switch (effect.t) {
+      case 'phase':
+        if (effect.phase === 'intro') this.play('start', edartDe.start, 'jubel', DOT.mint);
+        else if ((effect.phase === 'aiming' || effect.phase === 'botAiming') && state.dartInVisit === 0 && state.seats.length > 1) {
+          desk.play('change', null, state.seat);
+          this.tell(edartDe.turn(state.seats[state.seat].name), 'ruhe', SEAT_DOTS[state.seat % SEAT_DOTS.length], 900);
+        }
+        break;
+      case 'dartScored':
+        this.dart(effect);
+        break;
+      case 'visitClosed':
+        if (effect.bust || effect.score < 100) break;
+        if (effect.score === 180) this.play('max', edartDe.max, 'jubel', DOT.gold, 2600);
+        else this.tell(edartDe.visit(effect.score), 'jubel', DOT.gold, 1400);
+        break;
+      case 'unitWon':
+        this.play('win', edartDe.leg(state.seats[effect.seat].name), 'jubel', DOT.gold, 2600, effect.seat);
+        break;
+      case 'matchWon':
+        this.play('win', edartDe.win(state.seats[effect.seat].name), 'jubel', DOT.gold, 4200, effect.seat);
+        break;
+      case 'timeUp':
+        this.tell(edartDe.timeUp, 'weint', DOT.red, 1800);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>): void {
+    if (verdict.kind === 'bust') return this.play('bust', edartDe.bust, 'weint', DOT.red, 1600);
+    if (dart.bounced) return this.play('miss', edartDe.bounce, 'staunt', DOT.red, 900);
+    const { ring, segment } = fieldById(dart.fieldId);
+    const light = (id: ShowId): void => this.desk.play(id, dart.fieldId, seat);
+    switch (ring) {
+      case 'miss':
+        return this.play('miss', edartDe.miss, 'staunt', DOT.red, 800);
+      case 'bull':
+      case 'outerBull':
+        light('bull');
+        return this.tell(edartDe.bull, 'jubel', DOT.red, 1100);
+      case 'triple':
+      case 'double':
+        light(ring);
+        return this.tell(edartDe[ring](segment ?? 0), 'jubel', DOT.gold, 1000);
+      default:
+        // Einfache Treffer stehen schon neben der Punktzahl.
+        return light('hit');
+    }
+  }
+
+  private play(id: ShowId, text: string, pit: PitPose, colour: Dot, ms = 1200, seat = 0): void {
+    this.desk.play(id, null, seat);
+    this.tell(text, pit, colour, ms);
+  }
+
+  private tell(text: string, pit: PitPose, colour: Dot, ms: number): void {
+    this.screen.tell({ text, pit, colour, ms });
+  }
+}

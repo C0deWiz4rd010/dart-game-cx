@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BOARD_MM, type PointMm } from '../rules/board';
+import { BOARD_MM, SOFT, STEEL, type BoardId, type PointMm } from '../rules/board';
+import { lampsOf } from '../rules/lamps';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
@@ -14,15 +15,16 @@ import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/fli
 import { ArmRack } from './ArmRack';
 import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
-import { PALETTES } from './boardGeometry';
+import { PALETTES, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
 import { DartLayer } from './DartLayer';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { Confetti } from './Confetti';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
-import { DUEL_X, viewOf, type Shot, type Subject, type Who } from './shots';
+import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
+import { LedBoard } from './LedBoard';
 import { WINNER_MS } from '../flow/turnShow';
 import { TargetMark } from './TargetMark';
 import { Reticle, type ReticleState } from './Reticle';
@@ -39,6 +41,8 @@ const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.1 };
 const AIM_EYE: Vec3 = { x: 0, y: 1.7, z: 1.75 };
 const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
+/** So weit reicht die Anzeige des Automaten über die Scheibe hinaus, gemessen an deren Durchmesser. */
+const SCREEN_ABOVE = 0.55;
 const KICK_MS = 260;
 const HOLD_ZOOM = 1.2;
 const ZOOM_MS = 220;
@@ -60,6 +64,10 @@ export class BoardScene {
   private readonly camera = new THREE.PerspectiveCamera(36, 1, 0.05, 20);
   private readonly renderer: THREE.WebGLRenderer;
   private readonly board = createBoard();
+  /** Der Automat entsteht erst, wenn jemand E-Dart spielt. */
+  private led: LedBoard | null = null;
+  private boardId: BoardId = 'steel';
+  private palette: PaletteId = 'classic';
   private readonly darts = new DartModelCache();
   private readonly reticle = new Reticle();
   private readonly targetMark = new TargetMark();
@@ -313,7 +321,7 @@ export class BoardScene {
     }
     const outer = this.host.getBoundingClientRect();
     const inner = this.freeArea.getBoundingClientRect();
-    const free = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
+    const free = this.roomForScreen({ x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height });
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
     if (this.zoomAnchor) this.zoomAnchorPx = this.pixel(this.zoomAnchor, this.baseFit);
@@ -321,6 +329,15 @@ export class BoardScene {
     this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
     if (resized) this.render();
+  }
+
+  /** Im Hochformat rückt die Lochscheibe etwas nach unten, damit die Punktanzeige darüber ins Bild passt. Klappt das nicht ganz, bleibt sie in der Mitte. */
+  private roomForScreen(free: FitInput['free']): FitInput['free'] {
+    if (this.boardId !== 'soft') return free;
+    const size = Math.min(free.w, free.h) - 2 * MARGIN_PX;
+    const spare = (free.h - size) / 2;
+    const shift = Math.max(size * SCREEN_ABOVE - spare, 0);
+    return shift > spare ? free : { ...free, y: free.y + 2 * shift, h: free.h - 2 * shift };
   }
 
   private currentFit(): FitResult {
@@ -386,8 +403,28 @@ export class BoardScene {
     this.selfDrawn = null;
   }
 
-  setPalette(id: keyof typeof PALETTES): void {
+  setPalette(id: PaletteId): void {
+    this.palette = id;
     this.board.setPalette(PALETTES[id]);
+    this.led?.setPalette(id);
+  }
+
+  /** Tauscht die Scheibe. Am Automaten steht man ein paar Zentimeter weiter hinten. */
+  setBoard(id: BoardId): LedBoard | null {
+    if (id === 'soft' && !this.led) {
+      this.led = new LedBoard();
+      this.led.setPalette(this.palette);
+      this.scene.add(this.led.group);
+    }
+    this.boardId = id;
+    const soft = id === 'soft';
+    this.board.group.visible = !soft;
+    if (this.led) this.led.group.visible = soft;
+    const back = soft ? SOFT.ocheM - STEEL.ocheM : 0;
+    for (const figure of [this.rival, this.self]) figure.group.position.z = RIVAL_Z + back;
+    for (const shadow of [this.footShadow, this.selfShadow]) shadow.position.z = RIVAL_Z + back;
+    this.layout();
+    return soft ? this.led : null;
   }
 
   updateOptions(options: BoardSceneOptions): void {
@@ -464,7 +501,9 @@ export class BoardScene {
 
   /** Lässt ein Feld leuchten, `null` keines. */
   setTarget(target: Parameters<TargetMark['set']>[0]): void {
-    this.targetMark.set(target);
+    // Am Automaten leuchtet die Lampe im Feld selbst.
+    if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [] };
+    this.targetMark.set(this.boardId === 'soft' ? null : target);
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
@@ -532,6 +571,7 @@ export class BoardScene {
     this.layer.animate(dtMs);
     this.targetMark.calm = this.options.reducedMotion;
     this.targetMark.update(dtMs, this.shot === null);
+    if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
     this.poseMs += dtMs;
     this.shotMs += dtMs;
     this.kickMs = Math.max(this.kickMs - dtMs, 0);

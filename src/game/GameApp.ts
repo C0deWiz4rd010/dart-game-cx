@@ -43,7 +43,7 @@ import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, x01Format } from './flow/matchSetup';
-import type { ModeId } from './flow/modeEngine';
+import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { FinishState } from './flow/modes/finishMode';
 import type { X01State } from './flow/modes/x01Mode';
@@ -65,6 +65,7 @@ import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline } from '../pwa';
 import type { BarCall } from './three/BarStage';
 import { BoardScene } from './three/BoardScene';
+import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
@@ -588,7 +589,7 @@ export class GameApp {
   private resume(matchId: string): void {
     const state = this.saved.find(matchId);
     if (!state) return;
-    this.open(state.format.mode, state.seats, (runner) => {
+    this.open(state.format, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
     }, matchById(this.save.career, state.matchId));
@@ -616,13 +617,13 @@ export class GameApp {
   }
 
   private play({ format, seats }: MatchRequest): void {
-    this.open(format.mode, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
+    this.open(format, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
   }
 
   // --- Tutorial --------------------------------------------------------------
 
   private learn(): void {
-    this.open('practice', [humanSeat(this.save.owner.name, 'owner')], (runner) => runner.start(matchConfig(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], newMatchSeed())));
+    this.open(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], (runner) => runner.start(matchConfig(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], newMatchSeed())));
     // Übungswürfe zählen nicht für die Statistik.
     this.recorder = null;
     this.input.machine.setAim(NO_SWAY);
@@ -672,7 +673,7 @@ export class GameApp {
     // Sonst ließe sich ein verlorenes Turniermatch durch neues Antreten ungeschehen machen.
     if (match.kind === 'cup' && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
-    this.open(cfg.format.mode, cfg.seats, (runner) => runner.start(cfg), match);
+    this.open(cfg.format, cfg.seats, (runner) => runner.start(cfg), match);
   }
 
   private closeMatch(): void {
@@ -710,18 +711,20 @@ export class GameApp {
   }
 
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
-  private open(mode: ModeId, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
+  private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
     this.closeMatch();
+    const led = this.scene.setBoard(boardOf(format).id);
+    this.arcade = led && new ArcadeShow(led.desk, led.screen);
     const matchId = career?.id ?? '';
     this.career = career;
     this.setVenue(career);
     this.runner = new MatchRunner(
-      { engine: engineFor(mode), planBotDart },
+      { engine: engineFor(format.mode), planBotDart },
       this.clock,
       (effect, state) => this.onFlow(effect, state),
       // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
       (state) => {
-        if (mode !== 'practice') this.saved.save(matchId, state);
+        if (format.mode !== 'practice') this.saved.save(matchId, state);
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
@@ -828,6 +831,7 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
+    this.arcade?.on(effect, state);
     if (effect.t === 'phase' && effect.phase === 'result') {
       this.bookCareer(state);
       this.recordFinishes(state);
@@ -1087,7 +1091,7 @@ export class GameApp {
           primary: true,
           run: () => {
             this.ui.hud.hideCard();
-            this.open(format.mode, seats, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
+            this.open(format, seats, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
           }
         },
         { label: de.card.modes, run: () => this.ui.router.leave() }
@@ -1105,6 +1109,8 @@ export class GameApp {
     return [{ label, primary: true, run: () => this.playCareer(next) }, back];
   }
 
+  /** Lampen und Anzeige, nur am Automaten. */
+  private arcade: ArcadeShow | null = null;
   private isBest = false;
   /** Die laufende Aufnahme. Beim Vorspulen ist der Stand des Matches schon weiter. */
   private visit: { fields: string[]; hits: number; closed: boolean } = { fields: [], hits: 0, closed: false };
@@ -1293,6 +1299,7 @@ export class GameApp {
   private syncHud(): void {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
+    this.arcade?.sync(this.match);
     if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
   }
 }

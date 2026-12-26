@@ -1,5 +1,6 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
+// edart: der Automat mit der Lochscheibe
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle)
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
@@ -15,16 +16,18 @@ export const BUILD = join(ROOT, 'assets-src/.build');
 
 /** Schreibt die Maße aus dem Spielcode als JSON, damit Blender nie eigene Zahlen braucht. */
 export async function writeJson() {
-  const { BOARD_MM, RING_RADII, SEGMENTS } = await import('../../src/game/rules/board.ts');
+  const { BOARD_MM, RING_RADII, SEGMENTS, SOFT } = await import('../../src/game/rules/board.ts');
   // Vite löst die Importe ohne Dateiendung auf, die Node allein nicht findet.
   const load = async (file) => (await runnerImport(join(ROOT, 'src/game', file), { configFile: false, logLevel: 'error' })).module;
+  const { HOLES, HOLE_R_MM } = await load('rules/holes.ts');
+  const soft = { mm: SOFT.mm, rings: SOFT.rings, segments: SEGMENTS, holeR: HOLE_R_MM, holes: HOLES.map(({ x, y }) => [x, y]) };
   const { DART_SETS } = await load('darts/catalogue.ts');
   const { dartForm, BODY_U } = await load('darts/form.ts');
   const { BARREL_RADIUS } = await load('three/dartShape.ts');
   const dart = { BODY_U, BARREL_RADIUS, sets: DART_SETS.map((set) => ({ ...set, form: dartForm(set) })) };
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, dart }, null, 1));
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart }, null, 1));
   return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 

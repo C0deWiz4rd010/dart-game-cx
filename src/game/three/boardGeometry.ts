@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BOARD_MM, MISS_FIELD, SEGMENTS, STEEL, segmentAngle, type BoardSpec, type Field } from '../rules/board';
+import { MISS_FIELD, SEGMENTS, STEEL, segmentAngle, type BoardSpec, type Field } from '../rules/board';
 import { MM } from './units';
 
 export interface BoardPalette {
@@ -33,6 +33,14 @@ export const PALETTES: Record<'classic' | 'colorblind', BoardPalette> = {
     outerBull: '#1f5fb4',
     rim: '#121113'
   }
+};
+
+export type PaletteId = keyof typeof PALETTES;
+
+/** Kunststoff der E-Dart-Scheibe. Die Farben sind kräftiger, weil das Licht von hinten kommt. */
+export const SOFT_PALETTES: Record<PaletteId, BoardPalette> = {
+  classic: { dark: '#15161d', light: '#cfd6e6', ringOnDark: '#d11a50', ringOnLight: '#1379bd', bull: '#d11a50', outerBull: '#1379bd', rim: '#0d0e14' },
+  colorblind: { dark: '#15161d', light: '#cfd6e6', ringOnDark: '#e88a1a', ringOnLight: '#1b56b8', bull: '#e88a1a', outerBull: '#1b56b8', rim: '#0d0e14' }
 };
 
 /** Unterteilungen je 18°-Segment. */
@@ -154,7 +162,7 @@ const ATLAS_COLUMNS = 10;
 const ATLAS_ROWS = 2;
 
 /** 20 aufrechte Zahlentafeln, deren UV auf ein Raster von 10 × 2 Zahlen zeigen. Ersatz für die Blender-Zahlen. */
-export const buildNumberGeometry = (): THREE.BufferGeometry => {
+export const buildNumberGeometry = ({ mm }: BoardSpec = STEEL): THREE.BufferGeometry => {
   const parts = SEGMENTS.map((_, i) => {
     const quad = new THREE.PlaneGeometry(40 * MM, 40 * MM);
     const uv = quad.getAttribute('uv');
@@ -164,7 +172,7 @@ export const buildNumberGeometry = (): THREE.BufferGeometry => {
       uv.setXY(v, (column + uv.getX(v)) / ATLAS_COLUMNS, 1 - (row + 1 - uv.getY(v)) / ATLAS_ROWS);
     }
     const angle = segmentAngle(i);
-    quad.translate(Math.cos(angle) * BOARD_MM.numbers * MM, Math.sin(angle) * BOARD_MM.numbers * MM, 0.5 * MM);
+    quad.translate(Math.cos(angle) * mm.numbers * MM, Math.sin(angle) * mm.numbers * MM, 0.5 * MM);
     return quad;
   });
   const merged = mergeGeometries(parts);

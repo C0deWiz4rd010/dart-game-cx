@@ -476,6 +476,14 @@
   width: max-content;
 }
 
+/* Am Automaten bleibt die Punktanzeige über der Scheibe frei. */
+@media (orientation: portrait) {
+  .hud--edart .toast {
+    top: auto;
+    bottom: 0.6rem;
+  }
+}
+
 /* Die Vorstellung eines Gegners darf über zwei Zeilen gehen. */
 .toast span {
   text-wrap: balance;
