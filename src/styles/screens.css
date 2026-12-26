@@ -1883,6 +1883,10 @@
   transform: translateX(-50%);
 }
 
+.bar__card p {
+  text-wrap: balance;
+}
+
 .bar__card h2 {
   padding-inline: 2.4rem;
   font-size: 1.5rem;
@@ -1934,6 +1938,11 @@
     left: auto;
     width: min(400px, 46%);
     transform: none;
+  }
+
+  /* Hier ist es eng, der Text läuft sonst unter das Kreuz. */
+  .bar__card p {
+    padding-inline: 2.4rem;
   }
 }
 
@@ -3178,5 +3187,9 @@
     grid-row: span 2;
     width: 220px;
     height: 66dvh;
+  }
+
+  .ceremony .dialog__actions {
+    align-items: center;
   }
 }

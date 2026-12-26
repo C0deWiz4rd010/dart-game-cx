@@ -367,7 +367,8 @@ export class GameApp {
     this.keys.push({
       onKeyDown: (event) => {
         // Im Match bricht Escape nur den Wurf ab, dort führt der Knopf ins Menü.
-        if (event.key !== 'Escape' || ['home', 'match'].includes(this.ui.router.current)) return false;
+        // Offene Dialoge schließen sich selbst.
+        if (event.key !== 'Escape' || document.querySelector('dialog[open]') || ['home', 'match'].includes(this.ui.router.current)) return false;
         this.ui.router.back();
         return true;
       }
