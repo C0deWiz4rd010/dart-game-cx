@@ -1,4 +1,4 @@
-import { fieldAt } from '../rules/board';
+import { STEEL, type BoardSpec } from '../rules/board';
 import { toScoredDart } from '../rules/x01';
 import type { SettledThrow } from '../throw/settleLanding';
 
@@ -39,9 +39,9 @@ export const emptySetStats = (): SetStats => ({
 
 const one = (yes: boolean): number => (yes ? 1 : 0);
 
-export const addDart = (s: SetStats, { aim, settled }: SettledThrow): SetStats => {
+export const addDart = (s: SetStats, { aim, settled }: SettledThrow, board: BoardSpec = STEEL): SetStats => {
   const dart = toScoredDart(settled);
-  const target = fieldAt(aim);
+  const target = board.fieldAt(aim);
   const { ring } = settled.field;
   const stuck = settled.kind === 'stuck';
   const onDouble = target.ring === 'double';

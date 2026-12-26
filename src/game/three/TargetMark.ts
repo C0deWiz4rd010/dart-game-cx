@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { BOARD_MM, SEGMENTS, fieldById, segmentAngle, type FieldId } from '../rules/board';
+import { SEGMENTS, STEEL, fieldById, segmentAngle, type BoardSpec, type FieldId } from '../rules/board';
 import { BULL_WORLD, MM } from './units';
 
-const RINGS = {
-  bull: [0, BOARD_MM.bull],
-  outerBull: [BOARD_MM.bull, BOARD_MM.outerBull],
-  single: [BOARD_MM.outerBull, BOARD_MM.doubleOuter],
-  triple: [BOARD_MM.tripleInner, BOARD_MM.tripleOuter],
-  double: [BOARD_MM.doubleInner, BOARD_MM.doubleOuter]
-} as const;
+const ringsOf = ({ mm }: BoardSpec) =>
+  ({
+    bull: [0, mm.bull],
+    outerBull: [mm.bull, mm.outerBull],
+    single: [mm.outerBull, mm.doubleOuter],
+    triple: [mm.tripleInner, mm.tripleOuter],
+    double: [mm.doubleInner, mm.doubleOuter]
+  }) as const;
 
 const PULSE_MS = 1100;
 const HALF_SEGMENT = Math.PI / 20;
@@ -28,15 +29,16 @@ export class TargetMark {
   }
 
   /** `whole` meint das ganze Segment, weil jeder Ring zählt. */
-  set(target: { id: FieldId; whole: boolean } | null): void {
-    const key = target ? `${target.id}:${target.whole}` : '';
+  set(target: { id: FieldId; whole: boolean } | null, board: BoardSpec = STEEL): void {
+    const key = target ? `${board.id}:${target.id}:${target.whole}` : '';
     if (key === this.key) return;
     this.key = key;
     if (!target) return;
     const { ring, segment } = fieldById(target.id);
     if (ring === 'miss' || segment === null) return void (this.key = '');
     const bull = segment === 25;
-    const [inner, outer] = target.whole ? (bull ? [0, BOARD_MM.outerBull] : RINGS.single) : RINGS[ring];
+    const rings = ringsOf(board);
+    const [inner, outer] = target.whole ? (bull ? [0, board.mm.outerBull] : rings.single) : rings[ring];
     this.object.geometry.dispose();
     this.object.geometry = bull
       ? new THREE.RingGeometry(inner * MM, outer * MM, 40)

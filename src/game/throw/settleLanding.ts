@@ -1,4 +1,5 @@
-import { BOARD_MM, MISS_FIELD, fieldAt, wireDistance, type Field, type PointMm } from '../rules/board';
+import { BOARD_MM, MISS_FIELD, SOFT, fieldAt, wireDistance, type BoardId, type Field, type PointMm } from '../rules/board';
+import { nearestHole } from '../rules/holes';
 import type { Rng } from '../rules/rng';
 import type { ThrowBreakdown } from './resolveThrow';
 
@@ -42,9 +43,28 @@ const nearestFree = (raw: PointMm, field: Field, stuck: readonly PointMm[]): Poi
   return raw;
 };
 
+/** Kunststoffspitzen prallen öfter ab als Stahl, dafür nur von den Stegen. */
+const BAR_HIT_MM = SOFT.mm.wireWidth / 2 + 0.2;
+const BAR_BOUNCE_CHANCE = 0.18;
+
+/**
+ * Der Automat wertet das Loch, in dem die Spitze steckt. Neben dem Steg bleibt sie im selben Feld,
+ * auf dem Steg rutscht sie ins nächste Loch, egal auf welcher Seite. Rund um die Felder steckt sie im Schaumstoff.
+ */
+const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: boolean, roll: number): Settled => {
+  const field = SOFT.fieldAt(raw);
+  const onBar = SOFT.wireDistance(raw) <= BAR_HIT_MM;
+  if (bounce && onBar && roll < BAR_BOUNCE_CHANCE) return { kind: 'bounce', field, score: 0, point: raw };
+  const outside = field === MISS_FIELD;
+  if (outside && !onBar) return { kind: 'stuck', field, score: 0, point: raw };
+  const hole = nearestHole(raw, stuck, DART_GAP_MM, onBar ? null : field) ?? nearestHole(raw, [], 0, field);
+  return hole ? { kind: 'stuck', field: hole.field, score: hole.field.score, point: { x: hole.x, y: hole.y } } : { kind: 'stuck', field, score: field.score, point: raw };
+};
+
 /** Gilt für Mensch und KI. Zieht in jedem Fall genau eine Zufallszahl. */
-export const settleLanding = (raw: PointMm, stuck: readonly PointMm[], o: { bounce: boolean }, rng: Rng): Settled => {
+export const settleLanding = (raw: PointMm, stuck: readonly PointMm[], o: { bounce: boolean; board?: BoardId }, rng: Rng): Settled => {
   const roll = rng.next();
+  if (o.board === 'soft' && Math.hypot(raw.x, raw.y) <= SOFT.mm.edge) return settleInHole(raw, stuck, o.bounce, roll);
   if (Math.hypot(raw.x, raw.y) > BOARD_MM.edge) return { kind: 'off', field: MISS_FIELD, score: 0, point: raw };
   const field = fieldAt(raw);
   if (o.bounce && wireDistance(raw) <= WIRE_HIT_MM && roll < BOUNCE_CHANCE) {

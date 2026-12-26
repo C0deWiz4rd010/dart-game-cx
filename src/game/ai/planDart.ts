@@ -1,4 +1,4 @@
-import type { PointMm } from '../rules/board';
+import { STEEL, type BoardSpec, type PointMm } from '../rules/board';
 import { streamFor, type DartKey } from '../rules/rng';
 import { flightMs, solveAngle } from '../throw/ballistics';
 import { settleLanding, type SettledThrow } from '../throw/settleLanding';
@@ -13,6 +13,8 @@ export interface BotThrow {
   rival: RivalSpec;
   /** Verschiebt die Stärke um so viele Punkte im Schnitt. */
   strengthOffset: number;
+  /** Fehlt bei der Sisalscheibe. */
+  board?: BoardSpec;
 }
 
 export interface PlanDartInput extends TargetInput, BotThrow {
@@ -43,10 +45,11 @@ export const throwAt = (input: BotThrow, aim: PointMm, spread: number): SettledT
   const skill = streamFor(input.key, 'skill');
   const raw = { x: aim.x + skill.gauss() * spread, y: aim.y + skill.gauss() * spread };
   const speed = SPEED_MS[input.rival.traits.tempo];
+  const { id, flightM } = input.board ?? STEEL;
   return {
     aim,
-    settled: settleLanding(raw, input.stuck, { bounce: true }, streamFor(input.key, 'settle')),
-    flightMs: flightMs(speed, solveAngle(speed, raw.y) ?? 0),
+    settled: settleLanding(raw, input.stuck, { bounce: true, board: id }, streamFor(input.key, 'settle')),
+    flightMs: flightMs(speed, solveAngle(speed, raw.y, flightM) ?? 0, flightM),
     breakdown: null
   };
 };

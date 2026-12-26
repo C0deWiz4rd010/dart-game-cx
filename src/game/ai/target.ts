@@ -1,51 +1,65 @@
-import { aimPoint, fieldAt, fieldById, type Field, type PointMm } from '../rules/board';
+import { STEEL, fieldById, type BoardId, type BoardSpec, type Field, type PointMm } from '../rules/board';
 import { bestRoute, setupTarget } from '../rules/checkout';
 import type { OutRule } from '../rules/x01';
 import type { RivalTraits } from './roster';
 
 const CELL_MM = 4;
-const HALF = 43;
-const SIZE = 2 * HALF + 1;
+/** Zellen je Achse vom Bull bis über den Doppelring hinaus. */
+const halfOf = ({ mm }: BoardSpec): number => Math.floor(mm.doubleOuter / CELL_MM) + 1;
 
-const at = (index: number): number => (index - HALF) * CELL_MM;
+interface ScoreGrid {
+  size: number;
+  cells: Float64Array;
+  /** Mitte einer Zeile oder Spalte in mm. */
+  at(index: number): number;
+}
 
-let scoreGrid: Float64Array | null = null;
+const grids = new Map<BoardId, ScoreGrid>();
 
 /** Mittlere Punktzahl je Zelle aus vier Proben, damit die schmalen Ringe nicht durchs Raster fallen. */
-const buildScoreGrid = (): Float64Array => {
-  const grid = new Float64Array(SIZE * SIZE);
-  for (let row = 0; row < SIZE; row += 1) {
-    for (let col = 0; col < SIZE; col += 1) {
+const buildScoreGrid = (board: BoardSpec): ScoreGrid => {
+  const half = halfOf(board);
+  const size = 2 * half + 1;
+  const at = (index: number): number => (index - half) * CELL_MM;
+  const cells = new Float64Array(size * size);
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
       for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        grid[row * SIZE + col] += fieldAt({ x: at(col) + dx, y: at(row) + dy }).score / 4;
+        cells[row * size + col] += board.fieldAt({ x: at(col) + dx, y: at(row) + dy }).score / 4;
       }
     }
   }
+  return { size, cells, at };
+};
+
+const gridOf = (board: BoardSpec): ScoreGrid => {
+  const grid = grids.get(board.id) ?? buildScoreGrid(board);
+  grids.set(board.id, grid);
   return grid;
 };
 
 /** Ein Durchgang der Gauß-Glättung entlang der Zeilen, Ergebnis gespiegelt. Zweimal angewendet stimmt die Lage wieder. */
-const blurAndTranspose = (grid: Float64Array, kernel: readonly number[]): Float64Array => {
+const blurAndTranspose = (cells: Float64Array, size: number, kernel: readonly number[]): Float64Array => {
   const reach = kernel.length - 1;
-  const result = new Float64Array(SIZE * SIZE);
-  for (let row = 0; row < SIZE; row += 1) {
-    for (let col = 0; col < SIZE; col += 1) {
+  const result = new Float64Array(size * size);
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
       let sum = 0;
-      for (let k = Math.max(0, col - reach); k <= Math.min(SIZE - 1, col + reach); k += 1) {
-        sum += grid[row * SIZE + k] * kernel[Math.abs(k - col)];
+      for (let k = Math.max(0, col - reach); k <= Math.min(size - 1, col + reach); k += 1) {
+        sum += cells[row * size + k] * kernel[Math.abs(k - col)];
       }
-      result[col * SIZE + row] = sum;
+      result[col * size + row] = sum;
     }
   }
   return result;
 };
 
-const findBestAim = (sigmaMm: number): PointMm => {
-  scoreGrid ??= buildScoreGrid();
+const findBestAim = (sigmaMm: number, board: BoardSpec): PointMm => {
+  const { size, cells, at } = gridOf(board);
   // Ein gemeinsamer Faktor ändert die Lage des Maximums nicht, deshalb bleibt der Kern ohne Normierung.
   const reach = Math.ceil((3 * sigmaMm) / CELL_MM);
   const kernel = Array.from({ length: reach + 1 }, (_, i) => Math.exp(-((i * CELL_MM) ** 2) / (2 * sigmaMm * sigmaMm)));
-  const expected = blurAndTranspose(blurAndTranspose(scoreGrid, kernel), kernel);
+  const expected = blurAndTranspose(blurAndTranspose(cells, size, kernel), size, kernel);
   let best = 0;
   expected.forEach((value, i) => {
     if (value > expected[best]) best = i;
@@ -55,17 +69,18 @@ const findBestAim = (sigmaMm: number): PointMm => {
     const [before, peak, after] = [expected[best - step], expected[best], expected[best + step]];
     return ((before - after) / (2 * (before - 2 * peak + after))) * CELL_MM;
   };
-  return { x: at(best % SIZE) + shift(1), y: at(Math.floor(best / SIZE)) + shift(SIZE) };
+  return { x: at(best % size) + shift(1), y: at(Math.floor(best / size)) + shift(size) };
 };
 
-const aims = new Map<number, PointMm>();
+const aims = new Map<string, PointMm>();
 
 /** Zielpunkt mit der höchsten erwarteten Punktzahl bei dieser Streuung. Auf halbe Millimeter gerundet und gemerkt. */
-export const bestScoringAim = (sigmaMm: number): PointMm => {
-  const key = Math.max(2, Math.round(sigmaMm * 2) / 2);
+export const bestScoringAim = (sigmaMm: number, board: BoardSpec = STEEL): PointMm => {
+  const rounded = Math.max(2, Math.round(sigmaMm * 2) / 2);
+  const key = `${board.id}:${rounded}`;
   let aim = aims.get(key);
   if (!aim) {
-    aim = findBestAim(key);
+    aim = findBestAim(rounded, board);
     aims.set(key, aim);
   }
   return aim;
@@ -75,6 +90,8 @@ export interface TargetInput {
   rest: number;
   dartsLeft: 1 | 2 | 3;
   out: OutRule;
+  /** Fehlt bei der Sisalscheibe. */
+  board?: BoardSpec;
 }
 
 export interface Target {
@@ -92,7 +109,8 @@ const planning = (sigmaMm: number): { rest: number; darts: number } => {
 };
 
 export const chooseTarget = (s: TargetInput, sigmaMm: number, scoringAim: RivalTraits['scoringAim']): Target => {
-  const fieldTarget = (id: string): Target => ({ aim: aimPoint(id), field: fieldById(id) });
+  const board = s.board ?? STEEL;
+  const fieldTarget = (id: string): Target => ({ aim: board.aimPoint(id), field: fieldById(id) });
   const plan = planning(sigmaMm);
   if (s.rest <= plan.rest) {
     const first = bestRoute(s.rest, Math.min(s.dartsLeft, plan.darts), s.out)?.darts[0];
@@ -105,6 +123,6 @@ export const chooseTarget = (s: TargetInput, sigmaMm: number, scoringAim: RivalT
     if (s.out === 'double' && s.rest <= 100) return fieldTarget(s.rest % 2 === 0 ? 'T20' : 'T19');
   }
   if (scoringAim === 'T20') return fieldTarget('T20');
-  const aim = bestScoringAim(sigmaMm);
-  return { aim, field: fieldAt(aim) };
+  const aim = bestScoringAim(sigmaMm, board);
+  return { aim, field: board.fieldAt(aim) };
 };

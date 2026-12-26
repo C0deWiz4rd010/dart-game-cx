@@ -49,7 +49,7 @@ import type { FinishState } from './flow/modes/finishMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
-import { BOARD_MM, wireDistance, type PointMm } from './rules/board';
+import { BOARD_MM, STEEL, boardOf, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
 import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
@@ -80,7 +80,6 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
-const OCHE_M = 2.37;
 /** Zum Ansehen ohne Karriere. */
 const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
@@ -266,9 +265,9 @@ export class GameApp {
       const { x, y } = settled.point;
       const [sound] = impactSounds({
         settled,
-        wireDistanceMm: wireDistance(settled.point),
+        wireDistanceMm: STEEL.wireDistance(settled.point),
         nearestStuckMm: Math.min(...stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
-        speedMs: (OCHE_M / flightMs) * 1000,
+        speedMs: (STEEL.ocheM / flightMs) * 1000,
         weightG: set.stats.weightG
       });
       this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
@@ -1142,10 +1141,10 @@ export class GameApp {
     this.hush();
     const key = dartKey(match);
     const raw = resolveThrow(
-      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist },
+      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format) },
       streamFor(key, 'skill')
     );
-    const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce }, streamFor(key, 'settle'));
+    const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board }, streamFor(key, 'settle'));
     if (assist.timing > 0) {
       const { rawMs } = raw.breakdown.timing;
       const profile = thrower === this.save.guest ? 'guest' : 'owner';
@@ -1197,12 +1196,13 @@ export class GameApp {
     if (!match) return;
     const { x, y } = settled.point;
     const bot = match.seats[match.seat].kind === 'bot';
+    const board = boardOf(match.format);
     this.strongStreak = isStrong(settled) ? this.strongStreak + 1 : 0;
     const sounds = impactSounds({
       settled,
-      wireDistanceMm: wireDistance(settled.point),
+      wireDistanceMm: board.wireDistance(settled.point),
       nearestStuckMm: Math.min(...match.stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
-      speedMs: (OCHE_M / flightMs) * 1000,
+      speedMs: (board.ocheM / flightMs) * 1000,
       weightG: this.dartOf(bot).stats.weightG,
       strongStreak: this.strongStreak
     });

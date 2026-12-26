@@ -123,7 +123,7 @@ const dart = (aim: FieldId, hit: FieldId, kind: 'stuck' | 'bounce' | 'off' = 'st
   const field = fieldAt(point);
   return { aim: aimPoint(aim), settled: { kind, field, score: kind === 'stuck' ? field.score : 0, point }, flightMs: 300, breakdown: null };
 };
-const play = (...darts: SettledThrow[]): SetStats => darts.reduce(addDart, emptySetStats());
+const play = (...darts: SettledThrow[]): SetStats => darts.reduce((s, dart) => addDart(s, dart), emptySetStats());
 
 describe('Statistik je Dart-Set', () => {
   it('zählt Treffer, Abpraller und Darts neben der Wertung', () => {

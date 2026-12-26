@@ -3,6 +3,7 @@ import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
 import { bestKey } from '../flow/matchSetup';
 import type { X01State } from '../flow/modes/x01Mode';
 import type { ModeId, ModeVerdict } from '../flow/modeEngine';
+import { boardOf, type BoardSpec } from '../rules/board';
 import { isFinishDart } from '../rules/checkout';
 import { applyDart, beginVisit, type ScoredDart } from '../rules/x01';
 import { defaultSave, type LegLog, type LifetimeStats } from '../save/schema';
@@ -33,6 +34,7 @@ export interface Recorder extends RecorderSetup {
   seat: Seat;
   mode: ModeId;
   duel: boolean;
+  board: BoardSpec;
   /** Format für das beste Leg des Dart-Sets, `null` ohne Bestwert. */
   bestKey: string | null;
   /** Eine eigene Aufnahme oder ein Leg ist zu Ende und noch nicht gebucht. */
@@ -120,7 +122,7 @@ const apply = (rec: Recorder, effect: FlowEffect): Recorder => {
   const { set } = rec.tally;
   switch (effect.t) {
     case 'dartScored':
-      return effect.seat === rec.seat ? score(withSet(rec, addDart(set, effect.settled)), effect.dart, effect.verdict, effect.couldFinish) : rec;
+      return effect.seat === rec.seat ? score(withSet(rec, addDart(set, effect.settled, rec.board)), effect.dart, effect.verdict, effect.couldFinish) : rec;
     case 'visitClosed':
       return effect.seat === rec.seat ? closeVisit(withSet(rec, addVisit(set, effect.score)), effect.score) : rec;
     case 'unitWon':
@@ -164,6 +166,7 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
     seat: own,
     mode: state.format.mode,
     duel: other !== null,
+    board: boardOf(state.format),
     bestKey: key,
     closed: false,
     legBase: {

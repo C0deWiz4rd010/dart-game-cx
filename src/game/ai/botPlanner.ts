@@ -1,6 +1,7 @@
 import type { FlowDeps } from '../flow/matchFlow';
 import type { ClockState } from '../flow/modes/clockMode';
 import type { X01State } from '../flow/modes/x01Mode';
+import { boardOf } from '../rules/board';
 import type { CricketState } from '../rules/cricket';
 import { DARTS_PER_VISIT } from '../rules/x01';
 import { planDart, type BotThrow } from './planDart';
@@ -11,7 +12,7 @@ import { rivalById } from './roster';
 export const planBotDart: FlowDeps['planBotDart'] = (state, key) => {
   const { seat, seats, stuck, format } = state;
   const { rivalId, strengthOffset } = seats[seat];
-  const input: BotThrow = { stuck, key, rival: rivalById(rivalId ?? ''), strengthOffset };
+  const input: BotThrow = { stuck, key, rival: rivalById(rivalId ?? ''), strengthOffset, board: boardOf(format) };
   switch (format.mode) {
     case 'x01': {
       const { cfg, rests } = state.mode as X01State;

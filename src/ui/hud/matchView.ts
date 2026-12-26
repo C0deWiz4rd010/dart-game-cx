@@ -161,8 +161,11 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
   }
 };
 
-/** Schlüssel eines Formats wie `x01:501:double` in Worten. */
+/** Schlüssel eines Formats wie `x01:501:double` oder `x01:501:double:soft` in Worten. */
 export const formatName = (key: string): string => {
-  const [mode, start, out] = key.split(':');
-  return mode === 'x01' ? `${start} ${de.hud.out[out as OutRule] ?? ''}`.trim() : (de.modeNames[mode] ?? mode);
+  const parts = key.split(':');
+  const soft = parts[parts.length - 1] === 'soft';
+  const [mode, start, out] = soft ? parts.slice(0, -1) : parts;
+  const name = mode === 'x01' ? `${start} ${de.hud.out[out as OutRule] ?? ''}`.trim() : (de.modeNames[mode] ?? mode);
+  return soft ? `E-Dart ${name}` : name;
 };

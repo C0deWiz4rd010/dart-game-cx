@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BOARD_MM, MISS_FIELD, RING_RADII, SEGMENTS, fieldAt, segmentAngle, type Field } from '../rules/board';
+import { BOARD_MM, MISS_FIELD, SEGMENTS, STEEL, segmentAngle, type BoardSpec, type Field } from '../rules/board';
 import { MM } from './units';
 
 export interface BoardPalette {
@@ -61,14 +61,15 @@ const colourOf = (field: Field, index: number, palette: BoardPalette): string =>
 };
 
 /** Vorderseite samt Rand und Seitenwand als ein einziges Netz mit Farben je Ecke. */
-export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic): FaceGeometry => {
+export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic, board: BoardSpec = STEEL): FaceGeometry => {
+  const { mm, fieldAt } = board;
   const positions: number[] = [];
   const normals: number[] = [];
   const colours: number[] = [];
   const uvs: number[] = [];
   const fields: Field[] = [];
   const colour = new THREE.Color();
-  const radii = [0, ...RING_RADII, BOARD_MM.edge];
+  const radii = [0, ...board.rings, mm.edge];
 
   const vertex = (r: number, a: number, z: number, nx: number, ny: number, nz: number): void => {
     const x = Math.cos(a) * r;
@@ -76,7 +77,7 @@ export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic): Fac
     positions.push(x * MM, y * MM, z * MM);
     normals.push(nx, ny, nz);
     colours.push(colour.r, colour.g, colour.b);
-    uvs.push(0.5 + x / (2 * BOARD_MM.edge), 0.5 + y / (2 * BOARD_MM.edge));
+    uvs.push(0.5 + x / (2 * mm.edge), 0.5 + y / (2 * mm.edge));
   };
 
   for (let ring = 0; ring < radii.length - 1; ring += 1) {
@@ -109,12 +110,12 @@ export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic): Fac
   for (let s = 0; s < steps; s += 1) {
     const a0 = (s / steps) * Math.PI * 2;
     const a1 = ((s + 1) / steps) * Math.PI * 2;
-    const wall = (a: number, z: number): void => vertex(BOARD_MM.edge, a, z, Math.cos(a), Math.sin(a), 0);
+    const wall = (a: number, z: number): void => vertex(mm.edge, a, z, Math.cos(a), Math.sin(a), 0);
     wall(a0, 0);
-    wall(a0, -BOARD_MM.depth);
-    wall(a1, -BOARD_MM.depth);
+    wall(a0, -mm.depth);
+    wall(a1, -mm.depth);
     wall(a0, 0);
-    wall(a1, -BOARD_MM.depth);
+    wall(a1, -mm.depth);
     wall(a1, 0);
     fields.push(MISS_FIELD, MISS_FIELD);
   }
@@ -128,17 +129,17 @@ export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic): Fac
 };
 
 /** Einfache Drähte aus Code. Ersatz, falls das Blender-Modell fehlt. */
-export const buildWireGeometry = (): THREE.BufferGeometry => {
+export const buildWireGeometry = ({ mm, rings }: BoardSpec = STEEL): THREE.BufferGeometry => {
   const parts: THREE.BufferGeometry[] = [];
-  const half = (BOARD_MM.wireWidth / 2) * MM;
-  for (const radius of RING_RADII) {
+  const half = (mm.wireWidth / 2) * MM;
+  for (const radius of rings) {
     parts.push(new THREE.TorusGeometry(radius * MM, half, 4, 96));
   }
-  const length = BOARD_MM.doubleOuter - BOARD_MM.outerBull;
-  const mid = (BOARD_MM.doubleOuter + BOARD_MM.outerBull) / 2;
+  const length = mm.doubleOuter - mm.outerBull;
+  const mid = (mm.doubleOuter + mm.outerBull) / 2;
   for (let i = 0; i < SEGMENTS.length; i += 1) {
     const angle = segmentAngle(i) + Math.PI / 20;
-    const box = new THREE.BoxGeometry(BOARD_MM.wireWidth * MM, length * MM, BOARD_MM.wireWidth * MM);
+    const box = new THREE.BoxGeometry(mm.wireWidth * MM, length * MM, mm.wireWidth * MM);
     box.rotateZ(angle - Math.PI / 2);
     box.translate(Math.cos(angle) * mid * MM, Math.sin(angle) * mid * MM, 0);
     parts.push(box);

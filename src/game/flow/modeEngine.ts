@@ -1,3 +1,4 @@
+import type { BoardId } from '../rules/board';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
 export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket';
@@ -8,6 +9,8 @@ export interface MatchFormat {
   start?: 170 | 301 | 501;
   out?: OutRule;
   legsToWin: number;
+  /** Fehlt bei der Sisalscheibe. */
+  board?: BoardId;
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

@@ -1,4 +1,4 @@
-// Einzige Quelle für Maße, Felder und Drähte der Scheibe. Rechnet in mm: Ursprung im Bull, x rechts, y oben.
+// Einzige Quelle für Maße, Felder und Drähte beider Scheiben. Rechnet in mm: Ursprung im Bull, x rechts, y oben.
 
 export interface PointMm {
   x: number;
@@ -22,6 +22,23 @@ export interface Field {
 
 export const SEGMENTS: readonly number[] = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
+/** `steel` ist die Sisalscheibe der Kneipe, `soft` die Lochscheibe des Automaten. */
+export type BoardId = 'steel' | 'soft';
+
+export interface BoardMm {
+  bull: number;
+  outerBull: number;
+  tripleInner: number;
+  tripleOuter: number;
+  doubleInner: number;
+  doubleOuter: number;
+  edge: number;
+  numbers: number;
+  /** Breite der Drähte oder Stege. */
+  wireWidth: number;
+  depth: number;
+}
+
 /** Ringe etwas breiter als bei einer echten Scheibe, damit sie mit dem Daumen gut zu treffen sind. */
 export const BOARD_MM = {
   bull: 8,
@@ -36,14 +53,26 @@ export const BOARD_MM = {
   depth: 38
 } as const;
 
-export const RING_RADII: readonly number[] = [
-  BOARD_MM.bull,
-  BOARD_MM.outerBull,
-  BOARD_MM.tripleInner,
-  BOARD_MM.tripleOuter,
-  BOARD_MM.doubleInner,
-  BOARD_MM.doubleOuter
-];
+/**
+ * Lochscheibe mit 15,5 Zoll wie im Turnier. Außen gleich groß wie die andere, damit Kamera und Rahmen passen.
+ * Ringe wieder etwas breiter als in echt.
+ */
+export const SOFT_MM = {
+  bull: 9,
+  outerBull: 22,
+  tripleInner: 112,
+  tripleOuter: 125,
+  doubleInner: 184,
+  doubleOuter: 197,
+  edge: 225.5,
+  numbers: 211,
+  wireWidth: 2,
+  depth: 38
+} as const;
+
+const radiiOf = (mm: BoardMm): readonly number[] => [mm.bull, mm.outerBull, mm.tripleInner, mm.tripleOuter, mm.doubleInner, mm.doubleOuter];
+
+export const RING_RADII = radiiOf(BOARD_MM);
 
 const SEGMENT_DEG = 360 / SEGMENTS.length;
 
@@ -84,52 +113,83 @@ export const segmentIndexAt = (p: PointMm): number => {
   return Math.floor((clockwise + SEGMENT_DEG / 2) / SEGMENT_DEG) % SEGMENTS.length;
 };
 
-export const fieldAt = (p: PointMm): Field => {
-  const r = Math.hypot(p.x, p.y);
-  if (r <= BOARD_MM.bull) return BULL;
-  if (r <= BOARD_MM.outerBull) return OUTER_BULL;
-  if (!(r <= BOARD_MM.doubleOuter)) return MISS;
-
-  const segment = SEGMENTS[segmentIndexAt(p)];
-  if (r >= BOARD_MM.doubleInner) return fieldById(`D${segment}`);
-  if (r >= BOARD_MM.tripleInner && r <= BOARD_MM.tripleOuter) return fieldById(`T${segment}`);
-  return fieldById(`S${segment}`, r < BOARD_MM.tripleInner ? 'inner' : 'outer');
-};
-
 const middle = (inner: number, outer: number): number => (inner + outer) / 2;
 
-/** Bester Zielpunkt eines Feldes. Beim äußeren Bull liegt er über der Mitte, denn ein Ring hat keinen Mittelpunkt. */
-export const centreOf = (field: Field): PointMm => {
-  if (field.ring === 'bull') return { x: 0, y: 0 };
-  if (field.ring === 'outerBull') return { x: 0, y: middle(BOARD_MM.bull, BOARD_MM.outerBull) };
-  if (field.ring === 'miss' || field.segment === null) return { x: 0, y: middle(BOARD_MM.doubleOuter, BOARD_MM.edge) };
+/** Eine Scheibe mit ihren Maßen und allem, was daraus folgt. */
+export interface BoardSpec {
+  readonly id: BoardId;
+  readonly mm: BoardMm;
+  /** Radien aller Ringe von innen nach außen. */
+  readonly rings: readonly number[];
+  /** Abwurflinie bis Scheibe in Metern. */
+  readonly ocheM: number;
+  /** Flugweite: von der Hand bis zur Scheibe in Metern. */
+  readonly flightM: number;
+  fieldAt(p: PointMm): Field;
+  /** Bester Zielpunkt eines Feldes. */
+  centreOf(field: Field): PointMm;
+  aimPoint(id: FieldId, area?: 'inner' | 'outer'): PointMm;
+  /** Abstand zum nächsten Draht oder Steg. */
+  wireDistance(p: PointMm): number;
+}
 
-  const radius =
-    field.ring === 'double'
-      ? middle(BOARD_MM.doubleInner, BOARD_MM.doubleOuter)
-      : field.ring === 'triple'
-        ? middle(BOARD_MM.tripleInner, BOARD_MM.tripleOuter)
-        : field.area === 'inner'
-          ? middle(BOARD_MM.outerBull, BOARD_MM.tripleInner)
-          : middle(BOARD_MM.tripleOuter, BOARD_MM.doubleInner);
-  const angle = segmentAngle(SEGMENTS.indexOf(field.segment));
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+const createSpec = (id: BoardId, mm: BoardMm, ocheM: number, flightM: number): BoardSpec => {
+  const rings = radiiOf(mm);
+
+  const fieldAt = (p: PointMm): Field => {
+    const r = Math.hypot(p.x, p.y);
+    if (r <= mm.bull) return BULL;
+    if (r <= mm.outerBull) return OUTER_BULL;
+    if (!(r <= mm.doubleOuter)) return MISS;
+
+    const segment = SEGMENTS[segmentIndexAt(p)];
+    if (r >= mm.doubleInner) return fieldById(`D${segment}`);
+    if (r >= mm.tripleInner && r <= mm.tripleOuter) return fieldById(`T${segment}`);
+    return fieldById(`S${segment}`, r < mm.tripleInner ? 'inner' : 'outer');
+  };
+
+  // Beim äußeren Bull liegt der Zielpunkt über der Mitte, denn ein Ring hat keinen Mittelpunkt.
+  const centreOf = (field: Field): PointMm => {
+    if (field.ring === 'bull') return { x: 0, y: 0 };
+    if (field.ring === 'outerBull') return { x: 0, y: middle(mm.bull, mm.outerBull) };
+    if (field.ring === 'miss' || field.segment === null) return { x: 0, y: middle(mm.doubleOuter, mm.edge) };
+
+    const radius =
+      field.ring === 'double'
+        ? middle(mm.doubleInner, mm.doubleOuter)
+        : field.ring === 'triple'
+          ? middle(mm.tripleInner, mm.tripleOuter)
+          : field.area === 'inner'
+            ? middle(mm.outerBull, mm.tripleInner)
+            : middle(mm.tripleOuter, mm.doubleInner);
+    const angle = segmentAngle(SEGMENTS.indexOf(field.segment));
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+  };
+
+  // Radiale Drähte reichen nur vom äußeren Bull bis zum Doppelring.
+  const wireDistance = (p: PointMm): number => {
+    const r = Math.hypot(p.x, p.y);
+    let best = Infinity;
+    for (const radius of rings) {
+      best = Math.min(best, Math.abs(r - radius));
+    }
+    const angle = segmentAngle(segmentIndexAt(p));
+    for (const side of [-1, 1]) {
+      const a = angle + (side * Math.PI) / 20;
+      const along = Math.min(mm.doubleOuter, Math.max(mm.outerBull, p.x * Math.cos(a) + p.y * Math.sin(a)));
+      best = Math.min(best, Math.hypot(p.x - Math.cos(a) * along, p.y - Math.sin(a) * along));
+    }
+    return best;
+  };
+
+  return { id, mm, rings, ocheM, flightM, fieldAt, centreOf, aimPoint: (field, area = 'outer') => centreOf(fieldById(field, area)), wireDistance };
 };
 
-export const aimPoint = (id: FieldId, area: 'inner' | 'outer' = 'outer'): PointMm => centreOf(fieldById(id, area));
+export const STEEL = createSpec('steel', BOARD_MM, 2.37, 2);
+export const SOFT = createSpec('soft', SOFT_MM, 2.44, 2.07);
 
-/** Abstand zum nächsten Draht. Radiale Drähte reichen nur vom äußeren Bull bis zum Doppelring. */
-export const wireDistance = (p: PointMm): number => {
-  const r = Math.hypot(p.x, p.y);
-  let best = Infinity;
-  for (const radius of RING_RADII) {
-    best = Math.min(best, Math.abs(r - radius));
-  }
-  const angle = segmentAngle(segmentIndexAt(p));
-  for (const side of [-1, 1]) {
-    const a = angle + (side * Math.PI) / 20;
-    const along = Math.min(BOARD_MM.doubleOuter, Math.max(BOARD_MM.outerBull, p.x * Math.cos(a) + p.y * Math.sin(a)));
-    best = Math.min(best, Math.hypot(p.x - Math.cos(a) * along, p.y - Math.sin(a) * along));
-  }
-  return best;
-};
+/** Fehlt die Angabe, ist es die Sisalscheibe. Formate aus der Zeit davor kennen nur sie. */
+export const boardOf = (format: { board?: BoardId }): BoardSpec => (format.board === 'soft' ? SOFT : STEEL);
+
+// Kurzformen für alles, was immer auf der Sisalscheibe spielt.
+export const { fieldAt, centreOf, aimPoint, wireDistance } = STEEL;
