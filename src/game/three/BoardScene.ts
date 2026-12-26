@@ -254,7 +254,9 @@ export class BoardScene {
   }
 
   private moveCrowd(dtMs: number): void {
-    if (!this.options.reducedMotion) this.room?.animate(dtMs, this.cheerLevel * Math.min(1, this.cheerMs / 900));
+    // Bei wenig Bewegung stehen Lampen und Bildschirme still, auch wenn mitten im Jubel umgeschaltet wurde.
+    if (this.options.reducedMotion) this.room?.animate(0, 0);
+    else this.room?.animate(dtMs, this.cheerLevel * Math.min(1, this.cheerMs / 900));
     if (this.cheerMs <= 0) return;
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
     const t = (CHEER_MS - this.cheerMs) / 1000;

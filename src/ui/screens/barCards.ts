@@ -1,5 +1,4 @@
 import { rivalById } from '../../game/ai/roster';
-import { countUpBest } from '../../game/bar/arcadeScores';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
@@ -141,7 +140,12 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
           router.go('opponents');
         }
       },
-      { label: t.modes, run: () => router.go('modes') }
+      {
+        label: t.modes, run: () => {
+          choice.board = 'steel';
+          router.go('modes');
+        }
+      }
     ]
   };
 };
@@ -231,7 +235,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
-  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, id === 'lotte' ? lotteSays(countUpBest(context.app.save.bests) === null) : oneOf(quips[id].greet));
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

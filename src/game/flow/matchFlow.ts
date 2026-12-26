@@ -102,6 +102,8 @@ export type FlowEvent =
   | { t: 'holdStart' }
   | { t: 'holdCancel' }
   | { t: 'release'; settled: SettledThrow }
+  /** Aufhören und behalten, was in dieser Aufnahme zusammenkam. Nur in Modi mit `bank`. */
+  | { t: 'bank' }
   | { t: 'landed'; throwId: number }
   | { t: 'pause' }
   | { t: 'resume' }
@@ -115,6 +117,7 @@ export type FlowEffect =
   | { t: 'unitWon'; seat: Seat; darts: number }
   | { t: 'matchWon'; seat: Seat }
   | { t: 'timeUp'; seat: Seat }
+  | { t: 'banked'; seat: Seat }
   | { t: 'playoff'; seats: Seat[]; round: number }
   /** `mm` ist `null`, wenn der Dart nicht steckt. */
   | { t: 'playoffDart'; seat: Seat; mm: number | null; settled: SettledThrow }
@@ -127,6 +130,8 @@ export interface FlowDeps {
   engine: ModeEngine;
   /** Muss allein von den Argumenten abhängen, sonst ändert Vorspulen das Ergebnis. */
   planBotDart(state: MatchState, key: DartKey): SettledThrow;
+  /** Ob ein Bot hier lieber sichert als wirft. */
+  botBanks?(state: MatchState, key: DartKey): boolean;
 }
 
 export interface FlowStep {
@@ -219,9 +224,18 @@ const addStats = (state: MatchState, add: Partial<SeatStats>): SeatStats[] =>
     return next;
   });
 
+const bank = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowStep | null => {
+  const result = deps.engine.bank?.(state.mode, state.seat);
+  return result ? follow(withResult(state, result), deps, [...effects, { t: 'banked', seat: state.seat }]) : null;
+};
+
 const beginDart = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowStep => {
   const ready: MatchState = { ...state, dartInVisit: state.visitDarts.length as 0 | 1 | 2, outcome: null };
   if (!isBot(ready, ready.seat)) return enter(ready, 'aiming', effects);
+  if (!ready.playoff && deps.botBanks?.(ready, dartKey(ready))) {
+    const step = bank(ready, deps, effects);
+    if (step) return step;
+  }
   // Der Wurf steht schon vor dem Zielen fest, damit die Inszenierung zu ihm passen kann.
   return enter({ ...ready, pending: deps.planBotDart(ready, dartKey(ready)) }, 'botAiming', effects);
 };
@@ -365,10 +379,13 @@ const nextUnit = (state: MatchState, deps: FlowDeps): FlowStep => {
   );
 };
 
-/** Im Stechen ist nur dran, wer noch nicht geworfen hat. */
-const nextThrower = (state: MatchState): Seat => {
+/** Im Stechen ist nur dran, wer noch nicht geworfen hat. Ausgeschiedene werden übersprungen. */
+const nextThrower = (state: MatchState, engine: ModeEngine): Seat => {
   const { playoff } = state;
-  return playoff ? (playoff.seats.find((_, i) => playoff.mm[i] === null) ?? playoff.seats[0]) : nextSeat(state, state.seat);
+  if (playoff) return playoff.seats.find((_, i) => playoff.mm[i] === null) ?? playoff.seats[0];
+  let seat = nextSeat(state, state.seat);
+  for (let i = 1; i < state.seats.length && engine.isOut?.(state.mode, seat); i += 1) seat = nextSeat(state, seat);
+  return seat;
 };
 
 /** Beendet die laufende Phase so, wie es die Darstellung oder der Wächter tun würde. */
@@ -388,7 +405,7 @@ const advance = (state: MatchState, deps: FlowDeps): FlowStep => {
       if (botsOnly(state) && !state.playoff && state.visitNo + 1 >= MAX_BOT_VISITS) {
         return endUnit(state, deps.engine.leader?.(state.mode) ?? null, false, []);
       }
-      return openVisit({ ...state, visitNo: state.visitNo + 1 }, nextThrower(state), deps);
+      return openVisit({ ...state, visitNo: state.visitNo + 1 }, nextThrower(state, deps.engine), deps);
     case 'unitEnd':
       return nextUnit(state, deps);
     default:
@@ -398,10 +415,11 @@ const advance = (state: MatchState, deps: FlowDeps): FlowStep => {
 
 const tick = (state: MatchState, dtMs: number, deps: FlowDeps): FlowStep => {
   const next: MatchState = { ...state, phaseMs: state.phaseMs + dtMs };
+  if (deps.engine.tick && !state.playoff && !isBot(state, state.seat) && (state.phase === 'aiming' || state.phase === 'flight')) next.mode = deps.engine.tick(state.mode, dtMs);
   if (state.phase === 'aiming') {
     if (timeLeftMs(state, deps.engine) === null) return { state: next, effects: [] };
     next.clockMs += dtMs;
-    const result = timeLeftMs(next, deps.engine) === 0 ? deps.engine.onTimeout?.(state.mode) : undefined;
+    const result = timeLeftMs(next, deps.engine) === 0 ? deps.engine.onTimeout?.(next.mode) : undefined;
     return result ? timeOut(next, deps, result) : { state: next, effects: [] };
   }
   const limit = watchdogMs(state);
@@ -441,6 +459,8 @@ export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowSt
       return state.holding ? { state: { ...state, holding: false }, effects: [] } : ignored;
     case 'release':
       return state.holding ? launch(state, ev.settled) : ignored;
+    case 'bank':
+      return phase === 'aiming' && !state.holding && !state.playoff ? (bank(state, deps, []) ?? ignored) : ignored;
     case 'landed':
       return phase === 'flight' && ev.throwId === state.throwId ? land(state, deps) : ignored;
     case 'pause':

@@ -1,7 +1,23 @@
-import type { BoardId } from '../rules/board';
+import type { BoardId, Field } from '../rules/board';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
-export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup';
+/** Modi, die es nur am Automaten gibt. */
+export type ArcadeModeId =
+  | 'cutthroat' | 'shanghai' | 'split' | 'killer' | 'highscore'
+  | 'runner' | 'memory' | 'territory' | 'tictac'
+  | 'bomb' | 'jackpot' | 'lucky' | 'ladder';
+
+export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | ArcadeModeId;
+
+/** Farbe einer Lampe: die eines Platzes, Rot für Gefahr oder Grün für etwas Gutes. */
+export type Tint = number | 'danger' | 'good';
+
+/** Was die Lampen am Automaten zeigen. Nummern wie in `rules/lamps.ts`. */
+export interface ModeLights {
+  /** Pulsieren in Gold: Da soll der nächste Dart hin. */
+  targets: readonly number[];
+  painted: ReadonlyMap<number, Tint>;
+}
 
 export interface MatchFormat {
   mode: ModeId;
@@ -52,4 +68,13 @@ export interface ModeEngine<S = unknown> {
   leader?(state: S): number;
   /** Ergebnis eines Platzes, mehr ist besser. Grundlage des Bestwerts. */
   score?(state: S, seat: number): number;
+  /** Zeit, in der ein Mensch zielt oder sein Dart fliegt. Ohne Änderung kommt derselbe Stand zurück. */
+  tick?(state: S, dtMs: number): S;
+  lights?(state: S, seat: number): ModeLights;
+  /** Wie viel ein Treffer jetzt wert ist, in frei gewählten Einheiten. Danach zielt die KI. */
+  worth?(state: S, seat: number, field: Field): number;
+  /** Der Platz hört freiwillig auf und behält, was er hat. `null`, solange es nichts zu sichern gibt. */
+  bank?(state: S, seat: number): ApplyResult<S> | null;
+  /** Ausgeschieden, die Reihe geht an ihm vorbei. */
+  isOut?(state: S, seat: number): boolean;
 }
