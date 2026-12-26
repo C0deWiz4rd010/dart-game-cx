@@ -1,6 +1,8 @@
 import type { DecorId } from '../../game/bar/decor';
 import { turnOf } from '../../game/bar/camera';
 import { isPlace, type CardId, type TargetId } from '../../game/bar/places';
+import type { Call } from '../../game/career/calls';
+import { FIGURES, type FigureId } from '../../game/characters/figures';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
@@ -11,6 +13,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { coinChip } from '../picture';
 import { barDe } from '../texts/bar.de';
+import { callAt, marksOf, wishesOf } from './callMarks';
 import { cardOf, nameOf, shopItems } from './barCards';
 import type { FramedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
@@ -88,7 +91,18 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   /** Was die Karte gerade zeigt. */
   let shown: CardId | null = null;
   const view = { w: 0, h: 0, top: 0 };
-  const boards = new Map<TargetId, { el: HTMLElement; size: SignSize }>();
+  const boards = new Map<TargetId, { el: HTMLElement; size: SignSize; key: string }>();
+  /** Wer hier gerade etwas von einem will. */
+  const calls = new Map<TargetId, Call>();
+  /** Nach jeder Karte und jedem Ortswechsel neu, dazwischen ändert sich daran nichts. */
+  const listen = (): void => {
+    calls.clear();
+    for (const id of [...(Object.keys(FIGURES) as FigureId[]), ...app.bar.places]) {
+      const call = callAt(app, id);
+      if (call) calls.set(id, call);
+    }
+    app.bar.call(new Set(calls.keys()));
+  };
 
   /** Maße des Bildes und was die Karte davon verdeckt. Nach dem Drehen des Handys gilt beides neu. */
   const measure = (): void => {
@@ -116,6 +130,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     const inside = panel.contains(document.activeElement);
     shown = null;
     panel.hidden = true;
+    listen();
     measure();
     app.bar.attend(null);
     if (inside) stage.focus({ preventScroll: true });
@@ -185,6 +200,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     // Sonst behielte der Knopf den Namen des vorigen Gegners, wenn der nächste dieselbe Figur hat.
     near = null;
     use.hidden = true;
+    listen();
   };
   /** Nach dem Kauf steht man vor dem neuen Stück. */
   const openShop = (): void => {
@@ -198,7 +214,16 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     };
     show('laden', barDe.shop.title, barDe.shop.text, [coinChip(app.save.wallet.coins), shopItems(app, buy, (id) => visit(() => app.bar.look(id))())]);
   };
+  const marksFor = (id: TargetId): Node[] => {
+    const call = calls.get(id);
+    return call ? marksOf(call) : [];
+  };
+  const wishesFor = (id: TargetId): string[] => {
+    const call = calls.get(id);
+    return call ? wishesOf(call) : [];
+  };
   const openList = (): void => {
+    listen();
     // Sonst ginge bei der Ankunft eine Karte auf, wo eben noch die Liste war.
     app.bar.halt();
     const goals = (title: string, ids: readonly TargetId[]): Node[] => [
@@ -206,19 +231,21 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       h('div', { class: 'bar__goals' }, ...ids.map((id) => h('button', { type: 'button', class: 'bar__goal', onclick: () => {
         close();
         app.bar.visit(id);
-      } }, nameOf(app, id))))
+      } }, h('strong', {}, nameOf(app, id), ...marksFor(id)), ...wishesFor(id).map((text) => h('small', {}, text)))))
     ];
     show('liste', barDe.where, barDe.whereText, [...goals(barDe.things, app.bar.places), ...goals(barDe.guests, app.bar.present)]);
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {
-    let board = boards.get(id);
-    if (!board) {
-      const plate = h('span', { class: isPlace(id) ? 'bar__sign' : 'bar__sign bar__sign--guest' }, nameOf(app, id));
-      signs.append(plate);
-      board = { el: plate, size: { w: plate.offsetWidth, h: plate.offsetHeight } };
-      boards.set(id, board);
-    }
+    const key = JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league));
+    const old = boards.get(id);
+    if (old?.key === key) return old;
+    // Mit den Zeichen ändert sich auch die Größe.
+    const plate = old?.el ?? h('span', { class: isPlace(id) ? 'bar__sign' : 'bar__sign bar__sign--guest' });
+    plate.replaceChildren(nameOf(app, id), ...marksFor(id));
+    if (!old) signs.append(plate);
+    const board = { el: plate, size: { w: plate.offsetWidth, h: plate.offsetHeight }, key };
+    boards.set(id, board);
     return board;
   };
   const bubble = h('span', { class: 'bar__sign bar__sign--says' });

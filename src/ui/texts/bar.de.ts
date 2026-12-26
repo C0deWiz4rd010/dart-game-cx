@@ -45,6 +45,14 @@ export const barDe = {
   skip: 'Auf geht’s zur Scheibe. Tippen überspringt den Weg.',
   where: 'Wohin?',
   whereText: 'Du stehst sofort dort.',
+  calls: {
+    career: 'Karriere-Match',
+    cup: 'Turniermatch',
+    league: 'Liga-Match',
+    /** Auf der Startseite: wer wartet und wie viele Aufträge es gibt. */
+    news: (name: string | null, errands: number): string =>
+      [name && `${name} wartet auf dich`, errands > 0 && (errands === 1 ? 'ein Auftrag' : `${errands} Aufträge`)].filter(Boolean).join(', ')
+  },
   guests: 'Gäste',
   things: 'Orte',
   slate: (start: number, darts: number) => `${start}: ${darts} Darts`,

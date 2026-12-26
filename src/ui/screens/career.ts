@@ -1,4 +1,4 @@
-import { COINS, canStartCup, cupCoins, winCoins, openMatches, startCup, type CareerMatch } from '../../game/career/career';
+import { COINS, canStartCup, cupCoins, winCoins, nextUp, openMatches, startCup, type CareerMatch } from '../../game/career/career';
 import { CUP_ROUNDS, PLAYER, cupPairs } from '../../game/career/cup';
 import { TIER_IDS, isOpponent, opponentOf, tierProgress, tierReached, type TierId } from '../../game/career/ladder';
 import type { CareerState, CupState } from '../../game/save/schema';
@@ -83,9 +83,8 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
   /** Turnier zuerst, dann wer noch fehlt, sonst der zuletzt gewählte Gegner. */
   const suggested = (): CareerMatch => {
     const open = openMatches(app.save.career);
-    const first = open.find((match) => match.kind === 'cup' || beaten(match) === 0);
     const last = shown && open.find((match) => match.opponent.id === shown.opponent.id);
-    return first ?? last ?? open[open.length - 1];
+    return nextUp(app.save.career) ?? last ?? open[open.length - 1];
   };
 
   const card = (match: CareerMatch, pick: (match: CareerMatch) => void): HTMLElement => {

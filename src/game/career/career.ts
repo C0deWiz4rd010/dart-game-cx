@@ -65,6 +65,9 @@ export const matchById = (career: CareerState, matchId: string): CareerMatch | n
 /** Dasselbe auch für die Karten des Albums. */
 export const matchOf = (save: Pick<SaveV2, 'career' | 'album'>, matchId: string): CareerMatch | null => matchById(save.career, matchId) ?? cardById(save, matchId);
 
+/** Was die Karriere voranbringt: erst das Turnier, dann wer noch nicht geschlagen ist. `null`, wenn gerade nichts fehlt. */
+export const nextUp = (career: CareerState): CareerMatch | null => openMatches(career).find(({ kind, opponent }) => kind === 'cup' || !career.beaten[opponent.id]) ?? null;
+
 /** So geht es nach diesem Match weiter: Revanche oder nächste Turnierrunde. `null`, wenn das Turnier vorbei ist. */
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
   played.kind === 'cup' ? cupMatch(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;

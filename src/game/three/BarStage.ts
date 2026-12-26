@@ -464,6 +464,8 @@ export class BarStage {
     return this.company.slice(0, this.planned).map(({ id }) => id);
   }
 
+  /** Wer etwas von einem will. Diese Schilder sieht man auch von weitem. */
+  callers: ReadonlySet<TargetId> = new Set();
   private front: TargetId | null = null;
 
   /** Was man gerade vor sich hat, auch im Gehen. Wer schon ein Ziel hat, bekommt unterwegs nichts angeboten. */
@@ -484,7 +486,7 @@ export class BarStage {
       const spot = this.project(x, y, z);
       if (!spot) return [];
       if (this.speech?.id === id) return [{ id, ...spot, says: this.speech.text }];
-      return isPlace(id) || spot.far < NAME_M ? [{ id, ...spot }] : [];
+      return isPlace(id) || spot.far < NAME_M || this.callers.has(id) ? [{ id, ...spot }] : [];
     });
   }
 

@@ -56,6 +56,8 @@ export interface BarPort {
   cover(right: number, bottom: number): void;
   /** Mit wem gerade die Karte offen ist. Der redet dann nicht nebenher. */
   attend(id: CardId | null): void;
+  /** Wessen Schild man auch von weitem sieht. */
+  call(ids: ReadonlySet<TargetId>): void;
   /** Kauft ein Stück Einrichtung, stellt es auf und führt den Spieler davor. */
   furnish(id: DecorId): void;
   /** Führt vor ein Stück, das schon da ist. */

@@ -46,6 +46,7 @@ export const careerDe = {
   strength: (n: number) => `Schnitt ${n}`,
   growth: (n: number) => `+${n} stärker als beim ersten Mal`,
   matchKind: { ladder: 'Match', cup: 'Turnier' } as Record<CareerMatch['kind'], string>,
+  onTo: (name: string) => `Weiter gegen ${name}`,
   rematch: 'Revanche',
   toCareer: 'Zur Karriere',
   feats: (n: number) => `+${times(n, '1 Münze', 'Münzen')} für besondere Würfe`,

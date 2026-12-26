@@ -1,6 +1,6 @@
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
-import { LEAGUE } from '../../game/career/league';
+import { LEAGUE, nextStep } from '../../game/career/league';
 import { decorAt, ownedDecor } from '../../game/bar/decor';
 import type { PlaceId } from '../../game/bar/places';
 import type { FigureId } from '../../game/characters/figures';
@@ -11,6 +11,7 @@ import { h } from '../dom';
 import { coinChip } from '../picture';
 import { de } from '../strings.de';
 import { arcadeDe } from '../texts/arcade.de';
+import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { barDe } from '../texts/bar.de';
 import { leagueDe } from '../texts/league.de';
 import { trainingDe } from '../texts/training.de';
@@ -50,13 +51,17 @@ export const arcadeGuest = (id: FigureId, context: CardContext, says: string): B
   const errand = errandOffer(app, id, context.again);
   const errands = errand.action ? [errand.action] : [];
   if (errand.says) card.says = errand.says;
-  if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeDe.guest, actions: [against(context, id, barDe.guest.challenge), ...errands] };
+  // Wer in der Liga als Nächstes dran ist, lässt sich gleich hier fordern.
+  const step = nextStep(app.save.career);
+  const league = step?.rivalId === id ? [{ label: barDe.calls.league, text: arcadeModesDe.list[step.mode].name, run: () => app.playLeague(step.id) }] : [];
+  if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeDe.guest, actions: [...league, against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge), ...errands] };
   return {
     ...card,
     text: errand.text,
     extra: [coinChip(app.save.wallet.coins)],
     actions: [
-      against(context, id, barDe.guest.challenge),
+      ...league,
+      against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge),
       ...errands,
       train(context),
       { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },

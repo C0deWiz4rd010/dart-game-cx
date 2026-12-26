@@ -15,7 +15,7 @@ import { createModes } from './screens/modes';
 import { createOpponents } from './screens/opponents';
 import { createProfile } from './screens/profile';
 import { createSettings } from './screens/settings';
-import { defaultChoice } from './screens/setup';
+import { parseChoice } from '../game/save/setupChoice';
 import { createStats } from './screens/stats';
 import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
@@ -49,16 +49,34 @@ export class Shell {
     button(de.graphics.reload, () => window.location.reload(), 'primary')
   );
 
+  /** Nach dem Zurücksetzen gilt wieder die Vorauswahl. */
+  readonly forget: () => void;
+
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
     this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank());
+    const choice = parseChoice(app.save.setup);
+    let kept = JSON.stringify(choice);
+    /** Mit jedem Spiel merkt sich der Spielstand die Auswahl. */
+    const keep = (): void => {
+      const now = JSON.stringify(choice);
+      if (now === kept) return;
+      kept = now;
+      app.change((save) => void (save.setup = parseChoice(choice)));
+    };
+    this.forget = () => {
+      Object.assign(choice, parseChoice(undefined));
+      kept = JSON.stringify(choice);
+    };
     const views = new Map<ScreenId, HTMLElement>([['match', this.hud.stage]]);
     this.router = new Router(
       browserHistory(),
       (id) => (id === 'match' && !events.hasMatch() ? 'home' : id),
-      (id) => events.onScreen(id, views.get(id) as HTMLElement)
+      (id) => {
+        if (id === 'match') keep();
+        events.onScreen(id, views.get(id) as HTMLElement);
+      }
     );
     const { router } = this;
-    const choice = defaultChoice();
     this.home = createHome(router, app, choice);
     const screens: [ScreenId, FramedScreen][] = [
       ['home', this.home],

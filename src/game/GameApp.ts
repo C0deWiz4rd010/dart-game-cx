@@ -9,6 +9,7 @@ import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { NO_TWEAK, dressedSet, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
 import { hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
+import { pubGuests } from './career/calls';
 import { hitPicture } from '../ui/hitPicture';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
@@ -51,7 +52,7 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, nextUp, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -273,6 +274,7 @@ export class GameApp {
           const old = owned.find((decor) => decor.id === id);
           if (old) this.scene.bar.furnish(owned, old);
         },
+        call: (ids) => void (this.scene.bar.callers = ids),
         get site() {
           return app.site;
         },
@@ -310,6 +312,7 @@ export class GameApp {
         this.honours = [];
         this.store.reset();
         this.saved.clear();
+        this.ui.forget();
         this.applySave();
         this.ui.router.home();
       },
@@ -691,9 +694,8 @@ export class GameApp {
   }
 
   private pubCall(): BarCall {
-    const { career, stats, wallet } = this.save;
-    const next = openMatches(career)[0]?.opponent.id;
-    const guests = guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null);
+    const { career, wallet } = this.save;
+    const guests = pubGuests(this.save);
     const best = bestLeg(this.save);
     return {
       guests: guests.map((id) => ({ id, spec: FIGURES[id] })),
@@ -836,10 +838,18 @@ export class GameApp {
       title: t.done,
       lines: [this.tutorial.finished ? t.hit : t.missed],
       actions: [
-        { label: t.first, primary: true, run: () => this.endTutorial(() => void this.unlessOpen(() => this.play({ format: x01Format(301, 'single'), seats: [humanSeat(this.save.owner.name, 'owner'), botSeat(rivalById('heinz').name, 'heinz')] }), false)) },
+        { label: t.first, primary: true, run: () => this.endTutorial(() => void this.unlessOpen(() => this.playFirst(), false)) },
         { label: t.home, run: () => this.endTutorial(() => this.ui.router.leave()) }
       ]
     });
+  }
+
+  /** Das erste Match nach der Einführung zählt gleich für die Karriere, sofern Heinz dort noch aussteht. */
+  private playFirst(): void {
+    const { career } = this.save;
+    const match = openMatches(career).find(({ opponent }) => opponent.id === 'heinz' && !career.beaten.heinz);
+    if (career.tier === 'kneipe' && match) return this.playCareer(match);
+    this.play({ format: x01Format(301, 'single'), seats: [humanSeat(this.save.owner.name, 'owner'), botSeat(rivalById('heinz').name, 'heinz')] });
   }
 
   /** Auch wer überspringt, wird nicht noch einmal gefragt. */
@@ -1601,8 +1611,11 @@ export class GameApp {
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
     const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
     if (!next) return [{ ...back, primary: true }];
-    const label = next.kind === 'cup' ? careerDe.cup.next(this.save.career.cup?.round ?? 0) : careerDe.rematch;
-    return [{ label, primary: true, run: () => this.playCareer(next) }, back];
+    if (next.kind === 'cup') return [{ label: careerDe.cup.next(this.save.career.cup?.round ?? 0), primary: true, run: () => this.playCareer(next) }, back];
+    // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
+    const ahead = booking?.won ? nextUp(this.save.career) : null;
+    const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, run: () => this.playCareer(next) };
+    return ahead ? [{ label: careerDe.onTo(ahead.opponent.name), primary: true, run: () => this.playCareer(ahead) }, rematch, back] : [rematch, back];
   }
 
   /** Nach einem Sieg geht es zum Nächsten, sonst gibt es Revanche. */

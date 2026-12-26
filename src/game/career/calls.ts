@@ -1,0 +1,50 @@
+import { FIGURES, type FigureId } from '../characters/figures';
+import type { TargetId } from '../bar/places';
+import type { SiteId } from '../bar/sites';
+import { guestsOf } from '../bar/guests';
+import { isFull, offerOf } from '../extras/errands';
+import type { SaveV2 } from '../save/schema';
+import { nextUp, openMatches, type CareerMatch } from './career';
+import { MACHINE, nextStep, type LeagueStep } from './league';
+
+/** Was jemand im Raum gerade von einem will. */
+export interface Call {
+  /** Ein Match, das weiterführt. */
+  match: CareerMatch | null;
+  /** Der nächste Schritt der Arcade-Liga. */
+  league: LeagueStep | null;
+  /** Ein Auftrag: `n` ist der Fortschritt, `null` solange er nicht angenommen ist. */
+  errand: { id: string; n: number | null; target: number } | null;
+}
+
+type Known = Pick<SaveV2, 'career' | 'errands'>;
+
+const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | null => {
+  const open = openMatches(career);
+  if (site === 'halle') return open.find(({ kind, opponent }) => kind === 'cup' && opponent.baseId === id) ?? null;
+  return site === 'kneipe' ? (open.find(({ kind, opponent }) => kind === 'ladder' && opponent.id === id && !career.beaten[id]) ?? null) : null;
+};
+
+/** `null`, wenn dort nichts Neues wartet. */
+export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => {
+  const match = matchFor(save, site, id);
+  const step = site === 'spielhalle' ? nextStep(save.career) : null;
+  const league = step && id === (step.rivalId === MACHINE ? 'strikeomat' : step.rivalId) ? step : null;
+  const offer = site === 'halle' ? null : offerOf(save, id);
+  const errand = offer && (offer.n !== null || !isFull(save)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;
+  return match || league || errand ? { match, league, errand } : null;
+};
+
+/** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere ist immer dabei. */
+export const pubGuests = ({ career, stats }: Pick<SaveV2, 'career' | 'stats'>): FigureId[] => {
+  const next = nextUp(career)?.opponent.id;
+  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null);
+};
+
+/** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. */
+export const pubNews = (save: Known & Pick<SaveV2, 'stats'>): { match: CareerMatch | null; errands: number } => {
+  const calls = (['kalle', ...pubGuests(save)] as FigureId[]).map((id) => callOf(save, 'kneipe', id));
+  const free = calls.filter((call) => call?.errand?.n === null).length;
+  const next = nextUp(save.career);
+  return { match: next?.kind === 'ladder' ? next : null, errands: free };
+};

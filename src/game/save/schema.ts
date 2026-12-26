@@ -12,6 +12,7 @@ import { parseSetStats, type SetStats } from '../darts/setStats';
 import { ASSIST_IDS, type AssistId } from '../throw/assist';
 import { BARREL_TYPES } from '../throw/dartStats';
 import type { InputKind } from '../throw/timing';
+import { parseChoice, type SetupChoice } from './setupChoice';
 
 export type Handedness = 'left' | 'right';
 export type QualitySetting = 'auto' | 'low' | 'medium' | 'high';
@@ -156,6 +157,8 @@ export interface SaveV2 {
   unseen?: Honoured[];
   /** Einführungen, die schon weggetippt sind. */
   tips?: TipId[];
+  /** Zuletzt gewählte Regeln und Gegner im freien Spiel. Fehlt in älteren Ständen. */
+  setup?: SetupChoice;
   /** Aufträge der Gäste, siehe `extras/`. Die vier folgenden fehlen in älteren Ständen. */
   errands?: ErrandState;
   /** Bester Durchgang je Format zum Nachspielen. */
@@ -374,6 +377,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.honour === undefined ? {} : { honour: parseHonour(raw.honour) }),
     ...(raw.coasters === undefined ? {} : { coasters: parseCoasters(raw.coasters) }),
     ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
+    ...(raw.setup !== undefined && { setup: parseChoice(raw.setup) }),
     ...(Array.isArray(raw.tips) && { tips: TIP_IDS.filter((id) => (raw.tips as unknown[]).includes(id)) }),
     ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
