@@ -14,6 +14,8 @@ export interface CardContent {
   lines?: string[];
   /** Zeilen mit Bezeichnung und je einem Wert pro Platz. */
   table?: { head: string[]; rows: string[][] };
+  /** Bild unter den Zeilen, etwa die Treffer. */
+  picture?: HTMLElement;
   actions: CardAction[];
   /** Unten statt in der Mitte, damit die Figur dahinter zu sehen ist. */
   low?: boolean;
@@ -297,6 +299,7 @@ export class Hud {
     };
     add('h2', content.title).id = 'card-title';
     for (const line of content.lines ?? []) add('p', line);
+    if (content.picture) parts.push(content.picture);
     if (content.table) {
       const table = add('table');
       table.classList.toggle('wide', content.table.head.length > 2);

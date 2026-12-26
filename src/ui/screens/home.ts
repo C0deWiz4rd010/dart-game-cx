@@ -1,3 +1,4 @@
+import { playerLevel, rpgOf } from '../../game/rpg/player';
 import { RIVALS } from '../../game/ai/roster';
 import { isCupId, matchById } from '../../game/career/career';
 import type { MatchState } from '../../game/flow/matchFlow';
@@ -9,7 +10,7 @@ import { coinChip, picture, pictureCss, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
-import { avatarDe } from '../texts/avatar.de';
+import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
@@ -46,6 +47,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
 
   /** Leiste über der Bühne und das Namensschild des Gegners. */
   const stage = (): Node[] => {
+    const own = playerLevel(rpgOf(app.save)).level;
     const round = (id: IconId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': text, title: text, onclick: run }, icon(id));
     const name = h('strong');
     const motto = h('span');
@@ -62,7 +64,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       h(
         'nav',
         { class: 'topbar', 'aria-label': t.more },
-        h('button', { type: 'button', class: 'me', title: avatarDe.title, 'aria-label': `${avatarDe.title}: ${app.save.owner.name}`, onclick: go('avatar') }, icon('head'), h('span', {}, app.save.owner.name)),
+        h('button', { type: 'button', class: 'me', title: rpgDe.sheet.title, 'aria-label': `${rpgDe.sheet.title}: ${app.save.owner.name}, ${rpgDe.level(own)}`, onclick: go('profile') }, icon('head'), h('span', {}, app.save.owner.name), h('b', { 'aria-hidden': 'true' }, String(own))),
         coinChip(app.save.wallet.coins),
         round('gear', de.nav.settings, go('settings')),
         round('help', de.nav.help, go('help'))

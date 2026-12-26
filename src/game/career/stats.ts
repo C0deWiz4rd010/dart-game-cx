@@ -7,6 +7,7 @@ import { boardOf, type BoardSpec } from '../rules/board';
 import { isFinishDart } from '../rules/checkout';
 import { applyDart, beginVisit, type ScoredDart } from '../rules/x01';
 import { defaultSave, type LegLog, type LifetimeStats } from '../save/schema';
+import type { TraitId } from '../rpg/state';
 import { goalById } from './dailyGoal';
 
 export const HIGH_FINISH = 100;
@@ -32,6 +33,9 @@ export interface RecorderSetup {
 
 export interface Recorder extends RecorderSetup {
   seat: Seat;
+  /** Dart-Set dieses Matches, `null` in älteren Ständen. */
+  setId: string | null;
+  trait: TraitId | null;
   mode: ModeId;
   duel: boolean;
   board: BoardSpec;
@@ -166,6 +170,8 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
   const rec: Recorder = {
     ...setup,
     seat: own,
+    setId: state.seats[own].gear?.set ?? null,
+    trait: state.seats[own].gear?.trait ?? null,
     mode: state.format.mode,
     duel: others.length > 0,
     board: boardOf(state.format),

@@ -288,6 +288,8 @@ export const de = {
     ownName: 'Dein Name',
     start: 'Punkte',
     out: 'Schluss',
+    fair: 'Gleiche Bedingungen',
+    fairText: 'Training, Schliff, Teile und Talente bleiben dann außen vor.',
     legs: 'Legs zum Sieg',
     strength: 'Stärke',
     strengths: { '0': 'Wie im Leben', '15': 'Stärker', '30': 'Viel stärker' } as Record<string, string>,

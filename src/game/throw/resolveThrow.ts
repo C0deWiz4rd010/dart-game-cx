@@ -15,6 +15,8 @@ export interface ThrowInput {
   assist: Assist;
   /** Fehlt bei der Sisalscheibe. */
   board?: BoardSpec;
+  /** Faktoren aus Training und Eigenart, siehe `rpg/gear.ts`. */
+  tweak?: { residual: number; window: number };
 }
 
 export interface ThrowBreakdown {
@@ -35,15 +37,16 @@ const FALLBACK_ANGLE = Math.PI / 4;
 
 export const resolveThrow = (input: ThrowInput, rng: Rng): RawLanding => {
   const params = throwParams(input.dart);
+  const { residual, window } = input.tweak ?? { residual: 1, window: 1 };
   const { flightM } = input.board ?? STEEL;
-  const timing = evaluateTiming(input.holdMs, input.calibrationMs, params.windowMs, input.assist);
+  const timing = evaluateTiming(input.holdMs, input.calibrationMs, params.windowMs * window, input.assist);
   const x = input.aim.x + input.swayShown.x;
   const y = input.aim.y + input.swayShown.y;
   const angle = solveAngle(params.speedMs, y, flightM) ?? FALLBACK_ANGLE;
   const speed = params.speedMs * (1 + TUNING.speedPerMs * timing.effectiveMs);
   const thrown = angle + TUNING.angleRadPerMs * timing.effectiveMs;
   const timingMm = landingY(speed, thrown, flightM) - landingY(params.speedMs, angle, flightM);
-  const residualMm = { x: rng.gauss() * params.residualMm, y: rng.gauss() * params.residualMm };
+  const residualMm = { x: rng.gauss() * params.residualMm * residual, y: rng.gauss() * params.residualMm * residual };
   return {
     point: { x: x + residualMm.x, y: y + timingMm + residualMm.y },
     flightMs: flightMs(speed, thrown, flightM),

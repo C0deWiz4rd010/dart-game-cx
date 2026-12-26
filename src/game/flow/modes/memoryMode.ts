@@ -26,6 +26,8 @@ export interface MemoryState extends Tally {
   shown: number;
   dark: boolean;
   ms: number;
+  /** So lange steht jede Lampe. */
+  showMs: number;
 }
 
 const shuffled = (list: readonly number[], next: () => number): number[] => {
@@ -51,7 +53,7 @@ const gain = (from: number, segment: number | null, power: number): number => {
 /** Die Scheibe zeigt eine Folge von Zahlen, danach fragt sie nach drei davon. Jede Runde wird die Folge länger. */
 export const memoryMode: ModeEngine<MemoryState> = {
   id: 'memory',
-  init: (_format, seats, seed) => ({ ...newTally(seats, MEMORY_ROUNDS), seed, order: [], asked: [0, 0, 0], guess: [], shown: -1, dark: false, ms: 0 }),
+  init: ({ perks }, seats, seed) => ({ ...newTally(seats, MEMORY_ROUNDS), seed, order: [], asked: [0, 0, 0], guess: [], shown: -1, dark: false, ms: 0, showMs: SHOW_MS + (perks?.glow ? 300 : 0) }),
   beginVisit: (old, seat) => {
     const state = openTally(old, seat);
     const round = roundOf(state.rounds, seat);
@@ -65,8 +67,8 @@ export const memoryMode: ModeEngine<MemoryState> = {
   tick: (state, dtMs) => {
     if (state.shown < 0) return state;
     const ms = state.ms + dtMs;
-    const shown = Math.floor(ms / SHOW_MS);
-    return { ...state, ms, shown: shown < state.order.length ? shown : -1, dark: ms % SHOW_MS > SHOW_MS - GAP_MS };
+    const shown = Math.floor(ms / state.showMs);
+    return { ...state, ms, shown: shown < state.order.length ? shown : -1, dark: ms % state.showMs > state.showMs - GAP_MS };
   },
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);

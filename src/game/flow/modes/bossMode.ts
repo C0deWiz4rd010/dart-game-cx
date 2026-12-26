@@ -27,6 +27,9 @@ export interface BossState extends Tally {
   turn: number;
   /** So lange zielt dieser Spieler in seiner Aufnahme schon. */
   seenMs: number;
+  /** Zugaben aus Talenten in ms. */
+  extraMs: number;
+  glimpseMs: number;
 }
 
 const shuffled = <T>(list: readonly T[], seed: number): T[] => {
@@ -69,20 +72,23 @@ export const bossRound = ({ seed, stage, rounds }: BossState, seat: number): Bos
 /** Duell mit dem DART-O-MAT: Punkte sammeln, das Leuchtfeld zählt vierfach, und der Automat trickst. */
 export const bossMode: ModeEngine<BossState> = {
   id: 'boss',
-  init: ({ stage }, seats, seed) => ({ ...newTally(seats, BOSS_ROUNDS), seed, stage: stage ?? 1, turn: 0, seenMs: 0 }),
+  init: ({ stage, perks }, seats, seed) => ({
+    ...newTally(seats, BOSS_ROUNDS), seed, stage: stage ?? 1, turn: 0, seenMs: 0,
+    extraMs: perks?.time ? 1500 : 0, glimpseMs: BOSS_GLIMPSE_MS + (perks?.glow ? 800 : 0)
+  }),
   beginVisit: (state, seat) => ({ ...openTally(state, seat), turn: seat, seenMs: 0 }),
   applyDart: (state, seat, dart) => {
     const lit = fieldOf(dart).segment === bossRound(state, seat).target;
     return { ...tallyDart(state, seat, dart.points * (lit ? BOSS_TIMES : 1), { hit: lit }), restartClock: true };
   },
-  timeLimitMs: (state) => (bossRound(state, state.turn).tricks.includes('rush') ? RUSH_MS[state.stage] : null),
+  timeLimitMs: (state) => (bossRound(state, state.turn).tricks.includes('rush') ? RUSH_MS[state.stage] + state.extraMs : null),
   // Zu langsam: Der Rest der Aufnahme verfällt.
   onTimeout: (state) => tallyDart(state, state.turn, 0, { visitOver: true }),
-  tick: (state, dtMs) => (state.seenMs < BOSS_GLIMPSE_MS && bossRound(state, state.turn).tricks.includes('dark') ? { ...state, seenMs: state.seenMs + dtMs } : state),
+  tick: (state, dtMs) => (state.seenMs < state.glimpseMs && bossRound(state, state.turn).tricks.includes('dark') ? { ...state, seenMs: state.seenMs + dtMs } : state),
   lights: (state, seat) => {
     const { lamp, tricks } = bossRound(state, seat);
     const dark = tricks.includes('dark');
-    return { targets: dark && state.seenMs >= BOSS_GLIMPSE_MS ? [] : wedge(lamp), painted: new Map(), dark };
+    return { targets: dark && state.seenMs >= state.glimpseMs ? [] : wedge(lamp), painted: new Map(), dark };
   },
   worth: (state, seat, field) => field.score * (field.segment === bossRound(state, seat).target ? BOSS_TIMES : 1),
   leader: ({ points }) => points.indexOf(Math.max(...points)),

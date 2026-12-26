@@ -17,6 +17,8 @@ export interface JackpotState extends Tally {
   jackpot: number;
   /** Zahlen in der Reihenfolge, in der sie gesperrt werden. */
   order: number[];
+  /** Einmal je Match bleibt die Hälfte des Topfs, nur für den ersten Platz mit dem Talent. */
+  second: boolean;
 }
 
 /** Nummer des nächsten Darts ab 1, zugleich sein Faktor. */
@@ -33,7 +35,7 @@ const gain = (state: JackpotState, segment: number | null, score: number): numbe
 /** Jeder Dart zählt mehr als der letzte, aber immer mehr Zahlen sind rot. Wer Rot oder nichts trifft, verliert den Topf. */
 export const jackpotMode: ModeEngine<JackpotState> = {
   id: 'jackpot',
-  init: (_format, seats, seed) => ({ ...newTally(seats, JACKPOT_ROUNDS), seed, pot: 0, jackpot: START_POT, order: [] }),
+  init: ({ perks }, seats, seed) => ({ ...newTally(seats, JACKPOT_ROUNDS), seed, pot: 0, jackpot: START_POT, order: [], second: perks?.second ?? false }),
   beginVisit: (old, seat) => {
     const state = openTally(old, seat);
     // In einer Runde sind für alle dieselben Zahlen gesperrt.
@@ -44,6 +46,11 @@ export const jackpotMode: ModeEngine<JackpotState> = {
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);
     const more = gain(state, field.segment, field.score);
+    // Das Talent gehört dem Besitzer, und der sitzt gegen Gegner immer auf Platz 0.
+    if (more === null && state.second && seat === 0 && state.pot > 1) {
+      const kept = Math.floor(state.pot / 2);
+      return { ...tallyDart({ ...state, pot: 0, second: false, jackpot: state.jackpot + state.pot - kept }, seat, kept, { visitOver: true, hit: false }), points: kept };
+    }
     if (more === null) return { ...tallyDart({ ...state, pot: 0, jackpot: state.jackpot + state.pot }, seat, 0, { visitOver: true }), points: 0 };
     const pot = state.pot + more;
     const next = { ...state, jackpot: field.segment === 25 ? START_POT : state.jackpot, pot };

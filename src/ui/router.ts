@@ -1,4 +1,4 @@
-export type ScreenId = 'home' | 'opponents' | 'modes' | 'match' | 'workshop' | 'avatar' | 'career' | 'stats' | 'settings' | 'help' | 'credits' | 'bar' | 'league';
+export type ScreenId = 'home' | 'opponents' | 'modes' | 'match' | 'workshop' | 'avatar' | 'career' | 'stats' | 'settings' | 'help' | 'credits' | 'bar' | 'league' | 'profile';
 
 export interface Screen {
   readonly el: HTMLElement;

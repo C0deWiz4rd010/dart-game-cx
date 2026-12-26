@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DartSet } from '../darts/catalogue';
+import { lookKey, type DressedSet } from '../rpg/gear';
 import { bodyU, dartForm, type DartForm } from '../darts/form';
 import { loadTexture } from './assets';
 import { FLIGHT_LENGTH, FLIGHT_WIDTH, GRIP_Z } from './dartShape';
+import { refined } from './dartFinish';
 
 // Spitze im Ursprung, vorne = +Z, Körper entlang −Z.
 
@@ -89,12 +91,14 @@ export interface DartView {
 }
 
 interface CacheEntry {
-  set: DartSet;
+  set: DressedSet;
   geometry: DartGeometry;
   body: THREE.MeshStandardMaterial;
   flight: THREE.MeshStandardMaterial;
   users: number;
   ready: Promise<void>;
+  /** Eigenes Farbbild mit Veredelung oder Gravur, das kein anderes Set benutzt. */
+  own: THREE.Texture | null;
 }
 
 /** So viele unbenutzte Modelle bleiben liegen. Neu gebaut werden müsste sonst mitten im Wurf. */
@@ -124,8 +128,8 @@ export class DartModelCache {
   }
 
   /** Hand und Scheibe liegen in verschiedenen Szenen. Teilten sie ein Material, wechselte es in jedem Bild das Programm. */
-  acquire(set: DartSet, place: 'hand' | 'board' = 'board'): DartView {
-    const key = `${place}|${set.id}${this.soft ? '|soft' : ''}`;
+  acquire(set: DressedSet, place: 'hand' | 'board' = 'board'): DartView {
+    const key = `${place}|${lookKey(set)}${this.soft ? '|soft' : ''}`;
     const entry = this.entries.get(key) ?? this.create(set);
     entry.users += 1;
     // Zuletzt benutzte stehen hinten.
@@ -155,14 +159,15 @@ export class DartModelCache {
     };
   }
 
-  private create(set: DartSet): CacheEntry {
+  private create(set: DressedSet): CacheEntry {
     const entry: CacheEntry = {
       set,
       geometry: buildDartGeometry(set, this.soft),
       body: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.36 }),
       flight: new THREE.MeshStandardMaterial({ color: set.flight.colors.ground, metalness: 0, roughness: 0.42, side: THREE.DoubleSide }),
       users: 0,
-      ready: Promise.resolve()
+      ready: Promise.resolve(),
+      own: null
     };
     if (typeof document !== 'undefined') entry.ready = this.paint(entry);
     return entry;
@@ -194,12 +199,14 @@ export class DartModelCache {
   }
 
   /** Legt die in Blender gebackenen Bilder auf. Was fehlt, bleibt einfarbig. */
-  private async paint({ set, body, flight }: CacheEntry): Promise<void> {
+  private async paint(entry: CacheEntry): Promise<void> {
+    const { set, body, flight } = entry;
     const loading = this.pictures.get(set.id) ?? loadPictures(set.id);
     this.pictures.set(set.id, loading);
     const maps = await loading;
     if (maps.colour) {
-      body.map = maps.colour;
+      entry.own = set.look ? refined(maps.colour, set.look) : null;
+      body.map = entry.own ?? maps.colour;
       body.vertexColors = false;
     }
     body.normalMap = maps.normal;
@@ -222,7 +229,8 @@ export class DartModelCache {
   }
 }
 
-const disposeEntry = ({ geometry, body, flight }: CacheEntry): void => {
+const disposeEntry = ({ geometry, body, flight, own }: CacheEntry): void => {
+  own?.dispose();
   geometry.body.dispose();
   geometry.flight.dispose();
   body.dispose();

@@ -5,6 +5,11 @@ import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
 import { careerLines } from '../ui/hud/careerCard';
+import { NO_TWEAK, dressedSet, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
+import { hasTalent, playerLevel, rpgOf } from './rpg/player';
+import { hitPicture } from '../ui/hitPicture';
+import type { PracticeState } from './flow/modes/practiceMode';
+import { rpgDe } from '../ui/texts/rpg.de';
 import { stepName } from '../ui/screens/league';
 import { leagueDe } from '../ui/texts/league.de';
 import { LEAGUE, MACHINE, isLeagueId, isOpenStep, leagueConfig, nextStep, stepByMatch, type LeagueStep } from './career/league';
@@ -33,7 +38,7 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { COINS, bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, withDaily } from './career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -44,7 +49,7 @@ import { FIGURES, type FigureId } from './characters/figures';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
-import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
+import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
@@ -52,7 +57,7 @@ import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, ma
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
-import { canFinish } from './rules/checkout';
+import { canFinish, isFinishDart } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
 import { BOARD_MM, STEEL, boardOf, type BoardId, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
@@ -101,7 +106,7 @@ const TOAST_MS = 700;
 const HIT_PAUSE_MS = 60;
 /** In Werkstatt und Editor steht die Kneipe still, dort zählt das Modell im Vordergrund. */
 const STILL_EVERY = 12;
-const STILL_SCREENS: readonly ScreenId[] = ['workshop', 'avatar'];
+const STILL_SCREENS: readonly ScreenId[] = ['workshop', 'avatar', 'profile'];
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -169,6 +174,8 @@ export class GameApp {
   private entrance: Promise<void> = Promise.resolve();
   /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
   private featCoins = 0;
+  /** Erfahrung aus diesem Match. */
+  private gainedXp = 0;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
@@ -191,6 +198,7 @@ export class GameApp {
   private shownTime = '';
   /** Doppel, Triple und Bull in Folge. */
   private strongStreak = 0;
+  private dartMemo: { key: string; set: DressedSet } | null = null;
   private sway: { key: string; phases: SwayPhases } | null = null;
   private swayShown: PointMm = NO_SWAY;
   private lastFrame = 0;
@@ -368,11 +376,52 @@ export class GameApp {
     return match?.seats[match.seat].profile ?? 'owner';
   }
 
+  /** Schreibt jedem Menschen Pfeil und Werte an den Platz. Danach ändert sich im Match nichts mehr daran. */
+  private equipped(cfg: MatchConfig): MatchConfig {
+    const { format } = cfg;
+    const seats = cfg.seats.map((seat): SeatConfig => {
+      if (!seat.profile) return seat;
+      const own = seat.profile === 'owner' && !format.fair;
+      return { ...seat, gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
+    });
+    const rpg = rpgOf(this.save);
+    const perks = {
+      ...(hasTalent(rpg, 'langeLeitung') && { time: true as const }),
+      ...(hasTalent(rpg, 'nachgluehen') && { glow: true as const }),
+      ...(hasTalent(rpg, 'zweiteChance') && { second: true as const })
+    };
+    const { perks: _old, ...plain } = format;
+    const alone = seats.filter(({ profile }) => profile !== null).length === 1;
+    return { ...cfg, seats, format: alone && !format.fair && Object.keys(perks).length > 0 ? { ...plain, perks } : plain };
+  }
+
+  /** Was Training und Eigenart an genau diesem Dart ändern. */
+  private tweak(aim: PointMm): Tweak {
+    const { match } = this;
+    const gear = match?.seats[match.seat].gear;
+    if (!match || !gear) return NO_TWEAK;
+    const last = match.visitDarts[match.visitDarts.length - 1];
+    const { mode, out } = match.format;
+    const finishing = !match.playoff && mode === 'x01' && isFinishDart((match.mode as X01State).rests[match.seat], out ?? 'double');
+    return tweakOf(gear, { dart: match.dartInVisit, missed: last !== undefined && last.points === 0, aimed: boardOf(match.format).fieldAt(aim), finishing });
+  }
+
+  /** Der eigene Pfeil mit Teilen, Veredelung und den Werten dieses Matches. Wird in jedem Bild gebraucht, darum gemerkt. */
+  private ownDart(): DartSet {
+    const { match, save } = this;
+    const gear = match?.seats[match.seat].gear;
+    const key = `${save.revision}|${this.throwerId}|${match?.matchId}|${match?.seat}`;
+    if (this.dartMemo?.key === key) return this.dartMemo.set;
+    const dressed = this.throwerId === 'owner' ? dressedSet(save, gear?.set ?? this.thrower.dart.barrelId) : dartSetById(gear?.set ?? this.thrower.dart.barrelId);
+    this.dartMemo = { key, set: gear ? { ...dressed, stats: gear.stats } : dressed };
+    return this.dartMemo.set;
+  }
+
   /** Dart des Werfers oder seines Gegners. */
   private dartOf(bot: boolean): DartSet {
     const { match } = this;
     const rivalId = bot && match ? (match.seats[match.seat].rivalId ?? match.seats.find((seat) => seat.rivalId !== null)?.rivalId) : null;
-    return dartSetById(rivalId ? (this.career?.opponent.dart ?? rivalById(rivalId).dart) : this.thrower.dart.barrelId);
+    return rivalId ? dartSetById(this.career?.opponent.dart ?? rivalById(rivalId).dart) : this.ownDart();
   }
 
   private figureOf(who: ProfileId): FigureSpec {
@@ -468,11 +517,12 @@ export class GameApp {
     const holdMs = machine.holdMs(now);
     const params = throwParams(this.dartOf(false).stats);
     const { assist } = this;
+    const tweak = this.tweak(machine.aim);
     if (holding) {
       const key = dartKey(match);
       const id = JSON.stringify(key);
       if (this.sway?.key !== id) this.sway = { key: id, phases: swayPhases(streamFor(key, 'sway')) };
-      this.swayShown = swayAt(holdMs, params.swayMm * assist.sway, this.sway.phases);
+      this.swayShown = swayAt(holdMs, params.swayMm * assist.sway * tweak.sway, this.sway.phases, tweak.tiredMs);
     } else {
       this.swayShown = NO_SWAY;
     }
@@ -480,7 +530,7 @@ export class GameApp {
     // Der Zoom bleibt bis zum Einschlag stehen.
     this.scene.focus(holding || (human && this.flights.active.length > 0) ? machine.aim : null);
     // Der Ring zeigt die echte Zeit. Die Kalibrierung gleicht erst beim Wurf aus, sonst höbe sie sich selbst auf.
-    const inWindow = holding && assist.showRing && evaluateTiming(holdMs, 0, params.windowMs, assist).effectiveMs === 0;
+    const inWindow = holding && assist.showRing && evaluateTiming(holdMs, 0, params.windowMs * tweak.window, assist).effectiveMs === 0;
     this.scene.setAim(
       {
         aim: { x: machine.aim.x + this.swayShown.x, y: machine.aim.y + this.swayShown.y },
@@ -692,7 +742,7 @@ export class GameApp {
   }
 
   private play({ format, seats }: MatchRequest): void {
-    this.open(format, seats, (runner) => runner.start(matchConfig(format, seats, newMatchSeed())));
+    this.open(format, seats, (runner) => runner.start(this.equipped(matchConfig(format, seats, newMatchSeed()))));
   }
 
   // --- Tutorial --------------------------------------------------------------
@@ -748,13 +798,13 @@ export class GameApp {
     // Sonst ließe sich ein verlorenes Turniermatch durch neues Antreten ungeschehen machen.
     if (match.kind === 'cup' && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
-    this.open(cfg.format, cfg.seats, (runner) => runner.start(cfg), match);
+    this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)), match);
   }
 
   private playLeague(step: LeagueStep): void {
     if (!isOpenStep(this.save.career, step)) return;
     const cfg = leagueConfig(this.save.career, step, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
-    this.open(cfg.format, cfg.seats, (runner) => runner.start(cfg));
+    this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)));
   }
 
   private closeMatch(): void {
@@ -763,6 +813,7 @@ export class GameApp {
     this.career = null;
     this.booking = null;
     this.featCoins = 0;
+    this.gainedXp = 0;
     this.news = [];
     this.feats = [];
     this.runner?.dispose();
@@ -889,15 +940,20 @@ export class GameApp {
   private book(rec: Recorder): void {
     this.store.update((save) => {
       const booking = bookRecord(save, rec);
-      this.featCoins += booking.coins - (booking.dailyDone ? COINS.daily : 0);
-      this.announce(booking.achievements, booking.dailyDone);
+      this.gainedXp += booking.xp;
+      const daily = booking.dailyDone ? dailyCoins(rpgOf(save)) : 0;
+      this.featCoins += booking.coins - daily;
+      this.announce(booking.achievements, daily, [
+        ...(booking.levelUp ? [rpgDe.levelUp(booking.levelUp)] : []),
+        ...(booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : [])
+      ]);
       Object.assign(save, booking.save);
     });
     this.recorder = emptied(rec);
   }
 
-  private announce(achievements: readonly string[], dailyDone = false): void {
-    const daily = dailyDone ? [careerDe.daily.reached(COINS.daily)] : [];
+  private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly string[] = []): void {
+    const daily = [...(dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups];
     const lines = [...achievements.map(careerDe.achievements.unlocked), ...daily];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
@@ -1028,7 +1084,7 @@ export class GameApp {
     this.audio.play(this.arcade ? ({ bust: 'arcadeBust', oneEighty: 'arcadeMax', win: 'arcadeWin' } as const)[id] : id);
     if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
     if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
-    if (kind === 'matchWin' && own && this.venue === 'halle') this.scene.setConfetti(true);
+    if (kind === 'matchWin' && own && (this.venue === 'halle' || hasTalent(rpgOf(this.save), 'konfetti'))) this.scene.setConfetti(true);
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -1077,7 +1133,7 @@ export class GameApp {
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
-        if (this.venue === 'halle' && this.visitResult(state).score >= 100 && this.visitResult(state).score < 180) this.crowd(bot ? 0.35 : 0.6);
+        if (this.venue === 'halle' && this.visitResult(state).score >= (hasTalent(rpgOf(this.save), 'heimspiel') ? 80 : 100) && this.visitResult(state).score < 180) this.crowd(bot ? 0.35 : 0.6);
         this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
@@ -1214,6 +1270,7 @@ export class GameApp {
     this.hush();
     this.scene.lowerArm();
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
+    const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
       title:
         winner === null
@@ -1226,8 +1283,10 @@ export class GameApp {
         ...(best ? [de.card.best] : []),
         ...careerLines(this.booking, this.featCoins),
         ...(this.feats.length > 0 ? [careerDe.achievements.summary(this.feats)] : []),
-        ...this.news
+        ...this.news,
+        ...(this.gainedXp > 0 ? [rpgDe.gain(this.gainedXp, playerLevel(rpgOf(this.save)))] : [])
       ],
+      ...(tried && { picture: hitPicture(tried.hits, format.board) }),
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
@@ -1244,10 +1303,10 @@ export class GameApp {
           primary: true,
           run: () => {
             this.ui.hud.hideCard();
-            this.open(format, seats, (runner) => runner.start(rematchConfig(state, newMatchSeed())));
+            this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        { label: de.card.modes, run: () => this.ui.router.leave() }
+        tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     });
   }
@@ -1315,11 +1374,12 @@ export class GameApp {
     if (!match || !runner || !this.canHold) return;
     this.hush();
     const key = dartKey(match);
+    const tweak = this.tweak(aim);
     const raw = resolveThrow(
-      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format) },
+      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format), tweak },
       streamFor(key, 'skill')
     );
-    const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board }, streamFor(key, 'settle'));
+    const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
     if (assist.timing > 0) {
       const { rawMs } = raw.breakdown.timing;
       const profile = this.throwerId;
@@ -1383,6 +1443,8 @@ export class GameApp {
       strongStreak: this.strongStreak,
       board: board.id
     });
+    // Der Meisterschliff klingt nach.
+    if (!bot && (this.ownDart() as DressedSet).look?.engraved && settled.kind === 'stuck') this.audio.play('good', { gain: 0.16, rate: 1.9 });
     for (const { id, gain, rate } of sounds) this.audio.play(id, { gain, rate, pan: (0.3 * x) / BOARD_MM.edge });
     const touched = sounds[0].id === 'wire' || sounds[0].id === 'bounce';
     if (!bot) buzz(isStrong(settled) ? 'strong' : touched ? 'wire' : 'land', this.save.settings.vibration);

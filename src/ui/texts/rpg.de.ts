@@ -1,0 +1,115 @@
+import type { LevelProgress } from '../../game/rpg/setLevel';
+import type { PartKind } from '../../game/rpg/parts';
+import type { BranchId, TalentId } from '../../game/rpg/player';
+import type { FinishId, SkillId, StatId, TraitId } from '../../game/rpg/state';
+
+/** Texte für Stufen, Werkbank, Training und Talente. */
+export const rpgDe = {
+  level: (n: number) => `Stufe ${n}`,
+  levelUp: (n: number) => `Du bist jetzt Stufe ${n}!`,
+  setUp: (name: string, n: number) => `${name} steigt auf Stufe ${n}`,
+  xp: (n: number) => `${n.toLocaleString('de')} Erfahrung`,
+  toNext: (n: number, level: number) => `Noch ${n.toLocaleString('de')} bis Stufe ${level}`,
+  top: 'Höchste Stufe erreicht',
+  gain: (n: number, { level, xp, to }: LevelProgress) => `+${n} Erfahrung, ${to === null ? 'höchste Stufe erreicht' : `noch ${(to - xp).toLocaleString('de')} bis Stufe ${level + 1}`}`,
+  stats: { precision: 'Präzision', stability: 'Ruhe', speed: 'Tempo', forgiveness: 'Nachsicht' } as Record<StatId, string>,
+
+  tabs: { set: 'Set', parts: 'Teile', polish: 'Schliff', record: 'Statistik' },
+  bench: {
+    title: 'Werkbank',
+    now: 'Jetzt',
+    before: 'Vorher',
+    limit: 'Höchstens 90',
+    radar: 'Werte als Netz',
+    sources: { set: 'Set', polish: 'Schliff', parts: 'Teile', training: 'Training' },
+    original: 'Original',
+    originalText: 'Das Teil, mit dem das Set kam',
+    kinds: { tip: 'Spitze', shaft: 'Schaft', flight: 'Flight' } as Record<PartKind, string>,
+    parts: {
+      nadelspitze: 'Nadelspitze', griffspitze: 'Griffspitze', kegelspitze: 'Kegelspitze',
+      kurzschaft: 'Kurzer Schaft', langschaft: 'Langer Schaft', rillenschaft: 'Rillenschaft',
+      breitfluegel: 'Breite Flügel', schmalfluegel: 'Schmale Flügel', tropfenfluegel: 'Tropfenflügel'
+    } as Record<string, string>,
+    shift: (up: string, down: string, n: number) => `+${n} ${up}, −${n} ${down}`,
+    softTip: 'Am Automaten steckt immer eine Kunststoffspitze. Der Wert der Spitze gilt trotzdem.',
+    buy: (price: string) => `Kaufen: ${price}`,
+    missing: (price: string) => `${price}, dafür fehlen Münzen`,
+    saved: 'Zusammenstellungen',
+    slot: (n: number) => `Platz ${n}`,
+    save: 'Merken',
+    load: 'Anbauen',
+    empty: 'leer',
+    points: (free: number, all: number) => (all === 0 ? 'Ab Stufe 2 gibt es Schliffpunkte.' : `${free} von ${all} Schliffpunkten frei. Höchstens zwei je Wert, umlegen geht jederzeit.`),
+    more: (name: string) => `${name} schleifen`,
+    less: (name: string) => `Schliff von ${name} zurücknehmen`,
+    finish: 'Veredelung',
+    noFinish: 'So, wie es gebaut wurde',
+    finishText: { gold: 'Warm glänzend wie ein Pokal', schwarzchrom: 'Dunkel und kühl', anlauf: 'Regenbogen wie heißer Stahl' } as Record<FinishId, string>,
+    noTrait: 'Dieses Set bleibt, wie es ist',
+    strip: 'Alles zurück auf Original',
+    tryOn: (name: string) => `${name} ist nur zur Ansicht angebaut.`,
+    hits: (n: number) => `Trefferbild mit ${n} Pfeilen`,
+    spread: (mm: number) => `Streuung ${mm} mm`,
+    back: 'Zur Werkbank',
+    finishes: { gold: 'Gold', schwarzchrom: 'Schwarzchrom', anlauf: 'Anlauffarben' } as Record<FinishId, string>,
+    none: 'Keine',
+    trait: 'Eigenart',
+    traits: {
+      zweiterAtem: ['Zweiter Atem', 'Nach einem Fehlwurf ist die Hand ruhiger'],
+      magnetisch: ['Magnetisch', 'Prallt seltener ab'],
+      fruehstarter: ['Frühstarter', 'Mehr Zeit beim ersten Dart einer Aufnahme'],
+      schlussakt: ['Schlussakt', 'Ruhiger beim dritten Dart'],
+      bullenauge: ['Bullenauge', 'Genauer beim Zielen aufs Bull'],
+      doppelnase: ['Doppelnase', 'Genauer beim Zielen auf ein Doppel'],
+      dauerlaeufer: ['Dauerläufer', 'Der Arm wird später müde'],
+      gluecksbringer: ['Glücksbringer', '3 Münzen für jedes gewonnene Leg']
+    } as Record<TraitId, readonly [string, string]>,
+    from: (level: number) => `Ab Stufe ${level}`,
+    master: 'Meisterschliff',
+    masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein eigener Klang.',
+    test: 'Probewurf',
+    testText: 'Fünf Pfeile mit Trefferbild'
+  },
+
+  skills: {
+    auge: ['Auge', 'Weniger Streuung'],
+    ruhe: ['Ruhe', 'Weniger Schwanken'],
+    arm: ['Arm', 'Schnellerer Pfeil'],
+    timing: ['Timing', 'Mehr Zeit zum Loslassen'],
+    nerven: ['Nerven', 'Ruhiger beim Schlusswurf'],
+    ausdauer: ['Ausdauer', 'Der Arm wird später müde']
+  } as Record<SkillId, readonly [string, string]>,
+
+  sheet: {
+    title: 'Spielerbogen',
+    look: 'Aussehen ändern',
+    favourite: 'Lieblingspfeil',
+    noFavourite: 'Noch keiner',
+    throws: (n: number) => `${n.toLocaleString('de')} Würfe`,
+    values: 'Werte mit diesem Pfeil',
+    skills: 'Fertigkeiten',
+    skillOf: (n: number) => `${n} von 6`
+  },
+
+  talents: {
+    title: 'Talente',
+    points: (n: number) => (n === 0 ? 'Alle drei Stufen gibt es einen Talentpunkt.' : n === 1 ? 'Du hast einen Talentpunkt frei.' : `Du hast ${n} Talentpunkte frei.`),
+    learn: 'Lernen',
+    learned: 'Gelernt',
+    branches: { kneipe: 'Kneipe', buehne: 'Bühne', automat: 'Automat' } as Record<BranchId, string>,
+    list: {
+      rabatt: ['Stammgast-Rabatt', 'Alles kostet 10 % weniger'],
+      trinkgeld: ['Trinkgeld', '10 % mehr Münzen für Siege'],
+      tagwerk: ['Tagwerk', '15 Münzen mehr fürs Tagesziel'],
+      anschreiben: ['Anschreiben lassen', 'Noch einmal 10 % weniger'],
+      rampensau: ['Rampensau', '180 und hohe Finishes zahlen anderthalbfach'],
+      konfetti: ['Konfetti in der Tasche', 'Es regnet überall, wenn du gewinnst'],
+      turnierkasse: ['Turnierkasse', '100 Münzen mehr für den Pokal'],
+      heimspiel: ['Heimspiel', 'Das Publikum jubelt schon ab 80 Punkten'],
+      bonusrunde: ['Bonusrunde', '25 % mehr Münzen in der Arcade-Liga'],
+      langeLeitung: ['Lange Leitung', 'Mehr Zeit bei Bombe und Zeitdruck'],
+      nachgluehen: ['Nachglühen', 'Lampen zum Merken leuchten länger'],
+      zweiteChance: ['Zweite Chance', 'Im Jackpot bleibt einmal der halbe Topf']
+    } as Record<TalentId, readonly [string, string]>
+  }
+};

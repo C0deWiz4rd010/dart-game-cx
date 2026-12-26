@@ -1,25 +1,45 @@
 import { isUnlocked } from '../../game/career/career';
 import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
 import { emptySetStats, setQuotes } from '../../game/darts/setStats';
+import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
+import { dressedSet, gearFor, statSources, type StatSource } from '../../game/rpg/gear';
+import type { Parts } from '../../game/rpg/parts';
+import { setLevel } from '../../game/rpg/setLevel';
+import type { StatId } from '../../game/rpg/state';
 import { assetUrl } from '../../game/three/assets';
 import { DartStage } from '../../game/three/DartStage';
 import { prefersReducedMotion } from '../a11y/motion';
 import { button, centreChecked, h, facts } from '../dom';
 import { formatName } from '../hud/matchView';
+import { radar, type StatValues } from '../radar';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { rpgDe } from '../texts/rpg.de';
+import { partsTab, polishTab, type Bench } from './bench';
 import { createFrame, type FramedScreen } from './frame';
+import { levelBar } from './levelBar';
 import { lockBox } from './lock';
 
 const t = de.dart;
+type Tab = keyof typeof rpgDe.tabs;
 const lockId = (set: DartSet): string => `set:${set.id}`;
 const signed = (n: number): string => (n === 0 ? '±0' : n > 0 ? `+${n}` : `−${-n}`);
 
 /** Unter 40 und über 90 wirkt ein Wert nicht mehr, der Balken zeigt genau diesen Bereich. */
 const share = (value: number): string => `${((value - 40) / 50) * 100}%`;
 
-const values = (set: DartSet, worn: DartSet): HTMLElement => {
+type Sources = Record<StatId, StatSource>;
+const totals = (sources: Sources): StatValues => ({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total });
+
+/** Woher ein Wert kommt, nur was etwas beiträgt. */
+const origin = ({ set, polish, parts, training }: StatSource): string => {
+  const { sources } = rpgDe.bench;
+  const extra = [[sources.polish, polish], [sources.parts, parts], [sources.training, training]] as const;
+  return [`${sources.set} ${set}`, ...extra.filter(([, n]) => n !== 0).map(([name, n]) => `${name} ${signed(n)}`)].join(' · ');
+};
+
+const values = (set: DartSet, worn: DartSet, now: Sources, other: Sources): HTMLElement => {
   const compare = set !== worn;
   const row = (name: string, text: string, value: string, change: number, bar: [number, number] | null): HTMLElement =>
     h(
@@ -40,7 +60,8 @@ const values = (set: DartSet, worn: DartSet): HTMLElement => {
     { class: 'values' },
     ...(Object.keys(t.stats) as (keyof typeof t.stats)[]).map((key) => {
       const [name, text] = t.stats[key];
-      return row(name, text, String(set.stats[key]), set.stats[key] - worn.stats[key], [set.stats[key], worn.stats[key]]);
+      const { total } = now[key];
+      return row(name, total === set.stats[key] && now[key].parts === 0 ? text : origin(now[key]), String(total), total - other[key].total, [total, other[key].total]);
     }),
     row(t.weight, t.weightText, t.grams(set.stats.weightG), set.stats.weightG - worn.stats.weightG, null)
   );
@@ -69,6 +90,9 @@ const statistics = (app: AppPort, set: DartSet): HTMLElement => {
 export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   let stage: DartStage | null = null;
   let shown = DART_SETS[0];
+  let tab: Tab = 'set';
+  /** Teile zur Ansicht, die noch nicht gekauft sind. */
+  let draft: Parts | null = null;
   const worn = (): DartSet => dartSetById(app.save.owner.dart.barrelId);
   const unlocked = (set: DartSet): boolean => isUnlocked(app.save.wallet, lockId(set));
 
@@ -82,32 +106,86 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         centre();
         screen.el.querySelector<HTMLInputElement>('.sets input:checked')?.focus({ preventScroll: true });
       };
-      const details = (): Node[] => {
+      /** Mit dem Ausbau, aber noch ohne den angesehenen Teil im Spielstand. */
+      const gear = () => ({ ...gearFor(app.save, shown.id), ...(draft && { parts: draft }) });
+      const showModel = (): void => void stage?.show(dressedSet(app.save, shown.id, gear()));
+      const bench = (): Bench => ({
+        app, router, set: shown, draft,
+        tryOn: (parts) => {
+          draft = parts;
+          redraw();
+        },
+        again: () => redraw()
+      });
+      const net = (): SVGElement => {
+        const now = totals(statSources(app.save, shown, gear()));
+        const mine = worn();
+        return radar(now, totals(statSources(app.save, mine)));
+      };
+      const setTab = (): (Node | null)[] => {
         const mine = worn();
         const take = button(t.take, () => {
           app.change((save) => void (save.owner.dart.barrelId = shown.id));
           again();
         }, 'primary');
         take.classList.add('sticky');
+        const test = button(rpgDe.bench.test, () => app.play({ format: TEST_FORMAT, seats: [humanSeat(app.save.owner.name, 'owner')] }));
         return [
-          h('div', { class: 'bio' }, h('h2', {}, shown.name), h('p', {}, shown.story)),
+          h('p', { class: 'note' }, shown.story),
           lockBox(router, app, lockId(shown), again),
-          h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), values(shown, mine)),
-          h('div', {}, h('h3', {}, t.record.title), statistics(app, shown)),
+          h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), net(), values(shown, mine, statSources(app.save, shown), statSources(app.save, mine))),
           h(
             'div',
             {},
             h('h3', {}, t.build),
             facts([[t.grip, t.grips[shown.grip.pattern]], [t.tip, t.tips[shown.tip.shape]], [t.flight, t.flights[shown.flight.shape]]])
           ),
-          shown !== mine && unlocked(shown) ? take : null
-        ].filter((node) => node !== null);
+          shown === mine ? h('div', { class: 'try' }, test, h('small', { class: 'note' }, rpgDe.bench.testText)) : unlocked(shown) ? take : null
+        ];
+      };
+      const content: Record<Tab, () => (Node | null)[]> = {
+        set: setTab,
+        parts: () => [net(), ...partsTab(bench())],
+        polish: () => [net(), ...polishTab(bench())],
+        record: () => [h('div', {}, h('h3', {}, t.record.title), statistics(app, shown))]
+      };
+      const details = (): Node[] => {
+        const own = unlocked(shown);
+        if (!own && (tab === 'parts' || tab === 'polish')) tab = 'set';
+        return [
+          h('div', { class: 'bio' }, h('h2', {}, shown.name), levelBar(setLevel(app.save.setStats?.[shown.id]))),
+          h(
+            'fieldset',
+            { class: 'tabs' },
+            h('legend', { class: 'sr-only' }, rpgDe.bench.title),
+            ...(Object.keys(rpgDe.tabs) as Tab[]).map((id) =>
+              h('label', {}, h('input', { type: 'radio', name: 'bank', value: id, checked: id === tab, disabled: !own && (id === 'parts' || id === 'polish'), onchange: () => {
+                tab = id;
+                draft = null;
+                redraw();
+                showModel();
+              } }), h('span', {}, rpgDe.tabs[id]))
+            )
+          ),
+          ...content[tab]().filter((node) => node !== null)
+        ];
       };
       const box = h('div', { class: 'stack workshop' }, ...details());
+      /** Zeichnet neu und gibt dem bedienten Feld den Fokus zurück. */
+      function redraw(): void {
+        const { activeElement } = document;
+        const input = activeElement instanceof HTMLInputElement && box.contains(activeElement) ? `input[name="${activeElement.name}"][value="${activeElement.value}"]` : null;
+        const label = activeElement instanceof HTMLButtonElement && box.contains(activeElement) ? activeElement.getAttribute('aria-label') : null;
+        box.replaceChildren(...details());
+        showModel();
+        if (input) box.querySelector<HTMLInputElement>(input)?.focus({ preventScroll: true });
+        else if (label) [...box.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.getAttribute('aria-label') === label)?.focus({ preventScroll: true });
+      }
       const pick = (set: DartSet): void => {
         shown = set;
+        draft = null;
         box.replaceChildren(...details());
-        void stage?.show(set);
+        showModel();
       };
       const strip = h(
         'fieldset',
@@ -134,7 +212,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       onEnter: () => {
         app.preview(null);
         stage ??= new DartStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
-        void stage.show(shown);
+        void stage.show(dressedSet(app.save, shown.id));
         centre();
       },
       onLeave: () => {
@@ -150,6 +228,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   const { enter } = screen;
   screen.enter = () => {
     shown = worn();
+    draft = null;
     enter?.();
   };
   return screen;

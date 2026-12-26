@@ -45,7 +45,7 @@ const running = (state: BombState, kind: 'hit' | 'miss'): ApplyResult<BombState>
 /** Alle zusammen gegen die Uhr: Die leuchtenden Drähte der Reihe nach treffen. Der falsche kostet Zeit. */
 export const bombMode: ModeEngine<BombState> = {
   id: 'bomb',
-  init: (_format, _seats, seed) => ({ seed, defused: 0, wires: wiresFor(seed, 0), cut: 0, total: 0, limitMs: START_MS }),
+  init: ({ perks }, _seats, seed) => ({ seed, defused: 0, wires: wiresFor(seed, 0), cut: 0, total: 0, limitMs: START_MS + (perks?.time ? 8000 : 0) }),
   beginVisit: (state) => state,
   applyDart: (state, _seat, dart) => {
     const { segment } = fieldOf(dart);

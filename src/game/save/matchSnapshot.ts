@@ -2,6 +2,7 @@ import { isCupId } from '../career/career';
 import { engineFor } from '../flow/matchSetup';
 import { MAX_SEATS, type MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
+import { isGear } from '../rpg/gear';
 import { asRecord } from './schema';
 
 export const MATCH_KEY = 'dart-strike-match';
@@ -26,7 +27,7 @@ export const parseMatch = (value: unknown): MatchState | null => {
     raw.v === 1 &&
     n >= 1 &&
     n <= MAX_SEATS &&
-    seats.every((seat) => (seat.kind === 'human' || seat.kind === 'bot') && typeof seat.name === 'string') &&
+    seats.every((seat) => (seat.kind === 'human' || seat.kind === 'bot') && typeof seat.name === 'string' && (seat.gear === undefined || isGear(seat.gear))) &&
     seats.some((seat) => seat.kind === 'human') &&
     PHASES.includes(raw.phase as string) &&
     [raw.seat, raw.starter].every((seat) => isCount(seat) && (seat as number) < n) &&

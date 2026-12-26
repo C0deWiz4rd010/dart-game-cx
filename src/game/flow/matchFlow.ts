@@ -1,6 +1,7 @@
 import type { PointMm } from '../rules/board';
 import { hashInts, type DartKey } from '../rules/rng';
 import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
+import type { Gear } from '../rpg/gear';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
@@ -16,6 +17,8 @@ export interface SeatConfig {
   profile: ProfileId | null;
   rivalId: string | null;
   strengthOffset: number;
+  /** Pfeil und Werte eines Menschen beim Beginn des Matches. Fehlt in älteren Ständen und bei Gegnern. */
+  gear?: Gear;
 }
 
 export interface MatchConfig {
@@ -312,7 +315,7 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   if (state.playoff) return landPlayoff(state, state.playoff, settled);
   const { seat, throwId } = state;
   const thrown = toScoredDart(settled.settled);
-  const result = deps.engine.applyDart(state.mode, seat, thrown);
+  const result = deps.engine.applyDart(state.mode, seat, thrown, settled);
   const dart = result.points === undefined ? thrown : { ...thrown, points: result.points };
   const bust = result.verdict.kind === 'bust';
   const scored: MatchState = {

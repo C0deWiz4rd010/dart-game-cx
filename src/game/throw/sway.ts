@@ -16,12 +16,12 @@ export const swayPhases = (rng: Rng): SwayPhases => {
 };
 
 /** Anfangs unruhig, dann ruhig, nach vier Sekunden wird der Arm müde. */
-const envelope = (t: number): number => Math.min(1 + 1.2 * Math.exp(-t / 0.35) + Math.max(t - 4, 0) * 0.25, 2.2);
+const envelope = (t: number, tired: number): number => Math.min(1 + 1.2 * Math.exp(-t / 0.35) + Math.max(t - tired, 0) * 0.25, 2.2);
 
-export const swayAt = (holdMs: number, amplitudeMm: number, p: SwayPhases): PointMm => {
+export const swayAt = (holdMs: number, amplitudeMm: number, p: SwayPhases, tiredMs = 4000): PointMm => {
   const t = Math.max(holdMs, 0) / 1000;
   const k = Math.min(Math.max(holdMs, 0) / FADE_IN_MS, 1);
-  const a = amplitudeMm * envelope(t) * k * k * (3 - 2 * k);
+  const a = amplitudeMm * envelope(t, tiredMs / 1000) * k * k * (3 - 2 * k);
   const wave = (hz: number, phase: number): number => Math.sin(2 * Math.PI * hz * t + phase);
   return {
     x: a * (0.7 * wave(0.43, p.x1) + 0.3 * wave(1.07, p.x2)),

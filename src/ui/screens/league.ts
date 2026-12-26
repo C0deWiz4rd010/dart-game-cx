@@ -1,4 +1,6 @@
-import { LEAGUE, LEAGUE_FINAL, isOpenStep, leagueCoins, leagueStrength, leagueWins, nextStep, type LeagueStep } from '../../game/career/league';
+import { leagueWinCoins } from '../../game/career/career';
+import { rpgOf } from '../../game/rpg/player';
+import { LEAGUE, LEAGUE_FINAL, isOpenStep, leagueStrength, leagueWins, nextStep, type LeagueStep } from '../../game/career/league';
 import { rivalById } from '../../game/ai/roster';
 import { button, h } from '../dom';
 import { coinChip } from '../picture';
@@ -43,7 +45,7 @@ export const createLeague = (router: Router, app: AppPort): FramedScreen => {
     const lines = [
       t.says[shown.id],
       `${name}: ${text}`,
-      `${t.strength(leagueStrength(shown))} · ${t.reward(leagueCoins(career, shown))}`,
+      `${t.strength(leagueStrength(shown))} · ${t.reward(leagueWinCoins(rpgOf(app.save), career, shown))}`,
       shown.id === LEAGUE_FINAL && wins === 0 ? t.prize : '',
       wins > 0 ? t.won(wins) : ''
     ];

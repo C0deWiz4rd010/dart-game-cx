@@ -86,7 +86,7 @@ export const barDe = {
     go: 'Statistik ansehen'
   },
   darts: { text: 'Deine Pfeile und was es sonst noch gibt.', go: 'Koffer öffnen' },
-  mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern' },
+  mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern', sheet: 'Spielerbogen', sheetText: 'Stufe, Werte und Talente' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
   door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
   sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone' },
