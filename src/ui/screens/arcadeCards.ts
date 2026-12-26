@@ -1,0 +1,98 @@
+import { rivalById } from '../../game/ai/roster';
+import { countUpBest, highScores } from '../../game/bar/arcadeScores';
+import { decorAt, ownedDecor } from '../../game/bar/decor';
+import type { PlaceId } from '../../game/bar/places';
+import type { FigureId } from '../../game/characters/figures';
+import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
+import type { MatchFormat } from '../../game/flow/modeEngine';
+import { matchTitle } from '../hud/matchView';
+import { h } from '../dom';
+import { coinChip } from '../picture';
+import { de } from '../strings.de';
+import { arcadeDe } from '../texts/arcade.de';
+import { barDe } from '../texts/bar.de';
+import { quips } from '../texts/quips.de';
+import type { BarCard, CardContext } from './barCards';
+import { arcadeFormat, crewSeats, namesOf } from './setup';
+
+type Action = BarCard['actions'][number];
+
+/** Am Automaten gegen eine Figur, mit den zuletzt gewählten Regeln. */
+const against = ({ app, choice }: CardContext, id: string, label: string): Action => ({
+  label,
+  text: arcadeDe.level(rivalById(id).strength + choice.strength),
+  run: () => app.play({ format: arcadeFormat(choice.arcade), seats: crewSeats({ kind: 'rivals', rivals: [id], people: 2 }, choice.strength, namesOf(app.save)) })
+});
+
+const alone = ({ app }: CardContext, format: MatchFormat, [label, text]: readonly [string, string]): Action => ({
+  label, text, run: () => app.play({ format: { ...format, board: 'soft' }, seats: [humanSeat(app.save.owner.name, 'owner')] })
+});
+
+const shopAction = ({ app, shop }: CardContext): Action => ({
+  label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
+});
+
+/** Gäste und Lotte in der Spielhalle. */
+export const arcadeGuest = (id: FigureId, context: CardContext, says: string): BarCard => {
+  const { app } = context;
+  const { name } = rivalById(id);
+  const card = { title: name, note: de.rivals[id].title, says };
+  if (id !== 'lotte') return { ...card, text: arcadeDe.guest, actions: [against(context, id, barDe.guest.challenge)] };
+  return {
+    ...card,
+    extra: [coinChip(app.save.wallet.coins)],
+    actions: [
+      against(context, id, barDe.guest.challenge),
+      { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },
+      shopAction(context)
+    ]
+  };
+};
+
+export const lotteSays = (fresh: boolean): string => {
+  const lines = fresh ? arcadeDe.welcome : quips.lotte.greet;
+  return lines[Math.floor(Math.random() * lines.length)];
+};
+
+export const ARCADE_CARDS = {
+  strikeomat: (context) => {
+    const { app, router, choice } = context;
+    const { rivals } = choice.arcade.crew;
+    const rival = rivals[rivals.length - 1] ?? 'kalle';
+    return {
+      title: barDe.places.strikeomat,
+      actions: [
+        ...app.openMatches().filter(({ format }) => format.board === 'soft').map((state) => ({ label: de.home.resume, text: matchTitle(state), run: () => app.resume(state.matchId) })),
+        against(context, rival, barDe.board.against(rivalById(rival).name)),
+        alone(context, COUNT_UP_FORMAT, arcadeDe.countUp),
+        alone(context, PRACTICE_FORMAT, arcadeDe.warmUp),
+        {
+          label: barDe.board.modes, run: () => {
+            choice.board = 'soft';
+            router.go('modes');
+          }
+        }
+      ]
+    };
+  },
+  gewinne: (context) => ({
+    title: barDe.places.gewinne,
+    text: arcadeDe.prizes,
+    extra: [coinChip(context.app.save.wallet.coins)],
+    actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
+  }),
+  training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),
+  bestenliste: (context) => {
+    const { app } = context;
+    const best = countUpBest(app.save.bests);
+    const rows = highScores(app.save.owner.name, best);
+    const place = rows.findIndex(({ own }) => own) + 1;
+    return {
+      title: barDe.places.bestenliste,
+      note: arcadeDe.game,
+      text: best ? arcadeDe.rank(place, best) : arcadeDe.unranked,
+      extra: [h('ol', { class: 'bar__scores' }, ...rows.map(({ name, points, own }) => h('li', { class: own ? 'is-own' : undefined }, h('span', {}, name), h('strong', {}, points > 0 ? String(points) : '–'))))],
+      actions: [alone(context, COUNT_UP_FORMAT, arcadeDe.countUp)]
+    };
+  }
+} satisfies Partial<Record<PlaceId, (context: CardContext) => BarCard>>;

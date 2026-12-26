@@ -8,6 +8,7 @@ import { careerLines } from '../ui/hud/careerCard';
 import { barWanted } from '../ui/screens/bar';
 import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
+import { arcadeDe } from '../ui/texts/arcade.de';
 import { barDe } from '../ui/texts/bar.de';
 import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin } from '../ui/hud/matchView';
 import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
@@ -17,7 +18,7 @@ import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { quips } from '../ui/texts/quips.de';
-import { hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
+import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -32,6 +33,7 @@ import { COINS, bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, ma
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
+import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf } from './bar/guests';
 import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
@@ -211,12 +213,12 @@ export class GameApp {
         attend: (id) => void (this.scene.bar.host = id),
         furnish: (id) => {
           this.change((save) => void (save.wallet = buy(save, decorKey(id)) ?? save.wallet));
-          const owned = ownedDecor(this.save.wallet.unlocked);
+          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
           const fresh = owned.find((decor) => decor.id === id);
           if (fresh) this.scene.bar.furnish(owned, fresh);
         },
         look: (id) => {
-          const owned = ownedDecor(this.save.wallet.unlocked);
+          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
           const old = owned.find((decor) => decor.id === id);
           if (old) this.scene.bar.furnish(owned, old);
         },
@@ -265,7 +267,7 @@ export class GameApp {
       preview: (who, match, board = 'steel') => {
         if (this.runner) return;
         this.showBoard(board);
-        this.setVenue(match ?? null);
+        this.setVenue(match ?? null, board);
         void this.show.present(who);
       }
     };
@@ -524,21 +526,37 @@ export class GameApp {
   private enterBar(isWelcome = false): void {
     const { career } = this.save;
     // Nach dem Zurücksetzen ist die Halle wieder zu.
-    if (!tierReached(career, 'stadt')) this.site = 'kneipe';
+    if (this.site === 'halle' && !tierReached(career, 'stadt')) this.site = 'kneipe';
     this.venue = this.site;
-    this.showBoard('steel');
+    this.showBoard(this.site === 'spielhalle' ? 'soft' : 'steel');
     this.applySpace();
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
     this.barGovernor ??= new QualityGovernor(this.governor.tier);
     const visit = (this.barVisit += 1);
     // Die Gäste brauchen den Platz, den die Gegner des letzten Matches noch halten.
     this.show.keep([]);
-    void this.scene.enterBar(this.site, this.figureOf('owner'), this.site === 'halle' ? this.hallCall() : this.pubCall()).then(() => {
+    this.scene.bar.ownName = this.save.owner.name;
+    void this.scene.enterBar(this.site, this.figureOf('owner'), this.barCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
       this.onBarReady();
       if (isWelcome) this.crowd(0.5);
     });
+  }
+
+  private barCall(): BarCall {
+    return this.site === 'halle' ? this.hallCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
+  }
+
+  /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
+  private arcadeCall(): BarCall {
+    const { bests, owner, stats, wallet } = this.save;
+    const guests = guestsOf(stats.legsWon + stats.legsLost + 3);
+    const { scores: title, game } = arcadeDe;
+    return {
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
+    };
   }
 
   private pubCall(): BarCall {
@@ -552,7 +570,8 @@ export class GameApp {
       game: pubGameDe,
       honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
       decor: ownedDecor(wallet.unlocked),
-      cup: null
+      cup: null,
+      scores: null
     };
   }
 
@@ -563,7 +582,7 @@ export class GameApp {
       return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup } };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), game: null, honours: null, decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -748,7 +767,7 @@ export class GameApp {
     this.showBoard(boardOf(format).id);
     const matchId = career?.id ?? '';
     this.career = career;
-    this.setVenue(career);
+    this.setVenue(career, boardOf(format).id);
     this.runner = new MatchRunner(
       { engine: engineFor(format.mode), planBotDart },
       this.clock,
@@ -1341,12 +1360,12 @@ export class GameApp {
     this.ui.setHand(this.save.owner.handedness);
   }
 
-  /** Ort des Matches mit seinem Klang. `?halle` zeigt die Halle immer. */
-  private setVenue(match: CareerMatch | null): void {
+  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle` zeigt die Stadthalle immer. */
+  private setVenue(match: CareerMatch | null, board: BoardId): void {
     const { current } = this.ui.router;
     // Ein freies Spiel findet dort statt, wo man gerade ist.
     const here = current === 'bar' ? this.site : current === 'match' ? this.venue : 'kneipe';
-    this.venue = FORCE_HALL ? 'halle' : match ? venueOf(match) : here;
+    this.venue = FORCE_HALL ? 'halle' : board === 'soft' ? 'spielhalle' : match ? venueOf(match) : here === 'spielhalle' ? 'kneipe' : here;
     void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();
@@ -1373,11 +1392,17 @@ export class GameApp {
     this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.venue === 'halle' ? 'arena' : 'pub');
   }
 
-  /** In der Halle reagiert das Publikum, in der Kneipe klatschen nur die Gäste am Tresen. */
+  /** In der Halle reagiert das Publikum, in der Spielhalle die ganze Technik, in der Kneipe klatschen nur die Gäste am Tresen. */
   private crowd(level: number): void {
     this.audio.play('applause', { gain: level });
     // Etwas tiefer abgespielt klingen die jungen Stimmen erwachsen.
     this.ambience.shot('jubel', 0.5 * level, 0.86);
+    if (this.venue === 'spielhalle') {
+      this.scene.cheer(level);
+      // Zwei Automaten antworten aus verschiedenen Ecken.
+      this.clock.after(650, () => this.audio.play('arcadeTurn', { gain: 0.35 * level, rate: 0.8, pan: -0.8 }));
+      this.clock.after(1150, () => this.audio.play('arcadeTurn', { gain: 0.3 * level, rate: 1.25, pan: 0.8 }));
+    }
     if (this.venue !== 'halle') return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));

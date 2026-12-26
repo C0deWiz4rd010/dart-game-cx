@@ -23,6 +23,24 @@ export const talks: readonly Talk[] = [
   { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] }
 ];
 
+/** In der Spielhalle, Lotte ist immer dabei. */
+export const arcadeTalks: readonly Talk[] = [
+  { who: ['heinz', 'lotte'], lines: [[0, 'Wo ist hier der Knopf für leise?'], [1, 'Der heißt Tür, Heinz.']] },
+  { who: ['mia', 'lotte'], lines: [[0, 'Ich hab den Bären fast gehabt!'], [1, 'Fast steht bei mir ganze Regale voll.']] },
+  { who: ['bruno', 'lotte'], lines: [[0, 'Der Greifarm ist zu schwach.'], [1, 'Der Arm ist gut. Geduld fehlt.']] },
+  { who: ['selma', 'lotte'], lines: [[0, 'Ihr Flipper steht 0,4 Grad schief.'], [1, 'Das ist der Heimvorteil.']] },
+  { who: ['rex', 'lotte'], lines: [[0, 'Mach Platz auf der Bestenliste.'], [1, 'Unter mir ist noch viel frei.']] },
+  { who: ['lotte', 'mia'], lines: [[0, 'Nicht am Automaten rütteln!'], [1, 'Ich hab ihn nur umarmt.']] },
+  { who: ['lotte', 'heinz'], lines: [[0, 'Noch eine Runde Kometenjagd?'], [1, 'Erst wenn der Rücken mitspielt.']] },
+  { who: ['heinz', 'mia'], lines: [[0, 'Früher hatte ein Spiel drei Tasten.'], [1, 'Und wie viele hast du getroffen?']] },
+  { who: ['bruno', 'rex'], lines: [[0, 'Lufthockey?'], [1, 'Nur wenn meine Haare heil bleiben.']] },
+  { who: ['selma', 'mia'], lines: [[0, 'Blocksturz ist reine Geometrie.'], [1, 'Bei mir ist es reines Geschrei.']] },
+  { who: ['rex', 'heinz'], lines: [[0, 'Turbo 3000, meine Bestzeit!'], [1, 'Du bist gegen den Baum gefahren.']] },
+  { who: ['bruno', 'selma'], lines: [[0, 'Der Automat piepst, wenn ich treffe.'], [1, 'Bei Fehlwürfen auch.']] },
+  { who: ['mia', 'rex'], lines: [[0, 'Auf den neuen Highscore!'], [1, 'Also auf mich.']], toast: true },
+  { who: ['heinz', 'bruno'], lines: [[0, 'Prost. Mit Limo.'], [1, 'Die ist neongrün, Heinz.']], toast: true }
+];
+
 /** Auf der Bühne der Halle stehen wechselnde Figuren, deshalb passen diese Zeilen zu jedem. */
 const HALL_LINES: readonly Talk['lines'][] = [
   [[0, 'Volle Halle heute.'], [1, 'Und alle schauen auf deine Hand.']],

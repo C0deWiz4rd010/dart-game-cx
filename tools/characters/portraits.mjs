@@ -1,21 +1,22 @@
 // Porträts der umgefärbten Gegner (Turniergäste und Rückkehrer) mit den Modellen des Spiels.
 // Dev-Server starten, dann: node tools/characters/portraits.mjs [Port] [Ausgabeordner]
-// Die Bilder der sechs Stammgäste in den ersten Farben bleiben unverändert, `--alle` zeichnet auch sie.
+// Die Bilder der sechs Stammgäste in den ersten Farben bleiben unverändert, `--alle` zeichnet auch sie, `--nur=lotte,mia` nur die genannten.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBrowser } from '../browser.mjs';
 
 const [port = '4184', out = 'public/assets/portraits'] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const all = process.argv.includes('--alle');
+const only = (process.argv.find((arg) => arg.startsWith('--nur=')) ?? '--nur=').slice(6).split(',').filter(Boolean);
 
 /** Läuft im Browser, damit Figuren und Farben aus denselben Quellen kommen wie im Spiel. */
-const render = async (withBase) => {
+const render = async (withBase, only) => {
   const source = await (await fetch('/src/game/characters/CharacterLibrary.ts')).text();
   const THREE = await import(source.match(/from "([^"]*\/three\.js[^"]*)"/)[1]);
   const { CharacterLibrary } = await import('/src/game/characters/CharacterLibrary.ts');
-  const { dressed } = await import('/src/game/characters/figures.ts');
+  const { FIGURES, dressed } = await import('/src/game/characters/figures.ts');
   const { CUP_GUESTS, opponentAt } = await import('/src/game/career/ladder.ts');
-  const { RIVALS } = await import('/src/game/ai/roster.ts');
+  const { ARCADE_RIVALS, RIVALS } = await import('/src/game/ai/roster.ts');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(512, 512, false);
@@ -34,11 +35,13 @@ const render = async (withBase) => {
 
   const library = new CharacterLibrary();
   const images = {};
-  for (const id of [...RIVALS.map((rival) => rival.id), ...CUP_GUESTS]) {
-    for (const times of [0, 1, 2]) {
-      const opponent = opponentAt(id, times);
-      if (images[opponent.portrait] || (opponent.portrait === opponent.baseId && !withBase)) continue;
-      const view = await library.create(dressed(opponent));
+  const arcade = ARCADE_RIVALS.map((rival) => rival.id);
+  for (const id of [...RIVALS.map((rival) => rival.id), ...CUP_GUESTS, ...arcade]) {
+    // Umgefärbt kommen nur Turniergegner wieder.
+    for (const times of arcade.includes(id) ? [0] : [0, 1, 2]) {
+      const opponent = arcade.includes(id) ? { portrait: id, baseId: id } : opponentAt(id, times);
+      if (images[opponent.portrait] || (only.length > 0 ? !only.includes(opponent.portrait) : opponent.portrait === opponent.baseId && !withBase && !arcade.includes(id))) continue;
+      const view = await library.create(arcade.includes(id) ? FIGURES[id] : dressed(opponent));
       scene.add(view.root);
       view.update(400);
       view.root.updateMatrixWorld(true);
@@ -59,7 +62,7 @@ const browser = await openBrowser();
 try {
   const page = await browser.page({ width: 400, height: 400 });
   await page.goto(`http://localhost:${port}/?vitrine=scheibe`, 500);
-  const images = await page.eval(`(${render})(${all})`);
+  const images = await page.eval(`(${render})(${all}, ${JSON.stringify(only)})`);
   mkdirSync(out, { recursive: true });
   for (const [name, data] of Object.entries(images)) writeFileSync(join(out, `${name}.webp`), Buffer.from(data, 'base64'));
   console.log(Object.keys(images).length, 'Porträts', page.errors);

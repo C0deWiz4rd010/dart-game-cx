@@ -493,8 +493,32 @@ def split_crowd(whole):
     return out
 
 
-def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None):
+def loose(extras, sheet, eyes):
+    """Fügt Netze mit eigener Abwicklung zusammen, etwa Bildschirme mit laufenden Bildern. Sie werden nicht gebacken."""
+    group = [ob for ob in extras if opt.preview or cull(ob, eyes) > 0]
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in group:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = group[0]
+    bpy.ops.object.join()
+    whole = bpy.context.object
+    whole.name = whole.data.name = "schirme"
+    mat = c.principled("schirme", (0, 0, 0))
+    path = os.path.join(opt.root, "public/assets/room", sheet)
+    if opt.preview and os.path.exists(path):
+        n, links = nodes_of(mat)
+        tex = n.new("ShaderNodeTexImage")
+        tex.image, tex.interpolation = bpy.data.images.load(path), "Closest"
+        links.new(tex.outputs[0], n["Principled BSDF"].inputs["Emission Color"])
+        n["Principled BSDF"].inputs["Emission Strength"].default_value = 1.0
+    whole.data.materials.clear()
+    whole.data.materials.append(mat)
+    return whole
+
+
+def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None, extras=(), sheet=None):
     """Vorschau oder Backen und Ausgabe nach public/assets/room. `views`: eigene Vorschau als {Name: (Auge, Ziel, Bildwinkel)}."""
+    screens = loose(extras, sheet, [g(*eye) for eye in eyes]) if extras else None
     world = bpy.data.worlds.new("welt")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (*world_colour, 1)
@@ -515,6 +539,9 @@ def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None):
     seen = [g(*eye) for eye in eyes]
     whole = {atlas: join(atlas, group, seen) for atlas, group in parts.items() if group}
     free = "vorn" in whole
+    if screens:
+        # Beim Backen leuchtet nur die Fläche dahinter.
+        screens.hide_render = True
     bake(name, whole["wand"], opt.size // 2, None if free else TARGET, exposure * wall_gain)
     bake(name, whole["raum"], opt.size, None if free else RIVAL, exposure)
     if free:
@@ -522,4 +549,4 @@ def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None):
     for ob in whole.values():
         ob.data.materials.clear()
         ob.data.materials.append(c.principled("licht", (1, 1, 1)))
-    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*(ob for atlas, ob in whole.items() if atlas != "raum"), *split_crowd(whole["raum"])], normals=False)
+    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*([screens] if screens else []), *(ob for atlas, ob in whole.items() if atlas != "raum"), *split_crowd(whole["raum"])], normals=False)

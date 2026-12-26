@@ -19,5 +19,15 @@
   },
   "glas": {
     "rate": 44100
+  },
+  "neon": {
+    "lead": 0.15,
+    "period": 41.739125,
+    "rate": 24000
+  },
+  "automaten": {
+    "lead": 0.15,
+    "period": 32,
+    "rate": 22050
   }
 }

@@ -1907,6 +1907,24 @@
   left: 0.6rem;
 }
 
+/* Neben langen Überschriften ist sonst kein Platz. */
+@media (max-width: 380px) {
+  .bar__card .coins {
+    position: static;
+    justify-self: center;
+    margin-inline: auto;
+  }
+
+  .bar__scores {
+    column-gap: 0.2rem;
+    font-size: 0.9rem;
+  }
+
+  .bar__scores li {
+    padding-inline: 0.3rem;
+  }
+}
+
 /* Quer steht die Karte am Rand, sonst verdeckte sie die Leute. */
 @media (orientation: landscape) {
   .bar__card {
@@ -1996,6 +2014,45 @@
 
 .bar__goal {
   min-height: 44px;
+}
+
+.bar__scores {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: place;
+}
+
+.bar__scores li {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  counter-increment: place;
+}
+
+.bar__scores li::before {
+  content: counter(place);
+  min-width: 1ch;
+  color: var(--muted);
+}
+
+.bar__scores span {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar__scores .is-own {
+  background: rgba(255, 79, 154, 0.28);
 }
 
 .bar__shop {

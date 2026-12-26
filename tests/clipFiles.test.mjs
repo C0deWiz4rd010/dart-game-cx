@@ -22,10 +22,10 @@ const measure = (file) => {
 };
 
 describe('Klangdateien', () => {
-  it('alle beschriebenen Dateien sind da, und zusammen bleiben sie unter 1,4 MB', () => {
+  it('alle beschriebenen Dateien sind da, und zusammen bleiben sie unter 1,9 MB', () => {
     const folder = new URL('../public/assets/klang/', import.meta.url);
     expect(readdirSync(folder).sort()).toEqual(Object.keys(clips).map((id) => `${id}.mp3`).sort());
-    expect(Object.keys(clips).reduce((sum, id) => sum + at(id).length, 0)).toBeLessThan(1.4e6);
+    expect(Object.keys(clips).reduce((sum, id) => sum + at(id).length, 0)).toBeLessThan(1.9e6);
   });
 
   it('jede Datei hat die genannte Abtastrate, und Schleifen reichen über beide Sprungstellen hinaus', () => {

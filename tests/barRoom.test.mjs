@@ -32,7 +32,11 @@ it.each(IDS)('%s: der Grundriss deckt alles ab, was im gebauten Raum am Boden st
     expect(near, `${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`).toBeLessThan(0.02);
   }
   // Und umgekehrt: An jedem Hindernis steht auch etwas.
-  for (const b of plan.blocks) expect(inside.some(([x, , z]) => x > b.minX && x < b.maxX && z < b.maxZ && z > b.maxZ - 0.05)).toBe(true);
+  for (const b of plan.blocks) {
+    // Was an der hinteren Wand steht, zeigt seine Kante nach vorn.
+    const edge = b.maxZ > maxZ ? b.minZ : b.maxZ;
+    expect(inside.some(([x, , z]) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && Math.abs(z - edge) < 0.05), JSON.stringify(b)).toBe(true);
+  }
   for (const p of plan.pillars) expect(inside.some(([x, , z]) => Math.hypot(p.x - x, p.z - z) < p.r), `${p.x} ${p.z}`).toBe(true);
 });
 
@@ -100,7 +104,8 @@ it.concurrent.each(IDS)('%s: von keinem begehbaren Punkt aus ist eine Lücke im 
     const dir = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const { front, back } = cast(t, [eye.x, eye.y, eye.z], dir);
     // Eine Rückseite vor der ersten Vorderseite ist unsichtbar, man schaut dann in ein Möbel hinein.
-    if (front === Infinity || back < front - 0.004) holes.push([eye, dir, front, back]);
+    // Bis 2 cm dahinter liegt das Gegenstück einer doppelten Wand.
+    if (front === Infinity || back < front - 0.02) holes.push([eye, dir, front, back]);
   }
   const at = ([eye, dir, front, back]) => [eye.x + dir[0] * Math.min(front, back), eye.y + dir[1] * Math.min(front, back), eye.z + dir[2] * Math.min(front, back)].map((v) => v.toFixed(2)).join(' ');
   expect(holes.length, holes.slice(0, 25).map(at).join('\n')).toBeLessThan(rays * 0.002);

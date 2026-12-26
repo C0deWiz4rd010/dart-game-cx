@@ -18,6 +18,7 @@ import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import type { PubDart } from '../bar/PubGame';
 import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
+import { ArcadeDecor } from './ArcadeDecor';
 import { BarDecor } from './BarDecor';
 import { BarGame, type PubLines } from './BarGame';
 import { Guest } from './BarGuest';
@@ -26,6 +27,7 @@ import { CupBoard, type CupNotice } from './CupBoard';
 import type { DartModelCache } from './dartFactory';
 import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { createFootShadow } from './room';
+import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 
 /** Kalle eingerechnet. */
 const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
@@ -85,6 +87,8 @@ export interface BarCall {
   decor: readonly Decor[];
   /** Turnierplan an der Wand der Halle. */
   cup: CupNotice | null;
+  /** Bestenliste an der Wand der Spielhalle. */
+  scores: ScoreNotice | null;
 }
 
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
@@ -97,6 +101,8 @@ export class BarStage {
   /** Statt durch den Raum zu gehen, ist man gleich da. Der Bildschirm blendet dabei über. */
   calm = false;
   onJump: (run: () => void) => void = (run) => run();
+  /** Steht auf dem Leuchtschild der Spielhalle. */
+  ownName = '';
   /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
   host: CardId | null = null;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
@@ -116,8 +122,10 @@ export class BarStage {
   private readonly lamp = new THREE.DirectionalLight('#ffffff', 1.35);
   private readonly sky = new THREE.HemisphereLight();
   private readonly cupBoard = new CupBoard();
+  private readonly scoreBoard = new ScoreBoard();
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
+  private readonly neon = new ArcadeDecor();
   private readonly game: BarGame;
   private lines: PubLines | null = null;
   private site: Site = SITES.kneipe;
@@ -160,7 +168,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.cupBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
@@ -184,18 +192,20 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, decor, cup }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
     const site = SITES[where];
     const { host, seats, door } = site;
     const moved = site !== this.site;
     this.site = site;
     this.light();
     this.planned = GUEST_COUNT[tier];
-    this.company = [...(host ? [{ id: 'kalle' as FigureId, spec: FIGURES.kalle, place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
+    this.company = [...(host ? [{ id: host.who, spec: FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
     if (cup) this.cupBoard.show(cup);
     else this.cupBoard.clear();
+    if (scores) this.scoreBoard.show(scores);
+    else this.scoreBoard.clear();
     this.chatter = new Chatter(talks, Math.random);
     this.lines = game;
     this.game.reset();
@@ -215,7 +225,7 @@ export class BarStage {
     await room;
     if (visit !== this.visit) return;
     // Inzwischen kann etwas dazugekauft sein.
-    await this.decor.show(this.owned);
+    await this.showDecor();
     if (visit !== this.visit) return;
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
     for (const [i, { id, place, spec: looks }] of this.company.entries()) {
@@ -255,7 +265,9 @@ export class BarStage {
     this.speech = null;
     this.shiftTo.set(0, 0);
     this.decor.clear();
+    this.neon.clear();
     this.cupBoard.clear();
+    this.scoreBoard.clear();
     this.gestureMs = 0;
     this.group.removeFromParent();
     void this.library.trim();
@@ -299,10 +311,15 @@ export class BarStage {
     this.replan();
   }
 
+  private showDecor(): Promise<void> {
+    this.neon.show(this.owned.flatMap(({ id, site }) => (site === 'spielhalle' ? [id] : [])), this.ownName);
+    return this.decor.show(this.owned.filter(({ site }) => site === undefined));
+  }
+
   /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
   furnish(decor: readonly Decor[], fresh: Decor): void {
     this.setDecor(decor);
-    void this.decor.show(decor);
+    void this.showDecor();
     this.forget();
     this.look.talking = fresh.low ?? false;
     this.go(fresh.stand, fresh.at, null, true);
@@ -360,6 +377,8 @@ export class BarStage {
   /** Stimmen und Musik je nach Standort, 1 ist die übliche Lautstärke. */
   get hearing(): { voices: number; music: number } {
     const { x, z } = this.walker.at;
+    // Zwischen den Automaten ist es überall gleich laut.
+    if (this.site === SITES.spielhalle) return { voices: 1, music: 1 };
     // In der Halle kommt alles vom Publikum vor der Bühne.
     if (this.site !== SITES.kneipe) return { voices: THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(z, 0.5, 3.4), 0.5, 3.4, 1, 1.9), music: 1 };
     const toBox = Math.hypot(x - JUKEBOX.x, z - JUKEBOX.z);
@@ -446,6 +465,7 @@ export class BarStage {
     this.gossip(dtMs);
     this.moveGuests(dtMs);
     this.decor.update(dtMs, this.calm);
+    this.neon.update(dtMs, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
     this.mark.material.opacity = walker.goal ? 0.85 : 0.85 * (this.markMs / MARK_MS);

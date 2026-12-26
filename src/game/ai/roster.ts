@@ -32,8 +32,13 @@ export const RIVALS: readonly RivalSpec[] = [
   { id: 'rex', name: 'Rex', strength: 75, sigmaMm: 12.4, softSigmaMm: 13.9, dart: 'thronfolger', traits: { moodSwing: 0.08, doublePressure: 0, clutch: 0.15, scoringAim: 'best', tempo: 'normal' } }
 ];
 
+/** Wer nur in der Spielhalle antritt. In der Auswahl der Kneipe stehen sie nicht. */
+export const ARCADE_RIVALS: readonly RivalSpec[] = [
+  { id: 'lotte', name: 'Lotte', strength: 66, sigmaMm: 14.4, softSigmaMm: 15.9, dart: 'highscore', traits: { moodSwing: 0.04, doublePressure: 0, clutch: 0.08, scoringAim: 'best', tempo: 'normal' } }
+];
+
 export const rivalById = (id: string): RivalSpec => {
-  const rival = RIVALS.find((entry) => entry.id === id);
+  const rival = [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id);
   if (!rival) throw new Error(`Unbekannter Gegner: ${id}`);
   return rival;
 };

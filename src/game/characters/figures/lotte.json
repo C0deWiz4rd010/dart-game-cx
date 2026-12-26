@@ -1,0 +1,124 @@
+{
+  "id": "lotte",
+  "name": "Lotte Funke",
+  "legScale": 0.82,
+  "armScale": 0.95,
+  "handScale": 1.1,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.14,
+      0.112
+    ],
+    "waist": [
+      0.13,
+      0.108
+    ],
+    "hips": [
+      0.146,
+      0.124
+    ],
+    "neck": 0.045,
+    "shoulder": 0.053
+  },
+  "limbs": {
+    "upper": [
+      0.046,
+      0.039
+    ],
+    "fore": [
+      0.039,
+      0.027
+    ],
+    "thigh": [
+      0.083,
+      0.0585
+    ],
+    "shin": [
+      0.0585,
+      0.044
+    ]
+  },
+  "head": {
+    "r": [
+      0.126,
+      0.136,
+      0.142
+    ],
+    "jaw": [
+      0.1,
+      0.097,
+      0.082
+    ],
+    "nose": {
+      "len": 0.026,
+      "r": 0.0185,
+      "drop": 0
+    },
+    "cheeks": [
+      0.038,
+      0.032,
+      0.03
+    ],
+    "ears": 0.95,
+    "chin": [
+      0.03,
+      0.029,
+      0.022
+    ],
+    "brow": 0.012
+  },
+  "waistline": 0.905,
+  "blush": 0.75,
+  "hair": "locken",
+  "face": [],
+  "outfit": "lederweste",
+  "accessories": [
+    "brille"
+  ],
+  "palette": {
+    "skin": "#d99f7c",
+    "shirt": "#33254f",
+    "vest": "#6b3a24",
+    "trousers": "#2f4366",
+    "shoes": "#c93a6e",
+    "hair": "#b9b6bd",
+    "trim": "#8a5a30",
+    "accent": "#ff5fa2",
+    "metal": "#e2bd62",
+    "dark": "#1f1b26",
+    "white": "#f4efe4",
+    "iris": "#3f8f86"
+  },
+  "height": 1.62,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 3,
+  "features": {
+    "eye": [
+      0.025,
+      0.0265
+    ],
+    "iris": "#3f8f86",
+    "brow": {
+      "w": 0.047,
+      "thick": 0.0105,
+      "y": 0.055,
+      "color": "#8d8892"
+    },
+    "lashes": true,
+    "wrinkles": true,
+    "mouthY": -0.067,
+    "mouthW": 0.069,
+    "lip": "#b5405a",
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "denim",
+    "shoes": "cotton"
+  },
+  "shoe": "sneaker",
+  "glasses": 0.0036,
+  "lensPower": 2.4,
+  "hairTris": 1050
+}

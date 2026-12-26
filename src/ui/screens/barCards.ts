@@ -1,6 +1,7 @@
 import { rivalById } from '../../game/ai/roster';
+import { countUpBest } from '../../game/bar/arcadeScores';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
-import { DECOR, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
+import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
 import { UNLOCKS, canStartCup, isAvailable, matchById, openMatches, type CareerMatch, type Unlock } from '../../game/career/career';
 import { hallGuests } from '../../game/career/hall';
@@ -16,6 +17,7 @@ import { de } from '../strings.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { quips } from '../texts/quips.de';
+import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
@@ -79,7 +81,7 @@ const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard =>
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,
-        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, DECOR.length), run: shop }
+        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop }
       ]
     };
   }
@@ -145,6 +147,7 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
 };
 
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
+  ...ARCADE_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : boardCard(context)),
   pokale: ({ app, router }) => {
     const { cupsWon, tier } = app.save.career;
@@ -179,7 +182,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return {
       title: barDe.places.tuer,
       text: open ? t.text : t.locked,
-      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), { label: t.go, run: () => router.home() }]
+      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
     };
   },
   turnierplan: (context) => {
@@ -201,14 +204,14 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ausgang: ({ router, travel }) => ({ title: barDe.places.ausgang, actions: [{ label: barDe.door.pub, run: () => travel('kneipe') }, { label: barDe.door.go, run: () => router.home() }] })
 };
 
-/** Kalles Liste: was es gibt, was es kostet und was noch fehlt. */
+/** Liste von Kalle oder Lotte: was es gibt, was es kostet und was noch fehlt. */
 export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: DecorId) => void): HTMLElement => {
   const t = barDe.shop;
   const { career, wallet } = app.save;
   return h(
     'ul',
     { class: 'bar__shop' },
-    ...DECOR.map(({ id }) => {
+    ...decorAt(app.bar.site).map(({ id }) => {
       const [name, text] = t.decor[id];
       const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id)) as Unlock;
       const owned = wallet.unlocked.includes(unlock.id);
@@ -228,6 +231,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, id === 'lotte' ? lotteSays(countUpBest(context.app.save.bests) === null) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

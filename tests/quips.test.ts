@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { OCCASIONS, QuipPicker, occasionOf, quipMs } from '../src/game/ai/quips';
-import { RIVALS } from '../src/game/ai/roster';
+import { ARCADE_RIVALS, RIVALS } from '../src/game/ai/roster';
 import { CUP_GUESTS } from '../src/game/career/ladder';
 import { quips } from '../src/ui/texts/quips.de';
 
 describe('Sprüche', () => {
   it('hat jeder Gegner zu jedem Anlass, und keiner steht doppelt', () => {
-    const ids = [...RIVALS.map(({ id }) => id), ...CUP_GUESTS];
+    const ids = [...[...RIVALS, ...ARCADE_RIVALS].map(({ id }) => id), ...CUP_GUESTS];
     expect(Object.keys(quips).sort()).toEqual([...ids].sort());
     for (const id of ids) {
       for (const occasion of OCCASIONS) expect(quips[id][occasion].length, `${id} ${occasion}`).toBeGreaterThanOrEqual(2);

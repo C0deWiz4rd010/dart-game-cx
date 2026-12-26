@@ -12,17 +12,24 @@ const places: Record<PlaceId, string> = {
   turnierplan: 'Turnierplan',
   pokal: 'Pokal',
   publikum: 'Publikum',
-  ausgang: 'Ausgang'
+  ausgang: 'Ausgang',
+  strikeomat: 'Strike-O-Mat',
+  gewinne: 'Gewinntheke',
+  training: 'Trainingsecke',
+  bestenliste: 'Bestenliste'
 };
 
-/** Name und ein Satz von Kalle. */
+/** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */
 const decor: Record<DecorId, readonly [string, string]> = {
   teppich: ['Dartteppich', 'Drauftreten erlaubt, draufwerfen nicht.'],
   lichterkette: ['Lichterkette', 'Hängt das ganze Jahr. Weihnachten ist, wenn ich das sage.'],
   hirsch: ['Hirschkopf', 'Den Pfeil im Schild hat noch keiner zugegeben.'],
   hund: ['Hund Bulli', 'Schläft fest. Wacht nur bei 180 auf, angeblich.'],
   automat: ['Spielautomat', 'Turbo 20. Den Rekord halte ich.'],
-  aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.']
+  aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.'],
+  schild: ['Leuchtschild', 'Dein Name in Neon. Ich putze ihn sogar.'],
+  leuchtboden: ['Leuchtboden', 'Tanzen erlaubt, solange der Pfeil trifft.'],
+  discokugel: ['Discokugel', 'Aus dem Finale von 1994. Mehr sag ich nicht.']
 };
 
 export const barDe = {
@@ -81,8 +88,8 @@ export const barDe = {
   darts: { text: 'Deine Pfeile und was es sonst noch gibt.', go: 'Koffer öffnen' },
   mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
-  door: { text: 'Drinnen ist es wärmer.', locked: 'Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe' },
-  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle' },
+  door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
+  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone' },
   hall: {
     noCup: 'Das nächste Turnier wartet auf dich.',
     ready: 'Die Bühne gehört dir. Fordere die Stadt heraus.',
