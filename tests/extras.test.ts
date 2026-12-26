@@ -12,7 +12,7 @@ import { ExtrasKeeper } from '../src/game/extras/keeper';
 import { isCode, press } from '../src/game/extras/secretCode';
 import { bookWeekly, taskOf, tierOf, WEEKLY, WEEKLY_COINS, weekOf, weeklyMatchId, weeklySeed } from '../src/game/extras/weekly';
 import { createMatch, skipToHuman, type FlowDeps, type FlowEffect, type MatchState, type SeatConfig } from '../src/game/flow/matchFlow';
-import { botSeat, COUNT_UP_FORMAT, engineFor, matchConfig, x01Format } from '../src/game/flow/matchSetup';
+import { arcadeModeFormat, botSeat, COUNT_UP_FORMAT, engineFor, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { extrasDe } from '../src/ui/texts/extras.de';
@@ -71,6 +71,15 @@ describe('Aufträge', () => {
       }
     }
     expect([...saves.keys()]).toEqual([]);
+  });
+
+  it('zählen Treffer auch, wo der Modus keine Punkte dafür gibt', () => {
+    const save = withErrand('blinken');
+    const { start, end } = ownRun(arcadeModeFormat('territory'), 5);
+    const run = startErrands(start);
+    const dart = { fieldId: 'T20', points: 0, bounced: false } as never;
+    const scored = { t: 'dartScored', seat: 0, throwId: 1, verdict: { kind: 'ok' }, dart, couldFinish: false } as unknown as FlowEffect;
+    expect(run && countErrands(save, run, scored, end).errands.open).toEqual([{ id: 'blinken', n: 1 }]);
   });
 
   it('zahlt nach der ersten Runde die Hälfte und überlebt kaputte Stände', () => {
@@ -198,6 +207,15 @@ describe('Mitschreiben', () => {
     expect(Object.keys(store.data.ghosts ?? {})).toHaveLength(1);
     const loaded = parseSave(JSON.parse(JSON.stringify(store.data)));
     expect(loaded).toMatchObject({ errands: store.data.errands, ghosts: store.data.ghosts, bestThrow: store.data.bestThrow });
+    // Ein zweiter Tab mit altem Stand zahlt nicht noch einmal.
+    const old = { ...withErrand('stammplatz') };
+    const fresh = store.data;
+    const second = { data: old, update(edit: (save: SaveV2) => void) { this.data = fresh; edit(fresh); } };
+    const coins = fresh.wallet.coins;
+    const other = new ExtrasKeeper(second, () => '2026-12-26');
+    other.begin(start);
+    effects.forEach((effect) => other.follow(effect, end));
+    expect(fresh.wallet.coins).toBe(coins);
     keeper.end();
     expect(effects.flatMap((effect) => keeper.follow(effect, end))).toEqual([]);
   });

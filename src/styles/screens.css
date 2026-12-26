@@ -571,6 +571,13 @@
   object-fit: cover;
 }
 
+.face--thing img {
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

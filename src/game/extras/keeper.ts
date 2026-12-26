@@ -33,38 +33,46 @@ export class ExtrasKeeper {
     this.ghost = null;
   }
 
+  /** Gerechnet wird erst im frischen Spielstand. Sonst zahlte derselbe Auftrag in einem zweiten Tab noch einmal. */
   follow(effect: FlowEffect, state: MatchState): ExtraNews[] {
     const { store } = this;
     const news: ExtraNews[] = [];
     if (this.errands) {
       const { seat } = this.errands;
-      const { run, errands, finished } = countErrands(store.data, this.errands, effect, state);
+      const before = this.errands;
+      const { run, errands } = countErrands(store.data, before, effect, state);
       this.errands = run;
       const best = betterThrow(store.data.bestThrow, effect, seat, { day: this.today(), board: state.format.board ?? 'steel', set: this.set });
-      if (errands !== store.data.errands && (finished.length > 0 || store.data.errands)) {
+      if (store.data.errands && errands !== store.data.errands) {
         store.update((save) => {
-          save.errands = errands;
+          const { errands: fresh, finished } = countErrands(save, before, effect, state);
+          save.errands = fresh;
           save.wallet.coins += finished.reduce((sum, { coins }) => sum + coins, 0);
+          news.push(...finished.map((done) => ({ t: 'errand' as const, done })));
         });
       }
       if (best) store.update((save) => void (save.bestThrow = best));
-      news.push(...finished.map((done) => ({ t: 'errand' as const, done })));
     }
     if (this.ghost) {
       const { key } = this.ghost;
       const { run, won } = followGhost(this.ghost, effect, state);
       this.ghost = run;
       const next = won && { ...won, day: this.today(), set: this.set };
-      if (next && isBetter(next, ghostsOf(store.data)[key])) store.update((save) => void (save.ghosts = { ...ghostsOf(save), [key]: next }));
+      if (next && isBetter(next, ghostsOf(store.data)[key])) {
+        store.update((save) => {
+          if (isBetter(next, ghostsOf(save)[key])) save.ghosts = { ...ghostsOf(save), [key]: next };
+        });
+      }
     }
     if (effect.t === 'phase' && effect.phase === 'result') {
-      const result = bookWeekly(store.data, state);
-      if (result) {
+      if (bookWeekly(store.data, state)) {
         store.update((save) => {
+          const result = bookWeekly(save, state);
+          if (!result) return;
           save.weekly = result.weekly;
           save.wallet.coins += result.coins;
+          news.push({ t: 'weekly', result });
         });
-        news.push({ t: 'weekly', result });
       }
     }
     return news;

@@ -33,7 +33,8 @@ export interface ErrandState {
 
 export const MAX_ERRANDS = 3;
 
-const hit = ({ points, bounced }: ScoredDart): boolean => points > 0 && !bounced;
+/** Es zählt, wo der Pfeil steckt. Viele Automatenspiele geben für ein Triple keine Punkte. */
+const hit = ({ fieldId, bounced }: ScoredDart): boolean => fieldById(fieldId).score > 0 && !bounced;
 const on = (test: (field: ReturnType<typeof fieldById>) => boolean) => (dart: ScoredDart): boolean => hit(dart) && test(fieldById(dart.fieldId));
 const ring = (...rings: Ring[]) => on((field) => rings.includes(field.ring));
 const number = (segment: number) => on((field) => field.segment === segment);

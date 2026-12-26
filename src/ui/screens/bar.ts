@@ -29,8 +29,9 @@ const ZOOM_PER_PX = 0.0013;
 const ZOOM_MOST = 0.14;
 /** Firefox zählt in Zeilen statt in Bildpunkten. */
 const LINE_PX = 33;
-/** So lange zählt ein zweiter Klick noch zum ersten. */
-const DOUBLE_MS = 300;
+/** So lange und so nah zählt ein zweiter Klick noch zum ersten. */
+const DOUBLE_MS = 400;
+const DOUBLE_PX = 24;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
@@ -97,7 +98,14 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
   const sizes = new ResizeObserver(measure);
   let shownAt = -Infinity;
-  let closedAt = -Infinity;
+  /** Letzter Druck auf Knopf oder Karte. */
+  let pressed = { x: 0, y: 0, t: -Infinity };
+  el.addEventListener('pointerdown', ({ target, clientX, clientY }) => {
+    if (target !== stage) pressed = { x: clientX, y: clientY, t: performance.now() };
+  }, { capture: true });
+  /** Der zweite Klick eines Doppelklicks: Wo eben noch ein Knopf war, ist jetzt schon der Raum. */
+  const isEcho = ({ clientX, clientY }: PointerEvent): boolean =>
+    performance.now() - pressed.t < DOUBLE_MS && Math.hypot(clientX - pressed.x, clientY - pressed.y) < DOUBLE_PX;
   // Der zweite Klick eines Doppelklicks soll nicht treffen, was erst mit dem ersten erschienen ist.
   panel.addEventListener('click', (event) => {
     if (event.detail > 1 && performance.now() - shownAt < DOUBLE_MS) event.stopPropagation();
@@ -125,10 +133,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     app.bar.attend(what);
     quiet();
     panel.replaceChildren(
-      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: () => {
-        closedAt = performance.now();
-        close();
-      } }, '×'),
+      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
       h('h2', { id: 'bar-card' }, title, note !== '' && h('small', {}, note)),
       ...content.filter((node) => node !== null)
     );
@@ -277,7 +282,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   stage.addEventListener('mousedown', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', (event) => {
     // Die rechte Taste dreht nur den Blick, sie geht nirgends hin.
-    if (![0, 2].includes(event.button) || !ready || performance.now() - closedAt < DOUBLE_MS) return;
+    if (![0, 2].includes(event.button) || !ready || isEcho(event)) return;
     lookOnly = event.button === 2;
     try {
       stage.setPointerCapture(event.pointerId);
@@ -338,6 +343,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       if (!ready || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
       // Pfeiltasten gehören der Karte, solange sie den Fokus hat.
       if (panel.contains(document.activeElement) && event.code.startsWith('Arrow')) return;
+      // Eine weiter gehaltene Taste darf die Karte nicht wieder schließen, die gerade aufging. Erst neu drücken zählt.
+      if (event.repeat && !held.has(event.code)) return event.preventDefault();
       close();
       held.add(event.code);
       quiet();

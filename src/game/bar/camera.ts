@@ -139,10 +139,15 @@ export class FollowCamera {
     const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
     const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
     const y = headY + 0.06;
-    const space = this.wish > DISTANCE ? this.farSpace : this.space;
-    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, space);
+    const back = { x: -dir.x, y: -dir.y, z: -dir.z };
+    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.space);
     const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
-    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, space), this.wish);
+    const freeAt = (shoulder: number): number => {
+      const from = pivotAt(shoulder);
+      const near = Math.min(reach(from, back, this.space), this.wish, DISTANCE);
+      // Erst jenseits des üblichen Abstands zählt die höhere Grenze, sonst spränge die Kamera beim Herauszoomen heran.
+      return this.wish > DISTANCE ? Math.max(near, Math.min(reach(from, back, this.farSpace), this.wish)) : near;
+    };
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
     const most = Math.min((aspect < 1 ? SHOULDER.tall : SHOULDER.wide) * Math.min(this.wish, 1), side);
     let best = 0;

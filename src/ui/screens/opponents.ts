@@ -1,11 +1,15 @@
 import { RIVALS } from '../../game/ai/roster';
 import { button, chips, h, textField, toggleField } from '../dom';
+import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 import { isFair, namesOf, requestOf, type SetupChoice } from './setup';
+
+/** Hier sitzt niemand Bestimmtes gegenüber. */
+const NO_FACE: Partial<Record<string, PictureId>> = { guest: 'duell', solo: 'ziel' };
 
 /** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
 export const opponentPicker = (value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
@@ -23,7 +27,7 @@ export const opponentPicker = (value: string, onPick: (id: string) => void, solo
         'label',
         { class: 'rivals__item' },
         h('input', { type: 'radio', name: 'opponent', value: id, checked: id === value, onchange: () => onPick(id) }),
-        h('span', { class: 'rivals__card' }, face(id, name), h('strong', {}, name), h('small', {}, note))
+        h('span', { class: 'rivals__card' }, NO_FACE[id] ? h('span', { class: 'face face--thing', 'aria-hidden': 'true' }, picture(NO_FACE[id])) : face(id, name), h('strong', {}, name), h('small', {}, note))
       )
     )
   );

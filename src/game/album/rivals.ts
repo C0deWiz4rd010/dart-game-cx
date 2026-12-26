@@ -29,12 +29,15 @@ export const recordOf = (save: AlbumSave, id: string): RivalRecord => albumOf(sa
 const withRecord = (album: AlbumState, id: string, change: (old: RivalRecord) => RivalRecord): AlbumState =>
   CARD_IDS.includes(id) ? { ...album, rivals: { ...album.rivals, [id]: change(album.rivals[id] ?? emptyRecord()) } } : album;
 
+/** Niederlagen in Folge. Ältere Stände kennen sie nur, wenn es noch keinen Sieg gab. */
+const slumpOf = ({ slump, won, lost }: RivalRecord): number => slump ?? (won === 0 ? lost : 0);
+
 /** Nach einem zu Ende gespielten Match. `won` ist `null`, wenn niemand gewonnen hat. */
 export const withMeeting = (album: AlbumState, id: string, won: boolean | null, stage: Stage = 1, isRematch = false): AlbumState =>
   withRecord(album, id, (old) => ({
     ...old,
-    ...(won === false && { slump: (old.slump ?? 0) + 1 }),
-    ...(won && (old.slump ?? 0) > 0 && { slump: 0, comeback: Math.max(old.comeback ?? 0, old.slump ?? 0) }),
+    ...(won === false && { slump: slumpOf(old) + 1 }),
+    ...(won && slumpOf(old) > 0 && { slump: 0, comeback: Math.max(old.comeback ?? 0, slumpOf(old)) }),
     ...(won && isRematch && stage === 1 && { rematches: (old.rematches ?? 0) + 1 }),
     met: old.met + 1, won: old.won + (won ? 1 : 0), lost: old.lost + (won === false ? 1 : 0),
     stages: old.stages.map((n, i) => n + (won && i === stage - 1 ? 1 : 0)) as RivalRecord['stages']

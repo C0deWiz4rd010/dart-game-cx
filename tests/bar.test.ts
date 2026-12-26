@@ -282,6 +282,25 @@ describe('Gehen mit Tasten', () => {
     expect(eye().showsSelf).toBe(true);
   });
 
+  it('herauszoomen holt die Kamera nie näher heran', () => {
+    for (const pitch of [0.42, 0.3, 0, -0.5]) {
+      const look = new FollowCamera(0);
+      look.pitch = pitch;
+      const at = { x: 0, z: 3.2 };
+      const far = (): number => {
+        const { eye } = look.place(at, 1.38, 1.7, 16);
+        return Math.hypot(eye.x - at.x, eye.y - 1.44, eye.z - at.z);
+      };
+      for (let i = 0; i < 100; i += 1) far();
+      let last = far();
+      for (let step = 0; step < 6; step += 1) {
+        look.zoom(1.08);
+        expect(far()).toBeGreaterThan(last - 0.03);
+        for (let i = 0; i < 60; i += 1) last = far();
+      }
+    }
+  });
+
   it('nach einem Tipp folgt die Kamera wieder', () => {
     const stroll = new Stroll(PUB, { x: 0, z: 1 }, 0);
     hold(stroll, 0, 1, 500);
