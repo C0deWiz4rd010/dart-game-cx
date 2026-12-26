@@ -7,7 +7,12 @@ export interface Steering {
   ahead: number;
   side: number;
   turn: number;
+  /** Mit der Umschalttaste geht es schneller. */
+  run?: boolean;
 }
+
+/** So viel schneller als Gehen. */
+const RUN = 1.75;
 
 export const NO_KEYS: Steering = { ahead: 0, side: 0, turn: 0 };
 
@@ -50,12 +55,12 @@ export class Stroll {
   /** Liefert `true` in dem Augenblick, in dem sie ankommt. */
   step(dtMs: number, calm: boolean): boolean {
     const { walker, look } = this;
-    const { ahead, side, turn } = this.keys;
+    const { ahead, side, turn, run } = this.keys;
     if (turn !== 0) look.turn(-turn * KEY_TURN * dtMs, 0);
     if (ahead !== 0 || side !== 0) {
       this.byHand = true;
       look.talking = false;
-      walker.steer(look.yaw + Math.atan2(-side, ahead));
+      walker.steer(look.yaw + Math.atan2(-side, ahead), Math.min(Math.hypot(ahead, side), 1) * (run ? RUN : 1));
     } else {
       walker.steer(null);
     }

@@ -3,7 +3,7 @@ import { rivalById } from '../../game/ai/roster';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
-import { UNLOCKS, canStartCup, isAvailable, matchOf, openMatches, type CareerMatch, type Unlock, priceOf } from '../../game/career/career';
+import { UNLOCKS, canStartCup, isAvailable, matchOf, openMatches, payRound, priceOf, PUB_ROUND, type CareerMatch, type Unlock } from '../../game/career/career';
 import { hallGuests } from '../../game/career/hall';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
@@ -61,7 +61,7 @@ export const nameOf = (app: AppPort, id: TargetId): string => (isPlace(id) ? bar
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
-const guestCard = (id: FigureId, { app, choice, shop, again }: CardContext): BarCard => {
+const guestCard = (id: FigureId, { app, choice, shop, again, wave }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = namesOf(app.save);
   const friendly = (): void => {
@@ -90,7 +90,11 @@ const guestCard = (id: FigureId, { app, choice, shop, again }: CardContext): Bar
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,
         ...(fresh ? [] : errands),
-        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop }
+        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop },
+        ...(save.wallet.coins >= PUB_ROUND.price && !fresh ? [{ label: barDe.host.round, text: barDe.host.roundText(careerDe.coins(PUB_ROUND.price), PUB_ROUND.xp), run: () => {
+          app.change((next) => void Object.assign(next, payRound(next)));
+          wave();
+        } }] : [])
       ]
     };
   }

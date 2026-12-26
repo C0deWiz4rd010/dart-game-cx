@@ -30,6 +30,8 @@ export class Walker {
   gait: Gait = 'stand';
   private path: Spot[] = [];
   private push: number | null = null;
+  /** Anteil am üblichen Tempo, solange eine Richtung gehalten wird. */
+  private effort = 1;
   /** Blickrichtung nach der Ankunft, oder der Punkt, den sie dort anschaut. */
   private face: number | Spot | null = null;
   private stuckMs = 0;
@@ -79,7 +81,8 @@ export class Walker {
   }
 
   /** Geht in eine Richtung, solange sie gehalten wird. `null` lässt los. */
-  steer(heading: number | null): void {
+  steer(heading: number | null, effort = 1): void {
+    this.effort = effort;
     if (heading !== null) {
       this.path = [];
       this.face = null;
@@ -116,7 +119,7 @@ export class Walker {
     const going = next !== null || this.push !== null;
     // Erst umdrehen, dann losgehen. In Kurven etwas langsamer.
     const facing = Math.abs(off) > TURN_FIRST ? 0 : Math.cos(off);
-    let top = going ? WALK_SPEED * facing : 0;
+    let top = going ? WALK_SPEED * facing * (next ? 1 : this.effort) : 0;
     if (next && this.path.length === 1) top = Math.min(top, Math.sqrt(2 * SLOW_DOWN * 0.5 * Math.hypot(next.x - this.at.x, next.z - this.at.z)));
     this.pace = top > this.pace ? Math.min(this.pace + SPEED_UP * dt, top) : Math.max(this.pace - SLOW_DOWN * dt, top);
     if (!going && this.face !== null && Math.abs(off) < 0.01) this.face = null;

@@ -15,6 +15,7 @@ import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
 import { leagueWon } from './league';
 import { fairField, opponentPicker } from './opponents';
+import { tip } from './tip';
 import { weeklyTile } from './weeklyTile';
 import { arcadeFormat, crewFor, crewSeats, fairly, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
 
@@ -147,7 +148,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
       const start = button(t.play, play, 'primary');
       start.classList.add('sticky');
       const league = isSoft() ? h('button', { type: 'button', class: 'tile league-tile', onclick: () => router.go('league') }, picture('pokal'), h('span', {}, h('strong', {}, leagueDe.title), h('small', {}, leagueDe.tile(leagueWon(app.save), LEAGUE.length)))) : null;
-      return [board, isSoft() ? weeklyTile(app) : null, league, cards, box, start];
+      return [board, isSoft() ? tip(app, 'automat', refresh) : null, isSoft() ? weeklyTile(app) : null, league, cards, box, start];
     },
     { onEnter: stage }
   );

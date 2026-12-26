@@ -177,6 +177,14 @@ export const buy = (save: Pick<SaveV2, 'career' | 'wallet' | 'rpg' | 'stats'>, i
   return wallet.coins < price ? null : { coins: wallet.coins - price, unlocked: [...wallet.unlocked, id] };
 };
 
+/** Eine Runde für alle: der Platz für Münzen, wenn schon alles gekauft ist. */
+export const PUB_ROUND = { price: 100, xp: 40 } as const;
+export const payRound = (save: SaveV2): SaveV2 => {
+  if (save.wallet.coins < PUB_ROUND.price) return save;
+  const rpg = rpgOf(save);
+  return { ...save, wallet: { ...save.wallet, coins: save.wallet.coins - PUB_ROUND.price }, rpg: { ...rpg, xp: rpg.xp + PUB_ROUND.xp } };
+};
+
 // --- Buchen ----------------------------------------------------------------
 
 const withAchievements = (save: SaveV2, day: string): { save: SaveV2; achievements: string[] } => {

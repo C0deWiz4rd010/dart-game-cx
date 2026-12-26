@@ -17,6 +17,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { partsTab, polishTab, type Bench } from './bench';
+import { tip } from './tip';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
@@ -208,7 +209,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
           )
         )
       );
-      return [strip, box];
+      return [tip(app, 'werkbank', refresh), strip, box];
     },
     {
       onEnter: () => {

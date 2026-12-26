@@ -10,6 +10,7 @@ import type { Router } from '../router';
 import { rpgDe } from '../texts/rpg.de';
 import { trainingDe as t } from '../texts/training.de';
 import { face } from './face';
+import { tip } from './tip';
 import { createFrame, type FramedScreen } from './frame';
 
 const PICTURES: Record<SkillId, PictureId> = { auge: 'dose', ruhe: 'wasserglas', arm: 'ballon', timing: 'metronom', nerven: 'letzter', ausdauer: 'marathon' };
@@ -36,7 +37,7 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
     return [text, `${t.value(skill, level)}. ${effect}`, level < MAX_SKILL && to !== null ? t.next(to - xp, level + 1) : t.full, `${t.need(DRILLS[id].stars)}. ${t.best(rpg.stars[id])}.`].map((line) => h('p', {}, line));
   };
 
-  return createFrame(router, 'training', t.title, () => {
+  return createFrame(router, 'training', t.title, (refresh) => {
     const rpg = rpgOf(app.save);
     const advice = advise(rpg);
     let picked: SkillId = shown ?? advice?.id ?? 'auge';
@@ -64,6 +65,6 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
       );
     const list = h('fieldset', { class: 'league' }, h('legend', { class: 'sr-only' }, t.title), ...SKILL_IDS.map(row));
     fill();
-    return [h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, adviceText(rpg))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, start];
+    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, adviceText(rpg))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, start];
   }, { onEnter: () => app.preview('lotte', undefined, 'soft') });
 };

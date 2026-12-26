@@ -1,0 +1,18 @@
+import type { TipId } from '../../game/save/schema';
+
+const list: Record<TipId, { title: string; points: readonly string[] }> = {
+  automat: {
+    title: 'So geht E-Dart',
+    points: ['Die Kunststoffspitze rastet in den Löchern ein. Doppel und Triple sind breiter als am Steelboard.', 'Leuchtet ein Feld, ist es dein Ziel. Gezählt wird von allein.', 'Bis zu vier Leute spielen an einem Gerät, je nach Spiel auch gegen Gäste.']
+  },
+  werkbank: {
+    title: 'Deine Werkbank',
+    points: ['Jeder Wurf bringt deinen Pfeil weiter, bis Stufe 10. Unterwegs gibt es Schliffpunkte, eine Veredelung und eine Eigenart.', 'Teile verschieben Werte: Was hier dazukommt, fehlt dort. Such dir aus, was zu dir passt.', 'Mit dem Probewurf merkst du den Unterschied sofort.']
+  },
+  training: {
+    title: 'Training bei Lotte',
+    points: ['Sechs Übungen, jede hebt einen deiner Werte um höchstens 6.', 'Mehr Sterne bringen mehr Punkte. Die ersten fünf Übungen am Tag zählen voll, danach die Hälfte.', 'Bei „Gleiche Bedingungen“ zählt Training nicht, dann werfen alle gleich.']
+  }
+};
+
+export const tipsDe = { list, done: 'Verstanden' } as const;

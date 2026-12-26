@@ -19,6 +19,7 @@ import type { BarCard, CardContext } from './barCards';
 import { errandOffer } from './errandCard';
 import { leagueWon } from './league';
 import { playerKeys } from './playerKeys';
+import { tip } from './tip';
 import { weeklyView } from './weeklyTile';
 import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
@@ -77,7 +78,7 @@ export const ARCADE_CARDS = {
     const rival = rivals[rivals.length - 1] ?? 'kalle';
     return {
       title: barDe.places.strikeomat,
-      extra: [playerKeys(app, context.again)],
+      extra: [tip(app, 'automat', context.again), playerKeys(app, context.again)],
       actions: [
         ...app.openMatches().filter(({ format }) => format.board === 'soft').map((state) => ({ label: de.home.resume, text: matchTitle(state), run: () => app.resume(state.matchId) })),
         against(context, rival, barDe.board.against(rivalById(rival).name)),

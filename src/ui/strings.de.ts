@@ -261,7 +261,8 @@ export const de = {
       ['Halten', 'Lass den Finger ruhen oder halte die Maustaste. Du holst aus, das Fadenkreuz schwankt und ein Ring schließt sich.'],
       ['Loslassen', 'Lass los, wenn der Ring das Fadenkreuz berührt. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'],
       ['Abbrechen', 'Zieh den Finger weg, lass sofort wieder los oder drück Escape. Der Dart bleibt in der Hand.'],
-      ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.']
+      ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.'],
+      ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, das Mausrad zoomt bis zur eigenen Sicht, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links und drehst mit dem anderen Daumen.']
     ] as const
   },
   card: {

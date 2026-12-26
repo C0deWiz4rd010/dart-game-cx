@@ -1,6 +1,6 @@
 /** Mehr Weg oder Zeit als das ist kein Tipp mehr. */
 const TAP_PX = 8;
-const TAP_MS = 400;
+const TAP_MS = 650;
 /** Halbe Mindestgröße einer Zielfläche in Bildpunkten. */
 const MIN_HIT_PX = 22;
 

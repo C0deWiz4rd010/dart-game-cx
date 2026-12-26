@@ -1,22 +1,20 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { FollowCamera } from '../src/game/bar/camera';
 import { pushOut } from '../src/game/bar/floor';
 import { SITES } from '../src/game/bar/sites';
+import { readGlb } from '../tools/glb.mjs';
 import { mulberry } from './helpers';
+
+const roomFile = (id) => readGlb(fileURLToPath(new URL(`../public/assets/room/${id}-bar.glb`, import.meta.url)));
 
 /** Alle Eckpunkte eines begehbaren Raums in Metern. */
 const corners = (id) => {
-  const file = readFileSync(fileURLToPath(new URL(`../public/assets/room/${id}-bar.glb`, import.meta.url)));
-  const size = file.readUInt32LE(12);
-  const gltf = JSON.parse(file.toString('utf8', 20, 20 + size));
-  const bin = file.subarray(28 + size);
+  const { json: gltf, read } = roomFile(id);
   return gltf.nodes.flatMap(({ mesh, translation: [x, y, z] = [0, 0, 0] }) => {
     if (mesh === undefined) return [];
-    const { count, bufferView, byteOffset = 0 } = gltf.accessors[gltf.meshes[mesh].primitives[0].attributes.POSITION];
-    const start = (gltf.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
-    return Array.from({ length: count }, (_, i) => [bin.readFloatLE(start + i * 12) + x, bin.readFloatLE(start + i * 12 + 4) + y, bin.readFloatLE(start + i * 12 + 8) + z]);
+    const at = read(gltf.meshes[mesh].primitives[0].attributes.POSITION);
+    return Array.from({ length: at.length / 3 }, (_, i) => [at[i * 3] + x, at[i * 3 + 1] + y, at[i * 3 + 2] + z]);
   });
 };
 
@@ -42,22 +40,17 @@ it.each(IDS)('%s: der Grundriss deckt alles ab, was im gebauten Raum am Boden st
 
 /** Dreiecke eines begehbaren Raums als flache Liste: Ecke, zwei Kanten und die Normale. */
 const triangles = (id) => {
-  const file = readFileSync(fileURLToPath(new URL(`../public/assets/room/${id}-bar.glb`, import.meta.url)));
-  const size = file.readUInt32LE(12);
-  const gltf = JSON.parse(file.toString('utf8', 20, 20 + size));
-  const bin = file.subarray(28 + size);
+  const { json: gltf, read } = roomFile(id);
   const out = [];
   for (const { mesh, translation: [x, y, z] = [0, 0, 0] } of gltf.nodes) {
     if (mesh === undefined) continue;
     const { attributes, indices } = gltf.meshes[mesh].primitives[0];
-    const start = (index) => (gltf.bufferViews[gltf.accessors[index].bufferView].byteOffset ?? 0) + (gltf.accessors[index].byteOffset ?? 0);
-    const [p, i] = [start(attributes.POSITION), start(indices)];
-    const wide = gltf.accessors[indices].componentType === 5125;
+    const [p, order] = [read(attributes.POSITION), read(indices)];
     const corner = (k) => {
-      const at = p + 12 * (wide ? bin.readUInt32LE(i + k * 4) : bin.readUInt16LE(i + k * 2));
-      return [bin.readFloatLE(at) + x, bin.readFloatLE(at + 4) + y, bin.readFloatLE(at + 8) + z];
+      const at = 3 * order[k];
+      return [p[at] + x, p[at + 1] + y, p[at + 2] + z];
     };
-    for (let k = 0; k < gltf.accessors[indices].count; k += 3) {
+    for (let k = 0; k < order.length; k += 3) {
       const [a, b, c] = [corner(k), corner(k + 1), corner(k + 2)];
       out.push(...a, b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]);
     }

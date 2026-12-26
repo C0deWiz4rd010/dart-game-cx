@@ -295,6 +295,8 @@ export class GameApp {
         onArrive: () => undefined,
         onSigns: () => undefined,
         turn: (yaw, pitch) => this.scene.bar.turn(yaw, pitch),
+        zoom: (by) => this.scene.bar.zoom(by),
+        approach: (id) => this.scene.bar.walkTo(id),
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),
         onReady: () => undefined

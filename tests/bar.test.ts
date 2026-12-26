@@ -4,6 +4,7 @@ import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, untilWall, type 
 import { TapGesture, pickTarget } from '../src/game/bar/TapGesture';
 import { Stroll } from '../src/game/bar/Stroll';
 import { WALK_SPEED, Walker, angleTo, headingTo } from '../src/game/bar/Walker';
+import { readFileSync } from 'node:fs';
 import { mulberry } from './helpers';
 
 const randomSpot = (random: () => number, plan: FloorPlan): Spot => {
@@ -257,6 +258,30 @@ describe('Gehen mit Tasten', () => {
     expect(stroll.walker.at.z).toBeLessThan(3);
   });
 
+  it('mit Umschalttaste geht es schneller, mit halbem Daumenknopf langsamer', () => {
+    const far = (ahead: number, run: boolean): number => {
+      const stroll = new Stroll(PUB, { x: 0, z: 0.8 }, 0);
+      stroll.keys = { ahead, side: 0, turn: 0, run };
+      for (let t = 0; t < 900; t += 16) stroll.step(16, false);
+      return stroll.walker.at.z - 0.8;
+    };
+    expect(far(1, true)).toBeGreaterThan(far(1, false) * 1.3);
+    expect(far(0.5, false)).toBeLessThan(far(1, false) * 0.7);
+  });
+
+  it('das Mausrad reicht bis zur eigenen Sicht und wieder zurück', () => {
+    const look = new FollowCamera(0);
+    const eye = (): ReturnType<FollowCamera['place']> => {
+      for (let i = 0; i < 200; i += 1) look.place({ x: 0, z: 2.4 }, 1.4, 1.6, 16);
+      return look.place({ x: 0, z: 2.4 }, 1.4, 1.6, 16);
+    };
+    expect(eye().showsSelf).toBe(true);
+    for (let i = 0; i < 12; i += 1) look.zoom(0.88);
+    expect(eye().showsSelf).toBe(false);
+    for (let i = 0; i < 12; i += 1) look.zoom(1.14);
+    expect(eye().showsSelf).toBe(true);
+  });
+
   it('nach einem Tipp folgt die Kamera wieder', () => {
     const stroll = new Stroll(PUB, { x: 0, z: 1 }, 0);
     hold(stroll, 0, 1, 500);
@@ -264,6 +289,14 @@ describe('Gehen mit Tasten', () => {
     stroll.goTo({ x: 3, z: 1 }, null);
     for (let t = 0; t < 5000; t += 16) stroll.step(16, false);
     expect(stroll.look.yaw).toBeCloseTo(Math.PI / 2, 1);
+  });
+});
+
+describe('Knöpfe vor dem Raum', () => {
+  it('fangen Klicks selbst ab, statt sie in den Raum durchzulassen', () => {
+    const css = readFileSync('src/styles/screens.css').toString();
+    const rule = /\.screen :is\(([^)]*)\) \{\s*pointer-events: auto;/.exec(css)?.[1] ?? '';
+    for (const part of ['button', 'a[href]', 'input', 'label', '.card']) expect(rule).toContain(part);
   });
 });
 
