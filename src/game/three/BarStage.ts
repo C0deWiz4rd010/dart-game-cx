@@ -18,6 +18,7 @@ import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import type { PubDart } from '../bar/PubGame';
 import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
+import { ArcadeDecor } from './ArcadeDecor';
 import { BarDecor } from './BarDecor';
 import { BarGame, type PubLines } from './BarGame';
 import { Guest } from './BarGuest';
@@ -100,6 +101,8 @@ export class BarStage {
   /** Statt durch den Raum zu gehen, ist man gleich da. Der Bildschirm blendet dabei über. */
   calm = false;
   onJump: (run: () => void) => void = (run) => run();
+  /** Steht auf dem Leuchtschild der Spielhalle. */
+  ownName = '';
   /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
   host: CardId | null = null;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
@@ -122,6 +125,7 @@ export class BarStage {
   private readonly scoreBoard = new ScoreBoard();
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
+  private readonly neon = new ArcadeDecor();
   private readonly game: BarGame;
   private lines: PubLines | null = null;
   private site: Site = SITES.kneipe;
@@ -164,7 +168,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.cupBoard.object, this.scoreBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
@@ -221,7 +225,7 @@ export class BarStage {
     await room;
     if (visit !== this.visit) return;
     // Inzwischen kann etwas dazugekauft sein.
-    await this.decor.show(this.owned);
+    await this.showDecor();
     if (visit !== this.visit) return;
     // Einer nach dem anderen, sonst stockt das Bild beim Hochladen aller Bilder auf einmal.
     for (const [i, { id, place, spec: looks }] of this.company.entries()) {
@@ -261,6 +265,7 @@ export class BarStage {
     this.speech = null;
     this.shiftTo.set(0, 0);
     this.decor.clear();
+    this.neon.clear();
     this.cupBoard.clear();
     this.scoreBoard.clear();
     this.gestureMs = 0;
@@ -306,10 +311,15 @@ export class BarStage {
     this.replan();
   }
 
+  private showDecor(): Promise<void> {
+    this.neon.show(this.owned.flatMap(({ id, site }) => (site === 'spielhalle' ? [id] : [])), this.ownName);
+    return this.decor.show(this.owned.filter(({ site }) => site === undefined));
+  }
+
   /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
   furnish(decor: readonly Decor[], fresh: Decor): void {
     this.setDecor(decor);
-    void this.decor.show(decor);
+    void this.showDecor();
     this.forget();
     this.look.talking = fresh.low ?? false;
     this.go(fresh.stand, fresh.at, null, true);
@@ -455,6 +465,7 @@ export class BarStage {
     this.gossip(dtMs);
     this.moveGuests(dtMs);
     this.decor.update(dtMs, this.calm);
+    this.neon.update(dtMs, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
     this.mark.material.opacity = walker.goal ? 0.85 : 0.85 * (this.markMs / MARK_MS);

@@ -1,5 +1,6 @@
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
+import { decorAt, ownedDecor } from '../../game/bar/decor';
 import type { PlaceId } from '../../game/bar/places';
 import type { FigureId } from '../../game/characters/figures';
 import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
@@ -27,6 +28,10 @@ const alone = ({ app }: CardContext, format: MatchFormat, [label, text]: readonl
   label, text, run: () => app.play({ format: { ...format, board: 'soft' }, seats: [humanSeat(app.save.owner.name, 'owner')] })
 });
 
+const shopAction = ({ app, shop }: CardContext): Action => ({
+  label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
+});
+
 /** Gäste und Lotte in der Spielhalle. */
 export const arcadeGuest = (id: FigureId, context: CardContext, says: string): BarCard => {
   const { app } = context;
@@ -38,7 +43,8 @@ export const arcadeGuest = (id: FigureId, context: CardContext, says: string): B
     extra: [coinChip(app.save.wallet.coins)],
     actions: [
       against(context, id, barDe.guest.challenge),
-      { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }
+      { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },
+      shopAction(context)
     ]
   };
 };
@@ -69,8 +75,11 @@ export const ARCADE_CARDS = {
       ]
     };
   },
-  gewinne: ({ app, router }) => ({
-    title: barDe.places.gewinne, text: arcadeDe.prizes, extra: [coinChip(app.save.wallet.coins)], actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => router.go('workshop') }]
+  gewinne: (context) => ({
+    title: barDe.places.gewinne,
+    text: arcadeDe.prizes,
+    extra: [coinChip(context.app.save.wallet.coins)],
+    actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
   }),
   training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),
   bestenliste: (context) => {

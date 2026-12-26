@@ -19,14 +19,17 @@ const places: Record<PlaceId, string> = {
   bestenliste: 'Bestenliste'
 };
 
-/** Name und ein Satz von Kalle. */
+/** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */
 const decor: Record<DecorId, readonly [string, string]> = {
   teppich: ['Dartteppich', 'Drauftreten erlaubt, draufwerfen nicht.'],
   lichterkette: ['Lichterkette', 'Hängt das ganze Jahr. Weihnachten ist, wenn ich das sage.'],
   hirsch: ['Hirschkopf', 'Den Pfeil im Schild hat noch keiner zugegeben.'],
   hund: ['Hund Bulli', 'Schläft fest. Wacht nur bei 180 auf, angeblich.'],
   automat: ['Spielautomat', 'Turbo 20. Den Rekord halte ich.'],
-  aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.']
+  aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.'],
+  schild: ['Leuchtschild', 'Dein Name in Neon. Ich putze ihn sogar.'],
+  leuchtboden: ['Leuchtboden', 'Tanzen erlaubt, solange der Pfeil trifft.'],
+  discokugel: ['Discokugel', 'Aus dem Finale von 1994. Mehr sag ich nicht.']
 };
 
 export const barDe = {

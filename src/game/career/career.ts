@@ -130,7 +130,10 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:hirsch', price: 160, needs: 'verein' },
   { id: 'deko:hund', price: 250, needs: 'kalle' },
   { id: 'deko:automat', price: 300, needs: 'verein' },
-  { id: 'deko:aquarium', price: 400, needs: 'stadt' }
+  { id: 'deko:aquarium', price: 400, needs: 'stadt' },
+  { id: 'deko:schild', price: 150, needs: 'kneipe' },
+  { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
+  { id: 'deko:discokugel', price: 320, needs: 'verein' }
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {

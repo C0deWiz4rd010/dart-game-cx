@@ -1,7 +1,7 @@
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest } from '../../game/bar/arcadeScores';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
-import { DECOR, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
+import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
 import { UNLOCKS, canStartCup, isAvailable, matchById, openMatches, type CareerMatch, type Unlock } from '../../game/career/career';
 import { hallGuests } from '../../game/career/hall';
@@ -81,7 +81,7 @@ const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard =>
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,
-        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, DECOR.length), run: shop }
+        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop }
       ]
     };
   }
@@ -204,14 +204,14 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ausgang: ({ router, travel }) => ({ title: barDe.places.ausgang, actions: [{ label: barDe.door.pub, run: () => travel('kneipe') }, { label: barDe.door.go, run: () => router.home() }] })
 };
 
-/** Kalles Liste: was es gibt, was es kostet und was noch fehlt. */
+/** Liste von Kalle oder Lotte: was es gibt, was es kostet und was noch fehlt. */
 export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: DecorId) => void): HTMLElement => {
   const t = barDe.shop;
   const { career, wallet } = app.save;
   return h(
     'ul',
     { class: 'bar__shop' },
-    ...DECOR.map(({ id }) => {
+    ...decorAt(app.bar.site).map(({ id }) => {
       const [name, text] = t.decor[id];
       const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id)) as Unlock;
       const owned = wallet.unlocked.includes(unlock.id);

@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DECOR } from '../src/game/bar/decor';
+import { decorAt } from '../src/game/bar/decor';
 
 const at = (path) => fileURLToPath(new URL(`../public/assets/room/${path}`, import.meta.url));
 
@@ -78,10 +78,10 @@ describe('Gebaute Räume', () => {
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');
-    expect(meshes.map(({ name }) => name).sort()).toEqual(DECOR.flatMap(({ parts }) => parts).sort());
+    expect(meshes.map(({ name }) => name).sort()).toEqual(decorAt('kneipe').flatMap(({ parts }) => parts).sort());
     expect(meshes.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(18000);
     expect(statSync(at('einrichtung-extra.webp')).size).toBeLessThan(400 * 1024);
-    for (const { id, parts, at: spot, block } of DECOR) {
+    for (const { id, parts, at: spot, block } of decorAt('kneipe')) {
       const points = meshes.filter(({ name }) => parts.includes(name)).flatMap(({ index, point }) => index.map(point));
       const [xs, ys, zs] = [0, 1, 2].map((axis) => points.map((p) => p[axis]));
       if (!block) {

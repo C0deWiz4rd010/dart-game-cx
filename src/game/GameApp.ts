@@ -213,12 +213,12 @@ export class GameApp {
         attend: (id) => void (this.scene.bar.host = id),
         furnish: (id) => {
           this.change((save) => void (save.wallet = buy(save, decorKey(id)) ?? save.wallet));
-          const owned = ownedDecor(this.save.wallet.unlocked);
+          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
           const fresh = owned.find((decor) => decor.id === id);
           if (fresh) this.scene.bar.furnish(owned, fresh);
         },
         look: (id) => {
-          const owned = ownedDecor(this.save.wallet.unlocked);
+          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
           const old = owned.find((decor) => decor.id === id);
           if (old) this.scene.bar.furnish(owned, old);
         },
@@ -535,6 +535,7 @@ export class GameApp {
     const visit = (this.barVisit += 1);
     // Die Gäste brauchen den Platz, den die Gegner des letzten Matches noch halten.
     this.show.keep([]);
+    this.scene.bar.ownName = this.save.owner.name;
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.barCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
@@ -549,11 +550,11 @@ export class GameApp {
 
   /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
   private arcadeCall(): BarCall {
-    const { bests, owner, stats } = this.save;
+    const { bests, owner, stats, wallet } = this.save;
     const guests = guestsOf(stats.legsWon + stats.legsLost + 3);
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, decor: [], cup: null,
+      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, game: null, honours: null, decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
