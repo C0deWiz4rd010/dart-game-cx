@@ -207,3 +207,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2R | Glas und Metronom hängen leicht nach vorn geneigt | Die Kamera steht fast auf gleicher Höhe, sonst sähe man weder Rand noch Wasserfläche | `three/DrillProps.ts` | – |
 | 2R | Das Metronom schwingt auch bei „Weniger Bewegung“, nur flacher | Das Pendel ist die Aufgabe selbst | `three/DrillProps.ts` | – |
 | 2R | Der Modus „Freies Training“ heißt jetzt „Einwerfen“ | Zwei Dinge namens Training wären verwirrend | `strings.de.ts` | – |
+| 2T/2U | Pfeile und Gegner stehen in einem Album mit Reitern, Orden und Bierdeckel kommen dort dazu | Alles Gesammelte an einem Ort | `ui/screens/album.ts` | Findet man es im Menü schnell? |
+| 2T | Fehlende Sets zeigen Umriss, Name und Weg dorthin, die Werkstatt zeigt sie weiter ganz | Im Laden muss man sehen, was man kauft | `ui/screens/album.ts` | – |
+| 2T | Die Seltenheit folgt nur aus Preis und Bedingung | Sie darf nie nach mehr Punkten klingen | `album/sets.ts` | – |
+| 2U | Stufe I bis III sind Matches von der Karte, +0, +8 und +16 im Schnitt, der erste Sieg zahlt doppelt | Stärkere Gegner nur, wenn man sie selbst wählt | `album/rivals.ts` | Ist Stufe III bei Rex noch zu schaffen? |
+| 2U | Alte Siege aus Karriere und Liga zählen als Stufe I | Niemand fängt bei null an | `album/rivals.ts` | – |
+| 2S | Wasserglas lernt keinen Zeitausgleich mehr, Probewurf zählt nicht als Match, Fair-Schalter merkt sich allein und zu mehreren getrennt | Funde der Prüfung nach Phase 4 | `GameApp.ts`, `career/stats.ts`, `ui/screens/setup.ts` | – |

@@ -4,7 +4,9 @@ import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/mo
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
 import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
-import { careerLines } from '../ui/hud/careerCard';
+import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
+import { albumDe } from '../ui/texts/album.de';
+import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { NO_TWEAK, dressedSet, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
 import { hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
 import { hitPicture } from '../ui/hitPicture';
@@ -42,7 +44,7 @@ import { rivalById } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -220,7 +222,7 @@ export class GameApp {
       play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
       learn: () => this.learn(),
       playCareer: (matchId) => {
-        const match = matchById(this.save.career, matchId);
+        const match = matchOf(this.save, matchId);
         void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
       },
       playLeague: (stepId) => {
@@ -609,6 +611,7 @@ export class GameApp {
     this.scene.setFreeArea(view);
     if (id === 'home') this.site = 'kneipe';
     if (id === 'bar') this.enterBar();
+    if (id === 'training') this.scene.drill.prepare();
     this.setMood();
   }
 
@@ -718,7 +721,7 @@ export class GameApp {
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
   private openMatches(): MatchState[] {
     const { career } = this.save;
-    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : !isCupId(matchId) || matchById(career, matchId) !== null));
+    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !isCupId(matchId) || matchById(career, matchId) !== null));
   }
 
   /** Nur hier kostet ein offenes Turniermatch die Runde. Die Oberfläche fragt vorher nach. */
@@ -735,7 +738,7 @@ export class GameApp {
     this.open(state.format, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
-    }, matchById(this.save.career, state.matchId), state.seat);
+    }, matchOf(this.save, state.matchId), state.seat);
   }
 
   /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
@@ -983,14 +986,40 @@ export class GameApp {
   }
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
-  private bookCareer({ matchId, unitsWon }: MatchState): void {
-    if (!this.career && !isLeagueId(matchId)) return;
+  private bookCareer({ matchId, unitsWon, seats, winner }: MatchState): void {
+    if (!this.career && !isLeagueId(matchId)) return this.bookMeeting(seats, winner);
     this.store.update((save) => {
       this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay());
       if (!this.booking) return;
-      this.announce(this.booking.achievements);
+      this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
     });
+  }
+
+  /** Freie Spiele zählen fürs Album mit. */
+  private bookMeeting(seats: readonly SeatConfig[], winner: number | null): void {
+    const own = seats.findIndex(({ profile }) => profile === 'owner');
+    const rivals = seats.flatMap(({ rivalId }) => (rivalId ? [rivalId] : []));
+    if (own < 0 || rivals.length === 0) return;
+    this.store.update((save) => {
+      const album = rivals.reduce((sum, id) => withMeeting(sum, id, winner === null ? null : winner === own), albumOf(save));
+      const lines = albumLines(save, { ...save, album });
+      save.album = album;
+      this.announce([], 0, lines);
+    });
+  }
+
+  /** Höchste Aufnahme je Figur, nur wo Punkte zählen wie im Wettkampf. */
+  private markVisit(state: MatchState, seat: number, points: number): void {
+    if (!['x01', 'countup'].includes(state.format.mode)) return;
+    const { seats } = state;
+    const id = (rivalId: string | null): string => this.career?.opponent.id ?? rivalId ?? '';
+    const own = seats[seat].profile === 'owner';
+    const rival = own ? (seats.length === 2 ? seats[1 - seat].rivalId : null) : seats[seat].rivalId;
+    if (!rival || !seats.some(({ profile }) => profile === 'owner')) return;
+    const album = albumOf(this.save);
+    const next = withVisit(album, id(rival), points, own ? 'own' : 'high');
+    if (next !== album) this.store.update((save) => void (save.album = next));
   }
 
   /** Übungen bringen Übungspunkte und Erfahrung nach Sternen, sonst nichts. */
@@ -1111,6 +1140,7 @@ export class GameApp {
       case 'visitClosed':
         this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
         this.visit.closed = true;
+        this.markVisit(state, effect.seat, effect.bust ? 0 : effect.score);
         this.ui.hud.setHistory(this.history);
         break;
       case 'clearDarts': {
@@ -1299,7 +1329,7 @@ export class GameApp {
     if (ms === 0) return this.begin();
     this.ui.hud.setSkippable(true);
     const { career } = this;
-    if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
+    if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
     else this.notice(lineUp(state));
     this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
@@ -1378,7 +1408,19 @@ export class GameApp {
     });
   }
 
+  /** Nach einem Sieg geht es auf die nächste Stufe, sonst gibt es noch eine Revanche. */
+  private cardActions(played: CareerMatch): CardAction[] {
+    const { id } = played.opponent;
+    const old = Number(played.id.split(':')[2]) as Stage;
+    const stage = this.booking?.won && old < 3 ? ((old + 1) as Stage) : old;
+    const next = cardMatch(this.save, id, stage);
+    const back: CardAction = { label: albumDe.rival.back, run: () => this.ui.router.backTo('album') };
+    if (!next) return [{ ...back, primary: true }];
+    return [{ label: stage === old ? careerDe.rematch : albumDe.rival.goOn(stage), primary: true, run: () => this.playCareer(next) }, back];
+  }
+
   private careerActions(played: CareerMatch): CardAction[] {
+    if (played.kind === 'card') return this.cardActions(played);
     const { booking } = this;
     const back: CardAction = { label: careerDe.toCareer, run: () => this.ui.router.backTo('career') };
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
@@ -1448,7 +1490,8 @@ export class GameApp {
       streamFor(key, 'skill')
     );
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
-    if (assist.timing > 0) {
+    // Beim Wasserglas zählt nur das Halten. Wer da früh loslässt, soll keinen Zeitausgleich lernen.
+    if (assist.timing > 0 && match.format.drill !== 'ruhe') {
       const { rawMs } = raw.breakdown.timing;
       const profile = this.throwerId;
       this.store.update((save) => {

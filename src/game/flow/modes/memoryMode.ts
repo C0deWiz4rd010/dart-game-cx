@@ -53,7 +53,7 @@ const gain = (from: number, segment: number | null, power: number): number => {
 /** Die Scheibe zeigt eine Folge von Zahlen, danach fragt sie nach drei davon. Jede Runde wird die Folge länger. */
 export const memoryMode: ModeEngine<MemoryState> = {
   id: 'memory',
-  init: ({ perks }, seats, seed) => ({ ...newTally(seats, MEMORY_ROUNDS), seed, order: [], asked: [0, 0, 0], guess: [], shown: -1, dark: false, ms: 0, showMs: SHOW_MS + (perks?.glow ? 300 : 0) }),
+  init: ({ perks }, seats, seed) => ({ ...newTally(seats, MEMORY_ROUNDS), seed, order: [], asked: [0, 0, 0], guess: [], shown: -1, dark: false, ms: 0, ...(perks?.glow && { showMs: SHOW_MS + 300 }) }),
   beginVisit: (old, seat) => {
     const state = openTally(old, seat);
     const round = roundOf(state.rounds, seat);

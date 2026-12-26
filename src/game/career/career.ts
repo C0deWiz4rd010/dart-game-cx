@@ -10,6 +10,7 @@ import { PARTS, partKey } from '../rpg/parts';
 import { XP, hasTalent, playerLevel, priceFor, rpgOf } from '../rpg/player';
 import { setLevel } from '../rpg/setLevel';
 import type { RpgState } from '../rpg/state';
+import { albumOf, cardById, cardFactor, isCardId, recordOf, withMeeting } from '../album/rivals';
 import { newAchievements } from './achievements';
 import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin, type LeagueStep } from './league';
 import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
@@ -32,7 +33,8 @@ const LOG_LENGTH = 50;
 export interface CareerMatch {
   /** Wird zur `matchId`. So findet auch ein später fortgesetztes Match zurück zur Karriere. */
   id: string;
-  kind: 'ladder' | 'cup';
+  /** `card` ist eine Revanche aus dem Album und zählt nicht für den Aufstieg. */
+  kind: 'ladder' | 'cup' | 'card';
   opponent: Opponent;
   format: MatchFormat;
 }
@@ -59,6 +61,9 @@ export const isCupId = (matchId: string): boolean => matchId.startsWith('cup:');
 
 /** Karriere-Match zu einer `matchId`. `null` für freie Spiele und für alles, was schon entschieden ist. */
 export const matchById = (career: CareerState, matchId: string): CareerMatch | null => openMatches(career).find(({ id }) => id === matchId) ?? null;
+
+/** Dasselbe auch für die Karten des Albums. */
+export const matchOf = (save: Pick<SaveV2, 'career' | 'album'>, matchId: string): CareerMatch | null => matchById(save.career, matchId) ?? cardById(save, matchId);
 
 /** So geht es nach diesem Match weiter: Revanche oder nächste Turnierrunde. `null`, wenn das Turnier vorbei ist. */
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
@@ -241,7 +246,8 @@ const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): C
   const career = won ? withLeagueWin(save.career, step) : save.career;
   const coins = won ? leagueWinCoins(rpgOf(save), save.career, step) : COINS.loss;
   const unlocked = prizes(career, save.wallet);
-  const booked: SaveV2 = { ...save, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] } };
+  const album = withMeeting(albumOf(save), step.rivalId, won);
+  const booked: SaveV2 = { ...save, album, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] } };
   return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked, tierUp: null, cupWon: false };
 };
 
@@ -255,14 +261,26 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
   const unlocked = prizes(career, save.wallet);
   const booked: SaveV2 = {
     ...save,
+    album: withMeeting(albumOf(save), match.opponent.id, won),
     career,
     wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] }
   };
   return { ...withAchievements(booked, day), won, inCup: match.kind === 'cup', coins, unlocked, tierUp: career.tier === save.career.tier ? null : career.tier, cupWon };
 };
 
+/** Revanche von einer Karte: Lohn und Bilanz, aber kein Aufstieg in der Karriere. */
+const bookCard = (save: SaveV2, matchId: string, won: boolean, day: string): CareerBooking | null => {
+  const match = cardById(save, matchId);
+  if (!match) return null;
+  const { opponent, stage } = match;
+  const coins = won ? winCoins(rpgOf(save), opponent.strength) * cardFactor(recordOf(save, opponent.id), stage) : COINS.loss;
+  const booked: SaveV2 = { ...save, album: withMeeting(albumOf(save), opponent.id, won, stage), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false };
+};
+
 /** Wie `bookMatch`, aber nur solange das Match offen ist. So zahlt derselbe Sieg auch mit zwei Tabs nur einmal. */
 export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string): CareerBooking | null => {
+  if (isCardId(matchId)) return bookCard(save, matchId, legs[0] > legs[1], day);
   if (isLeagueId(matchId)) return bookLeague(save, matchId, legs[0] > legs[1], day);
   const match = matchById(save.career, matchId);
   return match && bookMatch(save, match, legs, day);

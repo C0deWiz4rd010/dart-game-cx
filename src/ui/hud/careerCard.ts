@@ -2,6 +2,20 @@ import type { CareerBooking } from '../../game/career/career';
 import { opponentOf } from '../../game/career/ladder';
 import { dartSetById } from '../../game/darts/catalogue';
 import { careerDe } from '../texts/career.de';
+import { CARD_IDS, cardNews, cardOpponent, recordOf } from '../../game/album/rivals';
+import type { SaveV2 } from '../../game/save/schema';
+import { albumDe } from '../texts/album.de';
+
+type AlbumSave = Pick<SaveV2, 'album' | 'career'>;
+
+/** Neue Karten und neue Kartenränder. */
+export const albumLines = (before: AlbumSave, after: AlbumSave): string[] =>
+  CARD_IDS.flatMap((id) => {
+    const news = cardNews(id, recordOf(before, id), recordOf(after, id));
+    if (!news) return [];
+    const { name } = cardOpponent(id);
+    return [...(news.fresh ? [albumDe.rival.fresh(name)] : []), ...(news.rim > 0 ? [albumDe.rival.newRim(name, news.rim as 1 | 2 | 3)] : [])];
+  });
 
 /** Was das Match gebracht hat, als Zeilen der Ergebniskarte. `feats` sind die Münzen für 180er und hohe Finishes. */
 export const careerLines = (booking: CareerBooking | null, feats: number): string[] => {

@@ -1,6 +1,6 @@
 import { playerLevel, rpgOf } from '../../game/rpg/player';
 import { RIVALS } from '../../game/ai/roster';
-import { isCupId, matchById } from '../../game/career/career';
+import { isCupId, matchOf } from '../../game/career/career';
 import type { MatchState } from '../../game/flow/matchFlow';
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
@@ -12,6 +12,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
+import { albumDe } from '../texts/album.de';
 import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
@@ -82,8 +83,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const open = app.openMatches();
       const { career } = app.save;
       const waiting = (state: MatchState, first: boolean): HTMLElement => {
-        const match = matchById(career, state.matchId);
-        const against = match && (match.kind === 'cup' ? careerDe.cup.against(match.opponent.name) : careerDe.against(match.opponent.name));
+        const match = matchOf(app.save, state.matchId);
+        const against = match && { cup: careerDe.cup.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
         return h(
           'div',
           { class: 'split' },
@@ -122,6 +123,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             small('scheibe', t.modes, go('modes')),
             small('pfeile', t.workshop, go('workshop')),
             small('dose', trainingDe.title, go('training')),
+            small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))
           ),
           dailyCard(app)

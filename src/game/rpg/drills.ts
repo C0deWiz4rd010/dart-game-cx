@@ -53,7 +53,8 @@ export const advise = (rpg: RpgState): Advice | null => {
   if (left.length === 0) return null;
   const { faults } = rpg;
   if (faults && faults.throws >= ENOUGH_THROWS) {
-    if (faults.finish >= 3 && open(rpg, 'nerven')) return { id: 'nerven', why: 'finish' };
+    // Vergebene Schlusswürfe gibt es in jedem Leg. Erst wenn sie einen großen Teil ausmachen, sind sie das Problem.
+    if (faults.finish >= faults.throws / 4 && open(rpg, 'nerven')) return { id: 'nerven', why: 'finish' };
     if (faults.tired >= faults.throws / 4 && open(rpg, 'ausdauer')) return { id: 'ausdauer', why: 'tired' };
     // Ein schnellerer Pfeil verzeiht Zeitfehler, deshalb wechseln sich Timing und Arm ab.
     const quick: SkillId = open(rpg, 'timing') && skillLevel(rpg, 'timing') <= skillLevel(rpg, 'arm') ? 'timing' : 'arm';

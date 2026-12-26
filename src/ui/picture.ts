@@ -5,7 +5,7 @@ import { careerDe } from './texts/career.de';
 export type PictureId =
   | 'pokal' | 'duell' | 'scheibe' | 'pfeile' | 'tafel' | 'muenze' | 'uhr' | 'kreide' | 'ziel' | 'blitz'
   | 'gabel' | 'laterne' | 'halbe' | 'herz' | 'podest' | 'lauflicht' | 'farben' | 'turm' | 'dreier' | 'bombe' | 'schatz' | 'klee' | 'leiter'
-  | 'dose' | 'wasserglas' | 'ballon' | 'metronom' | 'letzter' | 'marathon';
+  | 'dose' | 'wasserglas' | 'ballon' | 'metronom' | 'letzter' | 'marathon' | 'album' | 'orden' | 'deckel';
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
 

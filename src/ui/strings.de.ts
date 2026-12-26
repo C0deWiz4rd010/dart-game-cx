@@ -289,7 +289,7 @@ export const de = {
     start: 'Punkte',
     out: 'Schluss',
     fair: 'Gleiche Bedingungen',
-    fairText: 'Training, Schliff, Teile und Talente bleiben dann außen vor.',
+    fairText: 'Training, Schliff, Teile und Talente wirken dann nicht auf den Wurf. Münzen gibt es wie sonst.',
     legs: 'Legs zum Sieg',
     strength: 'Stärke',
     strengths: { '0': 'Wie im Leben', '15': 'Stärker', '30': 'Viel stärker' } as Record<string, string>,

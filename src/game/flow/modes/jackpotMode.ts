@@ -18,7 +18,7 @@ export interface JackpotState extends Tally {
   /** Zahlen in der Reihenfolge, in der sie gesperrt werden. */
   order: number[];
   /** Einmal je Match bleibt die Hälfte des Topfs, nur für den ersten Platz mit dem Talent. */
-  second: boolean;
+  second?: boolean;
 }
 
 /** Nummer des nächsten Darts ab 1, zugleich sein Faktor. */
@@ -35,7 +35,7 @@ const gain = (state: JackpotState, segment: number | null, score: number): numbe
 /** Jeder Dart zählt mehr als der letzte, aber immer mehr Zahlen sind rot. Wer Rot oder nichts trifft, verliert den Topf. */
 export const jackpotMode: ModeEngine<JackpotState> = {
   id: 'jackpot',
-  init: ({ perks }, seats, seed) => ({ ...newTally(seats, JACKPOT_ROUNDS), seed, pot: 0, jackpot: START_POT, order: [], second: perks?.second ?? false }),
+  init: ({ perks }, seats, seed) => ({ ...newTally(seats, JACKPOT_ROUNDS), seed, pot: 0, jackpot: START_POT, order: [], ...(perks?.second && { second: true }) }),
   beginVisit: (old, seat) => {
     const state = openTally(old, seat);
     // In einer Runde sind für alle dieselben Zahlen gesperrt.

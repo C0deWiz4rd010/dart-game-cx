@@ -88,6 +88,8 @@ const score = (rec: Recorder, dart: ScoredDart, verdict: ModeVerdict, couldFinis
 
 /** Zählt den Zuwachs für einen Modus. */
 const countMode = (rec: Recorder, add: { played: number; won: number }): Recorder => {
+  // Einwerfen und Probewurf sind kein Match, auch wenn der Probewurf ein Ende hat.
+  if (rec.mode === 'practice') return rec;
   const { stats } = rec.tally;
   const old = stats.perMode[rec.mode] ?? { played: 0, won: 0 };
   const perMode = { ...stats.perMode, [rec.mode]: { played: old.played + add.played, won: old.won + add.won } };

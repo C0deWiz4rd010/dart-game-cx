@@ -41,8 +41,8 @@ export interface SetupChoice {
   out: OutRule;
   legs: number;
   strength: number;
-  /** Gleiche Bedingungen, `null` richtet sich nach der Runde. */
-  fair: boolean | null;
+  /** Gleiche Bedingungen allein oder gegen Gegner und unter Menschen. Ohne eigene Wahl gelten sie nur unter Menschen. */
+  fair: { solo: boolean; people: boolean };
   /** Scheibe in der Modusauswahl. */
   board: BoardId;
   arcade: ArcadeChoice;
@@ -57,7 +57,7 @@ export interface MatchRequest {
 
 /** Jedes Mal neu, denn die Bildschirme ändern sie. */
 export const defaultChoice = (): SetupChoice => ({
-  opponent: 'kalle', start: 301, out: 'single', legs: 1, strength: 0, fair: null, board: 'steel',
+  opponent: 'kalle', start: 301, out: 'single', legs: 1, strength: 0, fair: { solo: false, people: true }, board: 'steel',
   arcade: { start: 501, out: 'single', doubleIn: false, legs: 1, crew: { kind: 'rivals', rivals: ['kalle'], people: 2 } }
 });
 
@@ -83,7 +83,7 @@ export const arcadeFormat = ({ start, out, doubleIn, legs }: ArcadeChoice): Matc
 });
 
 /** Unter Menschen gelten von sich aus gleiche Bedingungen, gegen Gegner zählt der eigene Ausbau. */
-export const isFair = ({ fair }: Pick<SetupChoice, 'fair'>, people: number): boolean => fair ?? people > 1;
+export const isFair = ({ fair }: Pick<SetupChoice, 'fair'>, people: number): boolean => (people > 1 ? fair.people : fair.solo);
 
 export const fairly = ({ format, seats }: MatchRequest, choice: Pick<SetupChoice, 'fair'>): MatchRequest => ({
   format: isFair(choice, seats.filter(({ kind }) => kind === 'human').length) ? { ...format, fair: true } : format, seats

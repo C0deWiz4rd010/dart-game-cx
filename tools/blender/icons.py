@@ -566,6 +566,42 @@ def marathon():
     return (0.02, 0, 0.12), 2.3
 
 
+def album():
+    """Sammelalbum: aufgeschlagen, auf jeder Seite Karten."""
+    for side in (-1, 1):
+        lean = 14 * side
+        box((0.98, 1.3, 0.05), "red", 0.02, at=(0.5 * side, 0, 0.02), turn=(0, -lean * 0.25, 0))
+        box((0.92, 1.2, 0.1), "cream", 0.03, at=(0.48 * side, 0, 0.1), turn=(0, -lean * 0.25, 0))
+        for k, colour in enumerate(("gold", "green", "blue", "red") if side > 0 else ("red", "gold", "green", "steel")):
+            x, y = 0.48 * side + (-0.21 if k % 2 else 0.21), 0.27 if k < 2 else -0.29
+            box((0.34, 0.46, 0.03), colour, 0.02, at=(x, y, 0.165 + 0.016 * side * (x - 0.48 * side)), turn=(0, -lean * 0.25, 0))
+            box((0.26, 0.3, 0.02), "cream", 0.01, at=(x, y + 0.04, 0.186), turn=(0, -lean * 0.25, 0))
+            slab(star(0.1), 0.02, colour, 0.004, at=(x, y + 0.04, 0.2), turn=(-90, 0, 0), smooth=False)
+    dart((0.1, 0.05, 0.2), (0.5, 0.25, 0.75), 1.15, "green")
+    return (0.02, 0, 0.16), 2.5
+
+
+def orden():
+    """Orden: Stern am Band."""
+    for side in (-1, 1):
+        slab([(-0.17, 0), (0.17, 0), (0.17, 0.95), (-0.17, 0.95)], 0.05, "red", 0.01, at=(0.2 * side, 0.03 * side, 0.42), turn=(0, 20 * side, 0))
+        slab([(-0.05, 0), (0.05, 0), (0.05, 0.955), (-0.05, 0.955)], 0.056, "cream", 0.004, at=(0.2 * side, 0.03 * side, 0.42), turn=(0, 20 * side, 0))
+    lathe([(0, -0.06), (0.54, -0.06), (0.6, -0.02), (0.6, 0.02), (0.54, 0.06), (0, 0.06)], "gold", at=(0, -0.06, 0), turn=(90, 0, 0))
+    lathe([(0.0, 0.066), (0.46, 0.066)], "green", at=(0, -0.06, 0), turn=(90, 0, 0))
+    slab(star(0.4), 0.12, "gold", 0.03, at=(0, -0.15, 0), smooth=False)
+    return (0, 0, 0.38), 2.25
+
+
+def deckel():
+    """Bierdeckel, zwei übereinander."""
+    for x, y, z, turn, colour in ((-0.24, 0.12, 0.0, 12, "green"), (0.16, -0.1, 0.09, -16, "cream")):
+        box((1.25, 1.25, 0.08), colour, 0.035, at=(x, y, z), turn=(0, 0, turn))
+        lathe([(0, 0.041), (0.52, 0.041), (0.52, 0.048), (0, 0.048)], "red" if colour == "cream" else "cream", at=(x, y, z))
+        lathe([(0, 0.049), (0.44, 0.049), (0.44, 0.053), (0, 0.053)], colour, at=(x, y, z))
+    slab(star(0.36), 0.03, "red", 0.006, at=(0.16, -0.1, 0.155), turn=(-90, 0, -16), smooth=False)
+    return (0, 0, 0.05), 2.35
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -584,7 +620,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

@@ -2,7 +2,7 @@ import { rivalById } from '../../game/ai/roster';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
-import { UNLOCKS, canStartCup, isAvailable, matchById, openMatches, type CareerMatch, type Unlock, priceOf } from '../../game/career/career';
+import { UNLOCKS, canStartCup, isAvailable, matchOf, openMatches, type CareerMatch, type Unlock, priceOf } from '../../game/career/career';
 import { hallGuests } from '../../game/career/hall';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
@@ -121,14 +121,13 @@ const stageCard = (context: CardContext): BarCard => ({
 
 const boardCard = ({ app, router, choice }: CardContext): BarCard => {
   const t = barDe.board;
-  const { career } = app.save;
   const rules = `${choice.start} · ${de.hud.out[choice.out]}`;
   const rival = choice.opponent === 'solo' || choice.opponent === 'guest' ? 'kalle' : choice.opponent;
   return {
     title: barDe.places.scheibe,
     actions: [
       ...app.openMatches().map((state) => {
-        const match = matchById(career, state.matchId);
+        const match = matchOf(app.save, state.matchId);
         const against = match?.opponent.name ?? state.seats[1]?.name;
         return { label: de.home.resume, text: against ? `${against}, ${matchTitle(state)}` : matchTitle(state), run: () => app.resume(state.matchId) };
       }),

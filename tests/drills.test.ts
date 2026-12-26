@@ -145,7 +145,7 @@ describe('Lottes Rat', () => {
     expect(advise(having({ faults: faults({ spread: 200 }) }))).toEqual({ id: 'auge', why: 'spread' });
     expect(advise(having({ faults: faults({ sway: 200 }) }))).toEqual({ id: 'ruhe', why: 'sway' });
     expect(advise(having({ faults: faults({ timing: 200 }) }))).toEqual({ id: 'timing', why: 'timing' });
-    expect(advise(having({ faults: faults({ finish: 5 }) }))).toEqual({ id: 'nerven', why: 'finish' });
+    expect(advise(having({ faults: faults({ finish: 12 }) }))).toEqual({ id: 'nerven', why: 'finish' });
     expect(advise(having({ faults: faults({ tired: 20 }) }))).toEqual({ id: 'ausdauer', why: 'tired' });
     const skills = { ...emptyRpg().skills, timing: SKILL_LEVELS[2] };
     expect(advise(having({ skills, faults: faults({ timing: 200 }) }))).toEqual({ id: 'arm', why: 'timing' });
@@ -175,4 +175,21 @@ it('Übungen werden weder gespeichert noch in der Statistik gezählt', () => {
   expect(engineFor('drill').score).toBeUndefined();
   const cfg = matchConfig(drillFormat('auge'), [humanSeat('Ich', 'owner')], 1);
   expect(startRecorder({ ...cfg } as never, { day: '2026-12-26', goalId: null, assist: 'normal' })).toBeNull();
+});
+
+describe('Nacharbeit zur Prüfung', () => {
+  it('rät nicht wegen einzelner vergebener Schlusswürfe zu Nerven', () => {
+    const base = { throws: 58, spread: 100, sway: 100, timing: 900, tired: 0 };
+    expect(advise({ ...emptyRpg(), faults: { ...base, finish: 4 } })?.id).not.toBe('nerven');
+    expect(advise({ ...emptyRpg(), faults: { ...base, finish: 20 } })?.id).toBe('nerven');
+  });
+});
+
+describe('Offene Spiele von vor den Talenten', () => {
+  it('bleiben lesbar, weil neue Felder nur mit Talent im Stand stehen', () => {
+    for (const [mode, keys] of [['boss', ['extraMs', 'glimpseMs']], ['memory', ['showMs']], ['jackpot', ['second']]] as const) {
+      const fresh = engineFor(mode).init({ mode, legsToWin: 1, setsToWin: 1 } as never, 2, 1) as Record<string, unknown>;
+      for (const key of keys) expect(key in fresh, `${mode}.${key}`).toBe(false);
+    }
+  });
 });

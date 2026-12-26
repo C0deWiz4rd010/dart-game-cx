@@ -76,7 +76,8 @@ export const bossMode: ModeEngine<BossState> = {
   id: 'boss',
   init: ({ stage, perks }, seats, seed) => ({
     ...newTally(seats, BOSS_ROUNDS), seed, stage: stage ?? 1, turn: 0, seenMs: 0,
-    extraMs: perks?.time ? 1500 : 0, glimpseMs: BOSS_GLIMPSE_MS + (perks?.glow ? 800 : 0)
+    // Nur mit Talent, sonst gälten ältere offene Spiele als unvollständig.
+    ...(perks?.time && { extraMs: 1500 }), ...(perks?.glow && { glimpseMs: BOSS_GLIMPSE_MS + 800 })
   }),
   beginVisit: (state, seat) => ({ ...openTally(state, seat), turn: seat, seenMs: 0 }),
   applyDart: (state, seat, dart) => {

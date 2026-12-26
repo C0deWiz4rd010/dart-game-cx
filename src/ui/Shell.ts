@@ -3,6 +3,7 @@ import { Hud } from './hud/Hud';
 import type { AppPort } from './port';
 import { Router, browserHistory, type ScreenId } from './router';
 import type { FramedScreen } from './screens/frame';
+import { createAlbum } from './screens/album';
 import { createAvatar } from './screens/avatar';
 import { createBar } from './screens/bar';
 import { createCareer } from './screens/career';
@@ -69,6 +70,7 @@ export class Shell {
       ['avatar', createAvatar(router, app)],
       ['profile', createProfile(router, app)],
       ['training', createTraining(router, app)],
+      ['album', createAlbum(router, app)],
       ['stats', createStats(router, app)],
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],

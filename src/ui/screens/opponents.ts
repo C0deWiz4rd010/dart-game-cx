@@ -31,7 +31,7 @@ export const opponentPicker = (value: string, onPick: (id: string) => void, solo
 
 /** „Gleiche Bedingungen“ mit Erklärung. */
 export const fairField = (choice: SetupChoice, people: number): HTMLElement =>
-  h('div', { class: 'fair' }, toggleField(de.setup.fair, isFair(choice, people), (value) => void (choice.fair = value)), h('p', { class: 'note' }, de.setup.fairText));
+  h('div', { class: 'fair' }, toggleField(de.setup.fair, isFair(choice, people), (value) => void (choice.fair[people > 1 ? 'people' : 'solo'] = value)), h('p', { class: 'note' }, de.setup.fairText));
 
 export const createOpponents = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.setup;

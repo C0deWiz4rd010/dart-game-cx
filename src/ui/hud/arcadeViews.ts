@@ -3,7 +3,7 @@ import { engineFor } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, ModeLights } from '../../game/flow/modeEngine';
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import { bossRound, type BossState } from '../../game/flow/modes/bossMode';
-import { drillDouble, drillNumber, waterLeft, type DrillState } from '../../game/flow/modes/drillMode';
+import { drillDouble, drillNumber, spotsOf, waterLeft, type DrillState } from '../../game/flow/modes/drillMode';
 import type { BombState } from '../../game/flow/modes/bombMode';
 import { jackpotDart, type JackpotState } from '../../game/flow/modes/jackpotMode';
 import { KILLER_MARKS, type KillerState } from '../../game/flow/modes/killerMode';
@@ -16,7 +16,7 @@ import { shanghaiNumber, type ShanghaiState } from '../../game/flow/modes/shangh
 import { splitTarget, type SplitState } from '../../game/flow/modes/splitMode';
 import type { TerritoryState } from '../../game/flow/modes/territoryMode';
 import { TICTAC_CELLS, TICTAC_MARKS, type TicTacState } from '../../game/flow/modes/ticTacMode';
-import { SEGMENTS, fieldById } from '../../game/rules/board';
+import { SEGMENTS, boardOf, fieldById } from '../../game/rules/board';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
 import type { ScoredDart } from '../../game/rules/x01';
 import { de, fieldName } from '../strings.de';
@@ -253,6 +253,13 @@ const DRILL_VIEW: ModeView = {
     if (state.drill === 'nerven') return fieldName(fieldById(drillDouble(state)));
     if (state.drill === 'ausdauer') return String(drillNumber(state));
     return trainingDe.drills[state.drill].tip;
+  },
+  /** Wo Dosen und Ballons hängen, sieht man sonst nur. */
+  spoken: ({ mode, format }) => {
+    const state = mode as DrillState;
+    const board = boardOf(format);
+    const places = spotsOf(state).map(({ x, y }) => fieldName(board.fieldAt({ x, y })));
+    return [trainingDe.drills[state.drill].tip, ...(places.length > 0 ? [trainingDe.at(places)] : [])].join('. ');
   },
   dart: drillText,
   loss: drillText,

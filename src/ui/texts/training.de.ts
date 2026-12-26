@@ -42,6 +42,7 @@ export const trainingDe = {
   } as Record<Advice['why'], string>,
   quickArm: 'Dein Timing sitzt schon besser. Ein schnellerer Pfeil verzeiht den Rest, also ab an die Ballons.',
   done: 'Mehr kann ich dir nicht beibringen. Aber anschauen darfst du mir weiter.',
+  at: (places: readonly string[]) => `Vor: ${places.join(', ')}`,
   hits: {
     can: 'Dose getroffen!', canMiss: 'Die Dose steht noch', pop: 'Peng!', popMiss: 'Kein Ballon getroffen',
     dry: 'Kein Tropfen verschüttet!', drops: 'Ein paar Tropfen', splash: 'Es schwappt über', spilled: 'Alles verschüttet', short: 'Zu kurz gehalten',

@@ -67,7 +67,7 @@ const values = (set: DartSet, worn: DartSet, now: Sources, other: Sources): HTML
   );
 };
 
-const statistics = (app: AppPort, set: DartSet): HTMLElement => {
+export const statistics = (app: AppPort, set: DartSet): HTMLElement => {
   const r = t.record;
   const stats = app.save.setStats?.[set.id] ?? emptySetStats();
   if (stats.darts === 0) return h('p', { class: 'note' }, r.empty);
@@ -175,11 +175,13 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       function redraw(): void {
         const { activeElement } = document;
         const input = activeElement instanceof HTMLInputElement && box.contains(activeElement) ? `input[name="${activeElement.name}"][value="${activeElement.value}"]` : null;
-        const label = activeElement instanceof HTMLButtonElement && box.contains(activeElement) ? activeElement.getAttribute('aria-label') : null;
+        const nameOf = (node: HTMLElement): string => node.getAttribute('aria-label') ?? node.innerText;
+        const label = activeElement instanceof HTMLButtonElement && box.contains(activeElement) ? nameOf(activeElement) : null;
         box.replaceChildren(...details());
         showModel();
         if (input) box.querySelector<HTMLInputElement>(input)?.focus({ preventScroll: true });
-        else if (label) [...box.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.getAttribute('aria-label') === label)?.focus({ preventScroll: true });
+        // Ein Knopf kann danach weg oder gesperrt sein. Dann geht es beim Reiter weiter.
+        else if (label) ([...box.querySelectorAll<HTMLButtonElement>('button:enabled')].find((node) => nameOf(node) === label) ?? box.querySelector<HTMLElement>('.tabs input:checked'))?.focus({ preventScroll: true });
       }
       const pick = (set: DartSet): void => {
         shown = set;

@@ -76,6 +76,9 @@ interface Falling {
 }
 
 /** Dosen, Ballons, Wasserglas und Metronom der Trainingsecke. Sie hängen vor der Scheibe, die Regeln kennen nur ihre Lage in mm. */
+/** Abstand von Glas und Metronom zur Mitte. */
+const STAND_X = 0.098;
+
 export class DrillProps {
   readonly group = new THREE.Group();
   /** Ohne Fallen, Wippen und Fetzen bei „Weniger Bewegung“. */
@@ -111,11 +114,17 @@ export class DrillProps {
     this.group.add(this.scraps);
   }
 
+  /** Lädt die Requisiten vorab, damit die Uhr nicht vor leerer Wand läuft. */
+  prepare(): void {
+    this.loading ??= this.load();
+  }
+
   /** Zeigt genau diesen Stand. Was fehlt, fällt herunter oder platzt. `null` räumt alles weg. */
   set(view: DrillView | null, leftHanded = false): void {
     if (view === null) return this.clear();
     this.side = leftHanded ? 1 : -1;
-    if (!this.loading) this.loading = this.load();
+    this.prepare();
+    this.stand?.root.position.setX(this.side * STAND_X);
     const fresh = this.view?.id !== view.id;
     if (fresh) this.clear();
     this.view = view;
@@ -192,7 +201,7 @@ export class DrillProps {
   /** Glas oder Metronom auf einem Brett neben dem Bull, auf der Seite ohne Wurfhand. */
   private placeStand({ water, beat }: DrillView): NonNullable<DrillProps['stand']> {
     const root = new THREE.Group();
-    root.position.set(this.side * 0.098, -0.142, 0.002);
+    root.position.set(this.side * STAND_X, -0.142, 0.002);
     // Die Kamera steht fast auf gleicher Höhe. Leicht nach vorn geneigt sieht man Glasrand und Wasserfläche.
     root.rotation.x = 0.2;
     const shelf = this.part('brett');
