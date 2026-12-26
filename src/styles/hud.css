@@ -791,6 +791,23 @@
   --seat: #45d86f;
 }
 
+/* Farbenblind-Palette: dieselben vier Farben wie Lampen und Anzeige am Automaten */
+[data-palette='colorblind'] .hud--crew .side-card {
+  --seat: #e65c14;
+}
+
+[data-palette='colorblind'] .hud--crew .side-card:nth-of-type(3) {
+  --seat: #346eff;
+}
+
+[data-palette='colorblind'] .hud--crew .side-card:nth-of-type(4) {
+  --seat: #ffec50;
+}
+
+[data-palette='colorblind'] .hud--crew .side-card:nth-of-type(5) {
+  --seat: #ffffff;
+}
+
 .hud--crew .side-card::after {
   background: var(--seat);
   opacity: 0.45;

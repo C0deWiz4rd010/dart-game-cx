@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_FIELDS, SEGMENTS } from '../src/game/rules/board';
 import { ALL_LAMPS, DARK_LAMP, LAMP_COUNT, lampsOf } from '../src/game/rules/lamps';
-import { LightDesk, NO_LIGHTS, SHOW_MS, type ShowId } from '../src/game/flow/lightShow';
+import { SEAT_LIGHT_SAFE, LightDesk, NO_LIGHTS, SHOW_MS, type ShowId } from '../src/game/flow/lightShow';
 
 const SHOWS = Object.keys(SHOW_MS) as ShowId[];
 /** Helligkeit aller Lampen, Bild für Bild. */
@@ -66,4 +66,10 @@ describe('Lampen der E-Dart-Scheibe', () => {
     const [target] = lampsOf('T7');
     for (let i = 0; i < 82; i += 1) if (i !== target) expect(frame[i]).toBeLessThan(frame[target] / 2);
   });
+});
+
+it('in der Farbenblind-Palette unterscheiden sich die vier Plätze deutlich in der Helligkeit', () => {
+  const light = SEAT_LIGHT_SAFE.map(([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b).sort((a, b) => a - b);
+  light.slice(1).forEach((value, i) => expect(value / light[i]).toBeGreaterThan(1.05));
+  expect(new Set(SEAT_LIGHT_SAFE.map((colour) => colour.join())).size).toBe(4);
 });

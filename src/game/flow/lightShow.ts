@@ -17,6 +17,8 @@ const GOLD: Rgb = [1.2, 0.7, 0.08];
 const ORANGE: Rgb = [1.2, 0.46, 0.04];
 /** Farben der vier Plätze wie auf den Tasten: Rot, Blau, Gelb, Grün. */
 export const SEAT_LIGHT: readonly Rgb[] = [RED, BLUE, GOLD, [0.08, 0.95, 0.32]];
+/** Dieselben Plätze für die Farbenblind-Palette: Zinnober, dunkles Blau, helles Gelb, Weiß. Sie unterscheiden sich auch in der Helligkeit. */
+export const SEAT_LIGHT_SAFE: readonly Rgb[] = [[0.95, 0.24, 0.02], [0.02, 0.2, 1.1], [1.15, 0.82, 0.05], [1, 1, 1.05]];
 
 /** Nie mehr als drei Blitze je Sekunde. */
 export const BLINK_MS = 360;
@@ -73,7 +75,7 @@ export class LightDesk {
 
   /** Startet ein Muster. `field` ist das getroffene Feld, `seat` der Platz, dem es gilt. */
   play(id: ShowId, field: FieldId | null = null, seat = 0): void {
-    this.running = { id, ms: 0, lamps: field ? lampsOf(field) : [], colour: this.tint(SEAT_LIGHT[seat % SEAT_LIGHT.length]) };
+    this.running = { id, ms: 0, lamps: field ? lampsOf(field) : [], colour: this.seatColour(seat) };
   }
 
   stop(): void {
@@ -92,6 +94,12 @@ export class LightDesk {
       this.out[at + 3] = 1;
     }
     this.out.fill(0, DARK_LAMP * 4);
+  }
+
+  /** Farbe eines Platzes, passend zur gewählten Palette. */
+  seatColour(seat: number): Rgb {
+    const colours = this.colourblind ? SEAT_LIGHT_SAFE : SEAT_LIGHT;
+    return colours[seat % colours.length];
   }
 
   private tint(colour: Rgb): Rgb {

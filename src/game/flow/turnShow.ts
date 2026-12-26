@@ -57,6 +57,9 @@ export interface VisitResult {
   won: boolean;
 }
 
+/** Im Stechen zählt nur der Abstand zur Mitte. Ein Dart im Bull fühlt sich an wie eine starke Aufnahme. */
+export const playoffResult = (mm: number | null): VisitResult => ({ score: mm === null || mm > 150 ? 0 : mm <= 22 ? 100 : mm <= 45 ? 60 : 30, bust: false, won: false });
+
 const mood = (clip: ClipId | null, expression: Expression, big = false): Mood => ({ clip, expression, big });
 
 /** Wie der Gegner seine eigene Aufnahme findet. */
