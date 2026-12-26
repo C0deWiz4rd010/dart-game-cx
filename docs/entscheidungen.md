@@ -219,3 +219,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2W | Bierdeckel steckt man durch Hingehen ein, ohne Knopf | Geht mit Finger, Maus und Tastatur gleich | `three/BarFinds.ts`, `bar/finds.ts` | Findet man sie ohne Hilfe? |
 | 2W | Am Handy stecken die Orden klein am Porträt, der Titel steht erst ab 900 Pixeln Breite neben dem Namen | Sonst verschwindet der Name | `styles/hud.css` | Lesbar? |
 | 2W | Hat man den Lohn einer Reihe schon, gibt es dessen Preis in Münzen | Eine volle Reihe geht nie leer aus | `album/award.ts` | – |
+| 2X | Jeder Gast hat drei Aufträge, danach fragt er wieder von vorn und zahlt die Hälfte | Immer etwas zu tun, aber keine Geldquelle | `extras/errands.ts` | Lohn zu hoch? |
+| 2X | Der Geist spielt gespeicherte Würfe durch dieselben Regeln, im Stechen wirft er wie Bruno | Das Ergebnis stimmt immer mit damals überein | `extras/ghosts.ts`, `ai/botPlanner.ts` | – |
+| 2X | Automat der Woche: gleicher Zufall und gleiche Bedingungen für alle, Ziele an simulierten Spielern gemessen | Vergleichbar ohne Server | `extras/weekly.ts`, `tools/balance/weekly.mjs` | Sind Bronze bis Gold passend? |
+| 2X | Zeitlupe nur, wenn der Wurf auf derselben Scheibe steckte | Sonst flöge er auf die falsche | `three/ThrowReplay.ts` | Kamera schön? |
+| 2X | Pixel-Look rechnet mit 270 Bildpunkten auf der kurzen Seite | Gröber sind die Zahlen am Rand nicht lesbar | `three/BoardScene.ts` | – |
+| 2X | Noch nicht überreichte Orden stehen im Spielstand | Sie überleben das Schließen der App | `album/award.ts` | – |

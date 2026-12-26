@@ -40,8 +40,8 @@ interface BoardSceneOptions {
   pixels?: boolean;
 }
 
-/** Drei Bildpunkte werden zu einem großen. */
-const PIXEL_RATIO = 1 / 3;
+/** So viele Bildpunkte hat die kurze Seite im Pixel-Look. Weniger, und die Zahlen am Rand sind nicht mehr zu lesen. */
+const PIXEL_LINES = 270;
 
 /** Start des Flugs, solange der Arm noch lädt. */
 const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.1 };
@@ -331,7 +331,7 @@ export class BoardScene {
     const height = Math.max(this.host.clientHeight, 1);
     const size = this.renderer.getSize(new THREE.Vector2());
     const coarse = this.options.pixels === true && this.boardId === 'soft' && !this.bar.isOpen;
-    const ratio = coarse ? PIXEL_RATIO : getPixelRatio(this.options.quality);
+    const ratio = coarse ? Math.min(PIXEL_LINES / Math.min(width, height), 1) : getPixelRatio(this.options.quality);
     this.renderer.domElement.style.imageRendering = coarse ? 'pixelated' : '';
     const resized = size.x !== width || size.y !== height || this.renderer.getPixelRatio() !== ratio;
     if (resized) {

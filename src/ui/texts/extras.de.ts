@@ -79,8 +79,8 @@ export const extrasDe = {
     reached: (tier: number, coins: number): string => `${tiers[tier]} geschafft: +${careerDe.coins(coins)}`
   },
   best: {
-    watch: (field: string): string => `Wurf des Tages: ${fieldName(fieldById(field))}`,
-    title: 'Wurf des Tages'
+    button: 'Wurf des Tages',
+    watch: (field: string): string => `Wurf des Tages: ${fieldName(fieldById(field))}`
   },
   code: {
     title: 'Spielertasten',

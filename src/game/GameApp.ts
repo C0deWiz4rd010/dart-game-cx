@@ -1548,7 +1548,7 @@ export class GameApp {
     const { runner } = this;
     const { hud } = this.ui;
     return {
-      label: extrasDe.best.watch(bestThrow.field),
+      label: extrasDe.best.button,
       run: () => {
         this.show.watch();
         this.scene.setConfetti(false);

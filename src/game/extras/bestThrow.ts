@@ -15,7 +15,7 @@ export interface BestThrow {
 }
 
 const RING_WORTH: Partial<Record<ReturnType<typeof fieldById>['ring'], number>> = { triple: 40, bull: 60, double: 25, outerBull: 15 };
-/** Ein Wurf, der ein Leg beendet, schlägt fast alles. */
+/** Ein Wurf, der ein Leg beendet, schlägt fast alles, auf einem einfachen Feld halb so viel. */
 const FINISH_WORTH = 50;
 /** Bis hierher zählt es als Mitte des Feldes. */
 const CENTRE_MM = 8;
@@ -27,7 +27,7 @@ export const throwWorth = (board: BoardId, field: string, { x, y }: PointMm, fin
   if (base === undefined && !finish) return null;
   const centre = boardOf({ board }).aimPoint(field);
   const near = Math.max(0, 1 - Math.hypot(x - centre.x, y - centre.y) / CENTRE_MM);
-  return Math.round((base ?? 0) + score / 6 + 10 * near + (finish ? FINISH_WORTH : 0));
+  return Math.round((base ?? 0) + score / 6 + 10 * near + (finish ? (base === undefined ? FINISH_WORTH / 2 : FINISH_WORTH) : 0));
 };
 
 /** Der Wurf dieses Effekts, wenn er den bisher besten des Tages schlägt. */
