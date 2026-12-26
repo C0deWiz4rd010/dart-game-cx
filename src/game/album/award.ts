@@ -1,7 +1,21 @@
 import type { SaveV2 } from '../save/schema';
-import { COASTER_ROWS, COASTERS, coastersOf, hasCoaster } from './coasters';
-import { newMedals } from './medals';
+import { COASTER_ROWS, COASTERS, coasterById, coastersOf, hasCoaster } from './coasters';
+import { medalById, newMedals } from './medals';
 import { recordOf } from './rivals';
+
+/** Was feierlich überreicht wird. */
+export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Award['rows'][number] };
+
+/** Noch nicht überreichte Ehrungen aus dem Spielstand. */
+export const parseUnseen = (value: unknown): Honoured[] =>
+  (Array.isArray(value) ? value : []).flatMap((entry): Honoured[] => {
+    const { kind, id, row } = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    if (kind === 'medal' && medalById(String(id))) return [{ kind, id: String(id) }];
+    if (kind === 'coaster' && coasterById(String(id))) return [{ kind, id: String(id) }];
+    const { id: rowId, unlock, coins } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>;
+    if (kind !== 'row' || !COASTER_ROWS.some((known) => known.id === rowId)) return [];
+    return [{ kind, row: { id: String(rowId), unlock: typeof unlock === 'string' ? unlock : null, coins: typeof coins === 'number' && Number.isFinite(coins) ? coins : 0 } }];
+  });
 
 /** Was gerade dazugekommen ist. */
 export interface Award {

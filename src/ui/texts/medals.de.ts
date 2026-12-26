@@ -4,9 +4,9 @@ type Entry = readonly [name: string, text: string, title: string];
 
 /** Name, Bedingung und der Titel, den ein Orden verleiht. */
 const list: Record<string, Entry> = {
-  hunderter: ['Dreistellig', 'Wirf 100 Punkte oder mehr in einer Aufnahme', 'Hunderterhand'],
-  erste180: ['Einhundert\u00ADachtzig!', 'Wirf dreimal Triple 20 in einer Aufnahme', 'Triple-Tier'],
-  zehn180: ['Zehnmal Maximum', 'Wirf zehnmal die 180', 'Maximum-Maschine'],
+  hunderter: ['Dreistellig', 'Wirf 100 Punkte oder mehr in einer X01-Aufnahme', 'Hunderterhand'],
+  erste180: ['Einhundert\u00ADachtzig!', 'Wirf dreimal Triple 20 in einer X01-Aufnahme', 'Triple-Tier'],
+  zehn180: ['Zehnmal Maximum', 'Wirf zehnmal die 180 in X01-Spielen', 'Maximum-Maschine'],
   hohesFinish: ['Hohes Finish', 'Checke 100 oder mehr aus', 'Schlussstrich'],
   meisterfinish: ['Meisterfinish', 'Checke 150 oder mehr aus', 'Finish-Legende'],
   bullenauge: ['Bullenauge', 'Triff 100-mal das Bull, innen oder außen', 'Bullenbändiger'],

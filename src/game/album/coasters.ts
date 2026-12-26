@@ -1,5 +1,6 @@
 import type { SiteId } from '../bar/sites';
 import type { SaveV2 } from '../save/schema';
+import { thrown } from '../darts/setStats';
 
 /** Woher ein Bierdeckel kommt: versteckt an einem Ort, von einem Gast nach dem ersten Sieg oder als Lohn. */
 export type CoasterSource = { kind: 'versteckt'; site: SiteId } | { kind: 'gast'; who: string } | { kind: 'lohn'; progress(save: SaveV2): readonly [have: number, goal: number] };
@@ -55,7 +56,7 @@ export const COASTER_ROWS: readonly CoasterRow[] = [
     id: 'wurfkunst', prize: { unlock: 'set:bergkristall', coins: 320 },
     coasters: [
       earned('sechzig', ({ stats }) => [stats.highestVisit, 60]), earned('hundertvierzig', ({ stats }) => [stats.highestVisit, 140]), earned('ersterCheck', ({ stats }) => [stats.checkouts, 1]), earned('fuenfzigChecks', ({ stats }) => [stats.checkouts, 50]),
-      earned('fuenfhundert', ({ stats }) => [stats.darts, 500]), earned('fuenftausend', ({ stats }) => [stats.darts, 5000]), earned('klang', ({ stats }) => [stats.bounces, 10]), earned('fuenf180', ({ stats }) => [stats.count180, 5])
+      earned('fuenfhundert', (save) => [thrown(save, 'darts'), 500]), earned('fuenftausend', (save) => [thrown(save, 'darts'), 5000]), earned('klang', (save) => [thrown(save, 'bounces'), 10]), earned('fuenf180', ({ stats }) => [stats.count180, 5])
     ]
   }
 ];

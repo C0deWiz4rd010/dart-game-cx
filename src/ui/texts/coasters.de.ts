@@ -29,14 +29,14 @@ const list: Record<string, Entry> = {
   zehner: ['Immer mehr', 'Spiele dreimal Count-Up'],
   bombenstimmung: ['Bombenstimmung', 'Spiele dreimal Bombe'],
   glueckspilz: ['Glückspilz', 'Spiele dreimal Glücksfeld'],
-  sechzig: ['Sechzig', 'Wirf 60 Punkte in einer Aufnahme'],
-  hundertvierzig: ['Einhundertvierzig', 'Wirf 140 Punkte in einer Aufnahme'],
+  sechzig: ['Sechzig', 'Wirf 60 Punkte in einer X01-Aufnahme'],
+  hundertvierzig: ['Einhundertvierzig', 'Wirf 140 Punkte in einer X01-Aufnahme'],
   ersterCheck: ['Ausgemacht', 'Checke einmal aus'],
   fuenfzigChecks: ['Feierabend', 'Checke 50-mal aus'],
   fuenfhundert: ['Halbes Tausend', 'Wirf 500 Darts'],
   fuenftausend: ['Hornhaut', 'Wirf 5.000 Darts'],
   klang: ['Pling', 'Zehn Darts prallen ab'],
-  fuenf180: ['Fünfmal alles', 'Wirf fünfmal die 180']
+  fuenf180: ['Fünfmal alles', 'Wirf fünfmal die 180 in X01-Spielen']
 };
 
 const entryOf = (id: string): Entry => {

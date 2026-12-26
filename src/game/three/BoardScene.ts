@@ -36,7 +36,12 @@ interface BoardSceneOptions {
   quality: QualitySetting;
   reducedMotion: boolean;
   handedness: Handedness;
+  /** Grobe Pixel, nur am Automaten. */
+  pixels?: boolean;
 }
+
+/** Drei Bildpunkte werden zu einem großen. */
+const PIXEL_RATIO = 1 / 3;
 
 /** Start des Flugs, solange der Arm noch lädt. */
 const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.1 };
@@ -325,7 +330,9 @@ export class BoardScene {
     const width = Math.max(this.host.clientWidth, 1);
     const height = Math.max(this.host.clientHeight, 1);
     const size = this.renderer.getSize(new THREE.Vector2());
-    const ratio = getPixelRatio(this.options.quality);
+    const coarse = this.options.pixels === true && this.boardId === 'soft' && !this.bar.isOpen;
+    const ratio = coarse ? PIXEL_RATIO : getPixelRatio(this.options.quality);
+    this.renderer.domElement.style.imageRendering = coarse ? 'pixelated' : '';
     const resized = size.x !== width || size.y !== height || this.renderer.getPixelRatio() !== ratio;
     if (resized) {
       this.renderer.setPixelRatio(ratio);
@@ -441,8 +448,8 @@ export class BoardScene {
   }
 
   updateOptions(options: BoardSceneOptions): void {
-    const { quality, reducedMotion, handedness } = this.options;
-    if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness) return;
+    const { quality, reducedMotion, handedness, pixels = false } = this.options;
+    if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness && (options.pixels ?? false) === pixels) return;
     this.options = options;
     this.layout();
   }
@@ -464,7 +471,8 @@ export class BoardScene {
 
   /** Einstellung im Zug des Gegners, `null` ist die Ansicht zum Zielen. Wechsel sind harte Schnitte. */
   setShot(shot: Shot | null): void {
-    if (shot !== this.shot) this.onCut();
+    // Die Zeitlupe rückt in jedem Bild nach, das ist kein Schnitt.
+    if (shot !== this.shot && !(shot?.kind === 'replay' && this.shot?.kind === 'replay')) this.onCut();
     this.shot = shot;
     const side = shot?.kind === 'duel' ? DUEL_X : 0;
     // Die Kamera schaut von der Scheibe her. So steht man selbst links, wie in der Anzeige.
@@ -647,7 +655,7 @@ export class BoardScene {
 
   private isShown(who: Who): boolean {
     const { shot } = this;
-    if (!shot || shot.kind === 'impact' || shot.kind === 'board') return false;
+    if (!shot || ['impact', 'board', 'replay'].includes(shot.kind)) return false;
     return shot.kind === 'duel' || who === this.whoIn(shot);
   }
 

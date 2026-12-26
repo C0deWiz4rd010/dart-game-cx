@@ -8,6 +8,11 @@ export interface RivalRecord {
   own: number;
   /** Siege gegen Stufe I, II und III. Jeder Sieg außerhalb der Karten zählt für Stufe I. */
   stages: [number, number, number];
+  /** Siege in Revanchen auf Stufe I. Fehlt, solange es dort nur andere Siege gibt. */
+  rematches?: number;
+  /** Niederlagen in Folge, und die längste Folge, nach der doch noch ein Sieg kam. */
+  slump?: number;
+  comeback?: number;
 }
 
 export interface AlbumState {
@@ -28,7 +33,10 @@ export const parseAlbum = (value: unknown): AlbumState => {
     const stages = Array.isArray(raw.stages) ? raw.stages : [];
     rivals[id] = {
       met: asCount(raw.met), won: asCount(raw.won), lost: asCount(raw.lost), high: asCount(raw.high, 180), own: asCount(raw.own, 180),
-      stages: [asCount(stages[0]), asCount(stages[1]), asCount(stages[2])]
+      stages: [asCount(stages[0]), asCount(stages[1]), asCount(stages[2])],
+      ...(raw.rematches !== undefined && { rematches: asCount(raw.rematches) }),
+      ...(raw.slump !== undefined && { slump: asCount(raw.slump) }),
+      ...(raw.comeback !== undefined && { comeback: asCount(raw.comeback) })
     };
   }
   return { rivals };

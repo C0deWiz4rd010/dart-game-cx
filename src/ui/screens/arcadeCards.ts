@@ -16,7 +16,10 @@ import { leagueDe } from '../texts/league.de';
 import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
+import { errandOffer } from './errandCard';
 import { leagueWon } from './league';
+import { playerKeys } from './playerKeys';
+import { weeklyView } from './weeklyTile';
 import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
 type Action = BarCard['actions'][number];
@@ -43,12 +46,17 @@ export const arcadeGuest = (id: FigureId, context: CardContext, says: string): B
   const { app } = context;
   const { name } = rivalById(id);
   const card = { title: name, note: de.rivals[id].title, says };
-  if (id !== 'lotte') return { ...card, text: arcadeDe.guest, actions: [against(context, id, barDe.guest.challenge)] };
+  const errand = errandOffer(app, id, context.again);
+  const errands = errand.action ? [errand.action] : [];
+  if (errand.says) card.says = errand.says;
+  if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeDe.guest, actions: [against(context, id, barDe.guest.challenge), ...errands] };
   return {
     ...card,
+    text: errand.text,
     extra: [coinChip(app.save.wallet.coins)],
     actions: [
       against(context, id, barDe.guest.challenge),
+      ...errands,
       train(context),
       { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },
       shopAction(context)
@@ -64,13 +72,16 @@ export const lotteSays = (fresh: boolean): string => {
 export const ARCADE_CARDS = {
   strikeomat: (context) => {
     const { app, router, choice } = context;
+    const weekly = weeklyView(app);
     const { rivals } = choice.arcade.crew;
     const rival = rivals[rivals.length - 1] ?? 'kalle';
     return {
       title: barDe.places.strikeomat,
+      extra: [playerKeys(app, context.again)],
       actions: [
         ...app.openMatches().filter(({ format }) => format.board === 'soft').map((state) => ({ label: de.home.resume, text: matchTitle(state), run: () => app.resume(state.matchId) })),
         against(context, rival, barDe.board.against(rivalById(rival).name)),
+        { label: weekly.title, text: weekly.line, run: () => app.playWeekly() },
         { label: leagueDe.title, text: leagueDe.tile(leagueWon(app.save), LEAGUE.length), run: () => router.go('league') },
         alone(context, COUNT_UP_FORMAT, arcadeDe.countUp),
         alone(context, PRACTICE_FORMAT, arcadeDe.warmUp),

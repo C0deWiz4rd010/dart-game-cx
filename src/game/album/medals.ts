@@ -31,7 +31,7 @@ const sumOf = (save: SaveV2, read: (stats: SetStats) => number): number => sets(
 const most = (save: SaveV2, read: (stats: SetStats) => number): number => sets(save).reduce((best, stats) => Math.max(best, read(stats)), 0);
 const cards = (save: SaveV2, test: (record: RivalRecord) => boolean): number => CARD_IDS.filter((id) => test(recordOf(save, id))).length;
 const collected = (save: SaveV2): number => DART_SETS.filter(({ id }) => isCollected(save, id)).length;
-const beatenOf = ({ career }: SaveV2, ids: readonly string[]): number => ids.filter((id) => (career.beaten[id] ?? 0) > 0).length;
+const beatenOf = (save: SaveV2, ids: readonly string[]): number => ids.filter((id) => recordOf(save, id).won > 0).length;
 const skills = (save: SaveV2): number[] => Object.values(skillLevels(rpgOf(save)));
 const arcadeWins = ({ stats }: SaveV2): number[] => ARCADE_MODE_IDS.map((mode) => stats.perMode[mode]?.won ?? 0);
 const fullRows = (save: SaveV2): number => COASTER_ROWS.filter(({ coasters }) => coasters.every(({ id }) => id in coastersOf(save).found)).length;
@@ -51,7 +51,7 @@ export const MEDALS: readonly Medal[] = [
   medal('zehntausend', 'wurf', 'platin', 'pfeile', (save) => [sumOf(save, ({ darts }) => darts), 10_000]),
 
   medal('erstesLeg', 'karriere', 'bronze', 'stern', ({ stats }) => [stats.legsWon, 1]),
-  medal('revanche', 'karriere', 'bronze', 'kreuz', ({ career }) => [Math.max(0, ...Object.values(career.beaten)), 2]),
+  medal('revanche', 'karriere', 'bronze', 'kreuz', (save) => [Math.max(...CARD_IDS.map((id) => recordOf(save, id).won)), 2]),
   medal('stammgast', 'karriere', 'bronze', 'krug', (save) => [tierReached(save.career, 'verein') ? TIERS.kneipe.rivals.length : beatenOf(save, TIERS.kneipe.rivals), TIERS.kneipe.rivals.length]),
   medal('fuenfzigLegs', 'karriere', 'silber', '50', ({ stats }) => [stats.legsWon, 50]),
   medal('vereinsmeister', 'karriere', 'silber', 'wimpel', (save) => [tierReached(save.career, 'stadt') ? TIERS.verein.rivals.length : beatenOf(save, TIERS.verein.rivals), TIERS.verein.rivals.length]),
@@ -81,7 +81,7 @@ export const MEDALS: readonly Medal[] = [
   medal('hochgepokert', 'geheim', 'bronze', 'bombe', ({ stats }) => [stats.busts, 50]),
   medal('sparfuchs', 'geheim', 'silber', 'schloss', ({ wallet }) => [wallet.coins, 2000]),
   medal('treu', 'geheim', 'silber', 'herz', (save) => [most(save, ({ darts }) => darts), 5000]),
-  medal('stehauf', 'geheim', 'gold', 'aufwaerts', (save) => [Math.max(0, ...Object.values(albumOf(save).rivals).filter(({ won }) => won > 0).map(({ lost }) => lost)), 5])
+  medal('stehauf', 'geheim', 'gold', 'aufwaerts', (save) => [Math.max(0, ...Object.values(albumOf(save).rivals).map(({ comeback = 0 }) => comeback)), 5])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

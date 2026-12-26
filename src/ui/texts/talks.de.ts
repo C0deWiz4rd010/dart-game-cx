@@ -34,6 +34,7 @@ export const arcadeTalks: readonly Talk[] = [
   { who: ['lotte', 'heinz'], lines: [[0, 'Noch eine Runde Kometenjagd?'], [1, 'Erst wenn der Rücken mitspielt.']] },
   { who: ['heinz', 'mia'], lines: [[0, 'Früher hatte ein Spiel drei Tasten.'], [1, 'Und wie viele hast du getroffen?']] },
   { who: ['bruno', 'rex'], lines: [[0, 'Lufthockey?'], [1, 'Nur wenn meine Haare heil bleiben.']] },
+  { who: ['selma', 'lotte'], lines: [[0, 'Der Automat mag Kreise. Pi, wenn du mich fragst.'], [1, 'Finger von meinen Spielertasten, Doktor.']] },
   { who: ['selma', 'mia'], lines: [[0, 'Blocksturz ist reine Geometrie.'], [1, 'Bei mir ist es reines Geschrei.']] },
   { who: ['rex', 'heinz'], lines: [[0, 'Turbo 3000, meine Bestzeit!'], [1, 'Du bist gegen den Baum gefahren.']] },
   { who: ['bruno', 'selma'], lines: [[0, 'Der Automat piepst, wenn ich treffe.'], [1, 'Bei Fehlwürfen auch.']] },

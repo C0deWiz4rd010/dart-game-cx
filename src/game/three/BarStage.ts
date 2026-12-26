@@ -347,6 +347,14 @@ export class BarStage {
     this.go(fresh.stand, fresh.at, null, true);
   }
 
+  /** Während des Besuchs kam etwas dazu, etwa als Lohn. Man bleibt stehen, wo man ist. */
+  redecorate(decor: readonly Decor[], medals: readonly string[]): void {
+    this.medals.show(medals);
+    if (decor.length === this.owned.length) return;
+    this.setDecor(decor);
+    void this.showDecor();
+  }
+
   /** Bleibt stehen und will nirgends mehr hin. */
   halt(): void {
     if (this.duel) return;
