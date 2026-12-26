@@ -22,6 +22,8 @@ import { de } from '../strings.de';
 import { albumDe as t } from '../texts/album.de';
 import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
+import { extrasDe } from '../texts/extras.de';
+import { errandOffer } from './errandCard';
 import { face } from './face';
 import { coasterShelf, medalShelf, type Shelf } from './albumShelf';
 import { createFrame, type FramedScreen } from './frame';
@@ -211,6 +213,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       if (match) app.playCareer(match.id);
     }, 'primary');
     go.classList.add('sticky');
+    const errand = errandOffer(app, id, draw);
     const dart = dartSetById(opponent.dart);
     return [
       h('p', { class: `seal seal--rim${rim}` }, r.rim[rim]),
@@ -243,6 +246,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
           );
         })
       ),
+      errand.text || errand.action ? h('div', { class: 'album__errand' }, h('h3', {}, extrasDe.errands.title), errand.says ? h('p', {}, `„${errand.says}“`) : null, h('p', { class: 'note' }, errand.text ?? errand.action?.text ?? ''), errand.action ? button(errand.action.label, errand.action.run, 'ghost') : null) : null,
       go
     ];
   };

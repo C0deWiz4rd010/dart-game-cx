@@ -9,6 +9,8 @@ import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
 import { medalDe } from '../texts/medals.de';
 import { albumStart } from './album';
+import { errandList } from './errandCard';
+import { ghostList } from './ghostList';
 import { createFrame, type FramedScreen } from './frame';
 import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendTop, type TrendPoint } from './statsView';
 
@@ -64,7 +66,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
     router,
     'stats',
     t.title,
-    () => {
+    (refresh) => {
       const { save } = app;
       const { stats } = save;
       const points = trendOf(save.tuningLog);
@@ -84,8 +86,10 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
           'div',
           { class: 'stack' },
           dailyCard(app),
+          errandList(app, refresh),
           ...numbers,
           ...block(t.bests, bestRows(save)),
+          ghostList(app),
           ...block(t.modes, modeRows(save)),
           h('h2', {}, medalDe.title, h('small', {}, medalDe.count(medals.length, MEDALS.length))),
           medals.length > 0

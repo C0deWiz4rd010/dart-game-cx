@@ -1,6 +1,11 @@
 import { parseAlbum, type AlbumState } from '../album/state';
+import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
+import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
+import { parseErrands, type ErrandState } from '../extras/errands';
+import { parseGhosts, type Ghost } from '../extras/ghosts';
+import { parseWeekly, type WeeklyState } from '../extras/weekly';
 import { parseRpg, type RpgState } from '../rpg/state';
 import { DART_SETS } from '../darts/catalogue';
 import { parseSetStats, type SetStats } from '../darts/setStats';
@@ -57,6 +62,8 @@ export interface SettingsV2 {
   palette: 'classic' | 'colorblind';
   /** Einmal drücken zum Ausholen, noch einmal zum Werfen. */
   pressToThrow: boolean;
+  /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
+  pixels?: boolean;
 }
 
 export interface LifetimeStats {
@@ -137,6 +144,16 @@ export interface SaveV2 {
   honour?: Honour;
   /** Gesammelte Bierdeckel. Fehlt in älteren Ständen. */
   coasters?: CoasterState;
+  /** Verdient, aber noch nicht feierlich überreicht. */
+  unseen?: Honoured[];
+  /** Aufträge der Gäste, siehe `extras/`. Die vier folgenden fehlen in älteren Ständen. */
+  errands?: ErrandState;
+  /** Bester Durchgang je Format zum Nachspielen. */
+  ghosts?: Record<string, Ghost>;
+  /** Automat der Woche. */
+  weekly?: WeeklyState;
+  /** Wurf des Tages. */
+  bestThrow?: BestThrow;
 }
 
 export const DEFAULT_LOADOUT: DartLoadout = {
@@ -302,6 +319,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const career = asRecord(raw.career);
   const wallet = asRecord(raw.wallet);
   const daily = asRecord(raw.daily);
+  const weekly = parseWeekly(raw.weekly);
+  const bestThrow = parseBestThrow(raw.bestThrow);
   return {
     version: 2,
     revision: asCount(raw.revision),
@@ -314,7 +333,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       aimGain: asNumber(settings.aimGain, 0.7, 1.3, base.settings.aimGain),
       reducedMotion: asOneOf(settings.reducedMotion, ['system', 'on', 'off'], base.settings.reducedMotion),
       palette: asOneOf(settings.palette, ['classic', 'colorblind'], base.settings.palette),
-      pressToThrow: asBool(settings.pressToThrow, base.settings.pressToThrow)
+      pressToThrow: asBool(settings.pressToThrow, base.settings.pressToThrow),
+      ...(settings.pixels === true && { pixels: true })
     },
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,
     owner: parseProfile(raw.owner, base.owner),
@@ -340,6 +360,11 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.album === undefined ? {} : { album: parseAlbum(raw.album) }),
     ...(raw.honour === undefined ? {} : { honour: parseHonour(raw.honour) }),
     ...(raw.coasters === undefined ? {} : { coasters: parseCoasters(raw.coasters) }),
+    ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
+    ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
+    ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
+    ...(weekly && { weekly }),
+    ...(bestThrow && { bestThrow }),
     ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),

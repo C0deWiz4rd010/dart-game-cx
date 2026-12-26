@@ -21,6 +21,8 @@ export type Shot =
   | { kind: 'duel' }
   /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
   | { kind: 'board' }
+  /** Zeitlupe: neben dem fliegenden Dart her, am Ende nah an der Scheibe. `near` 0..1. */
+  | { kind: 'replay'; at: Vec3; near: number }
   /** Der Gegner mit viel Kneipe drumherum, hinter Menüs. */
   | { kind: 'lounge' };
 
@@ -51,6 +53,12 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     const target = { x: (shot.from.x + shot.to.x) / 2, y: (shot.from.y + shot.to.y) / 2, z: 0 };
     const half = 0.15 + Math.max(Math.abs(shot.from.x - shot.to.x), Math.abs(shot.from.y - shot.to.y)) / 2;
     return view({ x: target.x * 0.6 - side * 0.32, y: BULL_WORLD.y + 0.12, z: 1.05 - 0.05 * drift }, target, half, half);
+  }
+  if (shot.kind === 'replay') {
+    const { at, near } = shot;
+    const ease = near * near * (3 - 2 * near);
+    const eye = { x: at.x + 0.34 - 0.1 * ease, y: at.y + 0.1 - 0.04 * ease, z: at.z + 0.5 - 0.16 * ease };
+    return view(eye, { x: at.x, y: at.y, z: at.z - 0.06 * (1 - ease) }, 0.17 - 0.05 * ease, 0.17 - 0.05 * ease);
   }
   if (shot.kind === 'board') {
     return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);

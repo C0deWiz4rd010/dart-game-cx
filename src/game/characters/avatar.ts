@@ -54,6 +54,12 @@ export const avatarSpec = (avatar: AvatarConfig, hand: Handedness): FigureSpec =
   };
 };
 
+const FOG = [159, 226, 255] as const;
+const fogged = (colour: string): string => `#${[1, 3, 5].map((at, i) => Math.round(parseInt(colour.slice(at, at + 2), 16) * 0.22 + FOG[i] * 0.78).toString(16).padStart(2, '0')).join('')}`;
+
+/** Dieselbe Figur, blass wie ein Geist. */
+export const ghostSpec = (spec: FigureSpec): FigureSpec => ({ ...spec, palette: Object.fromEntries(Object.entries(spec.palette).map(([slot, colour]) => [slot, /^#[0-9a-f]{6}$/i.test(colour) ? fogged(colour) : colour])) });
+
 const CAP = data.accessories.indexOf('kappe');
 
 /** Dateien eines Avatars. Unter der Kappe trägt jede Frisur eine flache Fassung. */

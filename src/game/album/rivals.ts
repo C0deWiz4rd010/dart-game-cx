@@ -30,9 +30,13 @@ const withRecord = (album: AlbumState, id: string, change: (old: RivalRecord) =>
   CARD_IDS.includes(id) ? { ...album, rivals: { ...album.rivals, [id]: change(album.rivals[id] ?? emptyRecord()) } } : album;
 
 /** Nach einem zu Ende gespielten Match. `won` ist `null`, wenn niemand gewonnen hat. */
-export const withMeeting = (album: AlbumState, id: string, won: boolean | null, stage: Stage = 1): AlbumState =>
+export const withMeeting = (album: AlbumState, id: string, won: boolean | null, stage: Stage = 1, isRematch = false): AlbumState =>
   withRecord(album, id, (old) => ({
-    ...old, met: old.met + 1, won: old.won + (won ? 1 : 0), lost: old.lost + (won === false ? 1 : 0),
+    ...old,
+    ...(won === false && { slump: (old.slump ?? 0) + 1 }),
+    ...(won && (old.slump ?? 0) > 0 && { slump: 0, comeback: Math.max(old.comeback ?? 0, old.slump ?? 0) }),
+    ...(won && isRematch && stage === 1 && { rematches: (old.rematches ?? 0) + 1 }),
+    met: old.met + 1, won: old.won + (won ? 1 : 0), lost: old.lost + (won === false ? 1 : 0),
     stages: old.stages.map((n, i) => n + (won && i === stage - 1 ? 1 : 0)) as RivalRecord['stages']
   }));
 
@@ -82,12 +86,12 @@ const FORMATS: Record<Stage, MatchFormat> = { 1: x01Format(301, 'single', 2), 2:
 const PREFIX = 'karte:';
 export const isCardId = (matchId: string): boolean => matchId.startsWith(PREFIX);
 
-/** Revanche von der Karte. Die Zahl der Siege gehört zur Kennung, so zahlt ein Sieg auch mit zwei Tabs nur einmal. */
+/** Revanche von der Karte. Die Zahl der Revanche-Siege gehört zur Kennung, so zahlt ein Sieg auch mit zwei Tabs nur einmal und andere Siege stören eine offene Revanche nicht. */
 export const cardMatch = (save: AlbumSave, id: string, stage: Stage): CareerMatch | null => {
   const record = recordOf(save, id);
   if (!CARD_IDS.includes(id) || !isStageOpen(record, stage)) return null;
   const arcade = !isOpponent(id);
-  return { id: `${PREFIX}${id}:${stage}:${record.stages[stage - 1]}`, kind: 'card', opponent: cardOpponent(id, stage), format: { ...FORMATS[stage], ...(arcade && { board: 'soft' as const }) } };
+  return { id: `${PREFIX}${id}:${stage}:${stage === 1 ? (record.rematches ?? 0) : record.stages[stage - 1]}`, kind: 'card', opponent: cardOpponent(id, stage), format: { ...FORMATS[stage], ...(arcade && { board: 'soft' as const }) } };
 };
 
 /** Findet die Revanche zu einer `matchId` wieder. `null`, wenn sie schon entschieden ist. */

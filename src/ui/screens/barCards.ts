@@ -16,11 +16,14 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
+import { extrasDe } from '../texts/extras.de';
 import { medalDe } from '../texts/medals.de';
 import { quips } from '../texts/quips.de';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
+import { errandList, errandOffer } from './errandCard';
+import { latestGhost } from './ghostList';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
 import { bestLeg } from './statsView';
@@ -58,7 +61,7 @@ export const nameOf = (app: AppPort, id: TargetId): string => (isPlace(id) ? bar
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
-const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard => {
+const guestCard = (id: FigureId, { app, choice, shop, again }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = namesOf(app.save);
   const friendly = (): void => {
@@ -72,22 +75,26 @@ const guestCard = (id: FigureId, { app, choice, shop }: CardContext): BarCard =>
   const fights = career
     ? [{ label: t.career, text: t.level(career.opponent.strength), run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, run: friendly }]
     : [{ label: t.challenge, text: level, run: friendly }];
-  const card = { title: name, note: de.rivals[id as keyof typeof de.rivals].title, says: oneOf(quips[id].greet) };
+  const errand = errandOffer(app, id, again);
+  const errands = errand.action ? [errand.action] : [];
+  const card = { title: name, note: de.rivals[id as keyof typeof de.rivals].title, says: errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle') {
     const { save } = app;
     const fresh = save.tutorialVersion < 2 && save.stats.darts < 60;
     return {
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
-      extra: [coinChip(save.wallet.coins), dailyCard(app)],
+      text: errand.text,
+      extra: [coinChip(save.wallet.coins), dailyCard(app), errandList(app, again)],
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,
+        ...(fresh ? [] : errands),
         { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop }
       ]
     };
   }
-  return { ...card, text: careerDe.opponents[id], actions: fights };
+  return { ...card, text: errand.text ?? careerDe.opponents[id], actions: [...fights, ...errands] };
 };
 
 const cupMatch = (app: AppPort): CareerMatch | undefined => openMatches(app.save.career).find(({ kind }) => kind === 'cup');
@@ -152,6 +159,11 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
   };
 };
 
+const ghostActions = (app: AppPort): BarCard['actions'] => {
+  const ghost = latestGhost(app);
+  return ghost ? [{ label: extrasDe.ghost.mirror, text: ghost.name, run: () => app.playGhost(ghost.key) }] : [];
+};
+
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ...ARCADE_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : boardCard(context)),
@@ -177,7 +189,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return { title: barDe.places.tafel, text: best ? t.best(best.start, best.darts) : t.none, actions: [{ label: t.go, run: () => router.go('stats') }] };
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
-  spiegel: ({ router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [{ label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
+  spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
   musikbox: ({ app, again }) => {
     const { music, sound } = app.save.settings;
     const t = barDe.music;

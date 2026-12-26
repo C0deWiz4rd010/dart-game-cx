@@ -1,6 +1,7 @@
 import type { PointMm } from '../rules/board';
 import { hashInts, type DartKey } from '../rules/rng';
 import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
+import type { GhostThrow } from '../extras/ghosts';
 import type { Honour } from '../album/medals';
 import type { Gear } from '../rpg/gear';
 import type { ProfileId } from '../save/schema';
@@ -22,6 +23,8 @@ export interface SeatConfig {
   gear?: Gear;
   /** Angesteckte Orden und Titel, nur Schmuck. */
   honour?: Honour;
+  /** Spielt diese gespeicherten Würfe nach, statt selbst zu zielen. */
+  ghost?: readonly GhostThrow[];
 }
 
 export interface MatchConfig {

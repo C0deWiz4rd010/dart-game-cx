@@ -274,7 +274,7 @@ const bookCard = (save: SaveV2, matchId: string, won: boolean, day: string): Car
   if (!match) return null;
   const { opponent, stage } = match;
   const coins = won ? winCoins(rpgOf(save), opponent.strength) * cardFactor(recordOf(save, opponent.id), stage) : COINS.loss;
-  const booked: SaveV2 = { ...save, album: withMeeting(albumOf(save), opponent.id, won, stage), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
+  const booked: SaveV2 = { ...save, album: withMeeting(albumOf(save), opponent.id, won, stage, true), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
   return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false };
 };
 

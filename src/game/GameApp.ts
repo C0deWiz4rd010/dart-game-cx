@@ -3,7 +3,7 @@ import { KeyRouter } from '../ui/a11y/keys';
 import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
-import type { CardAction, HistoryEntry } from '../ui/hud/Hud';
+import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
 import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
@@ -34,8 +34,9 @@ import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { coasterDe } from '../ui/texts/coasters.de';
 import { medalDe } from '../ui/texts/medals.de';
-import { showCeremony, type Honoured } from '../ui/ceremony';
-import { settle, withCoaster } from './album/award';
+import { showCeremony } from '../ui/ceremony';
+import { settle, withCoaster, type Award, type Honoured } from './album/award';
+import type { AlbumState } from './album/state';
 import { hiddenAt } from './album/coasters';
 import { hasMedal, honourOf, MEDALS } from './album/medals';
 import { quips } from '../ui/texts/quips.de';
@@ -71,15 +72,20 @@ import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish, isFinishDart } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
-import { BOARD_MM, STEEL, boardOf, type BoardId, type PointMm } from './rules/board';
+import { BOARD_MM, STEEL, boardOf, fieldById, type BoardId, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
 import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
-import { armSpec, avatarOf, avatarSpec } from './characters/avatar';
+import { armSpec, avatarOf, avatarSpec, ghostSpec } from './characters/avatar';
 import { winClip } from './characters/gestures';
 import type { ClipId, FigureSpec } from './characters/types';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
+import { ExtrasKeeper } from './extras/keeper';
+import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
+import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklySeed } from './extras/weekly';
+import { ThrowReplay } from './three/ThrowReplay';
+import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
 import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
@@ -168,6 +174,8 @@ export class GameApp {
   private readonly ui: Shell;
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
+  private readonly replay: ThrowReplay;
+  private readonly extras = new ExtrasKeeper(this.store, localDay);
   private readonly debug: DebugOverlay | null;
   private readonly clock = new GameClock();
   private readonly flights = new FlightSystem<Launched>({
@@ -194,7 +202,7 @@ export class GameApp {
   private news: string[] = [];
   private feats: string[] = [];
   /** Was noch feierlich überreicht wird, sobald kein Pfeil mehr fliegt. */
-  private honours: Honoured[] = [];
+  private honours: Honoured[] = [...(this.store.data.unseen ?? [])];
   private isHonouring = false;
   private venue: SiteId = 'kneipe';
   /** Wo man herumgeht. Von der Startseite aus beginnt es immer in der Kneipe. */
@@ -240,6 +248,9 @@ export class GameApp {
         const step = LEAGUE.find(({ id }) => id === stepId);
         if (step) void this.unlessOpen(() => this.playLeague(step), false);
       },
+      playWeekly: () => void this.unlessOpen(() => this.playWeekly(), false),
+      playGhost: (key) => void this.unlessOpen(() => this.playGhost(key), false),
+      beep: (key) => this.audio.play('arcadeTurn', { gain: 0.5, rate: 0.7 + key * 0.2 }),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
@@ -291,6 +302,8 @@ export class GameApp {
       reset: () => {
         // Sonst bucht das Schließen des Matches die offene Aufnahme in den frischen Stand.
         this.recorder = null;
+        this.extras.end();
+        this.honours = [];
         this.store.reset();
         this.saved.clear();
         this.applySave();
@@ -355,6 +368,7 @@ export class GameApp {
     };
     this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
+    this.replay = new ThrowReplay(this.scene, this.clock);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
@@ -531,6 +545,7 @@ export class GameApp {
       this.ambience.place(voices, music);
     }
     this.showAim(now);
+    this.replay.frame();
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
     }
@@ -679,12 +694,16 @@ export class GameApp {
       talks,
       game: pubGameDe,
       honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
-      medals: MEDALS.filter(({ id }) => hasMedal(this.save, id)).map(({ id }) => id),
+      medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
       cup: null,
       scores: null
     };
+  }
+
+  private ownMedals(): string[] {
+    return MEDALS.filter(({ id }) => hasMedal(this.save, id)).map(({ id }) => id);
   }
 
   private hallCall(): BarCall {
@@ -789,6 +808,7 @@ export class GameApp {
     this.open(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], (runner) => runner.start(matchConfig(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], newMatchSeed())));
     // Übungswürfe zählen nicht für die Statistik.
     this.recorder = null;
+    this.extras.end();
     this.input.machine.setAim(NO_SWAY);
     this.tutorial = startTutorial();
     this.showLesson();
@@ -845,7 +865,21 @@ export class GameApp {
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)));
   }
 
+  private playWeekly(): void {
+    const week = weekOf(localDay());
+    const cfg = { ...matchConfig(taskOf(week).format, [humanSeat(this.save.owner.name, 'owner')], weeklySeed(week)), matchId: weeklyMatchId(week) };
+    this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)));
+  }
+
+  /** Der Geist wirft genau so, wie man damals geworfen hat. */
+  private playGhost(key: string): void {
+    const ghost = ghostsOf(this.save)[key];
+    if (ghost) this.play({ format: ghost.format, seats: [humanSeat(this.save.owner.name, 'owner'), ghostSeat(extrasDe.ghost.seat, ghost)] });
+  }
+
   private closeMatch(): void {
+    this.replay.cancel();
+    this.extras.end();
     this.bookOpenVisit();
     this.arcade?.rest();
     this.career = null;
@@ -915,6 +949,7 @@ export class GameApp {
     this.scene.clearPortrait();
     begin(this.runner);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
+    if (this.runner.state) this.extras.begin(this.runner.state);
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
@@ -935,7 +970,8 @@ export class GameApp {
     return rivalId === MACHINE;
   }
 
-  private rivalSpec({ rivalId, profile }: SeatConfig): FigureSpec | null {
+  private rivalSpec({ rivalId, profile, ghost }: SeatConfig): FigureSpec | null {
+    if (ghost) return ghostSpec(this.figureOf('owner'));
     return profile ? this.figureOf(profile) : guestSpec(rivalId);
   }
 
@@ -974,7 +1010,9 @@ export class GameApp {
   private count(effect: FlowEffect): void {
     if (!this.recorder) return;
     this.recorder = record(this.recorder, effect);
-    if (isDue(this.recorder, effect)) this.book(this.recorder);
+    if (!isDue(this.recorder, effect)) return;
+    this.book(this.recorder);
+    this.keepHonours();
   }
 
   private book(rec: Recorder): void {
@@ -1003,13 +1041,23 @@ export class GameApp {
 
   /** Verleiht, was außerhalb einer Aufnahme verdient wurde, und schreibt neue Bierdeckel auf. */
   private settleAwards(): void {
-    const award = settle(this.save, localDay());
-    if (!award) return;
-    this.store.update((save) => void Object.assign(save, award.save));
+    if (!settle(this.save, localDay())) return;
+    let award: Award | null = null;
+    // Gerechnet wird auf dem gespeicherten Stand, ein zweiter Tab kann weiter sein.
+    this.store.update((save) => {
+      award = settle(save, localDay());
+      if (award) Object.assign(save, award.save);
+    });
+    if (award) this.honourAward(award);
+    if (this.scene.bar.isOpen) this.scene.bar.redecorate(ownedDecor(this.save.wallet.unlocked, this.site), this.site === 'kneipe' ? this.ownMedals() : []);
+  }
+
+  private honourAward(award: Award): void {
     const rows = award.rows.map((row) => ({ kind: 'row' as const, row }));
     if (this.runner) {
       this.announce(award.medals, 0, award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []);
       this.honours.push(...rows);
+      this.keepHonours();
       return;
     }
     // Viele Bierdeckel auf einmal bekommt nur, wer mit einem Stand von früher kommt.
@@ -1018,13 +1066,25 @@ export class GameApp {
     this.honour();
   }
 
+  /** Merkt sich im Spielstand, was noch nicht überreicht ist. So überlebt es das Schließen der App. */
+  private keepHonours(): void {
+    const { honours } = this;
+    if (honours.length === 0 && !this.save.unseen) return;
+    this.store.update((save) => {
+      if (honours.length > 0) save.unseen = [...honours];
+      else delete save.unseen;
+    });
+  }
+
   /** Überreicht alles, was sich angesammelt hat. Mitten im Match wartet es. */
   private honour(): void {
-    if (this.honours.length === 0 || this.isHonouring) return;
+    if (this.honours.length === 0 || this.isHonouring || this.replay.isOn) return;
+    this.keepHonours();
     this.isHonouring = true;
     const items = this.honours.splice(0);
     void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (medal) => this.audio.play(medal ? 'win' : 'good')).then(() => {
       this.isHonouring = false;
+      this.keepHonours();
       this.honour();
     });
   }
@@ -1049,6 +1109,7 @@ export class GameApp {
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
     });
+    this.keepHonours();
   }
 
   /** Freie Spiele zählen fürs Album mit. */
@@ -1072,9 +1133,8 @@ export class GameApp {
     const own = seats[seat].profile === 'owner';
     const rival = own ? (seats.length === 2 ? seats[1 - seat].rivalId : null) : seats[seat].rivalId;
     if (!rival || !seats.some(({ profile }) => profile === 'owner')) return;
-    const album = albumOf(this.save);
-    const next = withVisit(album, id(rival), points, own ? 'own' : 'high');
-    if (next !== album) this.store.update((save) => void (save.album = next));
+    const mark = (save: SaveV2): AlbumState => withVisit(albumOf(save), id(rival), points, own ? 'own' : 'high');
+    if (mark(this.save) !== albumOf(this.save)) this.store.update((save) => void (save.album = mark(save)));
   }
 
   /** Übungen bringen Übungspunkte und Erfahrung nach Sternen, sonst nichts. */
@@ -1134,6 +1194,7 @@ export class GameApp {
   }
 
   private skip(): void {
+    if (this.replay.isOn) return this.replay.finish();
     const { match } = this;
     this.castCall += 1;
     if (match?.phase === 'intro') return void this.begin();
@@ -1162,6 +1223,7 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
+    for (const news of this.extras.follow(effect, state)) this.announce([], 0, extrasDe.news(news));
     this.arcade?.on(effect, state);
     if (this.arcade && effect.t === 'phase') {
       if (effect.phase === 'intro') this.audio.play('coin');
@@ -1422,7 +1484,7 @@ export class GameApp {
     const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
     const drill = format.mode === 'drill' ? (state.mode as DrillState) : null;
     const stars = drill ? starsFor(drill.drill, drill.score) : 0;
-    this.ui.hud.showCard(`ergebnis-${state.matchId}`, {
+    const card: CardContent = {
       title: drill
         ? trainingDe.result[stars]
         : winner === null
@@ -1461,10 +1523,57 @@ export class GameApp {
         },
         drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
-    });
+    };
+    const again = this.againAction(state);
+    if (again) card.actions[0] = again;
+    const watch = drill ? null : this.watchAction(state, () => this.ui.hud.showCard(`ergebnis-${state.matchId}`, card));
+    if (watch) card.actions.push(watch);
+    this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);
     // Erst das Ergebnis, dann die Ehrung. Wer schon weitergeklickt hat, bekommt sie danach.
     const { runner } = this;
-    setTimeout(() => this.runner === runner && this.honour(), HONOUR_MS);
+    setTimeout(() => this.runner === runner && this.ui.router.current === 'match' && this.honour(), HONOUR_MS);
+  }
+
+  /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */
+  private againAction({ matchId, seats, format }: MatchState): CardAction | null {
+    if (isWeeklyId(matchId)) return { label: extrasDe.weekly.again, primary: true, run: () => this.playWeekly() };
+    const key = seats.some(({ ghost }) => ghost) ? ghostKey(format) : null;
+    return key ? { label: extrasDe.ghost.again, primary: true, run: () => this.playGhost(key) } : null;
+  }
+
+  /** Zeitlupe vom schönsten Wurf des Tages, sofern er auf dieser Scheibe steckte. */
+  private watchAction({ winner, matchId, format, seats }: MatchState, back: () => void): CardAction | null {
+    const { bestThrow } = this.save;
+    if (!bestThrow || bestThrow.day !== localDay() || bestThrow.board !== boardOf(format).id) return null;
+    const { runner } = this;
+    const { hud } = this.ui;
+    return {
+      label: extrasDe.best.button,
+      run: () => {
+        this.show.watch();
+        this.scene.setConfetti(false);
+        hud.hideCard();
+        hud.setSkippable(true);
+        this.notice(extrasDe.best.watch(bestThrow.field));
+        this.audio.play('whoosh', { rate: 0.5 });
+        const point = { x: bestThrow.x, y: bestThrow.y };
+        const set = dressedSet(this.save, bestThrow.set || this.save.owner.dart.barrelId);
+        this.replay.play(point, set, this.isCalm, () => {
+          const field = fieldById(bestThrow.field);
+          this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
+          this.audio.play('good', { rate: 0.8 });
+        }, () => {
+          if (this.runner !== runner || this.match?.matchId !== matchId) return;
+          hud.setSkippable(false);
+          this.messages.clear();
+          hud.setMessage(null);
+          if (winner === null) this.scene.setShot({ kind: 'board' });
+          else this.show.together(seats[winner].profile === 'owner' ? 'self' : 'rival');
+          back();
+          this.honour();
+        });
+      }
+    };
   }
 
   /** Nach einem Sieg geht es auf die nächste Stufe, sonst gibt es noch eine Revanche. */
@@ -1700,7 +1809,8 @@ export class GameApp {
     this.scene.updateOptions({
       quality: settings.quality,
       reducedMotion: prefersReducedMotion(settings.reducedMotion),
-      handedness: this.thrower.handedness
+      handedness: this.thrower.handedness,
+      pixels: settings.pixels === true
     });
     // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
     if (this.scene.bar.isOpen) return;

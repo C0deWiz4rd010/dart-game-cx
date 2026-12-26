@@ -1,4 +1,4 @@
-import type { Award } from '../game/album/award';
+import type { Honoured } from '../game/album/award';
 import { COASTER_ROWS } from '../game/album/coasters';
 import { medalById } from '../game/album/medals';
 import { MedalStage } from '../game/three/MedalStage';
@@ -7,9 +7,6 @@ import { coasterPicture, medalPicture } from './medalPicture';
 import { coasterDe } from './texts/coasters.de';
 import { careerDe } from './texts/career.de';
 import { medalDe } from './texts/medals.de';
-
-type Row = Award['rows'][number];
-export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Row };
 
 /** Ab so vielen Orden auf einmal kommt eine gemeinsame Seite, etwa bei einem Stand von früher. */
 const CROWD = 4;
@@ -89,7 +86,11 @@ export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: 
     dialog.addEventListener('close', () => {
       stage?.dispose();
       dialog.remove();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      // Hat sich der Bildschirm inzwischen geändert, geht es bei dem weiter, was jetzt zu sehen ist.
+      const isSeen = opener instanceof HTMLElement && opener !== document.body && opener.isConnected && opener.getClientRects().length > 0;
+      const next = isSeen ? opener : document.querySelector<HTMLElement>('.screen:not([hidden]) :is(h1, .bar__stage)');
+      if (next && next.tabIndex < 0) next.tabIndex = -1;
+      next?.focus({ preventScroll: true });
       resolve();
     });
     document.body.append(dialog);

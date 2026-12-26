@@ -1,3 +1,4 @@
+import { replayThrow } from '../extras/ghosts';
 import type { FlowDeps, MatchState } from '../flow/matchFlow';
 import type { ClockState } from '../flow/modes/clockMode';
 import { isShut, type X01State } from '../flow/modes/x01Mode';
@@ -11,12 +12,15 @@ import { planClock, planCricket, planMarksDart } from './planMarks';
 import { banksNow, planWorthDart } from './planWorth';
 import { rivalById } from './roster';
 
+/** Im Stechen gibt es keinen gespeicherten Wurf, da zielt der Geist so gut wie Bruno. */
+const GHOST_STAND_IN = 'bruno';
+
 /** Rest, bei dem niemand an ein Ende denkt. */
 const SCORING_ONLY = 1001;
 
 const throwOf = ({ seat, seats, stuck, format }: MatchState, key: DartKey): BotThrow => {
-  const { rivalId, strengthOffset } = seats[seat];
-  return { stuck, key, rival: rivalById(rivalId ?? ''), strengthOffset, board: boardOf(format) };
+  const { rivalId, strengthOffset, ghost } = seats[seat];
+  return { stuck, key, rival: rivalById(rivalId ?? (ghost ? GHOST_STAND_IN : '')), strengthOffset, board: boardOf(format) };
 };
 
 /** Sichern oder weiter riskieren, nur in Modi mit `bank`. */
@@ -29,6 +33,11 @@ export const botBanks: NonNullable<FlowDeps['botBanks']> = (state, key) => {
 /** Verbindet den Ablauf mit der KI. Im Training, bei den Finishes und in der Challenge gibt es keine Gegner. */
 export const planBotDart: FlowDeps['planBotDart'] = (state, key) => {
   const { seat, seats, format } = state;
+  const { ghost } = seats[seat];
+  if (ghost && !state.playoff) {
+    const replay = replayThrow(ghost, state.unitDarts[seat]);
+    if (replay) return replay;
+  }
   const input = throwOf(state, key);
   if (state.playoff) return planMarksDart(input, { field: 'D25', threatened: false });
   const dartsLeft = (DARTS_PER_VISIT - key.dart) as 1 | 2 | 3;

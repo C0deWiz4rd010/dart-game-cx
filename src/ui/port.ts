@@ -30,6 +30,12 @@ export interface AppPort {
   playCareer(matchId: string): void;
   /** Startet einen Schritt der Arcade-Liga, Kennung aus `career/league.ts`. */
   playLeague(stepId: string): void;
+  /** Startet den Automaten der Woche. */
+  playWeekly(): void;
+  /** Tritt gegen den eigenen besten Durchgang an, Schlüssel aus `extras/ghosts.ts`. */
+  playGhost(key: string): void;
+  /** Piepser einer Spielertaste am Automaten. */
+  beep(key: number): void;
   /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */
   openMatches(): MatchState[];
   resume(matchId: string): void;

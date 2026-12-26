@@ -37,6 +37,10 @@ export const emptySetStats = (): SetStats => ({
   bestLegs: {}
 });
 
+/** Darts und Abpraller aus allen Modi. Die X01-Zahlen reichen weiter zurück als die der Sets. */
+export const thrown = ({ stats, setStats }: { stats: Record<'darts' | 'bounces', number>; setStats?: Record<string, SetStats> }, what: 'darts' | 'bounces'): number =>
+  Math.max(stats[what], Object.values(setStats ?? {}).reduce((sum, set) => sum + set[what], 0));
+
 const one = (yes: boolean): number => (yes ? 1 : 0);
 
 export const addDart = (s: SetStats, { aim, settled }: SettledThrow, board: BoardSpec = STEEL): SetStats => {

@@ -17,6 +17,7 @@ import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
 import { createFrame, type FramedScreen } from './frame';
+import { errandList } from './errandCard';
 import { installTile } from './install';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
@@ -126,7 +127,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))
           ),
-          dailyCard(app)
+          dailyCard(app),
+          errandList(app, refresh)
         )
       ];
     },
