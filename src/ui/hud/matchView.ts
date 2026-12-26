@@ -21,6 +21,8 @@ export interface HudSide {
 }
 
 export interface HudModel {
+  /** Am Automaten zeigt die Punktanzeige über der Scheibe dasselbe noch einmal groß. */
+  edart: boolean;
   sides: HudSide[];
   active: Seat;
   /** Ab zwei Legs zum Sieg zeigt die Leiste gewonnene Legs an. */
@@ -82,6 +84,7 @@ export const matchTitle = ({ format }: Pick<MatchState, 'format'>): string =>
   format.mode === 'x01' ? `${format.start} · ${de.hud.out[format.out ?? 'double']}` : de.modeNames[format.mode];
 
 export const hudModel = (state: MatchState): HudModel => ({
+  edart: state.format.board === 'soft',
   sides: state.seats.map((seat, i) => {
     const { darts, points } = state.stats[i];
     return {

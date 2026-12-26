@@ -163,6 +163,7 @@ export class Hud {
     put(this.sum, model.sum);
     put(this.tip, model.tip);
     this.renderTally(model);
+    this.root.classList.toggle('hud--edart', model.edart);
   }
 
   /** Cricket-Tafel: oben die eigenen Marken, unten die des anderen. */
