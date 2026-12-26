@@ -95,7 +95,7 @@ export class LedBoard {
   }
 
   setPalette(id: PaletteId): void {
-    this.desk.colourblind = id === 'colorblind';
+    this.desk.colourblind = this.screen.colourblind = id === 'colorblind';
     if (id === this.palette) return;
     this.palette = id;
     this.face.geometry.dispose();

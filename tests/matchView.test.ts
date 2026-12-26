@@ -152,6 +152,11 @@ describe('Punkte am Einschlag', () => {
     expect(hitPop(hit('T20').settled, start)).toEqual({ text: '60', level: 2 });
   });
 
+  it('zeigt vor dem Doppel-In nur das Feld, denn Punkte gibt es noch keine', () => {
+    const shut = { ...start, outcome: { verdict: { kind: 'miss' }, visitOver: false, unitWonBy: null } } as unknown as typeof start;
+    expect(hitPop(hit('T20').settled, shut)).toEqual({ text: 'T20', level: 0 });
+  });
+
   it('schweigt bei Abprallern und Fehlwürfen', () => {
     expect(hitPop({ ...hit('T20').settled, kind: 'bounce' }, start)).toBeNull();
     expect(hitPop({ ...hit('S20').settled, kind: 'off' }, start)).toBeNull();

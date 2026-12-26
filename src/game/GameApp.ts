@@ -41,7 +41,7 @@ import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
-import { humanMood, ownMood, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
+import { humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
@@ -531,6 +531,8 @@ export class GameApp {
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
     this.barGovernor ??= new QualityGovernor(this.governor.tier);
     const visit = (this.barVisit += 1);
+    // Die Gäste brauchen den Platz, den die Gegner des letzten Matches noch halten.
+    this.show.keep([]);
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.site === 'halle' ? this.hallCall() : this.pubCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
@@ -621,7 +623,7 @@ export class GameApp {
     this.open(state.format, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
-    }, matchById(this.save.career, state.matchId));
+    }, matchById(this.save.career, state.matchId), state.seat);
   }
 
   /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
@@ -741,7 +743,7 @@ export class GameApp {
   }
 
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
-  private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
+  private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null, thrower = 0): void {
     this.closeMatch();
     this.showBoard(boardOf(format).id);
     const matchId = career?.id ?? '';
@@ -758,7 +760,8 @@ export class GameApp {
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
     const rivals = seats.flatMap(({ profile }, seat) => (profile === 'owner' ? [] : [seat]));
-    const rivalSeat = rivals.length > 0 ? rivals[0] : -1;
+    // Beim Fortsetzen steht gleich der an der Linie, der dran ist.
+    const rivalSeat = rivals.includes(thrower) ? thrower : (rivals[0] ?? -1);
     this.castSeat = rivalSeat;
     this.show.keep(rivals.length > 1 ? rivals.flatMap((seat) => this.rivalSpec(seats[seat]) ?? []) : []);
     this.entrance = this.show.load(rivalSeat < 0 ? null : career ? guestSpec(career.opponent) : this.rivalSpec(seats[rivalSeat]), this.figureOf('owner'));
@@ -794,7 +797,7 @@ export class GameApp {
    * Zu dritt und zu viert ist nur der zu sehen, der gerade wirft.
    */
   private withCast(state: MatchState, seat: number, run: () => void): void {
-    const spec = whoOf(state, seat) === 'rival' && seat !== this.castSeat ? this.rivalSpec(state.seats[seat]) : null;
+    const spec = seat >= 0 && whoOf(state, seat) === 'rival' && seat !== this.castSeat ? this.rivalSpec(state.seats[seat]) : null;
     if (!spec) return run();
     const { hud } = this.ui;
     if (this.castSeat >= 0) hud.setPortrait(this.castSeat, copyOf(this.scene.portrait));
@@ -802,9 +805,10 @@ export class GameApp {
     this.scene.clearPortrait();
     hud.setPortrait(seat, this.scene.portrait);
     const { runner } = this;
+    const call = (this.castCall += 1);
     let done = false;
     const go = (): void => {
-      if (done || this.runner !== runner || this.castSeat !== seat || this.match?.throwId !== state.throwId || this.match.phase !== state.phase) return;
+      if (done || this.runner !== runner || this.castCall !== call || this.match?.throwId !== state.throwId || this.match.phase !== state.phase) return;
       done = true;
       run();
     };
@@ -877,6 +881,7 @@ export class GameApp {
 
   private skip(): void {
     const { match } = this;
+    this.castCall += 1;
     if (match?.phase === 'intro') return void this.begin();
     // Das Schlussbild führt sofort zur Karte, ein eigener großer Moment zur nächsten Aufnahme.
     if (match?.phase === 'result') {
@@ -1023,13 +1028,16 @@ export class GameApp {
         }
         break;
       case 'unitEnd':
-        if (bot) {
-          this.show.visitEnd(ownMood(this.visitResult(state)));
-        } else {
-          this.show.react(watchMood(this.visitResult(state)));
-          this.ownMoment(state);
-        }
-        this.pace(PACE_MS.unitEnd);
+        // Nach dem Vorspulen steht womöglich noch ein anderer an der Linie.
+        this.withCast(state, bot ? state.seat : this.castSeat, () => {
+          if (bot) {
+            this.show.visitEnd(ownMood(this.visitResult(state)));
+          } else {
+            this.show.react(watchMood(this.visitResult(state)));
+            this.ownMoment(state);
+          }
+          this.pace(PACE_MS.unitEnd);
+        });
         break;
       case 'result': {
         const { winner } = state;
@@ -1055,6 +1063,7 @@ export class GameApp {
   /** Grundlage aller Gefühle nach einer Aufnahme. Ohne Punktestand entscheiden die Treffer. */
   private visitResult(state: MatchState): VisitResult {
     const { mode } = state.format;
+    if (state.playoff) return playoffResult(state.playoff.mm[state.playoff.seats.indexOf(state.seat)] ?? null);
     const kind = state.outcome?.verdict.kind;
     const points = countsPoints(mode) ? state.visitDarts.reduce((sum, dart) => sum + dart.points, 0) : mode === 'finish' ? HIT_SCORES[0] : HIT_SCORES[this.visit.hits];
     return { score: points, bust: kind === 'bust', won: (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout' };
@@ -1195,6 +1204,8 @@ export class GameApp {
 
   /** Platz, dessen Figur gerade an der Linie steht, -1 ohne Gegenüber. */
   private castSeat = -1;
+  /** Zählt die Wechsel an der Linie. Wer vorspult, wartet auf keinen mehr. */
+  private castCall = 0;
   /** Lampen und Anzeige, nur am Automaten. */
   private arcade: ArcadeShow | null = null;
   private isBest = false;
@@ -1322,6 +1333,7 @@ export class GameApp {
     this.applySpace();
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
+    document.documentElement.dataset.palette = settings.palette;
     this.applyThrower();
     // Wechselt die Wurfhand mitten im Match, wechselt auch der Avatar sie.
     if (this.runner) void this.show.loadSelf(this.figureOf('owner'));

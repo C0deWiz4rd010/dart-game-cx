@@ -94,6 +94,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
       const board = chips('board', t.board, [['steel', t.boards.steel], ['soft', t.boards.soft]], choice.board, (id) => {
         choice.board = id;
         refresh();
+        document.querySelector<HTMLInputElement>('.screen--modes input[name=board]:checked')?.focus({ preventScroll: true });
         stage();
       });
       board.classList.add('chips--first');

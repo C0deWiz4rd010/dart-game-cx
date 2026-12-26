@@ -167,3 +167,5 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2F | Bis zu drei Gegner oder vier Menschen. Auf der Bühne steht nur, wer gerade wirft | Eine Figur mehr kostet rund 16 MB Texturen | `GameApp.withCast` | Reicht das Bild, um zu wissen, wer dran ist? |
 | 2F | Ab drei Spielern keine langen Kamerafahrten | Eine Runde dauert sonst zu lange | `GameApp.styleInput` | Tempo zu viert |
 | 2F | Gleichstand: je ein Dart aufs Bull, höchstens sechs Runden | Der Rest der Statistik bleibt davon unberührt | `flow/matchFlow.ts` | – |
+| 2F Nacharbeit | Alleinspiele ohne Sieger (Finish-Training, Challenge, Count-Up) zeigen die Ergebniskarte wieder von selbst | `withCast` suchte einen Platz −1 und brach den Ablauf ab | `GameApp.ts`, `withCast` | Challenge allein zu Ende spielen, die Karte kommt ohne Tippen |
+| 2F Nacharbeit | Vier eigene Platzfarben für die Farbenblind-Palette: Zinnober, Blau, Gelb, Weiß | Orange und Gold waren kaum zu unterscheiden | `flow/lightShow.ts`, `flow/dotScreen.ts`, `styles/hud.css` | Zu viert mit „Gut unterscheidbar“ |

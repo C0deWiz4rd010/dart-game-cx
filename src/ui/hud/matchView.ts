@@ -129,6 +129,8 @@ export interface HitPop {
 export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState): HitPop | null => {
   if (state.playoff) return kind === 'stuck' ? { text: de.hud.fromBull(Math.hypot(point.x, point.y)), level: field.segment === 25 ? 2 : 0 } : null;
   if (kind !== 'stuck' || field.ring === 'miss' || state.outcome?.verdict.kind === 'bust') return null;
+  // Vor dem Doppel-In zählt der Treffer noch nicht.
+  if (state.format.mode === 'x01' && state.outcome?.verdict.kind === 'miss') return { text: shortField(field.id), level: 0 };
   const points = countsPoints(state.format.mode) || state.format.mode === 'finish';
   return { text: points ? String(score) : shortField(field.id), level: score >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
 };

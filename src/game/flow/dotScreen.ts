@@ -18,7 +18,10 @@ export const DOT = {
   mint: [70, 255, 180]
 } as const satisfies Record<string, Dot>;
 /** Reihenfolge wie auf den Tasten. */
-export const SEAT_DOTS: readonly Dot[] = [DOT.red, DOT.blue, DOT.gold, DOT.green];
+const SEAT_DOTS: readonly Dot[] = [DOT.red, DOT.blue, DOT.gold, DOT.green];
+const SEAT_DOTS_SAFE: readonly Dot[] = [[230, 92, 20], [52, 110, 255], [255, 236, 80], [255, 255, 255]];
+/** Farbe eines Platzes auf der Anzeige. */
+export const seatDot = (seat: number, colourblind: boolean): Dot => (colourblind ? SEAT_DOTS_SAFE : SEAT_DOTS)[seat % SEAT_DOTS.length];
 
 /** Pit Pixel: Zeilen des Bilderbogens `board/pit.png`, je vier Bilder zu 24 × 24 Punkten. */
 export const PIT_POSES = { ruhe: { row: 0, ms: 220 }, jubel: { row: 1, ms: 110 }, weint: { row: 2, ms: 180 }, schlaeft: { row: 3, ms: 420 }, zeigt: { row: 4, ms: 260 }, staunt: { row: 5, ms: 130 }, frech: { row: 6, ms: 240 } } as const;
@@ -58,6 +61,7 @@ const TEXT_X = PIT_SIZE + 3;
 export class DotScreen {
   readonly pixels = new Uint8Array(SCREEN_W * SCREEN_H * 4);
   calm = false;
+  colourblind = false;
   sheet: Sheet | null = null;
   private page: ScorePage | null = null;
   private slogans: readonly string[] = [];
@@ -105,7 +109,7 @@ export class DotScreen {
   }
 
   private drawPage({ name, score, seat, darts }: ScorePage): void {
-    const colour = SEAT_DOTS[seat % SEAT_DOTS.length];
+    const colour = seatDot(seat, this.colourblind);
     this.text(letters(name).slice(0, 8).join(''), TEXT_X, 0, colour);
     this.text(score, TEXT_X, 10, DOT.white, textWidth(score, 2) <= 50 ? 2 : 1);
     for (let i = 0; i < 3; i += 1) {

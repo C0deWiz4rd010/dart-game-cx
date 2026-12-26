@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOMENT_MS, PACE, TURN_LIMIT_MS, humanMood, ownMood, throwCue, turnMs, turnStyle, watchMood, type TurnStyle } from '../src/game/flow/turnShow';
+import { MOMENT_MS, PACE, TURN_LIMIT_MS, humanMood, ownMood, playoffResult, throwCue, turnMs, turnStyle, watchMood, type TurnStyle } from '../src/game/flow/turnShow';
 import { CLIPS, releaseMs } from '../src/game/characters/timing';
 
 const LONGEST_FLIGHT_MS = 400;
@@ -54,4 +54,11 @@ describe('Zug des Gegners', () => {
     // Länger als eine gewöhnliche Pause, aber nie so lang wie ein Zug des Gegners.
     expect(MOMENT_MS).toBeLessThan(TURN_LIMIT_MS.compact);
   });
+});
+
+it('im Stechen freut sich über das Bull, wer es wirft, und der andere erschrickt', () => {
+  expect(ownMood(playoffResult(0)).clip).toBe('good');
+  expect(watchMood(playoffResult(0)).expression).toBe('shocked');
+  expect(watchMood(playoffResult(80)).expression).toBe('neutral');
+  expect(watchMood(playoffResult(null)).expression).toBe('grin');
 });

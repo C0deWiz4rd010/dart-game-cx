@@ -1,6 +1,6 @@
 import type { FlowEffect, MatchState } from '../../game/flow/matchFlow';
 import type { LightDesk, ShowId } from '../../game/flow/lightShow';
-import { DOT, SEAT_DOTS, type Dot, type DotScreen, type PitPose } from '../../game/flow/dotScreen';
+import { DOT, seatDot, type Dot, type DotScreen, type PitPose } from '../../game/flow/dotScreen';
 import { fieldById } from '../../game/rules/board';
 import { edartDe } from '../texts/edart.de';
 import { hudModel, shortField } from './matchView';
@@ -37,7 +37,7 @@ export class ArcadeShow {
         if (effect.phase === 'intro') this.play('start', edartDe.start, 'jubel', DOT.mint);
         else if ((effect.phase === 'aiming' || effect.phase === 'botAiming') && state.dartInVisit === 0 && state.seats.length > 1) {
           desk.play('change', null, state.seat);
-          this.tell(edartDe.turn(state.seats[state.seat].name), 'ruhe', SEAT_DOTS[state.seat % SEAT_DOTS.length], 900);
+          this.tell(edartDe.turn(state.seats[state.seat].name), 'ruhe', seatDot(state.seat, desk.colourblind), 900);
         }
         break;
       case 'dartScored':
