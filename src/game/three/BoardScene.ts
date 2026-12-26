@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, SOFT, STEEL, type BoardId, type PointMm } from '../rules/board';
+import type { ModeLights } from '../flow/modeEngine';
 import { lampsOf } from '../rules/lamps';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
@@ -511,8 +512,16 @@ export class BoardScene {
   /** Lässt ein Feld leuchten, `null` keines. */
   setTarget(target: Parameters<TargetMark['set']>[0]): void {
     // Am Automaten leuchtet die Lampe im Feld selbst.
-    if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [] };
+    if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [], painted: new Map() };
     this.targetMark.set(this.boardId === 'soft' ? null : target);
+  }
+
+  /** Lampen eines Spielmodus am Automaten. */
+  setLights({ targets, painted }: ModeLights): void {
+    if (!this.led) return;
+    const { desk } = this.led;
+    desk.input = { ...desk.input, targets, painted: new Map([...painted].map(([lamp, tint]) => [lamp, desk.tintColour(tint)])) };
+    this.targetMark.set(null);
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */

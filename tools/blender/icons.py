@@ -251,6 +251,192 @@ def blitz():
     return (0, 0, 0), 2.15
 
 
+def gabel():
+    """Cut-Throat: Die Punkte fliegen den anderen zu, der Dart steckt quer in der Tafel."""
+    box((1.5, 0.1, 1.5), "wood", 0.03)
+    box((1.3, 0.04, 1.3), "slate", 0.01, at=(0, -0.05, 0))
+    for i in range(3):
+        tube([(-0.42 + 0.2 * i, -0.09, 0.42), (-0.42 + 0.2 * i, -0.09, -0.02)], 0.04, "chalk")
+    tube([(-0.55, -0.1, 0.02), (0.12, -0.1, 0.4)], 0.045, "red")
+    dart((0.1, -0.08, -0.3), (0.62, -0.75, 0.5), 1.2, "red", "steel")
+    return (0.08, 0, 0), 2.1
+
+
+def laterne():
+    """Shanghai: rote Papierlaterne."""
+    n = 14
+    lathe([(0.3 + 0.42 * math.sin(math.pi * (i / n)) ** 0.7 + (0.018 if i % 2 else 0), -0.58 + 1.16 * i / n) for i in range(n + 1)], "red", 64)
+    for z in (-0.64, 0.58):
+        lathe([(0, z), (0.32, z), (0.34, z + 0.03), (0.32, z + 0.08), (0, z + 0.08)], "gold", 48)
+    tube([(0, 0, 0.64), (0, 0, 0.95)], 0.025, "gold")
+    lathe([(0.0, -0.76), (0.07, -0.74), (0.07, -0.68), (0.0, -0.64)], "gold", 24)
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        tube([(0.05 * math.cos(a), 0.05 * math.sin(a), -0.74), (0.09 * math.cos(a), 0.09 * math.sin(a), -1.06)], 0.014, "gold")
+    slab(star(0.24), 0.05, "gold", 0.012, at=(0, -0.72, 0), smooth=False)
+    return (0, 0, -0.05), 2.2
+
+
+def halbe():
+    """Splitscore: eine Münze, im Zickzack zerbrochen."""
+    crack = [(-0.12, 0.93), (0.1, 0.55), (-0.14, 0.22), (0.12, -0.12), (-0.1, -0.5), (0.1, -0.93)]
+    for side in (-1, 1):
+        start, stop = (math.pi / 2, 3 * math.pi / 2) if side < 0 else (math.pi / 2, -math.pi / 2)
+        arc = [(0.94 * math.cos(t), 0.94 * math.sin(t)) for t in np.linspace(start, stop, 30)][1:-1]
+        line = [(x, z) for x, z in reversed(crack)]
+        half = arc + line
+        inner = [(0.8 * x + side * 0.03, 0.8 * z) for x, z in half]
+        turn = (0, 9 * side, 8)
+        slab(half, 0.2, "gold", 0.03, at=(0.14 * side, 0, -0.07 * side), turn=turn)
+        slab(inner, 0.06, "brass", 0.02, at=(0.14 * side, -0.11, -0.07 * side), turn=turn)
+    return (0, 0, 0), 2.35
+
+
+def heart(size):
+    pts = []
+    for t in np.linspace(0, 2 * math.pi, 48, endpoint=False):
+        pts.append((size * 16 * math.sin(t) ** 3 / 16, size * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16))
+    return pts
+
+
+def herz():
+    """Killer: ein getroffenes Leben."""
+    slab(heart(0.86), 0.34, "red", 0.12, at=(0, 0, 0.08), turn=(0, 0, 10))
+    dart((0.02, -0.2, 0.02), (0.6, -0.8, 0.5), 1.35, "green")
+    return (0.12, 0, 0.05), 2.3
+
+
+def podest():
+    """High Score: das Treppchen für die drei besten."""
+    for x, tall, colour in ((-0.6, 0.62, "steel"), (0, 0.95, "gold"), (0.6, 0.42, "brass")):
+        box((0.58, 0.5, tall), "cream", 0.025, at=(x, 0, tall / 2))
+        box((0.6, 0.54, 0.08), colour, 0.02, at=(x, 0, tall))
+    for x, tall, digit in ((-0.6, 0.62, "2"), (0, 0.95, "1"), (0.6, 0.42, "3")):
+        text(digit, 0.36, "red", (x, -0.26, tall / 2 - 0.02), 0.02, 0.008)
+    slab(star(0.36), 0.12, "gold", 0.03, at=(0, 0, 1.36), turn=(0, 0, 14), smooth=False)
+    return (0, 0, 0.82), 2.1
+
+
+def glow(name, colour, power):
+    m = principled(name, srgb(colour), 0.3, 0)
+    node = m.node_tree.nodes["Principled BSDF"]
+    node.inputs["Emission Color"].default_value = (*srgb(colour)[:3], 1)
+    node.inputs["Emission Strength"].default_value = power
+    MATS[name] = m
+
+
+def lauflicht():
+    """Lauflicht: ein Lampenkranz, in dem das Licht weiterläuft."""
+    glow("lit", "#ffc23d", 2.6)
+    glow("halflit", "#ff9d2e", 0.9)
+    lathe([(0.52, -0.1), (0.96, -0.1), (1.0, 0), (0.96, 0.1), (0.52, 0.1), (0.48, 0), (0.52, -0.1)], "red", 80, turn=(90, 0, 0))
+    lathe([(0, 0), (0.3, 0), (0.33, 0.04), (0, 0.06)], "ink", 48, turn=(90, 0, 0))
+    for i in range(12):
+        a = math.radians(90 - 30 * i)
+        look = "lit" if i == 2 else "halflit" if i in (1, 0) else "cream"
+        r = 0.15 if i == 2 else 0.115
+        lathe([(r * math.sin(t), -r * math.cos(t)) for t in np.linspace(0.01, math.pi - 0.01, 16)], look, 28, at=(0.74 * math.cos(a), -0.14, 0.74 * math.sin(a)))
+    slab([(-0.05, 0.07), (0.05, 0.07), (0.02, -0.07), (-0.02, -0.07)], 0.02, "ink", 0, at=(0, 0, 0))
+    return (0, 0, 0), 2.2
+
+
+def farben():
+    """Merk dir das: vier Farbtasten um eine Mitte."""
+    lathe([(0, 0), (0.98, 0), (1.0, 0.05), (0.98, 0.16), (0, 0.16)], "ink", 80, turn=(90, 0, 0), at=(0, 0.1, 0))
+    glow("an", "#ffd34a", 1.6)
+    for i, colour in enumerate(("red", "blue", "an", "green")):
+        a0, a1 = math.radians(96 + 90 * i), math.radians(174 + 90 * i)
+        ring = [(0.88 * math.cos(t), 0.88 * math.sin(t)) for t in np.linspace(a0, a1, 16)] + [(0.36 * math.cos(t), 0.36 * math.sin(t)) for t in np.linspace(a1 - 0.08, a0 + 0.08, 10)]
+        slab(ring, 0.16, colour, 0.04, at=(0, -0.12, 0))
+    lathe([(0, 0), (0.24, 0), (0.24, 0.1), (0.2, 0.14), (0, 0.15)], "gold", 48, turn=(90, 0, 0), at=(0, -0.06, 0))
+    return (0, 0, 0), 2.2
+
+
+def turm():
+    """Gebietskampf: ein Turm mit Fahne."""
+    lathe([(0, 0), (0.58, 0), (0.6, 0.06), (0.46, 0.14), (0.42, 0.95), (0.54, 1.05), (0.54, 1.2), (0, 1.2)], "cream", 48)
+    for i in range(8):
+        a = math.radians(45 * i + 10)
+        box((0.2, 0.14, 0.2), "cream", 0.015, at=(0.46 * math.cos(a), 0.46 * math.sin(a), 1.28), turn=(0, 0, 45 * i + 100))
+    for z, turn in ((0.34, 0), (0.6, 22), (0.84, 0)):
+        for i in range(7):
+            a = math.radians(-160 + 24 * i + turn / 2)
+            box((0.15, 0.03, 0.09), "wood", 0.008, at=(0.435 * math.cos(a), 0.435 * math.sin(a), z), turn=(0, 0, math.degrees(a) + 90))
+    slab([(-0.13, 0), (0.13, 0), (0.13, 0.26), (0.08, 0.36), (0, 0.4), (-0.08, 0.36), (-0.13, 0.26)], 0.06, "darkwood", 0.01, at=(0, -0.5, 0.06))
+    tube([(0, 0, 1.2), (0, 0, 2.1)], 0.028, "brass")
+    wave = [(0.02 + 0.72 * i / 10, 0.05 * math.sin(i * 0.9)) for i in range(11)]
+    slab([(x, 2.06 - 0.02 * i + dz) for i, (x, dz) in enumerate(wave)] + [(x, 1.6 + 0.012 * i + dz) for i, (x, dz) in reversed(list(enumerate(wave)))], 0.04, "red", 0.01)
+    return (0.05, 0, 1.03), 2.5
+
+
+def dreier():
+    """Drei gewinnt."""
+    for s in (-1, 1):
+        box((0.09, 0.12, 1.8), "wood", 0.03, at=(0.31 * s, 0, 0))
+        box((1.8, 0.12, 0.09), "wood", 0.03, at=(0, -0.01, 0.31 * s))
+    for x, z in ((-0.62, 0.62), (0, 0), (0.62, -0.62)):
+        for turn in (45, -45):
+            box((0.1, 0.12, 0.54), "red", 0.03, at=(x, -0.03, z), turn=(0, turn, 0))
+    for x, z in ((0.62, 0.62), (-0.62, 0)):
+        tube([(x + 0.19 * math.cos(t), -0.03, z + 0.19 * math.sin(t)) for t in np.linspace(0, 2 * np.pi, 20, endpoint=False)], 0.055, "blue", True)
+    return (0, 0, 0), 2.1
+
+
+def bombe():
+    """Bombe mit brennender Lunte."""
+    glow("funke", "#ffb02e", 4)
+    lathe([(0.72 * math.sin(t), -0.72 * math.cos(t)) for t in np.linspace(0.01, math.pi - 0.01, 40)], "ink", 72, at=(0, 0, -0.18))
+    lathe([(0, 0.6), (0.2, 0.6), (0.21, 0.64), (0.2, 0.82), (0.14, 0.84), (0, 0.84)], "steel", 40, turn=(0, 24, 0), at=(0, 0, -0.18))
+    tube([(0.33, 0, 0.55), (0.42, 0, 0.82), (0.62, 0, 0.86), (0.74, 0, 0.7)], 0.035, "cream")
+    slab(star(0.24, 0.42, 7), 0.06, "funke", 0.01, at=(0.76, -0.04, 0.7), smooth=False)
+    for i, colour in enumerate(("red", "gold", "green")):
+        tube([(-0.62 + 0.03 * i, -0.36, 0.05 - 0.17 * i), (-0.2, -0.72 + 0.02 * i, 0.1 - 0.17 * i), (0.25, -0.7, 0.02 - 0.17 * i), (0.6, -0.4, 0.1 - 0.17 * i)], 0.03, colour)
+    return (0.05, 0, -0.03), 2.1
+
+
+def schatz():
+    """Jackpot: ein Topf voller Gold."""
+    lathe([(0, 0), (0.42, 0), (0.62, 0.16), (0.7, 0.42), (0.6, 0.7), (0.56, 0.76), (0.68, 0.84), (0.68, 0.9), (0.5, 0.9), (0.5, 0.7), (0, 0.7)], "ink", 64)
+    rng = np.random.default_rng(4)
+    for i in range(46):
+        r, a = 0.46 * math.sqrt(rng.random()), rng.random() * 2 * math.pi
+        z = 0.84 + 0.4 * (1 - (r / 0.5) ** 2) * (0.4 + 0.6 * i / 46)
+        lathe([(0, -0.025), (0.15, -0.025), (0.17, 0), (0.15, 0.025), (0, 0.025)], "gold", 28, at=(r * math.cos(a), r * math.sin(a), z), turn=(rng.uniform(-38, 38), rng.uniform(-38, 38), 0))
+    for x, y, turn in ((-0.72, -0.3, 8), (0.76, -0.34, -14), (0.52, -0.62, 4)):
+        lathe([(0, 0), (0.17, 0), (0.18, 0.025), (0.17, 0.05), (0, 0.05)], "gold", 32, at=(x, y, 0), turn=(0, turn, 0))
+    slab(star(0.2), 0.06, "gold", 0.015, at=(0, -0.7, 0.42), turn=(-6, 0, 0), smooth=False)
+    return (0, 0, 0.62), 2.0
+
+
+def klee():
+    """Glücksfeld: vierblättriges Kleeblatt."""
+    for i in range(4):
+        ob = slab([(x, z + 0.5) for x, z in heart(0.44)], 0.14, "green", 0.05)
+        ob.matrix_world = Matrix.Translation((0, 0, 0.16)) @ Euler((0, math.radians(45 + 90 * i), 0)).to_matrix().to_4x4() @ Euler((math.radians(-12), 0, 0)).to_matrix().to_4x4()
+    tube([(0, 0.02, 0.16), (0.08, 0.02, -0.4), (0.02, 0.02, -0.7), (0.2, 0.02, -0.98)], 0.05, "green")
+    lathe([(0, 0), (0.1, 0), (0.1, 0.05), (0, 0.08)], "gold", 32, turn=(90, 0, 0), at=(0, -0.1, 0.16))
+    return (0, 0, 0.02), 2.35
+
+
+def leiter():
+    """Leiter und Rutsche."""
+    for s in (-1, 1):
+        tube([(-0.72 + 0.2 * s, 0, -0.95), (-0.42 + 0.2 * s, 0, 0.95)], 0.05, "wood")
+    for i in range(6):
+        k = 0.1 + 0.16 * i
+        x, z = -0.72 + 0.3 * k, -0.95 + 1.9 * k
+        tube([(x - 0.2, -0.01, z), (x + 0.2, -0.01, z)], 0.038, "wood")
+    path = [(-0.2, 0.86), (0.12, 0.76), (0.32, 0.36), (0.5, -0.2), (0.72, -0.62), (1.02, -0.76)]
+    for y in (-0.24, 0.24):
+        tube([(x, y, z + 0.06) for x, z in path], 0.05, "gold")
+    fine = np.array(path)
+    k = np.linspace(0, len(path) - 1, 28)
+    xs, zs = np.interp(k, range(len(path)), fine[:, 0]), np.interp(k, range(len(path)), fine[:, 1])
+    xs, zs = np.convolve(np.pad(xs, 2, "edge"), np.ones(5) / 5, "valid"), np.convolve(np.pad(zs, 2, "edge"), np.ones(5) / 5, "valid")
+    slab(list(zip(xs, zs + 0.03)) + list(zip(xs[::-1], zs[::-1] - 0.03)), 0.46, "red", 0)
+    return (0.12, 0, 0.02), 2.4
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -269,7 +455,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, logo, app)}
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
 APP_FILES = {
     "icon-512": ("app", 512, 1.0, False), "icon-192": ("app", 192, 1.0, False), "maskable-512": ("app", 512, 0.72, True), "apple-180": ("app", 180, 0.86, True),

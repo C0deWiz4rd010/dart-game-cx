@@ -296,6 +296,51 @@
   stroke: var(--brass);
 }
 
+/* Ab drei Spielern: Marken im Viereck, in den Farben der Plätze */
+.tally__crew {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 4px;
+}
+
+.tally__crew svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+.tally__crew svg:first-child {
+  stroke: #ff6257;
+}
+
+.tally__crew svg:nth-child(2) {
+  stroke: #5fa8ff;
+}
+
+.tally__crew svg:nth-child(3) {
+  stroke: #ffc83d;
+}
+
+.tally__crew svg:nth-child(4) {
+  stroke: #45d86f;
+}
+
+[data-palette='colorblind'] .tally__crew svg:first-child {
+  stroke: #ff8a4a;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(2) {
+  stroke: #6f97ff;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(3) {
+  stroke: #ffec50;
+}
+
+[data-palette='colorblind'] .tally__crew svg:nth-child(4) {
+  stroke: #fff;
+}
+
 /* Tutorial: Lektion zwischen Leiste und Scheibe */
 .coach {
   grid-area: tally;
@@ -375,15 +420,23 @@
 .bubble[hidden],
 .toast[hidden],
 .skip[hidden],
+.bank[hidden],
 .card[hidden] {
   display: none;
 }
 
-.skip {
+.skip,
+.bank {
   grid-area: stage;
   align-self: end;
   justify-self: center;
   margin-bottom: 0.8rem;
+}
+
+.bank {
+  z-index: 1;
+  min-width: 9rem;
+  min-height: 48px;
 }
 
 .card {

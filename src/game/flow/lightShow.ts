@@ -1,5 +1,6 @@
 import { ALL_LAMPS, DARK_LAMP, LAMP_SLOTS, NUMBER_LAMP, lampsOf, type Lamp } from '../rules/lamps';
 import type { FieldId } from '../rules/board';
+import type { Tint } from './modeEngine';
 
 /** Farbe und Helligkeit einer Lampe, linear von 0 bis etwa 1,5. */
 export type Rgb = readonly [number, number, number];
@@ -13,10 +14,11 @@ const WHITE: Rgb = [0.9, 0.95, 1.05];
 const RED: Rgb = [1.15, 0.05, 0.09];
 const BLUE: Rgb = [0.06, 0.5, 1.15];
 const GOLD: Rgb = [1.2, 0.7, 0.08];
+const GREEN: Rgb = [0.08, 0.95, 0.32];
 /** Statt Rot, wenn die Farbenblind-Palette gilt. */
 const ORANGE: Rgb = [1.2, 0.46, 0.04];
 /** Farben der vier Plätze wie auf den Tasten: Rot, Blau, Gelb, Grün. */
-export const SEAT_LIGHT: readonly Rgb[] = [RED, BLUE, GOLD, [0.08, 0.95, 0.32]];
+export const SEAT_LIGHT: readonly Rgb[] = [RED, BLUE, GOLD, GREEN];
 /** Dieselben Plätze für die Farbenblind-Palette: Zinnober, dunkles Blau, helles Gelb, Weiß. Sie unterscheiden sich auch in der Helligkeit. */
 export const SEAT_LIGHT_SAFE: readonly Rgb[] = [[0.95, 0.24, 0.02], [0.02, 0.2, 1.1], [1.15, 0.82, 0.05], [1, 1, 1.05]];
 
@@ -100,6 +102,12 @@ export class LightDesk {
   seatColour(seat: number): Rgb {
     const colours = this.colourblind ? SEAT_LIGHT_SAFE : SEAT_LIGHT;
     return colours[seat % colours.length];
+  }
+
+  /** Farbe aus einem Spielmodus: Platz, Gefahr oder etwas Gutes. */
+  tintColour(tint: Tint): Rgb {
+    if (typeof tint === 'number') return this.seatColour(tint);
+    return tint === 'danger' ? this.tint(RED) : this.colourblind ? BLUE : GREEN;
   }
 
   private tint(colour: Rgb): Rgb {

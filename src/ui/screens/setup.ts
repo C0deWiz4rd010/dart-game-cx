@@ -16,6 +16,16 @@ export interface Crew {
 
 export const MAX_RIVALS = 3;
 
+/** `duel` braucht mindestens zwei, `team` spielt nur mit Menschen. */
+export type CrewNeed = 'duel' | 'team' | undefined;
+
+/** Die gewählte Runde, soweit der Modus sie zulässt. Die Auswahl selbst bleibt für den nächsten Modus erhalten. */
+export const crewFor = (crew: Crew, need: CrewNeed): Crew => {
+  if (need === 'duel' && crew.kind === 'solo') return { ...crew, kind: 'rivals' };
+  if (need === 'team' && crew.kind === 'rivals') return { ...crew, kind: 'solo' };
+  return crew;
+};
+
 export interface ArcadeChoice {
   start: 301 | 501 | 701;
   out: OutRule;

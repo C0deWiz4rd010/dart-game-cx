@@ -26,11 +26,9 @@ export const landing = (from: number, steps: number): number => {
   return LADDERS[to] ?? SLIDES[to] ?? to;
 };
 
-/** Lampen eines Feldes: die erste Runde läuft außen, die zweite innen. */
-const lampsAt = (place: number): number[] => {
-  const index = (place - 1) % SEGMENTS.length;
-  return (place <= SEGMENTS.length ? [4, 5] : [2, 3]).map((ring) => lampAt(ring, index));
-};
+/** Die erste Runde läuft außen, die zweite innen. Im breiten Feld leuchten Leitern und Rutschen, im Ring daneben stehen die Figuren. */
+const signAt = (place: number): number => lampAt(place <= SEGMENTS.length ? 4 : 2, (place - 1) % SEGMENTS.length);
+const pieceAt = (place: number): number => lampAt(place <= SEGMENTS.length ? 5 : 3, (place - 1) % SEGMENTS.length);
 
 /** Brettspiel um den Zahlenring. Der Ring, den man trifft, ist der Würfel. */
 export const ladderMode: ModeEngine<LadderState> = {
@@ -51,9 +49,9 @@ export const ladderMode: ModeEngine<LadderState> = {
     };
   },
   lights: ({ at }, seat) => {
-    const signs = (list: Readonly<Record<number, number>>, tint: Tint): [number[], Tint][] => Object.keys(list).map((place) => [lampsAt(Number(place)), tint]);
-    const pieces = at.flatMap((place, i): [number[], Tint][] => (place > 0 && i !== seat ? [[lampsAt(place), i]] : []));
-    return { targets: at[seat] > 0 ? lampsAt(at[seat]) : [], painted: paint([...signs(LADDERS, 'good'), ...signs(SLIDES, 'danger'), ...pieces]) };
+    const signs = (list: Readonly<Record<number, number>>, tint: Tint): [number[], Tint][] => Object.keys(list).map((place) => [[signAt(Number(place))], tint]);
+    const pieces = at.flatMap((place, i): [number[], Tint][] => (place > 0 && i !== seat ? [[[pieceAt(place)], i]] : []));
+    return { targets: at[seat] > 0 ? [pieceAt(at[seat])] : [], painted: paint([...signs(LADDERS, 'good'), ...signs(SLIDES, 'danger'), ...pieces]) };
   },
   worth: ({ at }, seat, field) => {
     const steps = stepsFor(field);

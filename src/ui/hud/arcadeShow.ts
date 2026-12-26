@@ -2,6 +2,8 @@ import type { FlowEffect, MatchState } from '../../game/flow/matchFlow';
 import type { LightDesk, ShowId } from '../../game/flow/lightShow';
 import { DOT, seatDot, type Dot, type DotScreen, type PitPose } from '../../game/flow/dotScreen';
 import { fieldById } from '../../game/rules/board';
+import type { ModeId } from '../../game/flow/modeEngine';
+import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { edartDe } from '../texts/edart.de';
 import { hudModel, shortField } from './matchView';
 
@@ -41,7 +43,7 @@ export class ArcadeShow {
         }
         break;
       case 'dartScored':
-        this.dart(effect);
+        this.dart(effect, state.format.mode);
         break;
       case 'visitClosed':
         if (effect.bust || effect.score < 100) break;
@@ -69,11 +71,11 @@ export class ArcadeShow {
     }
   }
 
-  private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>): void {
+  private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>, mode: ModeId): void {
     if (verdict.kind === 'bust') return this.play('bust', edartDe.bust, 'weint', DOT.red, 1600);
     if (dart.bounced) return this.play('miss', edartDe.bounce, 'staunt', DOT.red, 900);
-    // Vor dem Doppel-In bleibt die Scheibe dunkel.
-    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(edartDe.shut, 'frech', DOT.red, 900);
+    // Was nicht zählt, bleibt dunkel, etwa vor dem Doppel-In.
+    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(mode === 'x01' ? edartDe.shut : arcadeModesDe.shut, 'frech', DOT.red, 900);
     const { ring, segment } = fieldById(dart.fieldId);
     const light = (id: ShowId): void => this.desk.play(id, dart.fieldId, seat);
     switch (ring) {

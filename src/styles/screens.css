@@ -1505,6 +1505,19 @@
   position: relative;
 }
 
+.modes__group {
+  grid-column: 1 / -1;
+  margin: 0.7rem 0 0;
+  color: var(--brass);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.modes__group:first-of-type {
+  margin-top: 0;
+}
+
 .modes input {
   position: absolute;
   inset: 0;

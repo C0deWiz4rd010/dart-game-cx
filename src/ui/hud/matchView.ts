@@ -1,3 +1,7 @@
+import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
+import type { JackpotState } from '../../game/flow/modes/jackpotMode';
+import { arcadeModesDe } from '../texts/arcadeModes.de';
+import { arcadeGain, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
 import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
 import { DARTS_PER_VISIT, type OutRule } from '../../game/rules/x01';
@@ -36,6 +40,8 @@ export interface HudModel {
   sum: string;
   /** Vorschlag für den nächsten eigenen Dart, z. B. `T20 T20 Bull`. */
   tip: string;
+  /** Knopf zum Sichern, leer ohne etwas im Topf. */
+  bank: string;
   /** Tafel mit den Marken, nur bei Cricket. */
   tally: TallyCell[] | null;
 }
@@ -115,7 +121,8 @@ export const hudModel = (state: MatchState): HudModel => ({
   slots: state.playoff ? 1 : DARTS_PER_VISIT,
   darts: state.visitDarts.map((dart) => (dart.bounced ? de.hud.bounced : shortField(dart.fieldId))),
   sum: state.visitDarts.length > 0 && !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
-  tip: finishTip(state),
+  tip: finishTip(state) || arcadeTip(state),
+  bank: bankLabel(state),
   tally: tallyOf(state)
 });
 
@@ -131,6 +138,8 @@ export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState
   if (kind !== 'stuck' || field.ring === 'miss' || state.outcome?.verdict.kind === 'bust') return null;
   // Vor dem Doppel-In zählt der Treffer noch nicht.
   if (state.format.mode === 'x01' && state.outcome?.verdict.kind === 'miss') return { text: shortField(field.id), level: 0 };
+  const gain = arcadeGain(state, state.visitDarts[state.visitDarts.length - 1]);
+  if (gain) return { text: gain, level: Number(gain) >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
   const points = countsPoints(state.format.mode) || state.format.mode === 'finish';
   return { text: points ? String(score) : shortField(field.id), level: score >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
 };
@@ -138,7 +147,7 @@ export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState
 const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? de.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
 
 /** Allein gibt es keinen Gegner zu besiegen, nur eine Aufgabe zu schaffen. */
-export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
+export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (isArcadeMode(format.mode) ? arcadeModesDe.solo : format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
 
 /** Übersetzt Ereignisse des Ablaufs in Meldungen. `note` erklärt den eigenen Wurf. */
 export const messageFor = (effect: FlowEffect, state: MatchState, note = '', before: MatchState | null = null): Message | null => {
@@ -178,6 +187,8 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
       return { kind: 'visitTotal', text: effect.round > 1 ? de.msg.playoffAgain : de.msg.playoff, sub: de.msg.playoffText };
     case 'playoffDart':
       return { kind: 'dart', text: de.msg.playoffDart(effect.mm), sub: note };
+    case 'banked':
+      return { kind: 'visitTotal', text: arcadeModesDe.banked((before?.mode as JackpotState | undefined)?.pot ?? 0) };
     case 'timeUp':
       return { kind: 'dart', text: de.msg.timeUp };
     default:
@@ -192,5 +203,5 @@ export const formatName = (key: string): string => {
   const [mode, start, out] = all.filter((part) => part !== 'soft' && part !== 'in');
   const opening = all.includes('in') ? `${de.hud.in} ` : '';
   const name = mode === 'x01' ? `${start} ${opening}${de.hud.out[out as OutRule] ?? ''}`.trim() : (de.modeNames[mode] ?? mode);
-  return soft ? `E-Dart ${name}` : name;
+  return soft && !isArcadeMode(mode) ? `E-Dart ${name}` : name;
 };
