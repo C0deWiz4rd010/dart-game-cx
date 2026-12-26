@@ -305,6 +305,12 @@ export class BarStage {
     this.stroll.idleMs = 0;
   }
 
+  /** Kamera näher heran oder weiter weg. */
+  zoom(by: number): void {
+    this.look.zoom(by);
+    this.stroll.idleMs = 0;
+  }
+
   /** Tipp an einer Stelle des Bildes, gemessen von links oben. */
   tap(at: Pixel): void {
     if (this.duel) return this.hurry();

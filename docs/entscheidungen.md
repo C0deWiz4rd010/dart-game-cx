@@ -225,3 +225,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2X | Zeitlupe nur, wenn der Wurf auf derselben Scheibe steckte | Sonst flöge er auf die falsche | `three/ThrowReplay.ts` | Kamera schön? |
 | 2X | Pixel-Look rechnet mit 270 Bildpunkten auf der kurzen Seite | Gröber sind die Zahlen am Rand nicht lesbar | `three/BoardScene.ts` | – |
 | 2X | Noch nicht überreichte Orden stehen im Spielstand | Sie überleben das Schließen der App | `album/award.ts` | – |
+| 2Y | Alle Bedienelemente eines Bildschirms fangen Klicks selbst ab | Seit B4 gingen Klicks auf Karten und den goldenen Knopf in den Raum durch | `.screen :is(…)` in `screens.css` | Trifft jeder Knopf? |
+| 2Y | Laufen mit WASD, Umschalttaste schneller, am Handy mit Daumenknopf. Ziehen dreht mit beiden Maustasten, das Rad zoomt bis zur eigenen Sicht, E benutzt | Freies Bewegen ohne Umweg über Tippen | `ui/screens/bar.ts`, `joystick.ts`, `bar/camera.ts` | Tempo und Größe des Daumenknopfs |
+| 2Y | Schilder über Orten und Gästen lassen sich antippen | Sie sehen aus wie Knöpfe | `signAt` in `bar.ts` | – |
+| 2Y | Feste Modelle sind gepackt und werden beim Laden entpackt | 9 MB werden zu 2,7 MB, Abweichung höchstens 0,25 mm | `tools/glb.mjs`, `three/assets.ts` | Ladezeit am Handy |
+| 2Y | Einführungen für Automat, Werkbank und Training stehen als Kasten im Bildschirm und bleiben, bis man sie wegtippt | Ein Fenster davor würde stören | `ui/screens/tip.ts` | Verständlich? |
+| 2Y | Lokalrunde für 100 Münzen bringt 40 Erfahrung | Wer alles gekauft hat, hatte sonst keinen Platz für Münzen | `payRound` in `career.ts` | Lohnt sie sich? |

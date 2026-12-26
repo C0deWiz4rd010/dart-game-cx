@@ -8,6 +8,11 @@
   pointer-events: none;
 }
 
+/* Der Bildschirm selbst lässt Zeiger zum 3D-Bild durch. Alles zum Bedienen darf das nie, sonst landet der Klick im Raum. */
+.screen :is(button, a[href], input, select, textarea, label, .card) {
+  pointer-events: auto;
+}
+
 .screen--opponents,
 .screen--career {
   grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
@@ -659,9 +664,17 @@
 }
 
 @media (max-width: 359px) {
+  /* Zwischen den Knöpfen ist kein Platz für das Schild, vorgelesen wird es weiter. */
   .screen--home .marquee {
-    justify-self: start;
-    margin-left: 46px;
+    clip-path: inset(50%);
+  }
+
+  .screen--avatar .screen__head {
+    flex-wrap: wrap;
+  }
+
+  .screen--avatar .tabs--end {
+    max-width: 100%;
   }
 
   .modes input:not(:checked) + .modes__card {
@@ -1221,7 +1234,7 @@
 
 .screen--avatar .tabs--end span {
   display: block;
-  min-width: 3.2rem;
+  min-width: 2.75rem;
   max-width: 6rem;
   min-height: 0;
   padding: 0 0.8rem;
@@ -1230,7 +1243,7 @@
   border-radius: 99px;
   background: none;
   color: var(--muted);
-  line-height: 38px;
+  line-height: 42px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1791,6 +1804,48 @@
   cursor: pointer;
 }
 
+.bar__stage.is-dragging {
+  cursor: grabbing;
+}
+
+/* Daumenknopf zum Laufen, nur auf Geräten ohne Maus */
+.joystick {
+  position: absolute;
+  bottom: calc(var(--safe-b) + 1.2rem);
+  left: calc(var(--safe-l) + 1rem);
+  display: none;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border: 2px solid rgba(240, 187, 85, 0.6);
+  border-radius: 50%;
+  background: rgba(13, 34, 25, 0.45);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.joystick__knob {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(#ffdc8e, #dfa03a);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.joystick.is-on .joystick__knob {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .joystick:not(.is-off) {
+    display: grid;
+  }
+}
+
 .bar__stage:focus-visible {
   outline: 3px solid var(--brass);
   outline-offset: -5px;
@@ -1870,6 +1925,30 @@
   min-height: 48px;
   padding-inline: 1.4rem;
   transform: translateX(-50%);
+}
+
+/* Links liegt der Daumenknopf. */
+@media (pointer: coarse) {
+  .screen .bar__hint {
+    bottom: calc(var(--safe-b) + 9.4rem);
+  }
+
+  .bar__use {
+    right: calc(var(--safe-r) + 1rem);
+    left: auto;
+    transform: none;
+  }
+}
+
+@media (pointer: fine) {
+  .bar__use::after {
+    content: 'E';
+    margin-left: 0.6rem;
+    padding: 0 0.4rem;
+    border: 1px solid currentcolor;
+    border-radius: 5px;
+    font-size: 0.8em;
+  }
 }
 
 .bar__card {
@@ -2263,6 +2342,10 @@
   color: inherit;
 }
 
+.league-tile small {
+  font-size: 0.82rem;
+}
+
 /* Werkbank und Spielerbogen */
 .level {
   display: grid;
@@ -2482,6 +2565,7 @@
 .later small,
 .favourite small {
   display: block;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
@@ -3300,4 +3384,34 @@
 
 .keys__note:not(:empty) {
   color: var(--brass);
+}
+
+/* Einführung beim ersten Besuch */
+.tip {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: linear-gradient(#fdf3dc, #f1dfb8);
+  color: #3a2614;
+}
+
+.tip h2 {
+  margin: 0;
+  color: #7a2418;
+  font-size: 1.1rem;
+}
+
+.tip ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  text-align: left;
+}
+
+.tip button {
+  justify-self: start;
+  background: linear-gradient(#2f7a57, #1d5239);
+  color: #fff4e0;
 }

@@ -12,6 +12,7 @@ import { coinChip } from '../picture';
 import { barDe } from '../texts/bar.de';
 import { cardOf, nameOf, shopItems } from './barCards';
 import type { FramedScreen } from './frame';
+import { createJoystick, type Push } from './joystick';
 import type { SetupChoice } from './setup';
 
 /** Mit `?bar` geht es ohne Startseite hinein. */
@@ -22,6 +23,9 @@ const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'turnLeft' | 'turn
 };
 /** Ein Zug über das halbe Bild dreht etwa um 65 Grad. */
 const TURN_PER_WIDTH = 2.3;
+const STICK_TURN = 0.45;
+/** Eine Raste des Mausrads. */
+const ZOOM_STEP = 1.14;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
@@ -39,6 +43,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
   const title = h('h1', { class: 'sr-only' });
+  let push: Push = { ahead: 0, side: 0 };
+  const stick = createJoystick((next) => {
+    push = next;
+    if (next.ahead !== 0 || next.side !== 0) quiet();
+    steer();
+  });
   const top = h(
     'header',
     { class: 'bar__top' },
@@ -56,6 +66,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     fade,
     top,
     hint,
+    stick.el,
     use,
     panel
   );
@@ -193,9 +204,14 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     }
     return spoken.size;
   };
+  /** Wo die Schilder gerade hängen, damit man sie auch antippen kann. */
+  let hung: { id: TargetId; left: number; top: number; size: SignSize }[] = [];
+  const signAt = ({ x, y }: { x: number; y: number }): TargetId | null =>
+    hung.find(({ left, top: y0, size }) => x >= left - 6 && x <= left + size.w + 6 && y >= y0 - 6 && y <= y0 + size.h + 6)?.id ?? null;
   const hang = (list: readonly Sign[]): void => {
     const seen = new Map(layoutSigns(list, sizeOf, view, near).map((sign) => [sign.id, sign]));
     const speaker = list.find(({ says }) => says !== undefined)?.id;
+    hung = [...seen.values()].map((sign) => ({ ...sign, size: sign.id === speaker ? spoken.size : boardOf(sign.id).size }));
     const plates: [HTMLElement, TargetId | undefined][] = [...boards].map(([id, { el: plate }]) => [plate, id === speaker ? undefined : id]);
     for (const [plate, id] of [...plates, [bubble, speaker] as const]) {
       const sign = id && seen.get(id);
@@ -204,12 +220,18 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     }
   };
 
+  /** Die Umschalttaste ist gedrückt. */
+  let running = false;
   const steer = (): void => {
     const on = (name: string): number => ([...held].some((code) => KEYS[code] === name) ? 1 : 0);
-    app.bar.steer({ ahead: on('up') - on('down'), side: on('right') - on('left'), turn: on('turnRight') - on('turnLeft') });
+    // Mit nur einem Daumen dreht sich der Blick beim Seitwärtsgehen langsam mit.
+    app.bar.steer({ ahead: on('up') - on('down') + push.ahead, side: on('right') - on('left') + push.side, turn: on('turnRight') - on('turnLeft') + push.side * STICK_TURN, run: running });
   };
   const letGo = (): void => {
     gesture.cancel();
+    stage.classList.remove('is-dragging');
+    stick.release();
+    running = false;
     if (held.size === 0) return;
     held.clear();
     steer();
@@ -232,11 +254,14 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     return { x: event.clientX - left, y: event.clientY - top };
   };
 
+  let lookOnly = false;
   stage.addEventListener('contextmenu', (event) => event.preventDefault());
   // Ein Klick soll den Rahmen für die Tastatur nicht einschalten.
   stage.addEventListener('mousedown', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !ready) return;
+    // Die rechte Taste dreht nur den Blick, sie geht nirgends hin.
+    if (![0, 2].includes(event.button) || !ready) return;
+    lookOnly = event.button === 2;
     try {
       stage.setPointerCapture(event.pointerId);
     } catch {
@@ -247,18 +272,29 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   stage.addEventListener('pointermove', (event) => {
     const by = gesture.move(event.pointerId, pixel(event));
     if (!by) return;
+    stage.classList.add('is-dragging');
     // Man schiebt den Raum, nicht den Kopf: Ziehen nach rechts holt, was links liegt.
     const k = TURN_PER_WIDTH / Math.min(stage.clientWidth, 620);
     app.bar.turn(by.x * k, by.y * k * 0.7);
   });
   stage.addEventListener('pointerup', (event) => {
     const at = gesture.lift(event.pointerId, pixel(event), event.timeStamp);
-    if (!at) return;
+    stage.classList.remove('is-dragging');
+    if (!at || lookOnly) return;
     close();
-    app.bar.tap(at);
+    const sign = walking ? null : signAt(at);
+    if (sign) app.bar.approach(sign);
+    else app.bar.tap(at);
     quiet();
   });
-  stage.addEventListener('pointercancel', () => gesture.cancel());
+  stage.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    if (ready && event.deltaY !== 0) app.bar.zoom(event.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+  }, { passive: false });
+  stage.addEventListener('pointercancel', () => {
+    gesture.cancel();
+    stage.classList.remove('is-dragging');
+  });
 
   const onKey = (event: KeyboardEvent): void => {
     // Wer Enter hält, soll eine Karte öffnen und nicht gleich ihren Knopf drücken.
@@ -267,7 +303,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       event.preventDefault();
       return app.bar.hurry();
     }
-    if (event.type === 'keydown' && event.code === 'Enter' && document.activeElement === stage && near && ready && !event.repeat) {
+    if (event.key === 'Shift') {
+      running = event.type === 'keydown';
+      return steer();
+    }
+    const uses = event.code === 'KeyE' || (event.code === 'Enter' && !isControl(event.target));
+    if (event.type === 'keydown' && uses && near && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
       event.preventDefault();
       return openCard(near);
     }
@@ -315,6 +356,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       if (now && !saying) quiet();
     }
     use.hidden = !ready || near === null || shown !== null || walking;
+    const still = !ready || shown !== null || walking;
+    if (still) stick.release();
+    stick.el.classList.toggle('is-off', still);
     hang(ready ? list : []);
   };
   app.bar.onJump = (run) => {

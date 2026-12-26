@@ -35,9 +35,9 @@ const decor: Record<DecorId, readonly [string, string]> = {
 
 export const barDe = {
   title: 'Zum Pfeil',
-  stage: 'Pfeil hoch und runter gehen, Pfeil links und rechts drehen den Blick, Enter benutzt, was vor dir ist.',
-  touch: 'Tippe dorthin, wo du hinwillst. Ziehen dreht den Blick.',
-  mouse: 'Klicken geht hin, Ziehen dreht den Blick. Auch mit WASD und Pfeiltasten.',
+  stage: 'W, A, S und D oder Pfeil hoch und runter gehen, mit Umschalttaste schneller. Pfeil links und rechts drehen den Blick, E oder Enter benutzt, was vor dir ist.',
+  touch: 'Laufen mit dem Knopf unten links, Ziehen dreht den Blick. Oder tippe dorthin, wo du hinwillst.',
+  mouse: 'Laufen mit WASD, schneller mit Umschalttaste. Maus ziehen dreht den Blick, das Mausrad holt ihn heran, E benutzt.',
   enter: 'Reingehen',
   enterText: 'Durch die Kneipe gehen, Gegner treffen',
   places,
@@ -63,6 +63,8 @@ export const barDe = {
   host: {
     fresh: 'Neu hier? Komm, ich zeig dir, wie man wirft.',
     learn: 'Einführung',
+    round: 'Lokalrunde',
+    roundText: (price: string, xp: number) => `Eine Runde für alle: ${price}, +${xp} Erfahrung`,
     shop: 'Einrichtung',
     shopText: (n: number, all: number) => (n === all ? 'Alles da' : `${n} von ${all} Stücken`)
   },

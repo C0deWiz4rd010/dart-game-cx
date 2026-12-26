@@ -79,6 +79,10 @@ export interface BarPort {
   /** Wer heute da ist. */
   readonly present: readonly FigureId[];
   turn(yaw: number, pitch: number): void;
+  /** Kamera heran (unter 1) oder weg (über 1). */
+  zoom(by: number): void;
+  /** Geht zu Fuß zu einem Ort oder Gast. */
+  approach(id: TargetId): void;
   steer(steering: Steering): void;
   /** Bei „Weniger Bewegung“: Der Bildschirm blendet ab, ruft `run` auf und blendet wieder auf. */
   onJump: (run: () => void) => void;

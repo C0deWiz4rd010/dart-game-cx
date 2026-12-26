@@ -114,6 +114,10 @@ export interface LegLog {
 export const GUEST_IDS = ['guest', 'guest2', 'guest3'] as const;
 export type ProfileId = 'owner' | (typeof GUEST_IDS)[number];
 
+/** Orte mit einer kurzen Einführung beim ersten Besuch. */
+export const TIP_IDS = ['automat', 'werkbank', 'training'] as const;
+export type TipId = (typeof TIP_IDS)[number];
+
 export interface SaveV2 {
   version: 2;
   revision: number;
@@ -146,6 +150,8 @@ export interface SaveV2 {
   coasters?: CoasterState;
   /** Verdient, aber noch nicht feierlich überreicht. */
   unseen?: Honoured[];
+  /** Einführungen, die schon weggetippt sind. */
+  tips?: TipId[];
   /** Aufträge der Gäste, siehe `extras/`. Die vier folgenden fehlen in älteren Ständen. */
   errands?: ErrandState;
   /** Bester Durchgang je Format zum Nachspielen. */
@@ -361,6 +367,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.honour === undefined ? {} : { honour: parseHonour(raw.honour) }),
     ...(raw.coasters === undefined ? {} : { coasters: parseCoasters(raw.coasters) }),
     ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
+    ...(Array.isArray(raw.tips) && { tips: TIP_IDS.filter((id) => (raw.tips as unknown[]).includes(id)) }),
     ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
     ...(weekly && { weekly }),

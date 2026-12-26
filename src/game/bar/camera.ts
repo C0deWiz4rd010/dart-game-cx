@@ -22,6 +22,8 @@ const SOLID: readonly Solid[] = [
 export const PUB_VIEW: ViewSpace = { box: BOX, solids: SOLID };
 const PITCH = { min: -0.85, max: 0.42, start: -0.2 };
 const DISTANCE = 2.15;
+/** Mit dem Mausrad von den eigenen Augen bis weit hinter die Figur. */
+const ZOOM = { min: 0.05, max: 3.2 };
 const TALK_YAW = 0.36;
 /** So weit steht die Kamera neben der Figur. Auf schmalen Bildschirmen weniger, sonst rutscht sie aus dem Bild. */
 const SHOULDER = { wide: 0.5, tall: 0.26 };
@@ -73,6 +75,8 @@ export class FollowCamera {
   talking = false;
   pitch = PITCH.start;
   private space = PUB_VIEW;
+  /** So weit weg möchte der Spieler die Kamera haben. */
+  private wish = DISTANCE;
   private distance = DISTANCE;
   private shoulder: number | null = null;
   private quietMs = HANDS_OFF_MS;
@@ -96,6 +100,13 @@ export class FollowCamera {
     this.quietMs = 0;
   }
 
+  /** Kamera heran oder weg, `by` ist der Faktor. */
+  zoom(by: number): void {
+    // Unter dieser Nähe füllt die Figur nur das Bild, also gleich bis zu den Augen.
+    const next = this.wish * by;
+    this.wish = by < 1 && next < HIDE_AT ? ZOOM.min : by > 1 && this.wish < HIDE_AT ? HIDE_AT + 0.15 : Math.min(next, ZOOM.max);
+  }
+
   /** Nach einem Tipp darf sich die Kamera wieder selbst ausrichten. */
   release(): void {
     this.quietMs = HANDS_OFF_MS;
@@ -105,7 +116,7 @@ export class FollowCamera {
   snap(heading: number): void {
     this.yaw = heading + this.aside;
     this.pitch = PITCH.start;
-    this.distance = DISTANCE;
+    this.distance = this.wish;
     this.shoulder = null;
   }
 
@@ -126,9 +137,9 @@ export class FollowCamera {
     const y = headY + 0.06;
     const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.space);
     const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
-    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, this.space), DISTANCE);
+    const freeAt = (shoulder: number): number => Math.min(reach(pivotAt(shoulder), { x: -dir.x, y: -dir.y, z: -dir.z }, this.space), this.wish);
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
-    const most = Math.min(aspect < 1 ? SHOULDER.tall : SHOULDER.wide, side);
+    const most = Math.min((aspect < 1 ? SHOULDER.tall : SHOULDER.wide) * Math.min(this.wish, 1), side);
     let best = 0;
     for (let i = 1, top = freeAt(0); i <= SHOULDER_STEPS; i += 1) {
       const shoulder = (most * i) / SHOULDER_STEPS;
