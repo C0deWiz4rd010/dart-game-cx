@@ -1,10 +1,12 @@
-import { playerLevel, rpgOf } from '../../game/rpg/player';
+import { dartSetById } from '../../game/darts/catalogue';
+import { freePolish } from '../../game/rpg/gear';
+import { freePoints, playerLevel, rpgOf } from '../../game/rpg/player';
 import { RIVALS } from '../../game/ai/roster';
 import { isCupId, matchOf, nextUp, winCoins, type CareerMatch } from '../../game/career/career';
 import { pubNews } from '../../game/career/calls';
 import type { MatchState } from '../../game/flow/matchFlow';
 import { openDialog } from '../a11y/dialog';
-import { button, h, tile } from '../dom';
+import { button, h, tile, seal } from '../dom';
 import { matchTitle } from '../hud/matchView';
 import { icon, type IconId } from '../icons';
 import { coinChip, picture, pictureCss, type PictureId } from '../picture';
@@ -62,6 +64,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   /** Leiste über der Bühne und das Namensschild des Gegners. */
   const stage = (): Node[] => {
     const own = playerLevel(rpgOf(app.save)).level;
+    const talents = freePoints(rpgOf(app.save));
     const round = (id: IconId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': text, title: text, onclick: run }, icon(id));
     const name = h('strong');
     const motto = h('span');
@@ -79,7 +82,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       h(
         'nav',
         { class: 'topbar', 'aria-label': t.more },
-        h('button', { type: 'button', class: 'me', title: rpgDe.sheet.title, 'aria-label': `${rpgDe.sheet.title}: ${app.save.owner.name}, ${rpgDe.level(own)}`, onclick: go('profile') }, icon('head'), h('span', {}, app.save.owner.name), h('b', { 'aria-hidden': 'true' }, String(own))),
+        h('button', { type: 'button', class: 'me', title: rpgDe.sheet.title, 'aria-label': `${rpgDe.sheet.title}: ${app.save.owner.name}, ${rpgDe.level(own)}${talents > 0 ? `, ${rpgDe.points.talent(talents)}` : ''}`, onclick: go('profile') }, icon('head'), h('span', {}, app.save.owner.name), h('b', { 'aria-hidden': 'true' }, String(own)), talents > 0 && seal(rpgDe.points.talent(talents))),
         coinChip(app.save.wallet.coins),
         round('gear', de.nav.settings, go('settings')),
         round('help', de.nav.help, go('help'))
@@ -113,7 +116,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const play = tile('', t.quickText(choice.start, de.hud.out[choice.out]), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: main(!next) });
       const news = pubNews(app.save);
       label = () => void ((play.firstElementChild as HTMLElement).textContent = t.quick(rival().name));
-      const small = (id: PictureId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text));
+      const small = (id: PictureId, text: string, run: () => void, free = 0): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text), free > 0 && seal(rpgDe.points.polish(free)));
       return [
         h(
           'div',
@@ -138,7 +141,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             'div',
             { class: 'picks' },
             small('scheibe', t.modes, go('modes')),
-            small('pfeile', t.workshop, go('workshop')),
+            small('pfeile', t.workshop, go('workshop'), freePolish(app.save, dartSetById(app.save.owner.dart.barrelId).id)),
             small('dose', trainingDe.title, go('training')),
             small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))

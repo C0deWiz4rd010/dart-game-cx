@@ -37,6 +37,12 @@ export const validPolish = (polish: readonly StatId[], level: number): StatId[] 
 
 export const gearFor = (save: Pick<SaveV2, 'rpg' | 'stats'>, setId: string): SetGear => rpgOf(save).sets[setId] ?? emptyGear();
 
+/** Schliffpunkte dieses Sets, die noch niemand vergeben hat. */
+export const freePolish = (save: Pick<SaveV2, 'rpg' | 'stats' | 'setStats'>, setId: string): number => {
+  const { level } = setLevel(save.setStats?.[setId]);
+  return polishPoints(level) - validPolish(gearFor(save, setId).polish, level).length;
+};
+
 /** Ändert den Ausbau eines Sets. */
 export const withGear = (save: Pick<SaveV2, 'rpg' | 'stats'>, setId: string, patch: Partial<SetGear>): RpgState => {
   const rpg = rpgOf(save);

@@ -2772,6 +2772,24 @@
   font-size: 0.9rem;
 }
 
+/* Rotes Siegel: Hier ist noch ein Punkt zu vergeben. */
+.todo {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid #ffe2b0;
+  border-radius: 50%;
+  background: #d8332c;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+:is(.me, .pick):has(.todo) {
+  position: relative;
+  overflow: visible;
+}
+
 .hits-box {
   margin: 0.4rem 0;
   text-align: center;

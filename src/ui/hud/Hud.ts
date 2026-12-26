@@ -18,6 +18,8 @@ export interface CardContent {
   table?: { head: string[]; rows: string[][] };
   /** Bild unter den Zeilen, etwa die Treffer. */
   picture?: HTMLElement;
+  /** Der Lohn. Damit sieht die Karte aus wie ein Kneipenzettel, und von der Tabelle bleibt nur die erste Zeile offen. */
+  slip?: HTMLElement;
   actions: CardAction[];
   /** Unten statt in der Mitte, damit die Figur dahinter zu sehen ist. */
   low?: boolean;
@@ -316,6 +318,7 @@ export class Hud {
     if (this.cardKey === key) return;
     this.cardKey = key;
     this.card.classList.toggle('card--low', content.low === true);
+    this.card.classList.toggle('card--slip', content.slip !== undefined);
     const parts: HTMLElement[] = [];
     const add = (tag: string, text = '', parent?: HTMLElement): HTMLElement => {
       const el = document.createElement(tag);
@@ -328,15 +331,29 @@ export class Hud {
     for (const line of content.lines ?? []) add('p', line);
     if (content.picture) parts.push(content.picture);
     if (content.table) {
-      const table = add('table');
-      table.classList.toggle('wide', content.table.head.length > 2);
-      const head = add('tr', '', table);
-      for (const cell of ['', ...content.table.head]) add('th', cell, head);
-      for (const [label, ...values] of content.table.rows) {
-        const row = add('tr', '', table);
-        add('th', label, row);
-        for (const value of values) add('td', value, row);
-      }
+      const { head: names, rows } = content.table;
+      const list = (lines: string[][], hasHead: boolean, parent?: HTMLElement): void => {
+        const table = add('table', '', parent);
+        table.classList.toggle('wide', names.length > 2);
+        const head = add('tr', '', table);
+        for (const cell of ['', ...names]) add('th', cell, head);
+        // Aufgeklappt stehen die Namen schon darüber, vorgelesen werden sie trotzdem.
+        if (!hasHead) head.className = 'sr-only';
+        for (const [label, ...values] of lines) {
+          const row = add('tr', '', table);
+          add('th', label, row);
+          for (const value of values) add('td', value, row);
+        }
+      };
+      const open = content.slip && rows.length > 2 ? 1 : rows.length;
+      list(rows.slice(0, open), true);
+      if (open < rows.length) {
+        const more = add('details');
+        add('summary', de.card.more, more);
+        list(rows.slice(open), false, more);
+        // Nach den Zahlen kommt der Lohn, das Aufklappen gehört darunter.
+        if (content.slip) parts.splice(parts.indexOf(more), 0, content.slip);
+      } else if (content.slip) parts.push(content.slip);
     }
     const actions = add('div');
     actions.className = 'card__actions';

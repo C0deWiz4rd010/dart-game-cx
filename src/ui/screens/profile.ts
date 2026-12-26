@@ -81,6 +81,8 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
       headEnd: () => coinChip(app.save.wallet.coins),
       onEnter: () => {
         app.preview(null);
+        // Wer einen Punkt frei hat, kommt meist deswegen.
+        if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.parentElement?.scrollIntoView();
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
         void stage.show(avatarSpec(avatarOf('owner', app.save.owner.avatar), app.save.owner.handedness));
       },

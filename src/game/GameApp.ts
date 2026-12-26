@@ -7,10 +7,11 @@ import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
 import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
-import { NO_TWEAK, dressedSet, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
-import { hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
+import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
+import { freePoints, hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
 import { pubGuests } from './career/calls';
 import { hitPicture } from '../ui/hitPicture';
+import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
 import { trainingDe } from '../ui/texts/training.de';
@@ -198,7 +199,10 @@ export class GameApp {
   /** Münzen für 180er und hohe Finishes seit dem Öffnen des Matches. */
   private featCoins = 0;
   /** Erfahrung aus diesem Match. */
-  private gainedXp = 0;
+  /** Münzen und Erfahrung beim Betreten des Matches. Was danach dazukam, steht auf dem Zettel. */
+  private purse = { coins: 0, xp: 0 };
+  /** Eigene Treffer, `null` in einem fortgesetzten Match, dort fehlen die ersten. */
+  private ownHits: PointMm[] | null = null;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
@@ -902,7 +906,6 @@ export class GameApp {
     this.career = null;
     this.booking = null;
     this.featCoins = 0;
-    this.gainedXp = 0;
     this.news = [];
     this.feats = [];
     this.runner?.dispose();
@@ -965,6 +968,8 @@ export class GameApp {
     this.scene.portraitWanted = hasFigure;
     this.scene.clearPortrait();
     begin(this.runner);
+    this.purse = { coins: this.save.wallet.coins, xp: rpgOf(this.save).xp };
+    this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     if (this.runner.state) this.extras.begin(this.runner.state);
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
@@ -1035,7 +1040,6 @@ export class GameApp {
   private book(rec: Recorder): void {
     this.store.update((save) => {
       const booking = bookRecord(save, rec);
-      this.gainedXp += booking.xp;
       const daily = booking.dailyDone ? dailyCoins(rpgOf(save)) : 0;
       this.featCoins += booking.coins - daily;
       this.announce(booking.achievements, daily, [
@@ -1161,9 +1165,8 @@ export class GameApp {
     const stars = starsFor(drill, score);
     this.store.update((save) => {
       const before = playerLevel(rpgOf(save)).level;
-      const { rpg, points, xp, raised } = practise(rpgOf(save), drill, stars, localDay());
+      const { rpg, points, raised } = practise(rpgOf(save), drill, stars, localDay());
       save.rpg = rpg;
-      this.gainedXp += xp;
       const { level } = playerLevel(rpg);
       const [name] = rpgDe.skills[drill];
       this.announce([], 0, [...(raised !== null ? [trainingDe.raised(name, raised)] : []), ...(level > before ? [rpgDe.levelUp(level)] : [])]);
@@ -1264,6 +1267,7 @@ export class GameApp {
         this.launch(effect.throwId, effect.settled, effect.bot);
         break;
       case 'dartScored':
+        if (state.seats[effect.seat].profile === 'owner') this.ownHits?.push(effect.settled.settled.point);
         if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
         this.learnFrom(effect, state);
         this.soundDrill(state);
@@ -1512,13 +1516,13 @@ export class GameApp {
       lines: [
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(best ? [de.card.best] : []),
-        ...careerLines(this.booking, this.featCoins),
+        ...careerLines(this.booking),
         ...(this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
-        ...this.news,
-        ...(this.gainedXp > 0 ? [rpgDe.gain(this.gainedXp, playerLevel(rpgOf(this.save)))] : [])
+        ...this.news
       ],
       ...(tried && { picture: hitPicture(tried.hits, format.board) }),
       ...(drill && { picture: starRow(stars) }),
+      ...(!tried && { slip: this.slip(state) }),
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
@@ -1549,6 +1553,30 @@ export class GameApp {
     // Erst das Ergebnis, dann die Ehrung. Wer schon weitergeklickt hat, bekommt sie danach.
     const { runner } = this;
     setTimeout(() => this.runner === runner && this.ui.router.current === 'match' && this.honour(), HONOUR_MS);
+  }
+
+  /** Lohn, eigene Treffer und freie Punkte. `undefined`, wenn es davon nichts gibt. */
+  private slip({ format }: MatchState): HTMLElement | undefined {
+    const { save, purse, booking, featCoins } = this;
+    const { xp } = rpgOf(save);
+    const coins = Math.max(0, save.wallet.coins - purse.coins);
+    const talents = freePoints(rpgOf(save));
+    const setId = dartSetById(save.owner.dart.barrelId).id;
+    const polish = freePolish(save, setId);
+    const hits = format.mode === 'drill' || !this.ownHits?.length ? null : hitPicture(this.ownHits, format.board);
+    if (coins === 0 && xp <= purse.xp && !hits) return undefined;
+    const { match, feats, other } = de.card.sources;
+    const won = booking?.coins ?? 0;
+    return createSlip({
+      coins,
+      sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
+      xp: { from: Math.min(purse.xp, xp), to: xp },
+      hits,
+      points: [
+        ...(talents > 0 ? [{ label: rpgDe.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
+        ...(polish > 0 ? [{ label: rpgDe.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
+      ]
+    }, prefersReducedMotion(save.settings.reducedMotion));
   }
 
   /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */

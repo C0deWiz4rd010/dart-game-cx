@@ -2,7 +2,7 @@ import { isUnlocked } from '../../game/career/career';
 import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
 import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
-import { dressedSet, gearFor, statSources, type StatSource } from '../../game/rpg/gear';
+import { freePolish, dressedSet, gearFor, statSources, type StatSource } from '../../game/rpg/gear';
 import type { Parts } from '../../game/rpg/parts';
 import { setLevel } from '../../game/rpg/setLevel';
 import type { StatId } from '../../game/rpg/state';
@@ -232,6 +232,8 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   screen.enter = () => {
     shown = worn();
     draft = null;
+    // Ein freier Schliffpunkt führt gleich zum richtigen Reiter.
+    if (freePolish(app.save, shown.id) > 0) tab = 'polish';
     enter?.();
   };
   return screen;

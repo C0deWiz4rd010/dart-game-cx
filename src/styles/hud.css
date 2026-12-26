@@ -440,6 +440,8 @@
 }
 
 .card {
+  /* Sonst läge die Wurffläche darüber und finge die Klicks ab. */
+  position: relative;
   grid-area: stage;
   align-self: center;
   justify-self: center;
@@ -510,6 +512,155 @@
 
 .card tr > :first-child {
   text-align: left;
+}
+
+/* Das Ergebnis als Kneipenzettel: Papier mit Linien, unten Knöpfe wie sonst. */
+.card--slip {
+  --line: rgba(110, 70, 30, 0.28);
+  --muted: #6b4a2b;
+  background:
+    repeating-linear-gradient(transparent 0 27px, rgba(92, 126, 150, 0.16) 27px 28px) padding-box,
+    linear-gradient(#fbf3dd, #efe0bd) padding-box,
+    var(--wood) border-box;
+  color: #37220f;
+}
+
+.card--slip h2 {
+  color: #a3261f;
+}
+
+.card--slip .card__actions {
+  background: linear-gradient(rgba(240, 226, 193, 0), #efe0bd 0.4rem);
+}
+
+.card--slip summary {
+  display: grid;
+  place-content: center;
+  min-height: 44px;
+  color: #6b4a2b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card--slip summary::after {
+  content: '▾';
+  justify-self: center;
+  line-height: 0.6;
+}
+
+.card--slip details[open] summary::after {
+  content: '▴';
+}
+
+.card--slip table {
+  table-layout: fixed;
+}
+
+.slip {
+  display: grid;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+
+.slip--hits {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.slip__gain {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.slip__gain small {
+  color: #6b4a2b;
+}
+
+.slip__coins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.slip__coins .picture {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.slip__level {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.slip__bar {
+  overflow: hidden;
+  height: 0.7rem;
+  border-radius: 99px;
+  background: rgba(110, 70, 30, 0.22);
+}
+
+.slip__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#f0b03c, #c67a17);
+  transform: scaleX(var(--full, 0));
+  transform-origin: left;
+}
+
+.slip .hits-box {
+  margin: 0;
+}
+
+.slip .hits {
+  display: block;
+  width: 108px;
+  margin: auto;
+}
+
+.slip .hits-box .note {
+  max-width: 108px;
+  color: #6b4a2b;
+  font-size: 0.75rem;
+}
+
+.slip__points {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+}
+
+.slip__points button {
+  flex: 1 1 8rem;
+  padding-inline: 0.4rem;
+  border: 2px solid #c98a2c;
+  background: #ffe9b8;
+  box-shadow: none;
+  color: #5a2f10;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Vorn steht, wie es weitergeht, alles andere teilt sich die Zeile darunter. */
+@media (min-height: 481px) {
+  .card--slip .card__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card--slip .card__actions .primary,
+  .card--slip .card__actions > :nth-child(even):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.card--slip .card__actions button {
+  padding-inline: 0.5rem;
+  color: #fff;
 }
 
 /* Bleibt sichtbar, wenn die Karte auf kleinen Bildschirmen geblättert werden muss. */

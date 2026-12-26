@@ -17,11 +17,10 @@ export const albumLines = (before: AlbumSave, after: AlbumSave): string[] =>
     return [...(news.fresh ? [albumDe.rival.fresh(name)] : []), ...(news.rim > 0 ? [albumDe.rival.newRim(name, news.rim as 1 | 2 | 3)] : [])];
   });
 
-/** Was das Match gebracht hat, als Zeilen der Ergebniskarte. `feats` sind die Münzen für 180er und hohe Finishes. */
-export const careerLines = (booking: CareerBooking | null, feats: number): string[] => {
-  const extra = feats > 0 ? [careerDe.feats(feats)] : [];
-  if (!booking) return extra;
-  const { won, coins, cupWon, tierUp, unlocked, inCup, save } = booking;
+/** Was das Match gebracht hat, als Zeilen der Ergebniskarte. Die Münzen stehen darunter auf dem Zettel. */
+export const careerLines = (booking: CareerBooking | null): string[] => {
+  if (!booking) return [];
+  const { won, cupWon, tierUp, unlocked, inCup, save } = booking;
   const { career } = save;
   const champion = career.cup?.results[career.cup.results.length - 1]?.winner;
   const defeat = inCup && career.cup?.status === 'lost' && champion ? careerDe.cup.lost(opponentOf(career, champion).name) : careerDe.lost;
@@ -29,8 +28,6 @@ export const careerLines = (booking: CareerBooking | null, feats: number): strin
     ...(won ? [] : [defeat]),
     ...(cupWon ? [careerDe.cup.won] : []),
     ...(tierUp ? [careerDe.tierUp(tierUp)] : []),
-    ...unlocked.filter((id) => id.startsWith('set:')).map((id) => careerDe.newSet(dartSetById(id.slice(4)).name)),
-    careerDe.earned(coins),
-    ...extra
+    ...unlocked.filter((id) => id.startsWith('set:')).map((id) => careerDe.newSet(dartSetById(id.slice(4)).name))
   ];
 };

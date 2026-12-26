@@ -152,18 +152,18 @@ describe('Karriere-Match im Ablauf', () => {
 });
 
 describe('Ergebniskarte', () => {
-  it('nennt Münzen, Aufstieg, Sets und Pokal', () => {
+  it('nennt Aufstieg, Sets und Pokal', () => {
     const save = beat(defaultSave(), 'heinz', 'mia');
-    expect(careerLines(book(save, id(save, 'kalle'), [1, 0]), 90)).toEqual([
-      'Aufstieg: Verein', 'Neues Dart-Set: Mitternacht', '+46 Münzen', '+90 Münzen für besondere Würfe'
+    expect(careerLines(book(save, id(save, 'kalle'), [1, 0]))).toEqual([
+      'Aufstieg: Verein', 'Neues Dart-Set: Mitternacht'
     ]);
-    expect(careerLines(book(save, id(save, 'kalle'), [0, 1]), 0)).toEqual(['Diesmal nicht. Du behältst alles, was du hast.', '+5 Münzen']);
+    expect(careerLines(book(save, id(save, 'kalle'), [0, 1]))).toEqual(['Diesmal nicht. Du behältst alles, was du hast.']);
     let cup = city();
-    const lost = careerLines(book(cup, openMatches(cup.career)[0].id, [0, 2]), 0);
+    const lost = careerLines(book(cup, openMatches(cup.career)[0].id, [0, 2]));
     expect(lost[0]).toMatch(/^Ausgeschieden\. Den Pokal holt (?!undefined)\S/);
     for (let i = 0; i < 2; i += 1) cup = book(cup, openMatches(cup.career)[0].id, [2, 0]).save;
-    expect(careerLines(book(cup, openMatches(cup.career)[0].id, [2, 0]), 0)).toEqual(['Du bist Stadtmeister!', 'Neues Dart-Set: Thronfolger', '+335 Münzen']);
-    expect(careerLines(null, 0)).toEqual([]);
+    expect(careerLines(book(cup, openMatches(cup.career)[0].id, [2, 0]))).toEqual(['Du bist Stadtmeister!', 'Neues Dart-Set: Thronfolger']);
+    expect(careerLines(null)).toEqual([]);
   });
 });
 

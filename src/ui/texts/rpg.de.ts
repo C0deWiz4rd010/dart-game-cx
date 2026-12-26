@@ -14,6 +14,12 @@ export const rpgDe = {
   gain: (n: number, { level, xp, to }: LevelProgress) => `+${n} Erfahrung, ${to === null ? 'höchste Stufe erreicht' : `noch ${(to - xp).toLocaleString('de')} bis Stufe ${level + 1}`}`,
   stats: { precision: 'Präzision', stability: 'Ruhe', speed: 'Tempo', forgiveness: 'Nachsicht' } as Record<StatId, string>,
 
+  /** Punkte, die noch zu vergeben sind. */
+  points: {
+    talent: (n: number) => (n === 1 ? '1 Talentpunkt frei' : `${n} Talentpunkte frei`),
+    polish: (n: number) => (n === 1 ? '1 Schliffpunkt frei' : `${n} Schliffpunkte frei`)
+  },
+
   tabs: { set: 'Set', parts: 'Teile', polish: 'Schliff', record: 'Statistik' },
   bench: {
     title: 'Werkbank',

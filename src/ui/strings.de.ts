@@ -284,6 +284,8 @@ export const de = {
     over: 'Vorbei',
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
+    more: 'Mehr Zahlen',
+    sources: { match: 'Match', feats: 'Besondere Würfe', other: 'Extra' },
     rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen, mm' }
   },
   setup: {
