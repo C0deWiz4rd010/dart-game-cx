@@ -5,10 +5,11 @@
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
+import { packGlb } from '../glb.mjs';
 import { blenderPath } from './path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -77,5 +78,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       await runBlender(`${name}.py`, ['--json', json, '--root', ROOT, ...flags, ...extra]);
     }
   }));
+  // Schon gepackte Dateien bleiben unberührt.
+  for (const folder of ['board', 'orden', 'room', 'uebung']) {
+    const at = join(ROOT, 'public/assets', folder);
+    for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
+  }
   if (targets.includes('dart')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
 }

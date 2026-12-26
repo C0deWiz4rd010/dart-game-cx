@@ -1,21 +1,18 @@
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readGlb } from '../tools/glb.mjs';
 import { SEGMENTS, SOFT, segmentAngle } from '../src/game/rules/board';
 
 const at = (path) => fileURLToPath(new URL(`../public/assets/${path}`, import.meta.url));
 
 /** Ecken je Netz in Weltkoordinaten. */
 const load = () => {
-  const file = readFileSync(at('board/edart.glb'));
-  const size = file.readUInt32LE(12);
-  const json = JSON.parse(file.subarray(20, 20 + size).toString());
-  const bin = file.subarray(28 + size);
+  const { json, read } = readGlb(at('board/edart.glb'));
   return new Map(json.nodes.filter(({ mesh }) => mesh !== undefined).map(({ name, mesh, translation: [x, y, z] = [0, 0, 0] }) => {
     const { attributes, indices } = json.meshes[mesh].primitives[0];
-    const { bufferView, byteOffset = 0, count } = json.accessors[attributes.POSITION];
-    const start = (json.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
-    const points = Array.from({ length: count }, (_, i) => [0, 4, 8].map((o, k) => bin.readFloatLE(start + i * 12 + o) + [x, y, z][k]));
+    const flat = read(attributes.POSITION);
+    const points = Array.from({ length: flat.length / 3 }, (_, i) => [x, y, z].map((move, k) => flat[i * 3 + k] + move));
     return [name, { points, triangles: json.accessors[indices].count / 3 }];
   }));
 };

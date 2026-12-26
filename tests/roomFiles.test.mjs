@@ -1,27 +1,18 @@
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { decorAt } from '../src/game/bar/decor';
+import { readGlb } from '../tools/glb.mjs';
 
 const at = (path) => fileURLToPath(new URL(`../public/assets/room/${path}`, import.meta.url));
 
 /** Dreiecke eines Netzes in Weltkoordinaten. */
 const load = (id) => {
-  const file = readFileSync(at(`${id}.glb`));
-  const size = file.readUInt32LE(12);
-  const json = JSON.parse(file.subarray(20, 20 + size).toString());
-  const bin = file.subarray(28 + size);
-  const read = (index) => {
-    const { bufferView, byteOffset = 0, componentType, count, type } = json.accessors[index];
-    const start = (json.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
-    const width = { SCALAR: 1, VEC2: 2, VEC3: 3 }[type];
-    const [bytes, get] = { 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'] }[componentType];
-    return Array.from({ length: count * width }, (_, i) => bin[get](start + i * bytes));
-  };
+  const { json, read } = readGlb(at(`${id}.glb`));
   return json.nodes.filter(({ mesh }) => mesh !== undefined).map(({ name, mesh, translation: [x, y, z] = [0, 0, 0] }) => {
     const { attributes, indices } = json.meshes[mesh].primitives[0];
     const points = read(attributes.POSITION);
-    return { name, index: read(indices), point: (i) => [points[i * 3] + x, points[i * 3 + 1] + y, points[i * 3 + 2] + z] };
+    return { name, index: [...read(indices)], point: (i) => [points[i * 3] + x, points[i * 3 + 1] + y, points[i * 3 + 2] + z] };
   });
 };
 
