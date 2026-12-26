@@ -102,6 +102,15 @@ export class OpenMatches {
     (isCupId(matchId) ? this.cup : this.free).save(state);
   }
 
+  /** Setzt aufgehobene Matches wieder ein, was nicht mehr lesbar ist, fällt weg. */
+  restore(matches: readonly unknown[]): void {
+    this.clear();
+    for (const raw of matches) {
+      const state = parseMatch(raw);
+      if (state) this.save(state.matchId, state);
+    }
+  }
+
   clear(): void {
     this.free.save(null);
     this.cup.save(null);

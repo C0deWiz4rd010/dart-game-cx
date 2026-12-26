@@ -10,6 +10,8 @@ export const KEYS = {
   main: 'dart-strike-save',
   backup: 'dart-strike-save.bak',
   corrupt: 'dart-strike-save-corrupt',
+  /** Stand vor dem letzten Einlesen, samt offenen Matches. */
+  previous: 'dart-strike-save-previous',
   /** Stand der alten Version. Wird nur gelesen, nie verändert. */
   v1: 'dart-strike-state-v1'
 } as const;
@@ -81,7 +83,26 @@ export class SaveStore {
     if (!this.writable) return 'newerVersion';
     const saved = this.persist();
     if (saved) this.write(KEYS.backup, JSON.stringify(this.current));
+    // Wer alles zurücksetzt, will auch keinen alten Stand mehr im Schrank.
+    if (this.read(KEYS.previous) !== null) this.write(KEYS.previous, 'null');
     return saved ? 'ok' : 'memoryOnly';
+  }
+
+  /** Tauscht den ganzen Stand aus. `matches` sind die offenen Matches des alten, sie werden mit ihm aufgehoben. Ist dafür kein Platz, bleibt mit `full` alles, wie es ist. */
+  replace(next: SaveV2, matches: readonly unknown[]): SaveStatus | 'full' {
+    const old = this.readStored();
+    if (!this.writable) return 'newerVersion';
+    const mine = old && old.revision > this.current.revision ? old : this.current;
+    if (this.storage && !this.write(KEYS.previous, JSON.stringify({ save: mine, matches }))) return 'full';
+    this.current = { ...structuredClone(next), revision: Math.max(mine.revision, next.revision) };
+    return this.persist() ? 'ok' : 'memoryOnly';
+  }
+
+  /** Der Stand vor dem letzten Tausch mit seinen offenen Matches. */
+  get previous(): { save: SaveV2; matches: unknown[] } | null {
+    const raw = asRecord(parseJson(this.read(KEYS.previous)));
+    const save = parseSave(raw.save);
+    return save && { save, matches: Array.isArray(raw.matches) ? raw.matches : [] };
   }
 
   /** Liest den Stand vor jedem Schreiben neu, weil ein anderer Tab ihn geändert haben kann. */

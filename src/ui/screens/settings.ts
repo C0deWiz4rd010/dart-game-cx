@@ -7,6 +7,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
+import { transferPart } from './transfer';
 
 export const createSettings = (router: Router, app: AppPort): FramedScreen => {
   const t = de.settings;
@@ -47,6 +48,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),
         ...installPart(app, refresh),
+        ...transferPart(app),
         button(de.credits.title, () => router.go('credits'), 'ghost'),
         button(t.reset, () => void reset(), 'danger')
       )

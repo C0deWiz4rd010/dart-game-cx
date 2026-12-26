@@ -5,7 +5,7 @@ export interface DialogAction<T> {
 }
 
 /** Nativer Dialog: Der Browser hält den Fokus darin und Escape wählt `cancelValue`. */
-export const openDialog = <T>(o: { title: string; text: string; actions: DialogAction<T>[]; cancelValue: T }): Promise<T> =>
+export const openDialog = <T>(o: { title: string; text: string; body?: readonly HTMLElement[]; actions: DialogAction<T>[]; cancelValue: T }): Promise<T> =>
   new Promise((resolve) => {
     const opener = document.activeElement;
     const dialog = document.createElement('dialog');
@@ -32,7 +32,7 @@ export const openDialog = <T>(o: { title: string; text: string; actions: DialogA
       row.append(button);
     }
     dialog.setAttribute('aria-labelledby', title.id);
-    dialog.append(title, text, row);
+    dialog.append(title, text, ...(o.body ?? []), row);
     dialog.addEventListener('close', () => {
       dialog.remove();
       if (opener instanceof HTMLElement) opener.focus();

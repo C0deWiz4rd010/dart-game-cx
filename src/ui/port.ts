@@ -43,6 +43,14 @@ export interface AppPort {
   discard(matchId: string): void;
   readonly bar: BarPort;
   reset(): void;
+  /** Kurze Meldung am oberen Rand. */
+  tell(text: string, sub?: string): void;
+  /** Ersetzt den Spielstand durch einen mitgebrachten. Der jetzige bleibt als `previous` aufgehoben. */
+  adopt(save: SaveV2): void;
+  /** Der Stand vor dem letzten Tausch, `null` ohne Tausch. */
+  readonly previous: SaveV2 | null;
+  /** Holt ihn zurück. Der jetzige wird dabei selbst zu `previous`. */
+  goBack(): void;
   /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. Ein Karriere-Match bringt seinen Ort mit. */
   preview(who: string | Guise | null, match?: CareerMatch, board?: BoardId): void;
 }

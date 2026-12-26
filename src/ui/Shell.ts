@@ -49,7 +49,9 @@ export class Shell {
     button(de.graphics.reload, () => window.location.reload(), 'primary')
   );
 
-  /** Nach dem Zurücksetzen gilt wieder die Vorauswahl. */
+  private told: HTMLElement | null = null;
+
+  /** Nach dem Zurücksetzen oder Einlesen gilt die Auswahl aus dem neuen Stand. */
   readonly forget: () => void;
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
@@ -64,7 +66,7 @@ export class Shell {
       app.change((save) => void (save.setup = parseChoice(choice)));
     };
     this.forget = () => {
-      Object.assign(choice, parseChoice(undefined));
+      Object.assign(choice, parseChoice(app.save.setup));
       kept = JSON.stringify(choice);
     };
     const views = new Map<ScreenId, HTMLElement>([['match', this.hud.stage]]);
@@ -115,6 +117,17 @@ export class Shell {
   /** Zeigt auf der offenen Startseite, dass eine neue Fassung bereitliegt. */
   refreshHome(): void {
     this.home.enter?.();
+  }
+
+  /** Kurze Meldung über jedem Bildschirm. Die Tafel im Match zeigt nur dort etwas. */
+  tell(text: string, sub = ''): void {
+    this.told?.remove();
+    const box = h('div', { class: 'told', role: 'status' });
+    document.body.append(box);
+    // Erst ein leeres Feld, dann der Text, sonst lesen ihn manche Vorleseprogramme nicht.
+    requestAnimationFrame(() => box.append(h('strong', {}, text), sub && h('span', {}, sub)));
+    this.told = box;
+    window.setTimeout(() => box.remove(), 3000 + 40 * (text.length + sub.length));
   }
 
   /** Angebot zum Installieren oder Offline-Stand hat sich geändert. Wer gerade etwas bedient, behält seinen Fokus. */

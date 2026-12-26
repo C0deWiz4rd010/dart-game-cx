@@ -41,6 +41,8 @@ import { settle, withCoaster, type Award, type Honoured } from './album/award';
 import type { AlbumState } from './album/state';
 import { hiddenAt } from './album/coasters';
 import { hasMedal, honourOf, MEDALS } from './album/medals';
+import { transferDe } from '../ui/texts/transfer.de';
+import { onThisDevice } from './save/transfer';
 import { remark } from '../ui/texts/memory.de';
 import { quips } from '../ui/texts/quips.de';
 import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
@@ -326,6 +328,15 @@ export class GameApp {
         this.ui.forget();
         this.applySave();
         this.ui.router.home();
+      },
+      tell: (text, sub) => this.ui.tell(text, sub),
+      adopt: (save) => this.swapSave(save, []),
+      get previous() {
+        return app.store.previous?.save ?? null;
+      },
+      goBack: () => {
+        const { previous } = this.store;
+        if (previous) this.swapSave(previous.save, previous.matches);
       },
       get update() {
         return app.newVersion;
@@ -633,6 +644,22 @@ export class GameApp {
     this.shownTime = shown;
     if (match.format.mode === 'memory' && match.phase === 'aiming' && targets) this.audio.play('arcadeTurn', { gain: 0.6, rate: 0.8 + (Number(targets.split(',')[0]) % 20) * 0.05 });
     this.syncHud();
+  }
+
+  /** Setzt einen anderen Spielstand ein, `matches` sind seine offenen Matches. */
+  private swapSave(next: SaveV2, matches: readonly unknown[]): void {
+    // Was noch offen ist, gehört dem alten Stand und wird dort zu Ende gebucht.
+    this.closeMatch();
+    this.keepHonours();
+    const status = this.store.replace(onThisDevice(next, this.save), this.saved.list());
+    if (status === 'newerVersion' || status === 'full') return this.ui.tell(status === 'full' ? transferDe.full : de.msg.newerVersion);
+    this.saved.restore(matches);
+    this.honours = [...(this.save.unseen ?? [])];
+    this.freshRival = null;
+    this.ui.forget();
+    this.applySave();
+    this.ui.router.home();
+    this.ui.tell(transferDe.done, status === 'ok' ? '' : transferDe.failed);
   }
 
   private notice(text: string, sub = ''): void {
