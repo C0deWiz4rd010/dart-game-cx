@@ -88,30 +88,41 @@ def srgb(hex_color):
     return tuple(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4))
 
 
+def compositor(scene):
+    """Leerer Knotenbaum für die Nachbearbeitung. Seit Blender 5 ist er eine eigene Gruppe, die der Szene zugewiesen wird."""
+    if scene.compositing_node_group:
+        bpy.data.node_groups.remove(scene.compositing_node_group)
+    scene.compositing_node_group = bpy.data.node_groups.new("ausgabe", "CompositorNodeTree")
+    return scene.compositing_node_group
+
+
+def write_exr(tree, folder, sources):
+    """Schreibt beim Rendern jeden Ausgang aus `sources` ({Name: Ausgang}) unverändert als EXR. Liefert die Pfade."""
+    out = tree.nodes.new("CompositorNodeOutputFile")
+    out.directory, out.file_name = folder, ""
+    out.format.media_type = "IMAGE"
+    out.format.file_format, out.format.color_depth = "OPEN_EXR", "32"
+    out.file_output_items.clear()
+    for name, source in sources.items():
+        out.file_output_items.new("RGBA", name)
+        tree.links.new(source, out.inputs[name])
+    return {name: os.path.join(folder, f"{name}.exr") for name in sources}
+
+
+# So heißen die Ebenen am Knoten, wenn der Name vom Kürzel im Projekt abweicht.
+PASS_NAMES = {"AO": "Ambient Occlusion"}
+
+
 def render_passes(scene, folder, name, passes):
     """Rendert und liefert die gewünschten Ebenen als numpy-Felder (Höhe, Breite, 4), Zeile 0 = oben."""
     os.makedirs(folder, exist_ok=True)
-    scene.use_nodes = True
-    tree = scene.node_tree
-    tree.nodes.clear()
+    tree = compositor(scene)
     layers = tree.nodes.new("CompositorNodeRLayers")
-    out = tree.nodes.new("CompositorNodeOutputFile")
-    out.base_path = folder
-    out.format.file_format = "OPEN_EXR"
-    out.format.color_depth = "32"
-    out.file_slots.clear()
-    for p in passes:
-        slot = f"{name}-{p.lower().replace(' ', '-')}-"
-        out.file_slots.new(slot)
-        tree.links.new(layers.outputs[p], out.inputs[slot])
+    files = {p: f"{name}-{p.lower().replace(' ', '-')}" for p in passes}
+    paths = write_exr(tree, folder, {file: layers.outputs[PASS_NAMES.get(p, p)] for p, file in files.items()})
     scene.frame_set(1)
     bpy.ops.render.render()
-    result = {}
-    for p in passes:
-        path = os.path.join(folder, f"{name}-{p.lower().replace(' ', '-')}-0001.exr")
-        buf = oiio.ImageBuf(path)
-        result[p] = buf.get_pixels(oiio.FLOAT)
-    return result
+    return {p: oiio.ImageBuf(paths[file]).get_pixels(oiio.FLOAT) for p, file in files.items()}
 
 
 def save_image(path, pixels, quality=88):
@@ -178,7 +189,7 @@ def camera(scene, location, target, lens=70, ortho=None):
 def beauty(scene, path, width, height, samples=96, alpha=False):
     scene.render.film_transparent = alpha
     scene.render.image_settings.color_mode = "RGBA" if alpha else "RGB"
-    scene.use_nodes = False
+    scene.compositing_node_group = None
     scene.render.resolution_x, scene.render.resolution_y = width, height
     scene.render.resolution_percentage = 100
     scene.cycles.samples = samples

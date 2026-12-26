@@ -51,7 +51,7 @@ npm run build      # fertige Seite in dist/
 
 ### Modelle neu bauen
 
-Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also nicht. Zum Ändern: Blender 4.5, Pfad bei Bedarf über `BLENDER_PATH`.
+Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also nicht. Zum Ändern: Blender 5.2 (ältere Fassungen passen nicht mehr zu den Skripten), Pfad bei Bedarf über `BLENDER_PATH`.
 
 ```bash
 node tools/blender/build.mjs board dart room halle            # --preview zeigt nur Ansichten

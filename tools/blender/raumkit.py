@@ -9,6 +9,7 @@ import sys
 import bpy
 import bmesh
 import numpy as np
+import OpenImageIO as oiio
 from mathutils import Matrix, Vector
 
 sys.path.append(os.path.dirname(__file__))
@@ -415,24 +416,18 @@ def join(name, group, eyes):
 
 def denoise(path, size):
     """Entrauscht das gebackene Bild über den Compositor."""
-    scene.use_nodes = True
-    tree = scene.node_tree
-    tree.nodes.clear()
-    source, clean, out = tree.nodes.new("CompositorNodeImage"), tree.nodes.new("CompositorNodeDenoise"), tree.nodes.new("CompositorNodeOutputFile")
+    tree = c.compositor(scene)
+    source, clean = tree.nodes.new("CompositorNodeImage"), tree.nodes.new("CompositorNodeDenoise")
     source.image = bpy.data.images.load(path)
     source.image.colorspace_settings.name = "Non-Color"
-    out.base_path, out.format.file_format, out.format.color_depth = os.path.dirname(path), "OPEN_EXR", "32"
-    out.file_slots.clear()
-    out.file_slots.new("rein-")
     tree.links.new(source.outputs[0], clean.inputs[0])
-    tree.links.new(clean.outputs[0], out.inputs[0])
+    out = c.write_exr(tree, os.path.dirname(path), {"rein": clean.outputs[0]})["rein"]
     scene.render.resolution_x = scene.render.resolution_y = size
     scene.render.resolution_percentage = 100
     samples, scene.cycles.samples = scene.cycles.samples, 1
     bpy.ops.render.render()
     scene.cycles.samples = samples
-    import OpenImageIO as oiio
-    return oiio.ImageBuf(os.path.join(os.path.dirname(path), "rein-0001.exr")).get_pixels(oiio.FLOAT)[..., :3]
+    return oiio.ImageBuf(out).get_pixels(oiio.FLOAT)[..., :3]
 
 
 def bake(room, ob, size, look, exposure):

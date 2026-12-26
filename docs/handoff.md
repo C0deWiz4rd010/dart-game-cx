@@ -21,7 +21,7 @@ meiner Freigabe.
 
 Feste Entscheidungen, nicht neu diskutieren:
 - Schwerpunkt Gameplay und Charaktermodelle (Avatar und KI-Gegner als 3D-Figuren).
-- Stilisierter Look, Modelle mit Blender 4.5 und Aseprite 1.3, möglichst per Skript.
+- Stilisierter Look, Modelle mit Blender 5.2 und Aseprite 1.3, möglichst per Skript.
 - Solo gegen KI mit Karriere, dazu zu zweit an einem Gerät. Kein Server.
 - Steuerung: Zielen, Halten, Loslassen.
 - Zielgerät: Mittelklasse-Handy mit 60 Bildern pro Sekunde.
@@ -43,7 +43,7 @@ Für spätere Meilensteine nur den Absatz „Auftrag" austauschen.
 ## Umgebung
 
 - Windows 11, Node 26 (CI: Node 24). Zuerst `npm ci`.
-- Blender 4.5.10: `C:\Meine Projekte\nightfall-survivors\.tools\blender-4.5\blender.exe`. Anderer Ort über die Umgebungsvariable `BLENDER_PATH`.
+- Blender 5.2: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`. Anderer Ort über die Umgebungsvariable `BLENDER_PATH`.
 - Aseprite ist nicht installiert, `@gltf-transform/cli` ist nicht freigegeben. Beides ersetzen eigene Node-Skripte unter `tools/`.
 - `npm run dev` läuft auf Port 4173 und ist im WLAN erreichbar.
 - Browserprüfung: `tools/browser.mjs` steuert das installierte Chrome ohne Zusatzpakete.
