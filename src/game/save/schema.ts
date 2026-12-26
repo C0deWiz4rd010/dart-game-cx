@@ -1,4 +1,6 @@
 import { parseAlbum, type AlbumState } from '../album/state';
+import { parseCoasters, type CoasterState } from '../album/coasters';
+import { parseHonour, type Honour } from '../album/medals';
 import { parseRpg, type RpgState } from '../rpg/state';
 import { DART_SETS } from '../darts/catalogue';
 import { parseSetStats, type SetStats } from '../darts/setStats';
@@ -131,6 +133,10 @@ export interface SaveV2 {
   rpg?: RpgState;
   /** Bilanz gegen jede Figur, siehe `album/state.ts`. Fehlt in älteren Ständen. */
   album?: AlbumState;
+  /** Angesteckte Orden und Titel. Fehlt in älteren Ständen. */
+  honour?: Honour;
+  /** Gesammelte Bierdeckel. Fehlt in älteren Ständen. */
+  coasters?: CoasterState;
 }
 
 export const DEFAULT_LOADOUT: DartLoadout = {
@@ -332,6 +338,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     },
     ...(raw.rpg === undefined ? {} : { rpg: parseRpg(raw.rpg) }),
     ...(raw.album === undefined ? {} : { album: parseAlbum(raw.album) }),
+    ...(raw.honour === undefined ? {} : { honour: parseHonour(raw.honour) }),
+    ...(raw.coasters === undefined ? {} : { coasters: parseCoasters(raw.coasters) }),
     ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),

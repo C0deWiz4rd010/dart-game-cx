@@ -205,7 +205,7 @@ describe('Besondere Würfe', () => {
     expect(tally.coins).toBe(90);
     expect(tally.goalSteps).toBe(4);
     const booked = bookRecord(defaultSave(), throwAll(matchConfig(x01Format(170, 'double'), [LENA], 1), ['T20', 'T20', 'D25']));
-    expect(booked).toMatchObject({ coins: 40, achievements: ['hunderter', 'hohesFinish'], save: { wallet: { coins: 40 } } });
+    expect(booked).toMatchObject({ coins: 40, achievements: ['hunderter', 'hohesFinish', 'meisterfinish'], save: { wallet: { coins: 40 } } });
   });
 
   it('überworfene Aufnahmen bringen Darts, aber keine Punkte', () => {

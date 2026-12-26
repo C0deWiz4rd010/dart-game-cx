@@ -1,13 +1,16 @@
-import { ACHIEVEMENTS } from '../../game/career/achievements';
+import { hasMedal, MEDALS } from '../../game/album/medals';
 import { COINS } from '../../game/career/career';
 import { threeDartAverage } from '../../game/rules/average';
 import { button, facts, h } from '../dom';
+import { medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
+import { medalDe } from '../texts/medals.de';
+import { albumStart } from './album';
 import { createFrame, type FramedScreen } from './frame';
-import { achievementRows, bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendTop, type TrendPoint } from './statsView';
+import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendTop, type TrendPoint } from './statsView';
 
 const t = careerDe.stats;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -65,7 +68,8 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
       const { save } = app;
       const { stats } = save;
       const points = trendOf(save.tuningLog);
-      const rows = achievementRows(save);
+      // Die jüngsten zuerst
+      const medals = MEDALS.filter(({ id }) => hasMedal(save, id)).sort((a, b) => save.achievements[b.id].localeCompare(save.achievements[a.id]));
       const block = (title: string, entries: [string, string][]): (Node | null)[] => (entries.length > 0 ? [h('h2', {}, title), facts(entries)] : []);
       const numbers =
         stats.darts === 0
@@ -83,14 +87,14 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
           ...numbers,
           ...block(t.bests, bestRows(save)),
           ...block(t.modes, modeRows(save)),
-          h('h2', {}, careerDe.achievements.title, h('small', {}, careerDe.achievements.count(rows.filter(({ day }) => day !== null).length, ACHIEVEMENTS.length))),
-          h(
-            'ul',
-            { class: 'awards' },
-            ...rows.map(({ name, text, day }) =>
-              h('li', { class: day ? 'awards__item awards__item--done' : 'awards__item' }, h('span', { class: 'awards__medal', 'aria-hidden': 'true' }, day ? '★' : ''), h('strong', {}, name), h('small', {}, day ? careerDe.achievements.since(day) : text), h('span', { class: 'sr-only' }, day ? careerDe.achievements.reached : careerDe.achievements.open))
-            )
-          )
+          h('h2', {}, medalDe.title, h('small', {}, medalDe.count(medals.length, MEDALS.length))),
+          medals.length > 0
+            ? h('ul', { class: 'awards' }, ...medals.slice(0, 4).map(({ id }) => h('li', { class: 'awards__item' }, medalPicture(id), h('strong', {}, medalDe.nameOf(id)), h('small', {}, medalDe.since(save.achievements[id])))))
+            : h('p', { class: 'note' }, medalDe.none),
+          button(medalDe.all, () => {
+            albumStart.tab = 'medals';
+            router.go('album');
+          })
         )
       ];
     },

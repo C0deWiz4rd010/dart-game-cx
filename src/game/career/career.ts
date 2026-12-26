@@ -11,7 +11,7 @@ import { XP, hasTalent, playerLevel, priceFor, rpgOf } from '../rpg/player';
 import { setLevel } from '../rpg/setLevel';
 import type { RpgState } from '../rpg/state';
 import { albumOf, cardById, cardFactor, isCardId, recordOf, withMeeting } from '../album/rivals';
-import { newAchievements } from './achievements';
+import { newMedals } from '../album/medals';
 import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin, type LeagueStep } from './league';
 import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
@@ -180,7 +180,7 @@ export const buy = (save: Pick<SaveV2, 'career' | 'wallet' | 'rpg' | 'stats'>, i
 // --- Buchen ----------------------------------------------------------------
 
 const withAchievements = (save: SaveV2, day: string): { save: SaveV2; achievements: string[] } => {
-  const achievements = newAchievements(save);
+  const achievements = newMedals(save);
   const dated = Object.fromEntries(achievements.map((id) => [id, day]));
   return { save: { ...save, achievements: { ...save.achievements, ...dated } }, achievements };
 };

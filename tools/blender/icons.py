@@ -661,4 +661,5 @@ def main():
             shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (224, 224), 1.0, False)
 
 
-main()
+if __name__ == "__main__":
+    main()

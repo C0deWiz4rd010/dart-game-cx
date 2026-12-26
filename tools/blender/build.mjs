@@ -1,5 +1,6 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
+// orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
 // edart: der Automat mit der Lochscheibe
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar
 import { spawn } from 'node:child_process';
@@ -25,9 +26,11 @@ export async function writeJson() {
   const { dartForm, BODY_U } = await load('darts/form.ts');
   const { BARREL_RADIUS } = await load('three/dartShape.ts');
   const dart = { BODY_U, BARREL_RADIUS, sets: DART_SETS.map((set) => ({ ...set, form: dartForm(set) })) };
+  const { MEDALS } = await load('album/medals.ts');
+  const medals = MEDALS.map(({ id, group, metal, motif }) => ({ id, group, metal, motif }));
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart }, null, 1));
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart, medals }, null, 1));
   return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 
