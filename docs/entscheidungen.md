@@ -175,3 +175,11 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 2I | Bestenliste im Count-Up gegen feste Bestwerte der Stammgäste | Ohne Server gibt es sonst nichts zu schlagen | `bar/arcadeScores.ts` | Sind 337 bis 846 Punkte ein guter Anreiz? |
 | 2J | Musik und Klangteppich der Halle selbst gerechnet, zusammen 500 KB | Kein Download, keine fremden Rechte | `tools/audio/spielhalle.mjs` | Lautstärke und Geschmack am Handy |
 | 2J | Leuchtschild, Leuchtboden und Discokugel entstehen im Code | Sie leuchten selbst und brauchen kein gebackenes Licht | `three/ArcadeDecor.ts` | Ist der Boden zu unruhig beim Zielen? |
+| 2K | 13 neue Modi nur am Automaten, jeder als eigene `ModeEngine` | Sie leben vom Licht. Die Steelscheibe hat keine Lampen | `flow/modes/`, `modes/arcadeModes.ts` | Welche Modi werden wirklich gespielt? |
+| 2K | Die KI zielt in allen neuen Modi über den Erwartungswert je Feld (`worth`) statt über eigene Regeln | Ein Verfahren für 13 Modi, der Stärkere gewinnt nachweislich öfter | `ai/planWorth.ts` | Wirken die Gegner glaubwürdig oder zu berechnend? |
+| 2K | High Score zählt die drei besten von sieben Aufnahmen | Unterscheidet sich so vom Count-Up, ein Fehlwurf ist halb so schlimm | `modes/highScoreMode.ts` | Reichen sieben Aufnahmen? |
+| 2L | Lauflicht: Schritte von 1,3 bis 0,6 s, auch im Flug, Nachbarfeld zählt ein Viertel | Vorhalten soll sich lohnen, aber schaffbar bleiben | `modes/runnerMode.ts` | Tempo am Handy prüfen |
+| 2L | Merk dir das: Jeder Platz hat eine eigene Folge, die KI vergisst mit wachsender Länge | Sonst sähe der Nächste einfach zu | `modes/memoryMode.ts` | Ist eine Sekunde je Lampe richtig? |
+| 2L | Lampen: Gold ist Ziel, Rot Gefahr, Grün gut, Violett trennt Flächen, sonst Farbe des Platzes | Eine Sprache für alle Modi, auch mit der Farbenblind-Palette | `flow/lightShow.ts` | Reicht die Helligkeit bei Tageslicht? |
+| 2M | Bombe: Drähte werden schmaler und bringen weniger Zeit | Sonst liefe das Spiel für gute Spieler endlos | `modes/bombMode.ts` | Dauer einer Runde |
+| 2M | Jackpot: 4, 8 und 12 rote Zahlen, dritter Dart sichert von selbst | Drei klare Entscheidungen statt eines weiteren Knopfdrucks | `modes/jackpotMode.ts` | Sichern Spieler zu oft oder zu selten? |

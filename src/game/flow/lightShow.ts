@@ -14,6 +14,8 @@ const WHITE: Rgb = [0.9, 0.95, 1.05];
 const RED: Rgb = [1.15, 0.05, 0.09];
 const BLUE: Rgb = [0.06, 0.5, 1.15];
 const GOLD: Rgb = [1.2, 0.7, 0.08];
+/** Trennt Flächen. Weiß ginge nicht, es ließe schwarze Felder schwarz. */
+const VIOLET: Rgb = [0.34, 0.14, 0.8];
 const GREEN: Rgb = [0.08, 0.95, 0.32];
 /** Statt Rot, wenn die Farbenblind-Palette gilt. */
 const ORANGE: Rgb = [1.2, 0.46, 0.04];
@@ -107,6 +109,7 @@ export class LightDesk {
   /** Farbe aus einem Spielmodus: Platz, Gefahr oder etwas Gutes. */
   tintColour(tint: Tint): Rgb {
     if (typeof tint === 'number') return this.seatColour(tint);
+    if (tint === 'zone') return VIOLET;
     return tint === 'danger' ? this.tint(RED) : this.colourblind ? BLUE : GREEN;
   }
 

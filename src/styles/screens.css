@@ -669,6 +669,8 @@
 
   .modes input:not(:checked) + .modes__card strong {
     font-size: 1rem;
+    hyphens: auto;
+    overflow-wrap: anywhere;
   }
 
   .modes input:not(:checked) + .modes__card .picture {

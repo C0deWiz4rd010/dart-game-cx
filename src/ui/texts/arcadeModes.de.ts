@@ -25,7 +25,6 @@ export const arcadeModesDe = {
   bank: (points: number) => `${points} sichern`,
   banked: (points: number) => `${one(points, 'Punkt', 'Punkte')} gesichert`,
   gain: (field: string, points: number) => `${field} · +${points}`,
-  zero: (field: string) => `${field} · 0 Punkte`,
   shut: 'Zählt nicht',
   round: (n: number, all: number) => `Runde ${n} von ${all}`,
   rows: { points: 'Punkte', lives: 'Leben', land: 'Felder', cells: 'Felder', wires: 'Drähte', bombs: 'Bomben', place: 'Feld' },
@@ -52,8 +51,8 @@ export const arcadeModesDe = {
   },
   tictac: { tip: 'Drei Marken je Feld', marks: (n: number, all: number) => `${n} von ${all} Marken`, taken: 'Feld erobert!', gone: 'Hier ist schon besetzt' },
   bomb: {
-    info: (seconds: number, bomb: number) => `${seconds} s · Bombe ${bomb}`, tip: (n: number, all: number) => `Draht ${n} von ${all}`, note: (n: number) => `${one(n, 'Bombe', 'Bomben')} entschärft`,
-    cut: 'Draht durch!', defused: 'Bombe entschärft! +18 s', wrong: 'Falscher Draht! −5 s', none: 'Kein Draht getroffen'
+    info: (seconds: number, bomb: number) => `${seconds} s · Bombe ${bomb}`, tip: (n: number, all: number) => `Draht ${n} von ${all}`,
+    cut: 'Draht durch!', defused: (seconds: number) => `Bombe entschärft! +${seconds} s`, wrong: 'Falscher Draht! −5 s', none: 'Kein Draht getroffen'
   },
   jackpot: { tip: (times: number, jackpot: number) => `Zählt ×${times} · Jackpot ${jackpot}`, lost: (points: number) => (points > 0 ? `${points} verspielt!` : 'Nichts im Topf'), won: (points: number) => `Jackpot! +${points}` },
   ladder: { up: (n: number) => `Leiter in ${n}`, down: (n: number) => `Rutsche in ${n}`, goal: (n: number) => `Noch ${n} bis ins Ziel`, climbed: (n: number) => `Leiter! Hoch auf ${n}`, slid: (n: number) => `Rutsche! Runter auf ${n}`, at: (n: number) => `Vor auf Feld ${n}`, done: 'Im Ziel!' },

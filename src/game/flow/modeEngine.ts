@@ -9,8 +9,8 @@ export type ArcadeModeId =
 
 export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | ArcadeModeId;
 
-/** Farbe einer Lampe: die eines Platzes, Rot für Gefahr oder Grün für etwas Gutes. */
-export type Tint = number | 'danger' | 'good';
+/** Farbe einer Lampe: die eines Platzes, Rot für Gefahr, Grün für etwas Gutes oder Violett, um Flächen zu trennen. */
+export type Tint = number | 'danger' | 'good' | 'zone';
 
 /** Was die Lampen am Automaten zeigen. Nummern wie in `rules/lamps.ts`. */
 export interface ModeLights {

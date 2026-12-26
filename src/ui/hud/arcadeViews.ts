@@ -17,7 +17,7 @@ import { TICTAC_CELLS, TICTAC_MARKS, type TicTacState } from '../../game/flow/mo
 import { SEGMENTS, fieldById } from '../../game/rules/board';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
 import type { ScoredDart } from '../../game/rules/x01';
-import { fieldName } from '../strings.de';
+import { de, fieldName } from '../strings.de';
 import { arcadeModesDe as t } from '../texts/arcadeModes.de';
 
 /** Ein Dart, der in der Scheibe steckt. `before` ist der Stand vor dem Wurf. */
@@ -148,13 +148,13 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
   },
   bomb: {
     score: ({ mode }) => (mode as BombState).total,
-    note: ({ mode }) => t.bomb.note((mode as BombState).defused),
     info: (state) => t.bomb.info(Math.ceil((timeLeftMs(state, engineFor('bomb')) ?? 0) / 1000), (state.mode as BombState).defused + 1),
     tip: ({ mode }) => t.bomb.tip((mode as BombState).cut + 1, (mode as BombState).wires.length),
     dart: (now) => {
       const mode = now.state.mode as BombState;
-      if (now.hit) return mode.cut === 0 ? t.bomb.defused : t.bomb.cut;
-      return mode.limitMs < (old<BombState>(now)?.limitMs ?? 0) ? t.bomb.wrong : t.bomb.none;
+      const more = mode.limitMs - (old<BombState>(now)?.limitMs ?? mode.limitMs);
+      if (now.hit) return mode.cut === 0 ? t.bomb.defused(Math.round(more / 1000)) : t.bomb.cut;
+      return more < 0 ? t.bomb.wrong : t.bomb.none;
     },
     rows: [[t.rows.wires, ({ mode }) => (mode as BombState).total], [t.rows.bombs, ({ mode }) => (mode as BombState).defused]]
   },
@@ -220,7 +220,7 @@ export const arcadeDart = (now: ModeHit): string | null => {
   const view = viewOf(now.state);
   if (!view) return null;
   const name = fieldName(fieldById(now.dart.fieldId));
-  return view.dart?.(now) ?? (now.dart.points > 0 && (now.hit || now.state.format.mode === 'highscore') ? t.gain(name, now.dart.points) : t.zero(name));
+  return view.dart?.(now) ?? (now.dart.points > 0 && (now.hit || now.state.format.mode === 'highscore') ? t.gain(name, now.dart.points) : de.msg.noCount(name));
 };
 
 /** Nur in Spielen mit Punkten je Dart steht am Einschlag, was er gebracht hat. */

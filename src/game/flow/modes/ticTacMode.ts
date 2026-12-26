@@ -49,7 +49,11 @@ export const ticTacMode: ModeEngine<TicTacState> = {
     const first = points.flatMap((n, i) => (n === best ? [i] : []));
     return { ...result, visitOver: true, unitWonBy: first.length === 1 ? first[0] : null, sessionOver: true, tied: first.length > 1 ? first : undefined };
   },
-  lights: ({ owner }) => ({ targets: [], painted: paint(owner.flatMap((who, i): [readonly number[], Tint][] => (who < 0 ? [] : [[TICTAC_CELLS[i].flatMap(wedge), who]]))) }),
+  // Freie Ecken und die Mitte sind violett, so sieht man die neun Felder.
+  lights: ({ owner }) => ({
+    targets: [],
+    painted: paint(owner.flatMap((who, i): [readonly number[], Tint][] => (who < 0 && i % 2 === 1 ? [] : [[TICTAC_CELLS[i].flatMap(wedge), who < 0 ? 'zone' : who]])))
+  }),
   worth: (state, seat, field) => {
     const cell = cellOf(field.segment);
     if (cell < 0 || state.owner[cell] >= 0) return 0;

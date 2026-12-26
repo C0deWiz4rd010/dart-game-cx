@@ -903,8 +903,22 @@
 
 /* Querformat am Handy: eine schmale Spalte statt Balken oben und unten. */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Der Hinweis bekommt eine eigene Zeile unter den Darts. */
+  .strip {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  .strip__tip:not(:empty) {
+    flex: 1 0 100%;
+    padding-bottom: 0.3rem;
+    line-height: 1.15;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
   .hud {
-    grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
 
   .coach {
@@ -929,7 +943,7 @@
 
   .hud--coach,
   .hud--tally {
-    grid-template: 'bar stage' auto 'strip stage' var(--strip-h) 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
   }
 
   .bar,
@@ -1065,12 +1079,12 @@
   }
 
   [data-handedness='left'] .hud {
-    grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
 
   [data-handedness='left'] .hud--coach,
   [data-handedness='left'] .hud--tally {
-    grid-template: 'stage bar' auto 'stage strip' var(--strip-h) 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
   }
 }
 
@@ -1116,6 +1130,15 @@
 
   .strip {
     background: none;
+  }
+
+  /* Ohne Balken dahinter braucht der Hinweis seinen eigenen Grund. */
+  .strip__tip:not(:empty) {
+    flex: 0 1 auto;
+    margin-left: auto;
+    padding: 0.15rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(10, 28, 21, 0.88);
   }
 
   .foot {

@@ -186,6 +186,19 @@ describe('Partyspiele', () => {
     expect(bombMode.onTimeout?.(now)).toMatchObject({ sessionOver: true, unitWonBy: null });
   });
 
+  it('Bombe: Wer im Schnitt drei Sekunden zielt und immer trifft, fliegt trotzdem irgendwann auf', () => {
+    let state = start(bombMode);
+    let used = 0;
+    while (used < state.limitMs && state.total < 500) {
+      used += 3_000;
+      // Schmale Drähte trifft auch ein guter Spieler nur jedes zweite Mal.
+      if (state.wires[0].length === 1 && (used / 3_000) % 2 === 0) continue;
+      state = bombMode.applyDart(state, 0, dart(`S${state.wires[state.cut][0]}`)).state;
+    }
+    expect(state.total).toBeGreaterThan(30);
+    expect(state.total).toBeLessThan(90);
+  });
+
   it('Jackpot: sichern behält, Rot verliert, Bull räumt ab', () => {
     const state = jackpotMode.beginVisit(start(jackpotMode), 0);
     expect(jackpotMode.bank?.(state, 0)).toBeNull();

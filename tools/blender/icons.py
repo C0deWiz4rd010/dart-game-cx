@@ -390,7 +390,13 @@ def bombe():
     tube([(0.33, 0, 0.55), (0.42, 0, 0.82), (0.62, 0, 0.86), (0.74, 0, 0.7)], 0.035, "cream")
     slab(star(0.24, 0.42, 7), 0.06, "funke", 0.01, at=(0.76, -0.04, 0.7), smooth=False)
     for i, colour in enumerate(("red", "gold", "green")):
-        tube([(-0.62 + 0.03 * i, -0.36, 0.05 - 0.17 * i), (-0.2, -0.72 + 0.02 * i, 0.1 - 0.17 * i), (0.25, -0.7, 0.02 - 0.17 * i), (0.6, -0.4, 0.1 - 0.17 * i)], 0.03, colour)
+        # Die Drähte liegen auf der Kugel auf.
+        points = []
+        for k in range(12):
+            a, up = math.radians(-172 + 15 * k), 0.16 - 0.2 * i + 0.05 * math.sin(k * 1.1 + i)
+            r = math.sqrt(0.75 ** 2 - up ** 2)
+            points.append((r * math.cos(a), r * math.sin(a), up - 0.18))
+        tube(points, 0.032, colour)
     return (0.05, 0, -0.03), 2.1
 
 
@@ -437,6 +443,49 @@ def leiter():
     return (0.12, 0, 0.02), 2.4
 
 
+def schild():
+    """Leuchtschild mit Namen."""
+    glow("rosa", "#ff3d9a", 2.4)
+    glow("tuerkis", "#35e0d8", 2.0)
+    box((2.3, 0.1, 1.0), "ink", 0.05)
+    tube([(x, -0.1, z) for x, z in ((-1.0, 0), (-1.0, 0.38), (0, 0.4), (1.0, 0.38), (1.0, 0), (1.0, -0.38), (0, -0.4), (-1.0, -0.38))], 0.035, "rosa", True)
+    text("DU", 0.62, "tuerkis", (0, -0.1, 0), 0.02, 0.012)
+    return (0, 0, 0), 2.75
+
+
+def leuchtboden():
+    """Tanzboden aus Leuchtkacheln."""
+    looks = [("rosa", "#ff3d9a"), ("tuerkis", "#35e0d8"), ("gelb", "#ffc23d"), ("violett", "#7a4dff")]
+    for name, colour in looks:
+        glow(name, colour, 0.9)
+    box((2.1, 2.1, 0.1), "ink", 0.03, at=(0, 0, -0.07))
+    for i in range(4):
+        for j in range(4):
+            box((0.46, 0.46, 0.06), looks[(i + 2 * j + i * j) % 4][0], 0.02, at=(-0.75 + 0.5 * i, -0.75 + 0.5 * j, 0.01))
+    return (0, 0, 0), 2.7
+
+
+def discokugel():
+    """Spiegelkugel an der Kette."""
+    glow("rosa", "#ff3d9a", 1.6)
+    glow("tuerkis", "#35e0d8", 1.6)
+    rng = np.random.default_rng(7)
+    rows = 12
+    lathe([(0.6 * math.sin(t), -0.6 * math.cos(t)) for t in np.linspace(0.01, math.pi - 0.01, 24)], "ink", 48)
+    for i in range(1, rows):
+        polar = math.pi * i / rows
+        count = max(6, round(24 * math.sin(polar)))
+        for j in range(count):
+            a = 2 * math.pi * j / count
+            pick = rng.random()
+            ob = box((0.14, 0.14, 0.03), "rosa" if pick < 0.08 else "tuerkis" if pick < 0.16 else "steel", 0.006, smooth=False)
+            way = Vector((math.sin(polar) * math.cos(a), math.sin(polar) * math.sin(a), math.cos(polar)))
+            ob.matrix_world = Matrix.Translation(way * 0.61) @ way.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    lathe([(0, 0.58), (0.12, 0.58), (0.12, 0.7), (0, 0.72)], "brass", 32)
+    tube([(0, 0, 0.7), (0, 0, 1.1)], 0.02, "steel")
+    return (0, 0, 0.12), 2.55
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -455,7 +504,9 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, logo, app)}
+#: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
+DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
 APP_FILES = {
     "icon-512": ("app", 512, 1.0, False), "icon-192": ("app", 192, 1.0, False), "maskable-512": ("app", 512, 0.72, True), "apple-180": ("app", 180, 0.86, True),
@@ -475,7 +526,7 @@ def shot(root_path, name, motif, size, fill, ground):
     offset = Vector((side, -1, 0.12 if side == -0.1 else 0.3)).normalized() * 9
     cam = camera(scene, Vector(target) + offset, target, ortho=width * 1.04 / fill)
     if ground:
-        back = principled("grund", srgb("#1f5540"), 0.9)
+        back = principled("grund", srgb(ground if isinstance(ground, str) else "#1f5540"), 0.9)
         wall = mesh([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [(0, 1, 2, 3)])
         wall.data.materials.append(back)
         wall.matrix_world = Matrix.Translation(Vector(target) - offset.normalized() * 1.6) @ cam.rotation_euler.to_matrix().to_4x4()
@@ -488,6 +539,8 @@ def main():
         if name in APP_FILES:
             motif, edge, fill, ground = APP_FILES[name]
             shot(os.path.join(a.root, "public/icons"), f"{name}.png", motif, (edge, edge), fill, ground)
+        elif name in DECOR:
+            shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (192, 132), 1.0, "#2a1642")
         else:
             shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (224, 224), 1.0, False)
 
