@@ -63,9 +63,6 @@ export const tallyOf = (state: MatchState): TallyCell[] | null => {
 
 /** Kleine Zeile unter der großen Zahl. `null` überlässt sie dem Schnitt. */
 export const sideNote = (state: MatchState, seat: number): string | null => {
-  const { playoff } = state;
-  const mm = playoff?.mm[playoff.seats.indexOf(seat)];
-  if (typeof mm === 'number') return de.hud.fromBull(mm < 900 ? mm : null);
   switch (state.format.mode) {
     case 'clock':
       return de.hud.progress((state.mode as ClockState).done[seat], CLOCK_NUMBERS.length);
@@ -143,7 +140,7 @@ export const resultRows = (state: MatchState): string[][] => {
   const { playoff } = state;
   if (playoff) {
     const mm = playoff.mm;
-    const far = (value: number | null | undefined): string => (typeof value === 'number' ? de.hud.fromBull(value < 900 ? value : null) : '–');
+    const far = (value: number | null | undefined): string => (typeof value !== 'number' ? '–' : value < 900 ? String(Math.round(value)) : '×');
     return [...resultRows({ ...state, playoff: undefined }), each(rows.playoff, (i) => far(mm[playoff.seats.indexOf(i)]))];
   }
   switch (state.format.mode) {

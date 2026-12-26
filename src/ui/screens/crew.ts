@@ -54,7 +54,7 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void): HTML
     box.replaceChildren(
       kinds,
       ...(crew.kind === 'rivals'
-        ? [h('p', { class: 'hint' }, t.crewHint), rivals()]
+        ? [h('p', { class: 'note' }, t.crewHint), rivals()]
         : crew.kind === 'people' ? names() : [])
     );
   };

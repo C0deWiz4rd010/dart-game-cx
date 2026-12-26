@@ -35,7 +35,7 @@ export const de = {
     in: 'Doppel-In',
     rounds: (n: number, all: number) => `Runde ${n} von ${all}`,
     playoff: 'Stechen',
-    playoffInfo: 'Ein Dart aufs Bull',
+    playoffInfo: 'Abstand zum Bull in mm',
     fromBull: (mm: number | null) => (mm === null ? 'daneben' : `${Math.round(mm)} mm`),
     board: 'Dartscheibe. Pfeiltasten zielen, Leertaste halten und loslassen wirft, Escape bricht ab.'
   },
@@ -270,7 +270,7 @@ export const de = {
     over: 'Vorbei',
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
-    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen' }
+    rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen, mm' }
   },
   setup: {
     title: 'Gegner wählen',

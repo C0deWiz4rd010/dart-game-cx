@@ -48,7 +48,7 @@ import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
-import { BOARD_MM, STEEL, boardOf, type PointMm } from './rules/board';
+import { BOARD_MM, STEEL, boardOf, type BoardId, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
 import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
@@ -262,8 +262,9 @@ export class GameApp {
         const { match } = app;
         return match?.seats[match.seat].profile ?? 'owner';
       },
-      preview: (who, match) => {
+      preview: (who, match, board = 'steel') => {
         if (this.runner) return;
+        this.showBoard(board);
         this.setVenue(match ?? null);
         void this.show.present(who);
       }
@@ -525,6 +526,7 @@ export class GameApp {
     // Nach dem Zurücksetzen ist die Halle wieder zu.
     if (!tierReached(career, 'stadt')) this.site = 'kneipe';
     this.venue = this.site;
+    this.showBoard('steel');
     this.applySpace();
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
     this.barGovernor ??= new QualityGovernor(this.governor.tier);
@@ -705,6 +707,7 @@ export class GameApp {
 
   private closeMatch(): void {
     this.bookOpenVisit();
+    this.arcade?.rest();
     this.career = null;
     this.booking = null;
     this.featCoins = 0;
@@ -740,9 +743,7 @@ export class GameApp {
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
   private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null): void {
     this.closeMatch();
-    const led = this.scene.setBoard(boardOf(format).id);
-    this.arcade = led && new ArcadeShow(led.desk, led.screen);
-    if (led) this.audio.prepareArcade();
+    this.showBoard(boardOf(format).id);
     const matchId = career?.id ?? '';
     this.career = career;
     this.setVenue(career);
@@ -771,6 +772,17 @@ export class GameApp {
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
+  }
+
+  /** Hängt die Scheibe auf. Am Automaten gehören Lampen und Anzeige dazu, ohne Spiel laufen sie im Leerlauf. */
+  private showBoard(id: BoardId): void {
+    const led = this.scene.setBoard(id);
+    if (!led) this.arcade = null;
+    else if (!this.arcade) {
+      this.arcade = new ArcadeShow(led.desk, led.screen);
+      this.arcade.rest();
+      this.audio.prepareArcade();
+    }
   }
 
   private rivalSpec({ rivalId, profile }: SeatConfig): FigureSpec | null {

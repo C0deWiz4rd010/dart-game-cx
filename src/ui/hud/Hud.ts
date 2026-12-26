@@ -159,6 +159,7 @@ export class Hud {
     put(this.title, model.title);
     put(this.info, model.info);
     this.slots.forEach((slot, i) => {
+      slot.hidden = i >= model.slots;
       put(slot, model.darts[i] ?? '');
       slot.classList.toggle('slot--next', i === model.darts.length);
     });
@@ -283,6 +284,7 @@ export class Hud {
     for (const line of content.lines ?? []) add('p', line);
     if (content.table) {
       const table = add('table');
+      table.classList.toggle('wide', content.table.head.length > 2);
       const head = add('tr', '', table);
       for (const cell of ['', ...content.table.head]) add('th', cell, head);
       for (const [label, ...values] of content.table.rows) {

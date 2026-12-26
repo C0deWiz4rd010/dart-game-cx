@@ -181,7 +181,7 @@ describe('Count-Up und Stechen', () => {
     // Der Dart zählt weder als Wurf noch als Punkt.
     expect(t.state.stats).toEqual(before);
     expect(t.effects.filter((e) => e.t === 'playoffDart').map((e) => (e as { mm: number }).mm)).toEqual([15, 3]);
-    expect(hudModel(t.state).sides.map(({ note }) => note)).toEqual(['15 mm', expect.any(String), '3 mm']);
+    expect(hudModel(t.state).sides.map(({ score }) => score)).toEqual(['15', '–', '3']);
   });
 
   it('wiederholt das Stechen bei gleichem Abstand nur mit den Besten', () => {

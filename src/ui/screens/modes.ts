@@ -40,7 +40,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
     const { kind, rivals } = arcade.crew;
     return kind === 'rivals' && mode() !== 'practice' ? rivals[rivals.length - 1] : null;
   };
-  const stage = (): void => app.preview(shown());
+  const stage = (): void => app.preview(shown(), undefined, choice.board);
   const formatOf = (): MatchFormat => {
     const formats: Record<Entry, MatchFormat> = {
       x01: arcadeFormat(arcade), countup: COUNT_UP_FORMAT, cricket: CRICKET_FORMAT, clock: CLOCK_FORMAT, finish: FINISH_FORMAT, challenge: CHALLENGE_FORMAT, practice: PRACTICE_FORMAT
@@ -96,7 +96,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
         refresh();
         stage();
       });
-      board.classList.add('tabs');
+      board.classList.add('chips--first');
       const cards = h(
         'fieldset',
         { class: 'modes' },

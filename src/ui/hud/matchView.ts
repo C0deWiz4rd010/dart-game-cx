@@ -1,7 +1,7 @@
 import type { TallyCell } from './modeView';
 import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
-import type { OutRule } from '../../game/rules/x01';
-import type { FlowEffect, MatchState, Seat } from '../../game/flow/matchFlow';
+import { DARTS_PER_VISIT, type OutRule } from '../../game/rules/x01';
+import type { FlowEffect, MatchState, Playoff, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
 import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { engineFor } from '../../game/flow/matchSetup';
@@ -31,6 +31,8 @@ export interface HudModel {
   title: string;
   info: string;
   darts: string[];
+  /** So viele Darts hat eine Aufnahme. */
+  slots: number;
   sum: string;
   /** Vorschlag für den nächsten eigenen Dart, z. B. `T20 T20 Bull`. */
   tip: string;
@@ -62,7 +64,15 @@ export const finishTip = (state: MatchState): string => {
   return setup ? de.hud.setup(shortField(setup)) : '';
 };
 
+/** Im Stechen: Millimeter bis zur Mitte, `?` vor dem Wurf, `–` für alle, die nicht mehr mitmachen. */
+const playoffScore = ({ seats, mm }: Playoff, seat: number): string => {
+  const at = mm[seats.indexOf(seat)];
+  if (at === undefined) return '–';
+  return at === null ? '?' : at < 900 ? String(Math.round(at)) : '×';
+};
+
 const scoreOf = (state: MatchState, seat: number): string => {
+  if (state.playoff) return playoffScore(state.playoff, seat);
   if (state.format.mode === 'x01') return String(restOf(state, seat)?.rest);
   if (state.format.mode === 'challenge') return String((state.mode as ChallengeState).streak);
   return sideScore(state, seat) ?? String(state.stats[seat].points);
@@ -102,6 +112,7 @@ export const hudModel = (state: MatchState): HudModel => ({
   unitsToWin: state.unitsToWin,
   title: state.playoff ? de.hud.playoff : matchTitle(state),
   info: infoOf(state),
+  slots: state.playoff ? 1 : DARTS_PER_VISIT,
   darts: state.visitDarts.map((dart) => (dart.bounced ? de.hud.bounced : shortField(dart.fieldId))),
   sum: state.visitDarts.length > 0 && !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
   tip: finishTip(state),

@@ -204,6 +204,10 @@
   text-align: center;
 }
 
+.slot[hidden] {
+  display: none;
+}
+
 .slot:empty {
   background: rgba(255, 246, 226, 0.12);
 }
@@ -422,6 +426,22 @@
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+}
+
+.card table.wide {
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+
+.card table.wide th,
+.card table.wide td {
+  padding: 0.3rem 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card table.wide tr > :first-child {
+  width: 26%;
 }
 
 .card th,
@@ -728,8 +748,7 @@
 }
 
 .hud--crew .bar {
-  grid-template: 'title' 18px 'seats' minmax(0, 1fr) / repeat(var(--seats), minmax(0, 1fr));
-  grid-template-areas: none;
+  grid-template: 18px minmax(0, 1fr) / repeat(var(--seats), minmax(0, 1fr));
   gap: 0 0.3rem;
   padding: 3px 0.4rem 0;
 }
@@ -881,6 +900,7 @@
 
   .hud--crew .bar__middle {
     grid-area: auto;
+    order: -1;
     flex-direction: column;
     gap: 0;
     align-items: center;
