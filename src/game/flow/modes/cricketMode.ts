@@ -46,9 +46,10 @@ export const cutthroatMode: ModeEngine<CricketState> = {
     const power = field.ring === 'triple' ? 3 : field.isDouble ? 2 : 1;
     const missing = CLOSED - state.marks[seat][index];
     const others = state.marks.filter((row, i) => i !== seat && row[index] < CLOSED).length;
-    const spare = Math.max(0, power - missing) * CRICKET_NUMBERS[index] * others;
-    // Schließen schützt vor Punkten. Wer hinten liegt oder fertig ist, muss die anderen beladen.
-    const behind = state.points[seat] > Math.min(...state.points) || allClosed(state.marks[seat]);
-    return Math.min(power, missing) * (12 + CRICKET_NUMBERS[index]) + spare * (behind ? 1.6 : 0.5);
+    const spare = Math.max(0, power - missing) * CRICKET_NUMBERS[index];
+    // Schließen geht vor und schützt vor Punkten. Beladen lohnt nur, bis der eigene Rückstand aufgeholt ist, sonst endet die Partie nie.
+    const behind = state.points[seat] - Math.min(...state.points);
+    const load = others === 0 ? 0 : Math.min(spare, behind) + 0.05 * spare;
+    return Math.min(power, missing) * (12 + CRICKET_NUMBERS[index]) + load * (allClosed(state.marks[seat]) ? 2 : 0.9);
   }
 };

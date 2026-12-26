@@ -1061,7 +1061,7 @@ export class GameApp {
         this.input.cancel();
         break;
       case 'unitWon':
-        this.recordBest(effect.seat, effect.darts, state);
+        if (!effect.unfinished) this.recordBest(effect.seat, effect.darts, state);
         break;
       case 'banked':
         this.audio.play('coin');

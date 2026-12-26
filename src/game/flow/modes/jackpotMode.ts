@@ -49,16 +49,16 @@ export const jackpotMode: ModeEngine<JackpotState> = {
     // Das Talent gehört dem Besitzer, und der sitzt gegen Gegner immer auf Platz 0.
     if (more === null && state.second && seat === 0 && state.pot > 1) {
       const kept = Math.floor(state.pot / 2);
-      return { ...tallyDart({ ...state, pot: 0, second: false, jackpot: state.jackpot + state.pot - kept }, seat, kept, { visitOver: true, hit: false }), points: kept };
+      return { ...tallyDart({ ...state, pot: 0, second: false, jackpot: state.jackpot + state.pot - kept }, seat, kept, { visitOver: true, hit: false }), points: kept, visitPoints: kept };
     }
-    if (more === null) return { ...tallyDart({ ...state, pot: 0, jackpot: state.jackpot + state.pot }, seat, 0, { visitOver: true }), points: 0 };
+    if (more === null) return { ...tallyDart({ ...state, pot: 0, jackpot: state.jackpot + state.pot }, seat, 0, { visitOver: true }), points: 0, visitPoints: 0 };
     const pot = state.pot + more;
     const next = { ...state, jackpot: field.segment === 25 ? START_POT : state.jackpot, pot };
     // Nach dem dritten Dart ist der Topf sicher.
-    if (state.rounds.left === 1) return tallyDart({ ...next, pot: 0 }, seat, pot);
+    if (state.rounds.left === 1) return { ...tallyDart({ ...next, pot: 0 }, seat, pot), visitPoints: pot };
     return { ...tallyDart(next, seat, 0, { hit: true }), points: more };
   },
-  bank: (state, seat) => (state.pot > 0 ? tallyDart({ ...state, pot: 0 }, seat, state.pot, { visitOver: true }) : null),
+  bank: (state, seat) => (state.pot > 0 ? { ...tallyDart({ ...state, pot: 0 }, seat, state.pot, { visitOver: true }), visitPoints: state.pot } : null),
   lights: (state) => ({ targets: state.jackpot > 2 * START_POT ? wedge(25) : [], painted: paint(dangers(state).map((n) => [wedge(n), 'danger'])) }),
   worth: (state, _seat, field) => gain(state, field.segment, field.score) ?? -state.pot,
   leader: ({ points }) => points.indexOf(Math.max(...points)),

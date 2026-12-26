@@ -27,10 +27,12 @@ export interface BossState extends Tally {
   turn: number;
   /** So lange zielt dieser Spieler in seiner Aufnahme schon. */
   seenMs: number;
-  /** Zugaben aus Talenten in ms. */
-  extraMs: number;
-  glimpseMs: number;
+  /** Zugaben aus Talenten in ms. Fehlen in älteren Ständen. */
+  extraMs?: number;
+  glimpseMs?: number;
 }
+
+const glimpse = ({ glimpseMs }: BossState): number => glimpseMs ?? BOSS_GLIMPSE_MS;
 
 const shuffled = <T>(list: readonly T[], seed: number): T[] => {
   const { next } = createRng(seed);
@@ -81,14 +83,14 @@ export const bossMode: ModeEngine<BossState> = {
     const lit = fieldOf(dart).segment === bossRound(state, seat).target;
     return { ...tallyDart(state, seat, dart.points * (lit ? BOSS_TIMES : 1), { hit: lit }), restartClock: true };
   },
-  timeLimitMs: (state) => (bossRound(state, state.turn).tricks.includes('rush') ? RUSH_MS[state.stage] + state.extraMs : null),
+  timeLimitMs: (state) => (bossRound(state, state.turn).tricks.includes('rush') ? RUSH_MS[state.stage] + (state.extraMs ?? 0) : null),
   // Zu langsam: Der Rest der Aufnahme verfällt.
   onTimeout: (state) => tallyDart(state, state.turn, 0, { visitOver: true }),
-  tick: (state, dtMs) => (state.seenMs < state.glimpseMs && bossRound(state, state.turn).tricks.includes('dark') ? { ...state, seenMs: state.seenMs + dtMs } : state),
+  tick: (state, dtMs) => (state.seenMs < glimpse(state) && bossRound(state, state.turn).tricks.includes('dark') ? { ...state, seenMs: state.seenMs + dtMs } : state),
   lights: (state, seat) => {
     const { lamp, tricks } = bossRound(state, seat);
     const dark = tricks.includes('dark');
-    return { targets: dark && state.seenMs >= state.glimpseMs ? [] : wedge(lamp), painted: new Map(), dark };
+    return { targets: dark && state.seenMs >= glimpse(state) ? [] : wedge(lamp), painted: new Map(), dark };
   },
   worth: (state, seat, field) => field.score * (field.segment === bossRound(state, seat).target ? BOSS_TIMES : 1),
   leader: ({ points }) => points.indexOf(Math.max(...points)),

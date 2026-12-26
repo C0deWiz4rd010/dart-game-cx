@@ -35,6 +35,7 @@ export const leagueDe = {
     rush: { name: 'Zeitdruck', tip: 'Schnell werfen', short: 'Eile' }
   } as Record<BossTrick, { name: string; tip: string; short: string }>,
   tip: 'Das Licht zählt vierfach',
+  lamp: (n: number) => `Die ${n} leuchtet`,
   time: (seconds: number) => `${seconds} s`,
   hit: (field: string, points: number) => `Volltreffer! ${field} · +${points}`
 } as const;

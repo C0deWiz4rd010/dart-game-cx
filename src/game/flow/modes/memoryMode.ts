@@ -26,8 +26,8 @@ export interface MemoryState extends Tally {
   shown: number;
   dark: boolean;
   ms: number;
-  /** So lange steht jede Lampe. */
-  showMs: number;
+  /** So lange steht jede Lampe. Fehlt in älteren Ständen. */
+  showMs?: number;
 }
 
 const shuffled = (list: readonly number[], next: () => number): number[] => {
@@ -67,8 +67,9 @@ export const memoryMode: ModeEngine<MemoryState> = {
   tick: (state, dtMs) => {
     if (state.shown < 0) return state;
     const ms = state.ms + dtMs;
-    const shown = Math.floor(ms / state.showMs);
-    return { ...state, ms, shown: shown < state.order.length ? shown : -1, dark: ms % state.showMs > state.showMs - GAP_MS };
+    const each = state.showMs ?? SHOW_MS;
+    const shown = Math.floor(ms / each);
+    return { ...state, ms, shown: shown < state.order.length ? shown : -1, dark: ms % each > each - GAP_MS };
   },
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);

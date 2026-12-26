@@ -1,7 +1,6 @@
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
-import type { JackpotState } from '../../game/flow/modes/jackpotMode';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { arcadeGain, arcadeTip, bankLabel } from './arcadeViews';
+import { arcadeGain, arcadeLoss, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
 import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
 import { DARTS_PER_VISIT, type OutRule } from '../../game/rules/x01';
@@ -40,6 +39,8 @@ export interface HudModel {
   sum: string;
   /** Vorschlag für den nächsten eigenen Dart, z. B. `T20 T20 Bull`. */
   tip: string;
+  /** Hinweis für Vorleseprogramme, `null` heißt wie `tip`. */
+  spoken: string | null;
   /** Knopf zum Sichern, leer ohne etwas im Topf. */
   bank: string;
   /** Tafel mit den Marken, nur bei Cricket. */
@@ -122,6 +123,7 @@ export const hudModel = (state: MatchState): HudModel => ({
   darts: state.visitDarts.map((dart) => (dart.bounced ? de.hud.bounced : shortField(dart.fieldId))),
   sum: state.visitDarts.length > 0 && !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
   tip: finishTip(state) || arcadeTip(state),
+  spoken: arcadeSpeech(state),
   bank: bankLabel(state),
   tally: tallyOf(state)
 });
@@ -163,6 +165,8 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
       if (verdict.kind === 'bust') return { kind: 'bust', text: de.msg.bust, sub: de.msg.bustReason[verdict.reason] };
       // Bei x01 folgt der Sieg als eigene Meldung.
       if (verdict.kind === 'checkout') return mode === 'finish' ? { kind: 'legWin', text: de.msg.finishSolved, sub: de.msg.inDarts(state.visitDarts.length) } : null;
+      const lost = dart.bounced || dart.fieldId === 'MISS' ? arcadeLoss({ state, seat: effect.seat, dart, hit: false, before }) : null;
+      if (lost !== null) return { kind: 'dart', text: lost, sub: dart.bounced ? de.msg.bounce : note };
       if (dart.bounced) return { kind: 'bounceOut', text: de.msg.bounce, sub: note };
       if (dart.fieldId === 'MISS') return { kind: 'dart', text: effect.settled.settled.kind === 'off' ? de.msg.off : de.msg.miss, sub: note };
       const own = dartText(state, effect.seat, dart, verdict.kind === 'hit', before);
@@ -188,7 +192,7 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
     case 'playoffDart':
       return { kind: 'dart', text: de.msg.playoffDart(effect.mm), sub: note };
     case 'banked':
-      return { kind: 'visitTotal', text: arcadeModesDe.banked((before?.mode as JackpotState | undefined)?.pot ?? 0) };
+      return { kind: 'visitTotal', text: arcadeModesDe.banked(effect.points) };
     case 'timeUp':
       return { kind: 'dart', text: de.msg.timeUp };
     default:

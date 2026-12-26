@@ -8,6 +8,7 @@ import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { edartDe } from '../texts/edart.de';
 import { leagueDe } from '../texts/league.de';
 import { hudModel, shortField } from './matchView';
+import { countsPoints } from './modeView';
 
 /** Übersetzt den Spielverlauf in Lampen und Anzeige des Automaten. */
 export class ArcadeShow {
@@ -51,7 +52,7 @@ export class ArcadeShow {
         break;
       case 'visitClosed':
         if (effect.bust || effect.score < 100) break;
-        if (effect.score === 180) this.play('max', edartDe.max, 'jubel', DOT.gold, 2600);
+        if (effect.score === 180 && countsPoints(state.format.mode)) this.play('max', edartDe.max, 'jubel', DOT.gold, 2600);
         else this.tell(edartDe.visit(effect.score), 'jubel', DOT.gold, 1400);
         break;
       case 'unitWon':

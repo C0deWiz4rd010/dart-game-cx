@@ -512,7 +512,7 @@ export class BoardScene {
   /** Lässt ein Feld leuchten, `null` keines. */
   setTarget(target: Parameters<TargetMark['set']>[0]): void {
     // Am Automaten leuchtet die Lampe im Feld selbst.
-    if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [], painted: new Map() };
+    if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [], dark: false, painted: new Map() };
     this.targetMark.set(this.boardId === 'soft' ? null : target);
   }
 

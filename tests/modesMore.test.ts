@@ -23,6 +23,7 @@ import { CRICKET_NUMBERS, applyCricketDart, newCricket, type CricketState } from
 import { toScoredDart, type ScoredDart } from '../src/game/rules/x01';
 import { parseMatch } from '../src/game/save/matchSnapshot';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
+import { thrown } from './thrown';
 
 const dart = (id: string): ScoredDart => {
   const field = id === 'MISS' ? MISS_FIELD : fieldById(id);
@@ -64,13 +65,13 @@ describe('Rund um die Uhr', () => {
   it('zählt Einfach, Doppel und Triple als genau einen Schritt', () => {
     let state = start();
     for (const id of ['S1', 'D2', 'T3']) {
-      const result = clockMode.applyDart(state, 0, dart(id));
+      const result = clockMode.applyDart(state, 0, dart(id), thrown());
       expect(result).toMatchObject({ verdict: { kind: 'hit' }, visitOver: false, unitWonBy: null });
       state = result.state;
     }
     expect(state.done).toEqual([3]);
     for (const miss of [dart('S3'), dart('S5'), dart('MISS'), BOUNCE]) {
-      expect(clockMode.applyDart(state, 0, miss)).toMatchObject({ verdict: { kind: 'miss' }, state: { done: [3] } });
+      expect(clockMode.applyDart(state, 0, miss, thrown())).toMatchObject({ verdict: { kind: 'miss' }, state: { done: [3] } });
     }
   });
 
@@ -78,10 +79,10 @@ describe('Rund um die Uhr', () => {
     expect(CLOCK_NUMBERS).toHaveLength(21);
     for (const last of ['S25', 'D25']) {
       let state = start(2);
-      for (let n = 1; n <= 20; n += 1) state = clockMode.applyDart(state, 1, dart(`S${n}`)).state;
+      for (let n = 1; n <= 20; n += 1) state = clockMode.applyDart(state, 1, dart(`S${n}`), thrown()).state;
       expect(state.done).toEqual([0, 20]);
-      expect(clockMode.applyDart(state, 1, dart('S20')).verdict.kind).toBe('miss');
-      expect(clockMode.applyDart(state, 1, dart(last))).toMatchObject({ state: { done: [0, 21] }, visitOver: true, unitWonBy: 1 });
+      expect(clockMode.applyDart(state, 1, dart('S20'), thrown()).verdict.kind).toBe('miss');
+      expect(clockMode.applyDart(state, 1, dart(last), thrown())).toMatchObject({ state: { done: [0, 21] }, visitOver: true, unitWonBy: 1 });
       expect(clockMode.leader?.(state)).toBe(1);
     }
   });
@@ -122,7 +123,7 @@ describe('Finish-Training', () => {
     const first = finishMode.beginVisit(start(5), 0);
     expect(first).toMatchObject({ round: 0, visit: { rest: first.finishes[0] } });
     const double = `D${first.finishes[0] / 2}`;
-    const done = finishMode.applyDart(first, 0, dart(double));
+    const done = finishMode.applyDart(first, 0, dart(double), thrown());
     expect(done).toMatchObject({ verdict: { kind: 'checkout' }, visitOver: true, unitWonBy: null, sessionOver: false, couldFinish: true, state: { round: 0, solved: 1 } });
     expect(finishMode.beginVisit(done.state, 0)).toMatchObject({ round: 1, solved: 1, visit: { rest: first.finishes[1], darts: [] } });
   });
@@ -130,7 +131,7 @@ describe('Finish-Training', () => {
   it('überworfen oder ohne Doppel beendet ist nicht gelöst', () => {
     const state = { ...start(5), visit: { startRest: 20, rest: 20, darts: [] } };
     for (const id of ['T20', 'S20', 'S19']) {
-      expect(finishMode.applyDart(state, 0, dart(id))).toMatchObject({ verdict: { kind: 'bust' }, visitOver: true, state: { solved: 0 } });
+      expect(finishMode.applyDart(state, 0, dart(id), thrown())).toMatchObject({ verdict: { kind: 'bust' }, visitOver: true, state: { solved: 0 } });
     }
   });
 
@@ -190,7 +191,7 @@ describe('Cricket', () => {
     for (const other of [dart('T14'), dart('D1'), dart('MISS'), BOUNCE]) {
       expect(applyCricketDart(start, 0, other)).toEqual({ state: start, counted: false, won: false });
     }
-    expect(cricketMode.applyDart(start, 0, dart('S14')).verdict.kind).toBe('miss');
+    expect(cricketMode.applyDart(start, 0, dart('S14'), thrown()).verdict.kind).toBe('miss');
     expect(start).toEqual(newCricket(2));
   });
 
@@ -221,7 +222,7 @@ describe('Cricket', () => {
     const state: CricketState = { marks: [all(0), [3, 3, 3, 3, 3, 3, 2]], points: [0, 0] };
     expect(cricketMode.leader?.(state)).toBe(1);
     expect(cricketMode.leader?.({ ...state, points: [15, 0] })).toBe(0);
-    expect(cricketMode.applyDart(state, 1, dart('S25'))).toMatchObject({ verdict: { kind: 'hit' }, visitOver: true, unitWonBy: 1 });
+    expect(cricketMode.applyDart(state, 1, dart('S25'), thrown())).toMatchObject({ verdict: { kind: 'hit' }, visitOver: true, unitWonBy: 1 });
   });
 
   it('die KI schließt von oben und punktet bei Rückstand', () => {

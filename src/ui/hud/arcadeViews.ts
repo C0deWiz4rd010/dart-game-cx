@@ -10,7 +10,7 @@ import { LADDERS, LADDER_GOAL, SLIDES, type LadderState } from '../../game/flow/
 import { luckyRule, type LuckyState } from '../../game/flow/modes/luckyMode';
 import { memoryPlace, type MemoryState } from '../../game/flow/modes/memoryMode';
 import { roundOf, type Tally } from '../../game/flow/modes/rounds';
-import { runnerNumber, type RunnerState } from '../../game/flow/modes/runnerMode';
+import { runnerNumber, runnerStart, type RunnerState } from '../../game/flow/modes/runnerMode';
 import { shanghaiNumber, type ShanghaiState } from '../../game/flow/modes/shanghaiMode';
 import { splitTarget, type SplitState } from '../../game/flow/modes/splitMode';
 import type { TerritoryState } from '../../game/flow/modes/territoryMode';
@@ -39,6 +39,10 @@ interface ModeView {
   tip?(state: MatchState): string;
   /** Meldung nach einem Treffer im Feld, `null` für die gewöhnliche. */
   dart?(hit: ModeHit): string | null;
+  /** Was auch ein Fehlwurf oder Abpraller kostet. */
+  loss?(hit: ModeHit): string | null;
+  /** Ersetzt für Vorleseprogramme, was sonst nur die Lampen zeigen. */
+  spoken?(state: MatchState): string;
   rows?: [string, (state: MatchState, seat: number) => number][];
   /** Auch bei Gegnern zeigen, was gerade gilt. */
   tipForAll?: boolean;
@@ -52,9 +56,15 @@ const targetName = (target: number | 'double' | 'triple'): string => (typeof tar
 const ladderTip = (at: number): string => {
   const next = (list: Readonly<Record<number, number>>): number => Math.min(...Object.keys(list).map((place) => Number(place) - at).filter((n) => n > 0));
   const [up, down] = [next(LADDERS), next(SLIDES)];
-  if (LADDER_GOAL - at <= 5) return t.ladder.goal(LADDER_GOAL - at);
   const near = [...(up <= 5 ? [t.ladder.up(up)] : []), ...(down <= 5 ? [t.ladder.down(down)] : [])];
-  return near.length > 0 ? near.join(' · ') : t.ladder.goal(LADDER_GOAL - at);
+  const goal = t.ladder.goal(LADDER_GOAL - at);
+  if (LADDER_GOAL - at <= 5) return [goal, ...near].join(' · ');
+  return near.length > 0 ? near.join(' · ') : goal;
+};
+
+const splitLoss = (now: ModeHit): string | null => {
+  const lost = (old<SplitState>(now)?.points[now.seat] ?? 0) - (now.state.mode as SplitState).points[now.seat];
+  return lost > 0 ? t.split.halved(lost) : null;
 };
 
 const VIEWS: Record<ArcadeModeId, ModeView> = {
@@ -83,10 +93,8 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
       const mode = state.mode as SplitState;
       return t.split.tip(targetName(splitTarget(mode, state.seat)));
     },
-    dart: (now) => {
-      const lost = (old<SplitState>(now)?.points[now.seat] ?? 0) - (now.state.mode as SplitState).points[now.seat];
-      return lost > 0 ? t.split.halved(lost) : null;
-    }
+    dart: (now) => splitLoss(now),
+    loss: (now) => splitLoss(now)
   },
   killer: {
     score: ({ mode }, seat) => (mode as KillerState).lives[seat],
@@ -109,12 +117,22 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
   highscore: { tip: () => t.highscore.tip },
   runner: {
     tip: () => t.runner.tip,
+    // Das Licht wandert zu schnell zum Mitlesen. Start und Richtung genügen, bis zum nächsten Dart.
+    spoken: ({ mode, seat }) => {
+      const { rounds, seed } = mode as RunnerState;
+      const { at, way, stepMs } = runnerStart(seed, roundOf(rounds, seat));
+      return t.runner.spoken(SEGMENTS[at], way > 0, stepMs / 1000);
+    },
     dart: ({ state, dart, hit }) => {
       const at = runnerNumber(state.mode as RunnerState);
       return fieldById(dart.fieldId).segment === at ? null : hit ? t.runner.near(at) : t.runner.far(at);
     }
   },
   memory: {
+    spoken: ({ mode }) => {
+      const { shown, dark, order } = mode as MemoryState;
+      return shown < 0 ? t.memory.ask(memoryPlace(mode as MemoryState)) : dark ? '' : String(order[shown]);
+    },
     tip: ({ mode }) => ((mode as MemoryState).shown >= 0 ? t.memory.watch : t.memory.ask(memoryPlace(mode as MemoryState))),
     dart: (now) => {
       const before = old<MemoryState>(now);
@@ -161,10 +179,14 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
     rows: [[t.rows.wires, ({ mode }) => (mode as BombState).total], [t.rows.bombs, ({ mode }) => (mode as BombState).defused]]
   },
   jackpot: {
+    loss: (now) => {
+      const pot = old<JackpotState>(now)?.pot ?? 0;
+      return now.dart.points > 0 ? t.jackpot.second(now.dart.points) : pot > 0 ? t.jackpot.lost(pot) : null;
+    },
     tip: ({ mode }) => t.jackpot.tip(jackpotDart(mode as JackpotState), (mode as JackpotState).jackpot),
     dart: (now) => {
       const before = old<JackpotState>(now);
-      if (!now.hit) return t.jackpot.lost(before?.pot ?? 0);
+      if (!now.hit) return now.dart.points > 0 ? t.jackpot.second(now.dart.points) : t.jackpot.lost(before?.pot ?? 0);
       return fieldById(now.dart.fieldId).segment === 25 ? t.jackpot.won(now.dart.points) : null;
     }
   },
@@ -182,6 +204,10 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
     rows: [[t.rows.place, ({ mode }, seat) => (mode as LadderState).at[seat]]]
   },
   boss: {
+    spoken: ({ mode, seat }) => {
+      const { lamp, tricks } = bossRound(mode as BossState, seat);
+      return [leagueDe.lamp(lamp), ...(tricks.length > 0 ? tricks.map((id) => leagueDe.tricks[id].tip) : [leagueDe.tip])].join('. ');
+    },
     info: (state) => {
       const mode = state.mode as BossState;
       const left = state.seats[state.seat].kind === 'human' ? timeLeftMs(state, engineFor('boss')) : null;
@@ -223,6 +249,16 @@ export const arcadeTip = (state: MatchState): string => {
   if (state.outcome?.visitOver || state.outcome?.sessionOver || state.visitDarts.length >= 3) return '';
   return state.seats[state.seat].kind === 'human' || view.tipForAll ? view.tip(state) : '';
 };
+
+/** Für Vorleseprogramme: was gerade gefragt ist, mit den Zahlen der Lampen. Nur wenn ein Mensch zielt. */
+export const arcadeSpeech = (state: MatchState): string | null => {
+  if (!viewOf(state)) return null;
+  const tip = arcadeTip(state);
+  if (tip === '' || state.phase !== 'aiming' || state.seats[state.seat].kind !== 'human') return '';
+  return viewOf(state)?.spoken?.(state) ?? tip;
+};
+
+export const arcadeLoss = (now: ModeHit): string | null => viewOf(now.state)?.loss?.(now) ?? null;
 
 /** Beschriftung des Knopfs zum Sichern, leer ohne etwas im Topf. */
 export const bankLabel = (state: MatchState): string => {

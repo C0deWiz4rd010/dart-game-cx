@@ -57,6 +57,10 @@ export interface ApplyResult<S> {
   couldFinish?: boolean;
   /** Gewertete Punkte, falls der Modus andere zählt als das Feld. */
   points?: number;
+  /** Was die ganze Aufnahme gutschreibt, falls es nicht die Summe der Darts ist. */
+  visitPoints?: number;
+  /** Die Runden sind um, ohne dass jemand das Ziel erreicht hat. Das ist kein Bestwert. */
+  unfinished?: true;
   /** Gleichstand am Ende: Diese Plätze werfen je einen Dart aufs Bull. Nur mit `sessionOver` und ohne Sieger. */
   tied?: number[];
   /** Die Zeit aus `timeLimitMs` beginnt von vorn. */

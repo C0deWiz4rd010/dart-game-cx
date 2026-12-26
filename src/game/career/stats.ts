@@ -47,6 +47,8 @@ export interface Recorder extends RecorderSetup {
   legBase: LegLog;
   leg: { darts: number; points: number };
   visitPoints: number;
+  /** Punkte der getroffenen Felder in dieser Aufnahme, ohne Regeln des Modus. */
+  faces: number;
   tally: Tally;
 }
 
@@ -130,7 +132,7 @@ const apply = (rec: Recorder, effect: FlowEffect): Recorder => {
     case 'visitClosed':
       return effect.seat === rec.seat ? closeVisit(withSet(rec, addVisit(set, effect.score)), effect.score) : rec;
     case 'unitWon':
-      return effect.seat === rec.seat ? closeLeg(withSet(rec, addLeg(set, effect.darts, rec.bestKey)), true) : closeLeg(rec, false);
+      return effect.seat === rec.seat ? closeLeg(withSet(rec, addLeg(set, effect.darts, effect.unfinished ? null : rec.bestKey)), true) : closeLeg(rec, false);
     case 'matchWon':
       return effect.seat === rec.seat && (rec.duel || rec.mode !== 'x01') ? countMode(rec, { played: 0, won: 1 }) : rec;
     case 'phase':
@@ -140,9 +142,21 @@ const apply = (rec: Recorder, effect: FlowEffect): Recorder => {
   }
 };
 
+const facesAfter = (rec: Recorder, effect: FlowEffect): number => {
+  if (effect.t === 'dartScored' && effect.seat === rec.seat) return rec.faces + effect.settled.settled.score;
+  return effect.t === 'visitClosed' ? 0 : rec.faces;
+};
+
+/** Vervielfachte oder verspielte Punkte der Automatenspiele sind keine echte Aufnahme. Dort zählen die getroffenen Felder. */
+const honest = (rec: Recorder, effect: FlowEffect): FlowEffect =>
+  effect.t === 'visitClosed' && effect.seat === rec.seat && !['x01', 'practice', 'countup'].includes(rec.mode) ? { ...effect, score: rec.faces } : effect;
+
 /** Verarbeitet einen Effekt des Ablaufs. Würfe von Gast und Bot ändern nichts. */
-export const record = (rec: Recorder, effect: FlowEffect): Recorder => {
-  const next = apply(rec, effect);
+export const record = (rec: Recorder, raw: FlowEffect): Recorder => {
+  const effect = honest(rec, raw);
+  const done = apply(rec, effect);
+  const faces = facesAfter(rec, raw);
+  const next = faces === done.faces ? done : { ...done, faces };
   const steps = goalById(rec.goalId ?? '')?.count(effect, rec.seat, rec.duel) ?? 0;
   return steps === 0 ? next : { ...next, tally: { ...next.tally, goalSteps: next.tally.goalSteps + steps } };
 };
@@ -189,6 +203,7 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
     },
     leg: { darts: 0, points: 0 },
     visitPoints: 0,
+    faces: 0,
     tally: emptyTally()
   };
   if (state.format.mode !== 'x01' || state.phase === 'unitEnd') return rec;

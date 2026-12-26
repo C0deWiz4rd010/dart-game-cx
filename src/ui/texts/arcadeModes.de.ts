@@ -17,7 +17,7 @@ export const arcadeModesDe = {
     territory: { name: 'Gebietskampf', text: 'Jeder Treffer erobert ein Feld oder baut seine Mauer höher. Das meiste Land gewinnt.' },
     tictac: { name: 'Drei gewinnt', text: 'Die Scheibe ist das Spielfeld. Drei Marken nehmen ein Feld ein, drei Felder in einer Reihe gewinnen.' },
     bomb: { name: 'Bombe', text: 'Alle gegen die Uhr: Triff die goldenen Drähte. Ein roter kostet Zeit.' },
-    jackpot: { name: 'Jackpot', text: 'Jeder Dart zählt mehr, aber immer mehr Felder werden rot. Sichern oder weiter?' },
+    jackpot: { name: 'Jackpot', text: 'Jeder Dart zählt mehr, immer mehr Felder werden rot. Rot oder daneben: Topf weg. Sichern oder weiter?' },
     lucky: { name: 'Glücksfeld', text: 'Jede Runde gilt eine neue Regel, für alle dieselbe.' },
     ladder: { name: 'Leiter und Rutsche', text: 'Doppel zwei Felder, Triple drei. Grün geht hinauf, Rot rutscht ab.' },
     boss: { name: 'Lichterduell', text: 'Acht Runden, das Leuchtfeld zählt vierfach. Der Automat trickst, aber er sagt es vorher an.' }
@@ -44,7 +44,7 @@ export const arcadeModesDe = {
     shot: (name: string, n: number) => `${name} ${you(name) ? 'verlierst' : 'verliert'} ${one(n, 'Leben', 'Leben')}`, out: (name: string) => `${name} ${you(name) ? 'bist' : 'ist'} raus!`
   },
   highscore: { tip: 'Deine drei besten zählen' },
-  runner: { tip: 'Triff das Licht', near: (n: number) => `Knapp! Das Licht war auf ${n}`, far: (n: number) => `Das Licht war auf ${n}` },
+  runner: { tip: 'Triff das Licht', spoken: (n: number, right: boolean, seconds: number) => `Licht beginnt bei ${n} und wandert ${right ? 'im' : 'gegen den'} Uhrzeigersinn, alle ${seconds.toLocaleString('de')} Sekunden ein Feld`, near: (n: number) => `Knapp! Das Licht war auf ${n}`, far: (n: number) => `Das Licht war auf ${n}` },
   memory: { watch: 'Gut merken …', ask: (n: number) => `Wirf Nr. ${n}`, wrong: (place: number, n: number) => `Nr. ${place} war die ${n}` },
   territory: {
     free: (n: number) => (n === 0 ? 'Alles vergeben' : `${one(n, 'Feld', 'Felder')} frei`), taken: (n: number) => `Die ${n} gehört dir`, wall: (n: number) => `Mauer an der ${n} verstärkt`, crack: (n: number) => `Mauer an der ${n} bröckelt`, free1: (n: number) => `Die ${n} ist wieder frei`,
@@ -55,7 +55,7 @@ export const arcadeModesDe = {
     info: (seconds: number, bomb: number) => `${seconds} s · Bombe ${bomb}`, tip: (n: number, all: number) => `Draht ${n} von ${all}`,
     cut: 'Draht durch!', defused: (seconds: number) => `Bombe entschärft! +${seconds} s`, wrong: 'Falscher Draht! −5 s', none: 'Kein Draht getroffen'
   },
-  jackpot: { tip: (times: number, jackpot: number) => `Zählt ×${times} · Jackpot ${jackpot}`, lost: (points: number) => (points > 0 ? `${points} verspielt!` : 'Nichts im Topf'), won: (points: number) => `Jackpot! +${points}` },
+  jackpot: { tip: (times: number, jackpot: number) => `Zählt ×${times} · Jackpot ${jackpot}`, lost: (points: number) => (points > 0 ? `${points} verspielt!` : 'Nichts im Topf'), won: (points: number) => `Jackpot! +${points}`, second: (points: number) => `Zweite Chance! ${points} bleiben` },
   ladder: { up: (n: number) => `Leiter in ${n}`, down: (n: number) => `Rutsche in ${n}`, goal: (n: number) => `Noch ${n} bis ins Ziel`, climbed: (n: number) => `Leiter! Hoch auf ${n}`, slid: (n: number) => `Rutsche! Runter auf ${n}`, at: (n: number) => `Vor auf Feld ${n}`, done: 'Im Ziel!' },
   lucky: {
     doubles: 'Doppel zählt vierfach', even: 'Nur Gerade, doppelt', odd: 'Nur Ungerade, doppelt', small: '1 bis 10 fünffach', flip: 'Verkehrt: Die 1 zählt 20', bull: 'Bull zählt vierfach',

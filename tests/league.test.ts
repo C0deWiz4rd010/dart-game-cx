@@ -11,6 +11,7 @@ import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { positionAt, velocityAt, type FlightPath } from '../src/game/throw/flightPath';
 import { careerDe } from '../src/ui/texts/career.de';
 import { leagueDe } from '../src/ui/texts/league.de';
+import { thrown } from './thrown';
 
 const DAY = '2026-12-26';
 const ME = humanSeat('Du', 'owner');
@@ -32,10 +33,10 @@ describe('Lichterduell', () => {
       const state = bossMode.beginVisit(start(1, seed), 0);
       const { target } = bossRound(state, 0);
       expect(target).toBeGreaterThanOrEqual(9);
-      const lit = bossMode.applyDart(state, 0, dart(`T${target}`));
+      const lit = bossMode.applyDart(state, 0, dart(`T${target}`), thrown());
       expect(lit.state.points[0]).toBe(target * 3 * BOSS_TIMES);
       const other = SEGMENTS.find((n) => n !== target) ?? 0;
-      expect(bossMode.applyDart(state, 0, dart(`S${other}`)).state.points[0]).toBe(other);
+      expect(bossMode.applyDart(state, 0, dart(`S${other}`), thrown()).state.points[0]).toBe(other);
       for (let round = 1; round <= BOSS_ROUNDS; round += 1) expect(bossRound(inRound(state, round), 0)).toEqual(bossRound(inRound(state, round), 1));
       expect(new Set(Array.from({ length: BOSS_ROUNDS }, (_, i) => bossRound(inRound(state, i + 1), 0).target)).size).toBe(BOSS_ROUNDS);
     }

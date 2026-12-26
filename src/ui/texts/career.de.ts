@@ -2,6 +2,7 @@ import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { TierId } from '../../game/career/ladder';
 import { avatarDe } from './avatar.de';
 import { barDe } from './bar.de';
+import { rpgDe } from './rpg.de';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
 
@@ -106,7 +107,7 @@ export const careerDe = {
   /** Namen der Dart-Sets stehen bei den Sets selbst, hier ergibt ihre Kennung `null`. */
   unlockName: (id: string): string | null => {
     const [kind, key] = id.split(':');
-    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
+    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames, teil: rpgDe.bench.parts } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
   },
   daily: {
     title: 'Tagesziel',

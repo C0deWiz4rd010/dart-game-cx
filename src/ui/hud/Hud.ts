@@ -80,6 +80,7 @@ export class Hud {
   private readonly slots: HTMLElement[];
   private readonly sum: HTMLElement;
   private readonly tip: HTMLElement;
+  private readonly spoken: HTMLElement;
   private readonly toast: HTMLElement;
   private readonly toastText: HTMLElement;
   private readonly toastSub: HTMLElement;
@@ -104,8 +105,9 @@ export class Hud {
       <div class="strip">
         <span class="slot"></span><span class="slot"></span><span class="slot"></span>
         <span class="strip__sum" aria-label="${de.hud.sum}"></span>
-        <span class="strip__tip"></span>
+        <span class="strip__tip" aria-hidden="true"></span>
       </div>
+      <p class="spoken sr-only" role="status"></p>
       <ol class="tally" hidden></ol>
       <section class="coach" aria-label="${tutorialDe.tile}" hidden>
         <div aria-live="polite"><small></small><strong></strong><p></p></div>
@@ -137,6 +139,7 @@ export class Hud {
     this.slots = [...root.querySelectorAll<HTMLElement>('.slot')];
     this.sum = find('.strip__sum');
     this.tip = find('.strip__tip');
+    this.spoken = find('.spoken');
     this.toast = find('.toast');
     this.toastText = find('.toast strong');
     this.toastSub = find('.toast span');
@@ -175,6 +178,7 @@ export class Hud {
     });
     put(this.sum, model.sum);
     put(this.tip, model.tip);
+    put(this.spoken, model.spoken ?? model.tip);
     put(this.bank, model.bank);
     this.bank.hidden = model.bank === '';
     this.renderTally(model);
