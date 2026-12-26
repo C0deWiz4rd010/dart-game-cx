@@ -64,6 +64,18 @@ export const quips: Record<string, Lines> = {
     win: ['Das Ergebnis entspricht der Erwartung.', 'Danke. Sehr lehrreich.'],
     lose: ['Interessant. Noch einmal, bitte.', 'Sie lagen außerhalb meines Modells.']
   },
+  lotte: {
+    greet: ['Zeig mir deinen Wurf, ich zeig dir meinen.', 'Eine Runde? Der Automat ist warm.'],
+    good: ['Das verlernt man nicht.', 'Klingt gut, oder? Dieses Piepsen.'],
+    bad: ['Den habe ich dir geschenkt.', 'Na, alte Dame. Konzentration.'],
+    bust: ['Zu viel Schwung.', 'Das kostet eine Münze ins Schwein.'],
+    chance: ['Dafür stehe ich morgens auf.', 'Augen auf, Schulter locker.'],
+    youGood: ['Genau so. Merk dir das Gefühl.', 'Aus dir wird noch was.'],
+    youBad: ['Der Ellbogen war zu früh.', 'Atmen hilft. Wirklich.'],
+    youBust: ['Erst rechnen, dann werfen.', 'Kenne ich. War 1994 im Finale.'],
+    win: ['Dreimal Meisterin, falls du fragst.', 'Gut gekämpft. Noch eine Münze?'],
+    lose: ['Mein Lieblingsschüler. Sag es keinem.', 'Den Wurf hast du von mir.']
+  },
   rex: {
     greet: ['Autogramme gibt’s danach.', 'Du darfst zuschauen. Und werfen.'],
     good: ['Und? Hat’s jemand gefilmt?', 'Rex. Wie immer.'],

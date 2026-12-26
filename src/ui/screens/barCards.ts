@@ -1,4 +1,5 @@
 import { rivalById } from '../../game/ai/roster';
+import { countUpBest } from '../../game/bar/arcadeScores';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { DECOR, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
@@ -16,6 +17,7 @@ import { de } from '../strings.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { quips } from '../texts/quips.de';
+import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard } from './stats';
@@ -145,6 +147,7 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
 };
 
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
+  ...ARCADE_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : boardCard(context)),
   pokale: ({ app, router }) => {
     const { cupsWon, tier } = app.save.career;
@@ -179,7 +182,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return {
       title: barDe.places.tuer,
       text: open ? t.text : t.locked,
-      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), { label: t.go, run: () => router.home() }]
+      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
     };
   },
   turnierplan: (context) => {
@@ -228,6 +231,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, id === 'lotte' ? lotteSays(countUpBest(context.app.save.bests) === null) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

@@ -1,9 +1,10 @@
+import { ARCADE, ARCADE_PLACES, ARCADE_SEATS, ARCADE_VIEW, LOTTE } from './arcade';
 import { PUB_VIEW, type ViewSpace } from './camera';
 import { PUB, type FloorPlan, type Spot } from './floor';
-import { BENCH_Y, KALLE, PLACES, type Place } from './guests';
+import { BENCH_Y, KALLE, PLACES, type Host, type Place } from './guests';
 import { BAR_PLACES, HALL_PLACES, type BarPlace } from './places';
 
-export type SiteId = 'kneipe' | 'halle';
+export type SiteId = 'kneipe' | 'halle' | 'spielhalle';
 
 /** Ein Ort, durch den man gehen kann. */
 export interface Site {
@@ -11,8 +12,8 @@ export interface Site {
   /** Wo die Kamera hindarf. */
   view: ViewSpace;
   places: readonly BarPlace[];
-  /** Wer immer da ist, in der Kneipe Kalle. */
-  host: Place | null;
+  /** Wer immer da ist, in der Kneipe Kalle, in der Spielhalle Lotte. */
+  host: Host | null;
   /** Plätze der übrigen Gäste, vorn die wichtigsten. */
   seats: readonly Place[];
   /** Hier steht man, wenn man vom anderen Ort herüberkommt. */
@@ -85,5 +86,14 @@ export const SITES: Record<SiteId, Site> = {
     // Man kommt aus dem Bühnenausgang und schaut über die Bühne ins Publikum.
     door: { at: { x: -4.6, z: 1.35 }, heading: 1.05 },
     light: { sky: '#e6dcff', ground: '#2a2436', power: 1.2, lamp: '#fff0d8' }
+  },
+  spielhalle: {
+    plan: ARCADE,
+    view: ARCADE_VIEW,
+    places: ARCADE_PLACES,
+    host: LOTTE,
+    seats: ARCADE_SEATS,
+    door: { at: { x: 4.12, z: 0.98 }, heading: -0.9 },
+    light: { sky: '#e3cfff', ground: '#3a1d52', power: 1.2, lamp: '#ffe4f2' }
   }
 };

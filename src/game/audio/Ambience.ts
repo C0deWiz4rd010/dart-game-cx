@@ -2,27 +2,30 @@ import type { Outlets } from './AudioBus';
 import clips from './clips.json';
 
 /** Schleifen, die durchlaufen, und einzelne Aufnahmen. Alles andere berechnet `synth.ts`. */
-export type LoopId = 'kneipe' | 'finale' | 'stimmen';
+export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten';
 export type ShotId = 'jubel' | 'glas';
 type ClipId = LoopId | ShotId;
 
-export type Venue = 'kneipe' | 'halle';
+export type Venue = 'kneipe' | 'halle' | 'spielhalle';
 /** `menu` außerhalb des Matches, `show` bei Auftritt und Ergebnis, `play`, solange geworfen wird. */
 export type Mood = 'menu' | 'show' | 'play';
 
-export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'stimmen'];
+export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'neon', 'stimmen', 'automaten'];
+/** Klänge des Orts selbst. Sie bleiben, wenn die Musik aus ist. */
+const PLACE_IDS: readonly LoopId[] = ['stimmen', 'automaten'];
 const SHOT_IDS: readonly ShotId[] = ['jubel', 'glas'];
 
 /** Beim Werfen tritt die Musik zurück, damit Einschlag und Ring die Hauptrolle behalten. */
 const LEVELS: Record<Venue, Record<Mood, Partial<Record<LoopId, number>>>> = {
   kneipe: { menu: { kneipe: 0.4, stimmen: 0.18 }, show: { kneipe: 0.3, stimmen: 0.32 }, play: { kneipe: 0.13, stimmen: 0.2 } },
-  halle: { menu: { finale: 0.35, stimmen: 0.18 }, show: { finale: 0.45, stimmen: 0.4 }, play: { finale: 0.09, stimmen: 0.28 } }
+  halle: { menu: { finale: 0.35, stimmen: 0.18 }, show: { finale: 0.45, stimmen: 0.4 }, play: { finale: 0.09, stimmen: 0.28 } },
+  spielhalle: { menu: { neon: 0.36, stimmen: 0.08, automaten: 0.42 }, show: { neon: 0.4, stimmen: 0.2, automaten: 0.36 }, play: { neon: 0.13, stimmen: 0.08, automaten: 0.24 } }
 };
 
 /** Welche Schleife wie laut laufen soll. */
 export const mixOf = (venue: Venue, mood: Mood, music: boolean): Partial<Record<LoopId, number>> => {
-  const { stimmen, ...songs } = LEVELS[venue][mood];
-  return music ? { ...songs, stimmen } : { stimmen };
+  const levels = LEVELS[venue][mood];
+  return music ? levels : Object.fromEntries(PLACE_IDS.flatMap((id) => (levels[id] === undefined ? [] : [[id, levels[id]]])));
 };
 
 export interface AmbienceOptions {
@@ -117,7 +120,7 @@ export class Ambience {
   }
 
   private levelOf(id: LoopId): number {
-    return (this.wanted[id] ?? 0) * (id === 'stimmen' ? this.near.voices : this.near.music);
+    return (this.wanted[id] ?? 0) * (PLACE_IDS.includes(id) ? this.near.voices : this.near.music);
   }
 
   shot(id: ShotId, gain: number, rate = 1): void {

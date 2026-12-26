@@ -33,7 +33,7 @@ def loop(x, start, length, blend):
 
 times = {}
 for name, c in CLIPS.items():
-    sound = aud.Sound(os.path.join(SRC, f"{name}.mp3"))
+    sound = aud.Sound(os.path.join(SRC, f"{name}.wav" if c.get("own") else f"{name}.mp3"))
     RATE = int(sound.specs[0])
     x = sound.data().astype(np.float64)
     if c["channels"] == 1:

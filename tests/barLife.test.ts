@@ -5,7 +5,7 @@ import { guestsOf } from '../src/game/bar/guests';
 import { FIGURES, type FigureId } from '../src/game/characters/figures';
 import { clipMs, walkPace } from '../src/game/characters/timing';
 import { createRng } from '../src/game/rules/rng';
-import { talks } from '../src/ui/texts/talks.de';
+import { arcadeTalks, talks } from '../src/ui/texts/talks.de';
 
 const listen = (chatter: Chatter, present: readonly FigureId[], ms: number): TalkEvent[] => {
   const heard: TalkEvent[] = [];
@@ -65,8 +65,15 @@ describe('Gespräche', () => {
     }
   });
 
+  it('auch in der Spielhalle gibt es bei jeder Besetzung genug zu hören', () => {
+    for (let day = 0; day < 5; day += 1) {
+      const present: FigureId[] = ['lotte', ...guestsOf(day).slice(0, 2)];
+      expect(arcadeTalks.filter(({ who }) => who.every((id) => present.includes(id))).length, `${day}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('nennt nur Leute, die es gibt, und bleibt kurz genug für eine Sprechblase', () => {
-    for (const { who, lines } of talks) {
+    for (const { who, lines } of [...talks, ...arcadeTalks]) {
       expect(who.every((id) => id in FIGURES)).toBe(true);
       for (const [, text] of lines) expect(text.length).toBeLessThanOrEqual(48);
     }

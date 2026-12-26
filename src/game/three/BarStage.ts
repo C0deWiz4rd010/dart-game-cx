@@ -26,6 +26,7 @@ import { CupBoard, type CupNotice } from './CupBoard';
 import type { DartModelCache } from './dartFactory';
 import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { createFootShadow } from './room';
+import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 
 /** Kalle eingerechnet. */
 const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
@@ -85,6 +86,8 @@ export interface BarCall {
   decor: readonly Decor[];
   /** Turnierplan an der Wand der Halle. */
   cup: CupNotice | null;
+  /** Bestenliste an der Wand der Spielhalle. */
+  scores: ScoreNotice | null;
 }
 
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
@@ -116,6 +119,7 @@ export class BarStage {
   private readonly lamp = new THREE.DirectionalLight('#ffffff', 1.35);
   private readonly sky = new THREE.HemisphereLight();
   private readonly cupBoard = new CupBoard();
+  private readonly scoreBoard = new ScoreBoard();
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
   private readonly game: BarGame;
@@ -160,7 +164,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.cupBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.decor.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
@@ -184,18 +188,20 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, decor, cup }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, game, honours, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
     const site = SITES[where];
     const { host, seats, door } = site;
     const moved = site !== this.site;
     this.site = site;
     this.light();
     this.planned = GUEST_COUNT[tier];
-    this.company = [...(host ? [{ id: 'kalle' as FigureId, spec: FIGURES.kalle, place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
+    this.company = [...(host ? [{ id: host.who, spec: FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
     if (cup) this.cupBoard.show(cup);
     else this.cupBoard.clear();
+    if (scores) this.scoreBoard.show(scores);
+    else this.scoreBoard.clear();
     this.chatter = new Chatter(talks, Math.random);
     this.lines = game;
     this.game.reset();
@@ -256,6 +262,7 @@ export class BarStage {
     this.shiftTo.set(0, 0);
     this.decor.clear();
     this.cupBoard.clear();
+    this.scoreBoard.clear();
     this.gestureMs = 0;
     this.group.removeFromParent();
     void this.library.trim();
@@ -360,6 +367,8 @@ export class BarStage {
   /** Stimmen und Musik je nach Standort, 1 ist die übliche Lautstärke. */
   get hearing(): { voices: number; music: number } {
     const { x, z } = this.walker.at;
+    // Zwischen den Automaten ist es überall gleich laut.
+    if (this.site === SITES.spielhalle) return { voices: 1, music: 1 };
     // In der Halle kommt alles vom Publikum vor der Bühne.
     if (this.site !== SITES.kneipe) return { voices: THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(z, 0.5, 3.4), 0.5, 3.4, 1, 1.9), music: 1 };
     const toBox = Math.hypot(x - JUKEBOX.x, z - JUKEBOX.z);

@@ -12,7 +12,11 @@ const places: Record<PlaceId, string> = {
   turnierplan: 'Turnierplan',
   pokal: 'Pokal',
   publikum: 'Publikum',
-  ausgang: 'Ausgang'
+  ausgang: 'Ausgang',
+  strikeomat: 'Strike-O-Mat',
+  gewinne: 'Gewinntheke',
+  training: 'Trainingsecke',
+  bestenliste: 'Bestenliste'
 };
 
 /** Name und ein Satz von Kalle. */
@@ -81,8 +85,8 @@ export const barDe = {
   darts: { text: 'Deine Pfeile und was es sonst noch gibt.', go: 'Koffer öffnen' },
   mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
-  door: { text: 'Drinnen ist es wärmer.', locked: 'Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe' },
-  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle' },
+  door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
+  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone' },
   hall: {
     noCup: 'Das nächste Turnier wartet auf dich.',
     ready: 'Die Bühne gehört dir. Fordere die Stadt heraus.',

@@ -1,7 +1,7 @@
-import type { FigureId } from '../characters/figures';
+import { FIGURES, type FigureId } from '../characters/figures';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang';
+export type PlaceId = 'scheibe' | 'pokale' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste';
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
@@ -39,8 +39,7 @@ export const HALL_PLACES: readonly BarPlace[] = [
   { id: 'ausgang', at: { x: -5, y: 1.2, z: 0 }, r: 0.55, sign: 2.6, stand: { x: -5, z: 1.1 } }
 ];
 
-const PLACE_IDS: ReadonlySet<string> = new Set([...BAR_PLACES, ...HALL_PLACES].map(({ id }) => id));
-export const isPlace = (id: TargetId): id is PlaceId => PLACE_IDS.has(id);
+export const isPlace = (id: TargetId): id is PlaceId => !(id in FIGURES);
 
 /** So nah am Standpunkt lässt sich etwas ohne weiteren Weg benutzen. */
 const NEAR_M = 0.8;

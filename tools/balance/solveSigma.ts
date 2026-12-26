@@ -1,4 +1,4 @@
-import { RIVALS, type RivalSpec } from '../../src/game/ai/roster';
+import { ARCADE_RIVALS, RIVALS, type RivalSpec } from '../../src/game/ai/roster';
 import { SIGMA_TABLE } from '../../src/game/ai/skill';
 import { SOFT, STEEL, type BoardId, type BoardSpec } from '../../src/game/rules/board';
 import { measureAverage } from './simulateLegs';
@@ -18,12 +18,14 @@ const solve = (rival: RivalSpec, legs: number, board: BoardSpec): RivalSpec => {
   return { ...rival, sigmaMm, softSigmaMm: sigmaMm };
 };
 
-/** `part` teilt die Arbeit auf mehrere Läufe auf, z. B. `0/2` und `1/2`. */
+/** `part` teilt die Arbeit auf mehrere Läufe auf, z. B. `0/2` und `1/2`. Statt dessen geht auch die Kennung eines Gegners. */
 export const run = (legs: number, boardId: BoardId = 'steel', part = '0/1'): void => {
   const board = boardId === 'soft' ? SOFT : STEEL;
-  const [own, parts] = part.split('/').map(Number);
+  const only = part.includes('/') ? null : part;
+  const [own, parts] = only ? [0, 1] : part.split('/').map(Number);
   let index = 0;
   const report = (rival: RivalSpec, label: string): void => {
+    if (only && rival.id !== only) return;
     index += 1;
     if (index % parts !== own) return;
     const solved = solve(rival, legs, board);
@@ -34,5 +36,5 @@ export const run = (legs: number, boardId: BoardId = 'steel', part = '0/1'): voi
     const traits = { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'normal' } as const;
     report({ id: 'neutral', name: '', strength: average, sigmaMm: 0, softSigmaMm: 0, dart: '', traits }, 'Tabelle');
   }
-  for (const rival of RIVALS) report(rival, rival.id);
+  for (const rival of [...RIVALS, ...ARCADE_RIVALS]) report(rival, rival.id);
 };

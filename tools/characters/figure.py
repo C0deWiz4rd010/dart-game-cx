@@ -548,7 +548,7 @@ class Body:
             flat = p.reshape(-1, 3)
             return spirals(flat).reshape(p.shape[:-1])
 
-        self.add("hair", "hair", self.skull_shell(0.008, self.hairline(), None, self.ear_gaps() + curls), 0.004, 1900, kind="hair", fine=fine)
+        self.add("hair", "hair", self.skull_shell(0.008, self.hairline(), None, self.ear_gaps() + curls), 0.004, self.s.get("hairTris", 1900), kind="hair", fine=fine)
 
     # -- Kappe ------------------------------------------------------------
     CAP_TILT = (0.0, 0.16, 1.0)
@@ -1392,6 +1392,56 @@ class Body:
         self.emblem("krone", 0.0, self.waist - 0.014, 0.034, "metal", 0.024, "metal")
         self.cuffs("trim", 1.86, 0.022, 0.09, "cotton")
         self.bare_arms(1.75, 940)
+
+    def outfit_lederweste(self):
+        """Lotte: offene Lederweste mit Fransennaht und Ansteckern, Bandshirt, Münzgürtel mit Tasche und Münzröhren."""
+        self.trousers(grow=0.014, tris=850)
+        self.shoes()
+        self.shirt("shirt", 0.009, 0.66, 0.85, neck=0.012, tris=600, tucked=True)
+        self.collar("shirt", 0.0085, rib=True)
+        self.emblem("stern", 0, 1.12, 0.05, "accent", 0.0125)
+        t = self.s["torso"]
+        low = self.waist + 0.012
+        prims = self.torso() + self.skirt()
+        clips = [plane(self.at(0, 0, low), (0, 0.08, -1), 0.01), self.hole(self.at(0, 0, 1.285), t["neck"] * 1.5, 0.1)]
+        for side, sx in (("R", -1), ("L", 1)):
+            a = self.j(f"upperArm_{side}")
+            clips.append(cone(a + (-sx * 0.006, 0, 0.034), a + (sx * 0.12, 0, -0.1), 0.082, 0.12, None, 0.01, "cut"))
+        lift = self.lift
+        opening = plane((0, 0, 0), (0, 0, 0), 0.007)
+        opening.fn = lambda p: np.where(p[..., 1] < 0, 0.05 + 0.1 * np.clip(p[..., 2] - lift - 0.98, 0, 0.4) - np.abs(p[..., 0]), -9.0)
+        clips.append(opening)
+        shell = Field(self.torso(), 0.021)
+        stitch = lambda p: 0.0014 * np.exp(-((opening.fn(p) + 0.012) / 0.0016) ** 2) * np.clip(np.sin(p[..., 2] * 700) * 3 + 1, 0, 1) * (p[..., 1] < 0)
+        seams = [stitch, ring(self.at(0, 0, low + 0.016), (0, 0, 1), count=150)]
+        for sx in (-1, 1):
+            # Schulterpasse und Brusttasche
+            seams.append(groove([self.on_front(shell, sx * x, 1.2) for x in (0.075, 0.1, 0.125)], 0.005, 0.0026))
+            pocket = [self.on_front(shell, sx * x, z) for x, z in ((0.078, 1.04), (0.12, 1.045))]
+            seams += [groove(pocket, 0.006, 0.0032), stitches([q + (0, 0, -0.01) for q in pocket])]
+        back = self.s["torso"]["chest"][1] + 0.021
+        seams.append(groove([self.at(x, back, 1.19) for x in (-0.09, 0, 0.09)], 0.005, 0.0026))
+        self.add("weste", "vest", Field(prims, 0.021, clips, self.folds([(self.at(sx * 0.1, -0.05, 1.0), (0.5 * sx, 0, 1), 0.0035, 18, 0.09) for sx in (-1, 1)])), 0.005, 800, 0.03, kind="leather", fine=total(self.creases(0.8), *seams))
+        # Anstecker: Pfeilspitze, Scheibe, Smiley
+        pins = [ball(self.on_front(shell, x, z) + (0, -0.001, 0), (r, 0.0045, r), "chest", 0.001) for x, z, r in ((0.082, 1.145, 0.0125), (0.112, 1.115, 0.01))]
+        self.add("pins", "accent", Field(pins), 0.0022, 80, 0.05, kind="plain", density=1.2)
+        badge = [ball(self.on_front(shell, -0.095, 1.13) + (0, -0.001, 0), (0.0155, 0.004, 0.0155), "chest", 0.001)]
+        self.add("abzeichen", "metal", Field(badge), 0.0022, 90, 0.05, kind="metal", density=1.2, fine=ring(self.on_front(shell, -0.095, 1.13), (0, 1, 0), 0.0, kind="groove", width=0.003, depth=0.001))
+        # Münzgürtel: Ledertasche rechts, Wechsler mit vier Röhren links
+        self.belt("dark", grow=0.021)
+        hips = Field(self.trunk(), 0.021)
+        z = self.waist - 0.05
+        c = self.on_front(hips, -0.088, z) + (0, -0.012, 0)
+        bag = [ball(c, (0.042, 0.022, 0.046), "hips", 0.008, power=4)]
+        flap = [groove([c + (-0.04, -0.022, 0.004), c + (0, -0.026, -0.012), c + (0.04, -0.022, 0.004)], 0.005, 0.003)]
+        self.add("tasche", "trim", Field(bag), 0.0035, 180, 0.05, kind="leather", fine=total(*flap, stitches([c + (-0.036, -0.022, 0.012), c + (0, -0.026, -0.004), c + (0.036, -0.022, 0.012)])))
+        self.add("knopf", "metal", Field([ball(c + (0, -0.024, -0.016), (0.007, 0.004, 0.007), "hips", 0.001)]), 0.0022, 40, 0.05, kind="metal")
+        m = self.on_front(hips, 0.085, z) + (0, -0.01, 0)
+        tubes = [cone(m + (dx, 0, -0.03), m + (dx, 0, 0.03), 0.0105, 0.0105, "hips", 0.002) for dx in (-0.033, -0.011, 0.011, 0.033)]
+        coins = lambda p: 0.0011 * np.sin(p[..., 2] * 1000)
+        self.add("wechsler", "metal", Field(tubes), 0.0026, 220, 0.05, kind="metal", fine=coins)
+        self.sweatband("R", "accent")
+        self.bare_arms(0.4, 820)
 
     # -- Zubehör --------------------------------------------------------------
     def acc_brille(self):

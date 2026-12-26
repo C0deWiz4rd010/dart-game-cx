@@ -49,7 +49,7 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
-const siteOf = (id: RoomId): SiteId => (id.startsWith('halle') ? 'halle' : 'kneipe');
+const siteOf = (id: RoomId): SiteId => id.replace('-bar', '') as SiteId;
 
 /** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
 const KEY_POWER = 2.6;
@@ -254,6 +254,7 @@ export class BoardScene {
   }
 
   private moveCrowd(dtMs: number): void {
+    if (!this.options.reducedMotion) this.room?.animate(dtMs, this.cheerLevel * Math.min(1, this.cheerMs / 900));
     if (this.cheerMs <= 0) return;
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
     const t = (CHEER_MS - this.cheerMs) / 1000;
@@ -567,6 +568,7 @@ export class BoardScene {
     this.bar.calm = this.options.reducedMotion;
     this.bar.update(dtMs);
     this.moveCrowd(dtMs);
+    if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
   }
 
   animate(dtMs: number): void {

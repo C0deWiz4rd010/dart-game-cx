@@ -111,12 +111,12 @@ describe('Ambience', () => {
   });
 
   it('beim Werfen ist die Musik leiser als im Menü und beim Auftritt, ohne Musik bleiben die Stimmen', () => {
-    for (const [venue, song] of [['kneipe', 'kneipe'], ['halle', 'finale']] as const) {
+    for (const [venue, song] of [['kneipe', 'kneipe'], ['halle', 'finale'], ['spielhalle', 'neon']] as const) {
       const at = (mood: 'menu' | 'show' | 'play'): number => mixOf(venue, mood, true)[song] ?? 0;
       expect(at('play')).toBeGreaterThan(0);
       expect(at('play')).toBeLessThanOrEqual(at('show') / 2);
       expect(at('play')).toBeLessThanOrEqual(at('menu') / 2);
-      expect(Object.keys(mixOf(venue, 'play', false))).toEqual(['stimmen']);
+      expect(Object.keys(mixOf(venue, 'play', false))).toEqual(venue === 'spielhalle' ? ['stimmen', 'automaten'] : ['stimmen']);
     }
   });
 
@@ -213,6 +213,6 @@ describe('Ambience', () => {
     ctx.state = 'suspended';
     ambience.shot('jubel', 0.4);
     expect(sources).toHaveLength(count);
-    expect(LOOP_IDS).toHaveLength(3);
+    expect(LOOP_IDS).toHaveLength(5);
   });
 });

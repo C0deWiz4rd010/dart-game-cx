@@ -86,7 +86,8 @@ export const de = {
     kalle: { title: 'Der Wirt persönlich', text: 'Zielt immer auf die Triple 20, auch wenn etwas anderes klüger wäre.' },
     bruno: { title: 'Schmied mit Nervenflattern', text: 'Stark im Punkten. Auf das letzte Doppel zittert ihm die Hand.' },
     selma: { title: 'Rechnet jeden Wurf aus', text: 'Kühl, genau, immer gleich gut. Fehler macht sie selten, Pausen nie.' },
-    rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' }
+    rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' },
+    lotte: { title: 'Chefin der Strike Zone', text: 'War dreimal Meisterin. Heute führt sie die Spielhalle und trainiert, wer sich traut.' }
   } as Record<string, { title: string; text: string }>,
   graphics: {
     lost: 'Die Grafik wurde unterbrochen',
