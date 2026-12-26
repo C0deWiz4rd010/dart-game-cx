@@ -63,6 +63,8 @@ export class AudioBus {
   private graph: { ctx: AudioContext; dry: GainNode; room: GainNode; reverb: ConvolverNode; wet: GainNode; master: GainNode } | null = null;
   private broken = false;
   private enabled = true;
+  private readonly queued = new Set<SoundId>();
+  private arcade = false;
   private held = false;
   /** Zuletzt wurde Anhalten verlangt. `ctx.state` meldet das erst verspätet. */
   private asleep = false;
@@ -88,7 +90,7 @@ export class AudioBus {
     if (!this.graph) {
       try {
         this.graph = this.build(this.createContext());
-        for (const id of SOUND_IDS) this.enqueue(id);
+        this.enqueueAll();
         this.applySpace();
         const { ctx, master, room } = this.graph;
         this.safely(() => {
@@ -211,6 +213,21 @@ export class AudioBus {
     limiter.connect(master);
     master.connect(ctx.destination);
     return { ctx, dry, room, reverb, wet, master };
+  }
+
+  /** Klänge des Automaten kosten rund 2 MB und kommen erst dazu, wenn einer da ist. */
+  prepareArcade(): void {
+    if (this.arcade) return;
+    this.arcade = true;
+    if (this.graph) this.enqueueAll();
+  }
+
+  private enqueueAll(): void {
+    for (const id of SOUND_IDS) {
+      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.arcade)) continue;
+      this.queued.add(id);
+      this.enqueue(id);
+    }
   }
 
   private enqueue(id: SoundId): void {

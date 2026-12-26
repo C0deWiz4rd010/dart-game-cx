@@ -187,7 +187,7 @@ describe('Münzen und Freischaltungen', () => {
 
   it('jede Freischaltung ist erreichbar', () => {
     let save = winCup(cityPlayer());
-    for (let i = 0; i < 60; i += 1) save = win(save, 'heinz');
+    for (let i = 0; i < 90; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {
       if (price > 0) save = { ...save, wallet: buy(save, id) ?? save.wallet };
     }

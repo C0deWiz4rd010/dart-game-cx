@@ -8,10 +8,12 @@ import { FLIGHT_LENGTH, FLIGHT_WIDTH, GRIP_Z } from './dartShape';
 // Spitze im Ursprung, vorne = +Z, Körper entlang −Z.
 
 const RADIAL = 20;
+/** Mitte des Schafts in den gebackenen Bildern. */
+const PLASTIC_U = 0.88;
 
 /** Spitze, Barrel und Schaft in einem Stück. u läuft über die Länge, v einmal um den Umfang. */
-const bodyGeometry = ({ body, stops }: DartForm, set: DartSet): THREE.BufferGeometry => {
-  const colours = [set.tip.surface.color, set.barrel.surface.color, set.shaft.color].map((hex) => new THREE.Color(hex));
+const bodyGeometry = ({ body, stops }: DartForm, set: DartSet, soft: boolean): THREE.BufferGeometry => {
+  const colours = [soft ? set.shaft.color : set.tip.surface.color, set.barrel.surface.color, set.shaft.color].map((hex) => new THREE.Color(hex));
   const position: number[] = [];
   const normal: number[] = [];
   const tangent: number[] = [];
@@ -28,7 +30,8 @@ const bodyGeometry = ({ body, stops }: DartForm, set: DartSet): THREE.BufferGeom
       normal.push(k * c, k * s, k * slope);
       // Ohne eigene Tangenten verzerrt die ungleiche Aufteilung der Textur das gebackene Relief.
       tangent.push(k * slope * c, k * slope * s, -k, 1);
-      uv.push(bodyU(stops, d), i / RADIAL);
+      // Die Kunststoffspitze hat Farbe und Glanz vom Schaft, nicht vom Stahl.
+      uv.push(soft && d < stops[1] ? PLASTIC_U : bodyU(stops, d), i / RADIAL);
       colour.push(tint.r, tint.g, tint.b);
       if (row === 0 || i === RADIAL) continue;
       const here = row * (RADIAL + 1) + i;
@@ -69,12 +72,12 @@ export interface DartGeometry {
 }
 
 /** Reine Geometrie ohne DOM, dadurch in Node testbar. */
-export const buildDartGeometry = (set: DartSet): DartGeometry => {
-  const form = dartForm(set);
+export const buildDartGeometry = (set: DartSet, soft = false): DartGeometry => {
+  const form = dartForm(set, soft);
   const wings = [0, 1, 2, 3].map((i) => wingGeometry(form, Math.PI / 4 + (i * Math.PI) / 2));
   const flight = mergeGeometries(wings);
   wings.forEach((wing) => wing.dispose());
-  return { body: bodyGeometry(form, set), flight };
+  return { body: bodyGeometry(form, set, soft), flight };
 };
 
 export interface DartView {
@@ -111,6 +114,8 @@ const loadPictures = async (id: string): Promise<Pictures> => {
 
 /** Teilt Geometrie und Material zwischen gleichen Darts und wirft nur die ältesten unbenutzten weg. */
 export class DartModelCache {
+  /** Am Automaten bekommen alle Darts eine Kunststoffspitze. */
+  soft = false;
   private readonly entries = new Map<string, CacheEntry>();
   private readonly pictures = new Map<string, Promise<Pictures>>();
 
@@ -120,7 +125,7 @@ export class DartModelCache {
 
   /** Hand und Scheibe liegen in verschiedenen Szenen. Teilten sie ein Material, wechselte es in jedem Bild das Programm. */
   acquire(set: DartSet, place: 'hand' | 'board' = 'board'): DartView {
-    const key = `${place}|${set.id}`;
+    const key = `${place}|${set.id}${this.soft ? '|soft' : ''}`;
     const entry = this.entries.get(key) ?? this.create(set);
     entry.users += 1;
     // Zuletzt benutzte stehen hinten.
@@ -153,7 +158,7 @@ export class DartModelCache {
   private create(set: DartSet): CacheEntry {
     const entry: CacheEntry = {
       set,
-      geometry: buildDartGeometry(set),
+      geometry: buildDartGeometry(set, this.soft),
       body: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.36 }),
       flight: new THREE.MeshStandardMaterial({ color: set.flight.colors.ground, metalness: 0, roughness: 0.42, side: THREE.DoubleSide }),
       users: 0,
@@ -206,6 +211,12 @@ export class DartModelCache {
     if (maps.flight) {
       flight.map = maps.flight;
       flight.color.set('#ffffff');
+      const { glow = 0 } = set.flight;
+      if (glow > 0) {
+        flight.emissiveMap = maps.flight;
+        flight.emissive.set('#ffffff');
+        flight.emissiveIntensity = glow;
+      }
       flight.needsUpdate = true;
     }
   }

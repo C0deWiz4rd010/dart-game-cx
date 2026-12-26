@@ -24,7 +24,9 @@ const tip = (r: number): Profile => [[0, 0.00005], [0.006, r * 0.62], [0.014, r]
 export const TIP_PROFILES = {
   classic: tip(0.0011),
   needle: tip(0.0009),
-  grip: tip(0.0012)
+  grip: tip(0.0012),
+  /** Kunststoff für den Automaten: vorn dünn genug für die Löcher, hinten ein kräftiger Kragen. */
+  soft: [[0, 0.0003], [0.003, 0.0009], [0.011, 0.0012], [0.02, 0.0015], [0.0225, 0.0024], [0.0275, 0.0026], [0.03, 0.0019]]
 } as const;
 
 /** Umriss eines Flügels: Länge ab dem Beginn des Flights, Breite ab der Achse. */

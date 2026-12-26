@@ -344,6 +344,8 @@ def sheet():
     for s in data["sets"]:
         px = oiio.ImageBuf(os.path.join(assets, f"{s['id']}-bild.webp")).get_pixels(oiio.FLOAT)
         tiles.append(px[..., :3] * 1.0 + (1 - px[..., 3:4]) * np.array([0.115, 0.115, 0.125]))
+    while len(tiles) % 4:
+        tiles.append(np.ones_like(tiles[0]) * np.array([0.115, 0.115, 0.125]))
     rows = [np.concatenate(tiles[i:i + 4], 1) for i in range(0, len(tiles), 4)]
     c.save_image(os.path.join(opt.root, "docs/reviews/blender/darts-fein.webp"), np.concatenate(rows, 0), 88)
 

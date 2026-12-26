@@ -77,14 +77,15 @@ const rounded = (outline: Profile): Profile =>
     return [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [0, 1].map((axis) => (1 - t) ** 2 * from[axis] + 2 * t * (1 - t) * [x, y][axis] + t * t * to[axis]) as [number, number]);
   });
 
-export const dartForm = (set: DartSet): DartForm => {
+/** `soft` tauscht die Stahlspitze gegen eine aus Kunststoff. Länge und Schwerpunkt bleiben gleich. */
+export const dartForm = (set: DartSet, soft = false): DartForm => {
   const barrel: Profile = BARREL_OUTLINES[set.barrel.outline];
   const barrelEnd = barrel[barrel.length - 1][0];
   const shaft: Profile = SHAFT_SHAPES[set.shaft.shape];
   const flightStart = barrelEnd + set.shaft.lengthMm / 1000;
   const end = flightStart + SLOT + 0.0005;
   const body = smooth([
-    ...TIP_PROFILES[set.tip.shape].filter(([d]) => d < BARREL_START),
+    ...TIP_PROFILES[soft ? 'soft' : set.tip.shape].filter(([d]) => d < BARREL_START),
     ...barrel,
     ...shaft.slice(1).map(([share, r]) => [barrelEnd + share * (flightStart - barrelEnd), r] as const),
     [flightStart + SLOT, 0.0026],

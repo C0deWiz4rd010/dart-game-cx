@@ -418,6 +418,7 @@ export class BoardScene {
     }
     this.boardId = id;
     const soft = id === 'soft';
+    this.darts.soft = soft;
     this.board.group.visible = !soft;
     if (this.led) this.led.group.visible = soft;
     const back = soft ? SOFT.ocheM - STEEL.ocheM : 0;

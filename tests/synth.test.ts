@@ -6,7 +6,7 @@ import { createRng } from '../src/game/rules/rng';
 import { BARREL_TYPES, throwParams } from '../src/game/throw/dartStats';
 import { attackMs, centroid, decayMs, levels, loudness, peakOf, powerSpectrum, share, similarity, tonality } from './spectrum';
 
-const IMPACTS: SoundId[] = ['thud', 'wire', 'bounce', 'nextToDart', 'numberRing', 'wall', 'pull'];
+const IMPACTS: SoundId[] = ['thud', 'wire', 'bounce', 'nextToDart', 'numberRing', 'wall', 'pull', 'hole', 'slide', 'softBounce', 'foam'];
 const render = (id: SoundId, seed: number): Float32Array => bake(SOUNDS[id].create(createRng(seed), SOUNDS[id].rate));
 const variantsOf = (id: SoundId): Float32Array[] => Array.from({ length: SOUNDS[id].variants }, (_, v) => render(id, variantSeed(id, v)));
 const mean = (values: number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -192,6 +192,29 @@ describe('Klänge unterscheiden sich wie ihre Vorbilder', () => {
   });
 });
 
+describe('Klänge des Automaten', () => {
+  it('Kunststoff klackt heller und kürzer als Sisal, Schaumstoff schluckt', () => {
+    expect(measure('hole', centroid)).toBeGreaterThan(measure('thud', centroid) * 1.25);
+    expect(measure('foam', centroid)).toBeLessThan(measure('hole', centroid) * 0.7);
+    // Erst schabt es, dann klackt es: Die Mitte des Klangs liegt später.
+    const middle = (id: SoundId): number => measure(id, (s, sr) => s.reduce((sum, v, i) => sum + v * v * i, 0) / s.reduce((sum, v) => sum + v * v, 0) / sr);
+    expect(middle('slide')).toBeGreaterThan(middle('hole') + 0.015);
+    const loud = (id: SoundId): number => measure(id, (s, sr) => loudness(s, sr));
+    expect(Math.abs(loud('hole') - loud('thud'))).toBeLessThan(4);
+    // Der Piepser meldet, der Einschlag führt. Abgespielt wird er noch einmal 2,5 dB leiser.
+    for (const id of ['beepMiss', 'beepSingle', 'beepDouble', 'beepTriple', 'beepBull'] as const) expect(loud('hole') - loud(id), id).toBeGreaterThan(0);
+  });
+
+  it('fällt so lange wie der gezeichnete Pfeil', () => {
+    const { rate } = SOUNDS.softBounce;
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const first = levels(render('softBounce', seed), rate, 5).map((v, i) => ({ v, ms: i * 5 })).find(({ v, ms }) => ms >= 200 && v > 0.02);
+      expect(first?.ms).toBeGreaterThanOrEqual(595);
+      expect(first?.ms).toBeLessThanOrEqual(665);
+    }
+  });
+});
+
 describe('Wahl des Einschlagklangs', () => {
   const t20 = { kind: 'stuck', field: fieldById('T20'), score: 60, point: aimPoint('T20') } as const;
   const base: Impact = { settled: t20, wireDistanceMm: 5, nearestStuckMm: Infinity, speedMs: 6, weightG: 23 };
@@ -206,6 +229,20 @@ describe('Wahl des Einschlagklangs', () => {
     expect(id({ settled: { kind: 'off', field: MISS_FIELD, score: 0, point: { x: 300, y: 0 } } })).toBe('wall');
     expect(id(outside(198))).toBe('numberRing');
     expect(id(outside(178))).toBe('thud');
+  });
+
+  it('am Automaten entscheiden Loch, Steg und Schaumstoff, dazu piept der Ring', () => {
+    const soft = (change: Partial<Impact>): SoundId[] => impactSounds({ ...base, board: 'soft', wireDistanceMm: 1, ...change }).map((sound) => sound.id);
+    const on = (field: Parameters<typeof fieldById>[0]) => ({ settled: { ...t20, field: fieldById(field) } });
+    expect(soft({})).toEqual(['hole', 'beepTriple']);
+    expect(soft({ settled: { ...t20, slid: true } })).toEqual(['slide', 'beepTriple']);
+    expect(soft({ nearestStuckMm: 5 })[0]).toBe('nextToDart');
+    expect(soft(on('S5'))[1]).toBe('beepSingle');
+    expect(soft(on('D16'))[1]).toBe('beepDouble');
+    expect(soft(on('D25'))[1]).toBe('beepBull');
+    expect(soft({ settled: { ...t20, kind: 'bounce', score: 0 } })).toEqual(['softBounce', 'beepMiss']);
+    expect(soft({ settled: { ...t20, field: MISS_FIELD, score: 0 } })).toEqual(['foam', 'beepMiss']);
+    expect(soft({ settled: { ...t20, kind: 'off', field: MISS_FIELD, score: 0 } })).toEqual(['wall', 'beepMiss']);
   });
 
   it('schneller ist lauter und etwas heller, schwerer ist tiefer, nie unnatürlich', () => {

@@ -17,7 +17,23 @@ export type SoundId =
   | 'bust'
   | 'win'
   | 'applause'
-  | 'step';
+  | 'step'
+  // Am Automaten
+  | 'hole'
+  | 'slide'
+  | 'softBounce'
+  | 'foam'
+  | 'beepMiss'
+  | 'beepSingle'
+  | 'beepDouble'
+  | 'beepTriple'
+  | 'beepBull'
+  | 'arcadeMax'
+  | 'arcadeWin'
+  | 'arcadeBust'
+  | 'arcadeTurn'
+  | 'coin'
+  | 'key';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -511,6 +527,141 @@ const applause = (rng: Rng, sr: number): Track => {
   return finish(track, 0.28, { fadeOut: 0.15 });
 };
 
+// --- Automat ---------------------------------------------------------------
+
+/** Dünner Kunststoff vor einem hohlen Kasten. */
+const PLASTIC: readonly Partial[] = [
+  [236, 0.55, 0.016],
+  [412, 0.6, 0.011],
+  [845, 0.8, 0.006],
+  [1490, 1, 0.0042],
+  [2380, 0.6, 0.003],
+  [3650, 0.25, 0.002]
+];
+
+const addPlastic = (track: Track, at: number, level: number): void => {
+  const { rng } = track;
+  const tune = vary(rng, 0.09);
+  for (const [hz, amp, tau] of PLASTIC) addTone(track, at, [hz * tune * vary(rng, 0.05), level * amp * vary(rng, 0.3), tau * vary(rng, 0.2)], { attack: 0.0004, drop: 0.03 });
+  addNoise(track, at, level * 1.6, { attack: 0.0003, tau: 0.0018, length: 0.012, hz: 2100 * tune, q: 0.7 });
+};
+
+/** Die Spitze klackt ins Loch, dahinter schließt die Schaltmatte. */
+const addHole = (track: Track, at: number, level: number): void => {
+  addPlastic(track, at, level);
+  addPlastic(track, at + between(track.rng, 0.007, 0.012), level * between(track.rng, 0.3, 0.45));
+};
+
+const hole = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.16);
+  addHole(track, 0, 1);
+  return finish(track, 0.88, { loud: 0.1 });
+};
+
+const slide = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.22);
+  const scrape = between(rng, 0.032, 0.05);
+  addPlastic(track, 0, 0.5);
+  addNoise(track, 0.002, 1.5, { attack: 0.003, tau: 1e3, length: scrape, hz: between(rng, 2300, 3300), q: 1.4, shape: grains(rng, scrape, 16, 0.0016) });
+  addHole(track, scrape + 0.004, 0.9);
+  return finish(track, 0.88, { loud: 0.1 });
+};
+
+/** Prallt vom Steg ab und fällt auf die Wurfmatte. Fallzeit wie beim Abpraller vom Draht. */
+const softBounce = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1);
+  addPlastic(track, 0, 1);
+  let at = between(rng, 0.6, 0.66);
+  let level = 0.75;
+  for (let i = 0; i < 3; i += 1) {
+    addNoise(track, at, level * 3, { attack: 0.001, tau: 0.011, length: 0.06, hz: between(rng, 210, 330), q: 0.8, type: 'low' });
+    addMetal(track, at, level * 0.35, BARREL);
+    at += between(rng, 0.06, 0.12) * (1 - i * 0.25);
+    level *= between(rng, 0.35, 0.55);
+  }
+  return finish(track, 0.4);
+};
+
+/** Dumpf im Fangring. */
+const foam = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.16);
+  const tune = vary(rng, 0.1);
+  for (const [hz, amp, tau] of [[165, 0.7, 0.02], [290, 1, 0.014], [470, 0.6, 0.009]] as const) addTone(track, 0, [hz * tune * vary(rng, 0.06), amp, tau * vary(rng, 0.2)], { attack: 0.0014, drop: 0.08 });
+  addNoise(track, 0, 3, { attack: 0.0014, tau: 0.011, length: 0.07, hz: 620 * tune, q: 0.7, type: 'low' });
+  return finish(track, 0.7, { loud: 0.085 });
+};
+
+/** Weiches Rechteck wie aus einem alten Klangchip: ungerade Obertöne mit gerader Lautstärke und sauberen Kanten. */
+const addBeep = ({ out, sr, jobs }: Track, at: number, hz: number, level: number, length: number, to = hz): void => {
+  jobs.push(() => {
+    const start = Math.round(at * sr);
+    const count = Math.min(out.length - start, Math.round(length * sr));
+    const edge = Math.min(count / 3, 0.004 * sr);
+    let phase = 0;
+    for (let i = 0; i < count; i += 1) {
+      phase += (TAU * (hz + ((to - hz) * i) / count)) / sr;
+      const wave = Math.sin(phase) + Math.sin(3 * phase) * 0.28 + Math.sin(5 * phase) * 0.11;
+      out[start + i] += wave * level * Math.min(1, i / edge, (count - i) / edge) * (1 - (0.45 * i) / count);
+    }
+  });
+};
+
+type Beep = readonly [at: number, hz: number, length: number, level?: number, to?: number];
+
+const chip =
+  (seconds: number, peak: number, beeps: readonly Beep[]) =>
+  (rng: Rng, sr: number): Track => {
+    const track = createTrack(rng, sr, seconds);
+    // Der Lautsprecher im Kasten hat wenig Bass und einen kleinen Schlag beim Einschalten.
+    addNoise(track, 0, 0.05, { attack: 0.0005, tau: 0.0015, length: 0.008, hz: 1800, q: 0.6 });
+    for (const [at, hz, length, level = 1, to] of beeps) addBeep(track, at, hz, level, length, to);
+    return finish(track, peak, { fadeOut: 0.03 });
+  };
+
+const beepMiss = chip(0.3, 0.11, [[0, 196, 0.11], [0.12, 147, 0.15]]);
+const beepSingle = chip(0.12, 0.1, [[0, 784, 0.07]]);
+const beepDouble = chip(0.24, 0.1, [[0, 784, 0.06], [0.085, 1046.5, 0.1]]);
+const beepTriple = chip(0.32, 0.095, [[0, 784, 0.055], [0.075, 1046.5, 0.055], [0.15, 1318.5, 0.12]]);
+const beepBull = chip(0.48, 0.088, [[0, 523.25, 0.18, 0.8, 1568], [0.19, 1568, 0.05], [0.26, 1568, 0.05], [0.33, 2093, 0.11]]);
+const arcadeTurn = chip(0.22, 0.1, [[0, 587.33, 0.06], [0.08, 880, 0.09]]);
+const arcadeBust = chip(0.75, 0.2, [[0, 392, 0.13], [0.15, 349.23, 0.13], [0.3, 311.13, 0.13], [0.45, 261.63, 0.25, 1, 185]]);
+/** Lauf nach oben, dann ein gehaltener Akkord. */
+const arcadeMax = chip(1.5, 0.24, [
+  ...[523.25, 659.26, 783.99, 1046.5, 1318.5, 1568].map((hz, i): Beep => [i * 0.075, hz, 0.065]),
+  ...[0, 1, 2, 3].flatMap((i): Beep[] => [[0.5 + i * 0.16, 1046.5, 0.12, 0.6], [0.5 + i * 0.16, 1318.5, 0.12, 0.5], [0.5 + i * 0.16, i % 2 ? 1760 : 1568, 0.12, 0.6]])
+]);
+const arcadeWin = chip(2, 0.24, [
+  ...([[0, 523.25], [0.12, 523.25], [0.24, 523.25], [0.36, 698.46], [0.6, 587.33], [0.72, 698.46], [0.84, 880]] as const).map(([at, hz]): Beep => [at, hz, 0.1, 0.9]),
+  [0.36, 349.23, 0.2, 0.5],
+  [0.72, 440, 0.2, 0.4],
+  [1, 1046.5, 0.8, 0.8],
+  [1, 698.46, 0.8, 0.5],
+  [1, 349.23, 0.8, 0.5]
+]);
+
+/** Münze: Klimpern im Schlitz, Fall in die Kasse, Bestätigung. */
+const coin = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.05);
+  const ring: readonly Partial[] = [[3420, 0.5, 0.05], [5230, 0.4, 0.035], [7900, 0.25, 0.02]];
+  addMetal(track, 0, 0.6, ring);
+  addNoise(track, 0.03, 0.5, { attack: 0.01, tau: 0.09, length: 0.24, hz: 4200, q: 1.2, shape: grains(rng, 0.24, 9, 0.004) });
+  for (const [at, level] of [[0.2, 0.5], [0.31, 0.8], [0.355, 0.4]] as const) {
+    addMetal(track, at + rng.next() * 0.015, level, ring, 0.7);
+    addPlastic(track, at + 0.002, level * 0.7);
+  }
+  addBeep(track, 0.52, 987.77, 0.35, 0.09);
+  addBeep(track, 0.62, 1318.5, 0.35, 0.34);
+  return finish(track, 0.24, { fadeOut: 0.05 });
+};
+
+/** Dicker Taster mit Feder: runter, kurz darauf wieder hoch. */
+const key = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.14);
+  addPlastic(track, 0, 1);
+  addPlastic(track, between(rng, 0.055, 0.075), 0.45);
+  return finish(track, 0.2);
+};
+
 /** Nachhall eines Raums für den Falter: dunkles Rauschen, dessen Höhen schneller sterben, plus ein paar frühe Rückwürfe. */
 export const roomImpulse = (rng: Rng, sr: number, rt60: number): Track => {
   const track = createTrack(rng, sr, rt60 * 1.1);
@@ -548,6 +699,8 @@ export interface SoundSpec {
   variants: number;
   /** Durch den Raumhall geschickt oder trocken wie eine Bedienmeldung. */
   room: boolean;
+  /** Wird erst gerechnet, wenn ein Automat in der Nähe ist. */
+  arcade?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -570,7 +723,22 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   oneEighty: { rate: SOFT_RATE, variants: 1, room: false, create: oneEighty },
   win: { rate: SOFT_RATE, variants: 1, room: false, create: win },
   applause: { rate: SOFT_RATE, variants: 1, room: true, create: applause },
-  step: { rate: SOFT_RATE, variants: 5, room: true, create: step }
+  step: { rate: SOFT_RATE, variants: 5, room: true, create: step },
+  hole: { rate: IMPACT_RATE, variants: 6, room: true, arcade: true, create: hole },
+  slide: { rate: IMPACT_RATE, variants: 5, room: true, arcade: true, create: slide },
+  softBounce: { rate: IMPACT_RATE, variants: 5, room: true, arcade: true, create: softBounce },
+  foam: { rate: SOFT_RATE, variants: 5, room: true, arcade: true, create: foam },
+  beepMiss: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: beepMiss },
+  beepSingle: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: beepSingle },
+  beepDouble: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: beepDouble },
+  beepTriple: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: beepTriple },
+  beepBull: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: beepBull },
+  arcadeMax: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeMax },
+  arcadeWin: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeWin },
+  arcadeBust: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeBust },
+  arcadeTurn: { rate: SOFT_RATE, variants: 1, room: true, arcade: true, create: arcadeTurn },
+  coin: { rate: IMPACT_RATE, variants: 3, room: true, arcade: true, create: coin },
+  key: { rate: SOFT_RATE, variants: 3, room: true, arcade: true, create: key }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

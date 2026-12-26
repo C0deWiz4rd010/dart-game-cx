@@ -715,6 +715,7 @@ export class GameApp {
     this.closeMatch();
     const led = this.scene.setBoard(boardOf(format).id);
     this.arcade = led && new ArcadeShow(led.desk, led.screen);
+    if (led) this.audio.prepareArcade();
     const matchId = career?.id ?? '';
     this.career = career;
     this.setVenue(career);
@@ -832,6 +833,10 @@ export class GameApp {
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
     this.arcade?.on(effect, state);
+    if (this.arcade && effect.t === 'phase') {
+      if (effect.phase === 'intro') this.audio.play('coin');
+      else if (state.seats.length > 1 && state.dartInVisit === 0 && (effect.phase === 'aiming' || effect.phase === 'botAiming')) this.audio.play('arcadeTurn');
+    }
     if (effect.t === 'phase' && effect.phase === 'result') {
       this.bookCareer(state);
       this.recordFinishes(state);
@@ -885,7 +890,7 @@ export class GameApp {
   private celebrate(kind: MessageKind, own: boolean): void {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
-    this.audio.play(id);
+    this.audio.play(this.arcade ? ({ bust: 'arcadeBust', oneEighty: 'arcadeMax', win: 'arcadeWin' } as const)[id] : id);
     if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
     if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
     if (kind === 'matchWin' && own && this.venue === 'halle') this.scene.setConfetti(true);
@@ -1210,7 +1215,8 @@ export class GameApp {
       nearestStuckMm: Math.min(...match.stuck.map((other) => Math.hypot(x - other.x, y - other.y))),
       speedMs: (board.ocheM / flightMs) * 1000,
       weightG: this.dartOf(bot).stats.weightG,
-      strongStreak: this.strongStreak
+      strongStreak: this.strongStreak,
+      board: board.id
     });
     for (const { id, gain, rate } of sounds) this.audio.play(id, { gain, rate, pan: (0.3 * x) / BOARD_MM.edge });
     const touched = sounds[0].id === 'wire' || sounds[0].id === 'bounce';

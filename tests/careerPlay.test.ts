@@ -193,7 +193,7 @@ describe('Laden', () => {
   it('jedes gesperrte Dart-Set ist nach einem Pokal geschenkt oder zu kaufen', () => {
     let save = city();
     while (openMatches(save.career)[0].kind === 'cup') save = book(save, openMatches(save.career)[0].id, [2, 0]).save;
-    save = { ...save, wallet: { ...save.wallet, coins: 1860 } };
+    save = { ...save, wallet: { ...save.wallet, coins: 3100 } };
     for (const unlock of UNLOCKS.filter((u) => u.id.startsWith('set:'))) {
       expect(isAvailable(save.career, unlock), unlock.id).toBe(true);
       if (unlock.price > 0) save = { ...save, wallet: buy(save, unlock.id)! };

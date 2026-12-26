@@ -28,7 +28,17 @@ export const BARREL_OUTLINES = {
   hourglass: barrel([[0.031, 0.3], [0.0335, 0.8], [0.037, 0.96], [0.0455, 0.86], [0.0555, 0.72], [0.0655, 0.8], [0.0745, 0.94], [0.0785, 0.88], [0.0815, 0.54]]),
   stepped: barrel([[0.031, 0.32], [0.0325, 0.86], [0.034, 1.14], [0.0455, 1.14], [0.046, 1.02], [0.0575, 1.02], [0.058, 0.9], [0.0695, 0.9], [0.07, 0.78], [0.0785, 0.78], [0.081, 0.54]]),
   quill: barrel([[0.031, 0.3], [0.033, 0.56], [0.0365, 0.74], [0.0465, 0.84], [0.0565, 0.8], [0.0665, 0.72], [0.0755, 0.66], [0.078, 0.52]]),
-  hammer: barrel([[0.031, 0.34], [0.032, 0.9], [0.0335, 1.24], [0.0485, 1.24], [0.0495, 1.06], [0.0605, 1.06], [0.0615, 1.22], [0.0685, 1.22], [0.0705, 1], [0.0745, 0.8], [0.077, 0.55]])
+  hammer: barrel([[0.031, 0.34], [0.032, 0.9], [0.0335, 1.24], [0.0485, 1.24], [0.0495, 1.06], [0.0605, 1.06], [0.0615, 1.22], [0.0685, 1.22], [0.0705, 1], [0.0745, 0.8], [0.077, 0.55]]),
+  // Für den Automaten
+  pixel: barrel([[0.031, 0.32], [0.032, 0.78], [0.0405, 0.78], [0.041, 1.02], [0.0505, 1.02], [0.051, 1.2], [0.0605, 1.2], [0.061, 1.02], [0.0705, 1.02], [0.071, 0.78], [0.0785, 0.78], [0.0805, 0.54]]),
+  lantern: barrel([[0.031, 0.3], [0.0335, 0.66], [0.0375, 0.8], [0.0465, 0.78], [0.0535, 0.86], [0.0605, 1.08], [0.0675, 1.2], [0.0735, 1.08], [0.0775, 0.78], [0.0795, 0.53]]),
+  trophy: barrel([[0.031, 0.32], [0.0325, 0.84], [0.0355, 1.16], [0.0445, 1.12], [0.0525, 0.86], [0.0575, 0.7], [0.0625, 0.74], [0.0655, 1.04], [0.0755, 1.08], [0.0785, 0.94], [0.081, 0.55]]),
+  candy: barrel([[0.031, 0.3], [0.034, 0.82], [0.038, 1.12], [0.0425, 0.9], [0.047, 1.14], [0.0515, 0.92], [0.056, 1.12], [0.0605, 0.88], [0.065, 1.04], [0.0695, 0.8], [0.0735, 0.72], [0.076, 0.53]]),
+  coins: barrel([
+    [0.031, 0.32], [0.032, 1], [0.0365, 1], [0.037, 1.14], [0.0415, 1.14], [0.042, 1], [0.0465, 1], [0.047, 1.14], [0.0515, 1.14], [0.052, 1], [0.0565, 1], [0.057, 1.14], [0.0615, 1.14],
+    [0.062, 1], [0.0665, 1], [0.067, 0.84], [0.0755, 0.8], [0.0785, 0.54]
+  ]),
+  beam: barrel([[0.031, 0.3], [0.0325, 0.68], [0.036, 0.88], [0.0535, 0.88], [0.054, 0.76], [0.0565, 0.76], [0.057, 0.88], [0.078, 0.8], [0.082, 0.7], [0.084, 0.52]])
 } as const satisfies Record<string, Profile>;
 
 /** Abstand als Anteil der Schaftlänge, Radius in Metern. */
@@ -53,7 +63,8 @@ export type GripPattern = 'ring' | 'knurl' | 'spiral' | 'shark' | 'micro' | 'gro
 export type TipKind = 'classic' | 'needle' | 'grip';
 export type MotifId =
   | 'stripes' | 'rays' | 'waves' | 'lightning' | 'honeycomb' | 'gears' | 'scales'
-  | 'flames' | 'stars' | 'crown' | 'leaves' | 'circuit' | 'feather';
+  | 'flames' | 'stars' | 'crown' | 'leaves' | 'circuit' | 'feather'
+  | 'creature' | 'fireflies' | 'digits' | 'puffs' | 'bite' | 'beams';
 
 export type MaterialId = 'tungsten' | 'brass' | 'blackOxide' | 'titanGold' | 'copper' | 'enamel';
 
@@ -80,7 +91,7 @@ export interface DartSet {
   grip: { pattern: GripPattern; surface: Surface; zones: readonly (readonly [from: number, to: number])[] };
   tip: { shape: TipKind; surface: Surface };
   shaft: { shape: keyof typeof SHAFT_SHAPES; lengthMm: number; color: string };
-  flight: { shape: keyof typeof FLIGHT_SHAPES; motif: MotifId; colors: { ground: string; main: string; accent: string } };
+  flight: { shape: keyof typeof FLIGHT_SHAPES; motif: MotifId; colors: { ground: string; main: string; accent: string }; /** Leuchtet von selbst, 0 bis 1. */ glow?: number };
   stats: DartStats;
 }
 
@@ -272,6 +283,72 @@ export const DART_SETS: readonly DartSet[] = [
     shaft: { shape: 'straight', lengthMm: 34, color: '#3a3d42' },
     flight: { shape: 'standard', motif: 'gears', colors: { ground: '#3a3d42', main: '#c0714a', accent: '#15161a' } },
     stats: stats(28, 60, 58, 74, 68)
+  },
+  {
+    id: 'pixelpfeil',
+    name: 'Pixelpfeil',
+    story: 'Aus genau 1.024 Punkten gebaut. Einer fehlt, und niemand weiß, welcher.',
+    barrel: { outline: 'pixel', surface: enamel('#2b2f6b') },
+    grip: { pattern: 'grooves', surface: enamel('#46ffb4'), zones: [[0.0415, 0.05], [0.0615, 0.07]] },
+    tip: { shape: 'classic', surface: TUNGSTEN },
+    shaft: { shape: 'straight', lengthMm: 38, color: '#46e0a4' },
+    flight: { shape: 'standard', motif: 'creature', colors: { ground: '#14163a', main: '#46ffb4', accent: '#ff4f9e' }, glow: 0.55 },
+    stats: stats(22, 66, 62, 70, 62)
+  },
+  {
+    id: 'gluehwurm',
+    name: 'Glühwurm',
+    story: 'Findet den Weg zur Scheibe auch bei Stromausfall. Im Juli ist er kaum zu halten.',
+    barrel: { outline: 'lantern', surface: BLACK_OXIDE },
+    grip: { pattern: 'micro', surface: enamel('#c8ff5a'), zones: [[0.0635, 0.0715]] },
+    tip: { shape: 'needle', surface: BLACK_OXIDE },
+    shaft: { shape: 'waisted', lengthMm: 42, color: '#b4ec4a' },
+    flight: { shape: 'pear', motif: 'fireflies', colors: { ground: '#0f2418', main: '#c8ff5a', accent: '#fff3a0' }, glow: 0.8 },
+    stats: stats(20, 62, 72, 60, 66)
+  },
+  {
+    id: 'highscore',
+    name: 'Highscore',
+    story: 'Steht seit 1987 auf Platz eins. Unter drei Buchstaben, die keiner mehr kennt.',
+    barrel: { outline: 'trophy', surface: TITAN_GOLD },
+    grip: { pattern: 'ring', surface: TITAN_GOLD, zones: [[0.0365, 0.044], [0.0665, 0.0745]] },
+    tip: { shape: 'grip', surface: TUNGSTEN },
+    shaft: { shape: 'ribbed', lengthMm: 40, color: '#c4263c' },
+    flight: { shape: 'shield', motif: 'digits', colors: { ground: '#3a0d1c', main: '#ffc83a', accent: '#ff5a4a' }, glow: 0.45 },
+    stats: stats(21, 74, 60, 62, 64)
+  },
+  {
+    id: 'zuckerwatte',
+    name: 'Zuckerwatte',
+    story: 'Riecht nach Rummelplatz und klebt an der Scheibe. Fingerabdrücke inklusive.',
+    barrel: { outline: 'candy', surface: enamel('#ff9fcf') },
+    grip: { pattern: 'spiral', surface: enamel('#fff2f8'), zones: [[0.036, 0.0625]] },
+    tip: { shape: 'classic', surface: TUNGSTEN },
+    shaft: { shape: 'cone', lengthMm: 36, color: '#8fd8ff' },
+    flight: { shape: 'sail', motif: 'puffs', colors: { ground: '#8fd8ff', main: '#ff9fcf', accent: '#fff2f8' }, glow: 0.2 },
+    stats: stats(22, 60, 68, 60, 72)
+  },
+  {
+    id: 'muenzfresser',
+    name: 'Münzfresser',
+    story: 'Fiel hinter den Automaten und kam mit sieben Mark fünfzig wieder hervor.',
+    barrel: { outline: 'coins', surface: BRASS },
+    grip: { pattern: 'knurl', surface: BRASS, zones: [[0.0375, 0.041], [0.0475, 0.051], [0.0575, 0.061]] },
+    tip: { shape: 'grip', surface: BLACK_OXIDE },
+    shaft: { shape: 'straight', lengthMm: 35, color: '#4a2a86' },
+    flight: { shape: 'delta', motif: 'bite', colors: { ground: '#2c1656', main: '#ffb62e', accent: '#f4efe4' }, glow: 0.35 },
+    stats: stats(22, 64, 66, 58, 72)
+  },
+  {
+    id: 'laserlicht',
+    name: 'Laserlicht',
+    story: 'Ein gerader Strich von der Hand bis ins Ziel. Der Rest ist Nebelmaschine.',
+    barrel: { outline: 'beam', surface: TUNGSTEN },
+    grip: { pattern: 'shark', surface: enamel('#ff2f92'), zones: [[0.0375, 0.0525], [0.0585, 0.072]] },
+    tip: { shape: 'needle', surface: TITAN_GOLD },
+    shaft: { shape: 'cone', lengthMm: 44, color: '#25d7ff' },
+    flight: { shape: 'slim', motif: 'beams', colors: { ground: '#120a24', main: '#25d7ff', accent: '#ff2f92' }, glow: 0.9 },
+    stats: stats(23, 74, 62, 66, 58)
   }
 ];
 

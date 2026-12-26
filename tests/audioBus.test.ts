@@ -150,10 +150,16 @@ describe('AudioBus', () => {
     bus.setSpace('arena');
     bus.unlock();
     expect(drain()).toBeGreaterThan(100);
-    const variants = SOUND_IDS.reduce((sum, id) => sum + SOUNDS[id].variants, 0);
-    expect(ctx.buffers).toHaveLength(variants + 1);
+    const variants = (arcade: boolean): number => SOUND_IDS.filter((id) => arcade || !SOUNDS[id].arcade).reduce((sum, id) => sum + SOUNDS[id].variants, 0);
+    expect(ctx.buffers).toHaveLength(variants(false) + 1);
     expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(3.1e6);
     expect(ctx.reverb.buffer?.rate).toBe(48000);
+    // Die Klänge des Automaten kommen erst auf Wunsch dazu, und nur einmal.
+    bus.prepareArcade();
+    bus.prepareArcade();
+    drain();
+    expect(ctx.buffers).toHaveLength(variants(true) + 1);
+    expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(5.2e6);
   });
 
   it('spielt schon vor dem Ende der Erzeugung und nie zweimal dieselbe Variante', () => {

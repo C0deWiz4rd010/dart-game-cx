@@ -62,6 +62,8 @@ describe('Lochscheibe', () => {
     const at = (p: PointMm, bounce: boolean, roll: number) => settleLanding(p, [], { bounce, board: 'soft' }, still(roll)).kind;
     expect(at(bar, true, 0)).toBe('bounce');
     expect(at(bar, true, 0.5)).toBe('stuck');
+    expect(settleLanding(bar, [], { bounce: true, board: 'soft' }, still(0.5)).slid).toBe(true);
+    expect(settleLanding(SOFT.aimPoint('T20'), [], { bounce: true, board: 'soft' }, still(0.5))).not.toHaveProperty('slid');
     expect(at(bar, false, 0)).toBe('stuck');
     expect(at(SOFT.aimPoint('T20'), true, 0)).toBe('stuck');
   });

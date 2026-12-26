@@ -1,4 +1,4 @@
-"""Die 13 Bilder der Flights, gezeichnet in Millimetern: x = 0 am Schaft bis 44 am Ende, y = Abstand zur Achse.
+"""Die Bilder der Flights, gezeichnet in Millimetern: x = 0 am Schaft bis 44 am Ende, y = Abstand zur Achse.
 
 Jede Form ist eine Liste von Umrissen (der erste außen, weitere sind Löcher) mit Farbe und Ebene.
 Farbe: "ground", "main", "accent" oder (a, b, Anteil) als Mischung.
@@ -212,4 +212,77 @@ def feather():
     yield [stroke([tuple(q) for q in axis[::4]], 0.7)], ("ground", "accent", 0.85), 1
 
 
-MOTIFS = {f.__name__: f for f in (stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather)}
+def bitmap(rows, x, y, size, gap=0.12):
+    """Klötzchenbild, erste Zeile oben (weit weg von der Achse)."""
+    for j, row in enumerate(rows):
+        for i, char in enumerate(row):
+            if char != ".":
+                a, b = x + i * size, y + (len(rows) - 1 - j) * size
+                yield char, [(a + gap, b + gap), (a + size - gap, b + gap), (a + size - gap, b + size - gap), (a + gap, b + size - gap)]
+
+
+def creature():
+    rows = ("..#.....#..", "...#...#...", "..#######..", ".##o###o##.", "###########", "#.#######.#", "#.#.....#.#", "...##.##...")
+    for char, square in bitmap(rows, 13.5, 3.6, 1.62):
+        yield [square], "main" if char == "#" else "accent", 1
+    for k, (x, y) in enumerate(((8, 3), (10, 8), (33.6, 4.6), (35.4, 12), (38.6, 7.6), (11.6, 12.6), (41, 3), (24, 1.2), (28.5, 18))):
+        yield [[(x, y), (x + 1.3, y), (x + 1.3, y + 1.3), (x, y + 1.3)]], "accent" if k % 2 else ("ground", "main", 0.5), 0
+
+
+def fireflies():
+    for k in range(11):
+        x = 5 + k * 3.7
+        yield [stroke(curve((x, -1), (x + 1.5, 4 + (k * 5) % 4), (x + 4.4 + k % 3, 6.4 + (k * 7) % 6), 10), 0.75)], ("ground", "main", 0.22 + 0.1 * (k % 2)), 0
+    for x, y, r in ((29, 12.2, 2.3), (19.5, 8.4, 1.7), (36.6, 7.2, 1.8), (24.4, 4.0, 1.2), (34, 15.6, 1.1), (13.4, 4.2, 1.0), (41, 11.4, 1.0)):
+        for grow, share in ((2.0, 0.22), (1.5, 0.45)):
+            yield [circle(x, y, r * grow)], ("ground", "main", share), 1 + 1.5 - grow / 2
+        yield [circle(x, y, r)], "main", 3
+        yield [circle(x, y, r * 0.55)], "accent", 4
+
+
+def digits():
+    font = {"1": (".#.", "##.", ".#.", ".#.", "###"), "8": ("###", "#.#", "###", "#.#", "###"), "0": ("###", "#.#", "#.#", "#.#", "###")}
+    for k, char in enumerate("180"):
+        for _, square in bitmap(font[char], 11.5 + k * 8.2, 4.4, 2.05, 0.1):
+            yield [square], "main", 1
+    for y, color in ((1.6, "accent"), (16.4, "accent")):
+        for k in range(13):
+            yield [circle(9.5 + k * 2.35, y, 0.62, 16)], color if k % 2 else ("ground", "accent", 0.45), 0
+    yield [star(39, 9.4, 2.6)], "accent", 1
+
+
+def puffs():
+    yield [[(-1, -1), (17, -1), (21, 5.4), (18, 6.4), (6, 1)]], ("accent", "ground", 0.25), 0
+    blobs = ((20, 6.5, 4.6), (26.5, 4.4, 4.8), (33, 5.6, 4.6), (23, 11.6, 4.9), (30, 12, 5.4), (36.6, 11, 4.4), (27, 16.2, 3.9), (39.6, 6.4, 3.0))
+    for k, (x, y, r) in enumerate(blobs):
+        yield [circle(x, y, r, 48)], ("main", "accent", 0.16 * (k % 3)), 1 + 0.3 * k
+        yield [stroke([(x + r * 0.62 * math.cos(a), y + r * 0.62 * math.sin(a)) for a in np.linspace(1.2 + k, 4.4 + k, 20)], 0.42)], ("main", "accent", 0.6), 1.2 + 0.3 * k
+    for x, y in ((9, 6), (12.4, 9.6), (42.4, 14), (16, 13)):
+        yield [star(x, y, 1.2)], "accent", 0
+
+
+def bite():
+    # Große Münze, aus der etwas mit Zähnen ein Stück gebissen hat
+    x, y, r = 27.5, 9.2, 7.4
+    rim = [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(2.62 - TAU + 0.98, 2.62, 60)]
+    jaw = [(x + q * math.cos(a), y + q * math.sin(a)) for q, a in ((5.6, 2.74), (3.7, 2.56), (3.6, 2.96), (2.0, 3.0), (3.5, 3.3), (3.6, 3.62), (5.6, 3.46))]
+    yield [rim + jaw], "main", 0
+    yield [stroke([(x + r * 0.76 * math.cos(a), y + r * 0.76 * math.sin(a)) for a in np.linspace(-2.45, 2.42, 50)], 0.6)], ("main", "ground", 0.45), 1
+    yield [star(x + 1.4, y, 3.1)], ("main", "ground", 0.6), 1
+    for k, (a, b, q) in enumerate(((13.4, 7.4, 2.0), (10, 3.4, 1.5), (39, 15.0, 2.0), (39.6, 5.0, 2.4), (17, 2.2, 1.4), (16.8, 13, 1.3))):
+        yield [circle(a, b, q)], "main" if k % 2 == 0 else "accent", 0
+        yield [circle(a, b, q * 0.62)], ("main" if k % 2 == 0 else "accent", "ground", 0.35), 1
+
+
+def beams():
+    origin = (4, 1)
+    for k, (angle, width) in enumerate(((0.05, 0.9), (0.16, 0.5), (0.27, 1.2), (0.40, 0.5), (0.52, 0.9), (0.66, 0.4), (0.82, 0.6))):
+        far = (origin[0] + 60 * math.cos(angle), origin[1] + 60 * math.sin(angle))
+        color = "main" if k % 2 == 0 else "accent"
+        yield [stroke([origin, far], width * 2.4)], ("ground", color, 0.3), 0.1 * k
+        yield [stroke([origin, far], width)], color, 1 + 0.1 * k
+    for x in (14, 22, 30, 38):
+        yield [stroke([(x, -1), (x - 3, 22)], 0.35)], ("ground", "main", 0.55), 0.05
+
+
+MOTIFS = {f.__name__: f for f in (stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, puffs, bite, beams)}

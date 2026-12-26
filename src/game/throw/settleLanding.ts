@@ -9,6 +9,8 @@ export interface Settled {
   field: Field;
   score: number;
   point: PointMm;
+  /** Nur am Automaten: über den Steg ins Loch gerutscht. */
+  slid?: true;
 }
 
 export interface SettledThrow {
@@ -58,7 +60,8 @@ const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: boolean, 
   const outside = field === MISS_FIELD;
   if (outside && !onBar) return { kind: 'stuck', field, score: 0, point: raw };
   const hole = nearestHole(raw, stuck, DART_GAP_MM, onBar ? null : field) ?? nearestHole(raw, [], 0, field);
-  return hole ? { kind: 'stuck', field: hole.field, score: hole.field.score, point: { x: hole.x, y: hole.y } } : { kind: 'stuck', field, score: field.score, point: raw };
+  if (!hole) return { kind: 'stuck', field, score: field.score, point: raw };
+  return { kind: 'stuck', field: hole.field, score: hole.field.score, point: { x: hole.x, y: hole.y }, ...(onBar && { slid: true as const }) };
 };
 
 /** Gilt für Mensch und KI. Zieht in jedem Fall genau eine Zufallszahl. */

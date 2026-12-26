@@ -1,4 +1,4 @@
-import { BOARD_MM } from '../rules/board';
+import { BOARD_MM, type BoardId } from '../rules/board';
 import type { Settled } from '../throw/settleLanding';
 import type { SoundId } from './synth';
 
@@ -12,6 +12,7 @@ export interface Impact {
   weightG: number;
   /** Starke Darts in Folge, dieser eingeschlossen. */
   strongStreak?: number;
+  board?: BoardId;
 }
 
 export interface ImpactSound {
@@ -35,6 +36,21 @@ export const semitones = (steps: number): number => 2 ** (steps / 12);
 export const isStrong = ({ kind, field }: Settled): boolean =>
   kind === 'stuck' && (field.ring === 'triple' || field.ring === 'double' || field.ring === 'bull');
 
+/** Am Automaten entscheidet das Loch, den Rest meldet der Lautsprecher. */
+const softSoundOf = ({ settled, nearestStuckMm }: Impact): SoundId => {
+  if (settled.kind === 'off') return 'wall';
+  if (settled.kind === 'bounce') return 'softBounce';
+  if (settled.field.ring === 'miss') return 'foam';
+  if (nearestStuckMm < DART_TOUCH_MM) return 'nextToDart';
+  return settled.slid ? 'slide' : 'hole';
+};
+
+const beepOf = ({ kind, field }: Settled): SoundId => {
+  if (kind !== 'stuck' || field.ring === 'miss') return 'beepMiss';
+  if (field.ring === 'bull' || field.ring === 'outerBull') return 'beepBull';
+  return field.ring === 'triple' ? 'beepTriple' : field.ring === 'double' ? 'beepDouble' : 'beepSingle';
+};
+
 const soundOf = ({ settled, wireDistanceMm, nearestStuckMm }: Impact): SoundId => {
   if (settled.kind === 'off') return 'wall';
   if (settled.kind === 'bounce') return 'bounce';
@@ -48,16 +64,22 @@ const soundOf = ({ settled, wireDistanceMm, nearestStuckMm }: Impact): SoundId =
 export const impactSounds = (impact: Impact): ImpactSound[] => {
   const speed = clamp(impact.speedMs / REFERENCE.speedMs, 0.6, 1.6);
   const weight = clamp(impact.weightG / REFERENCE.weightG, 0.7, 1.3);
-  const id = soundOf(impact);
+  const soft = impact.board === 'soft';
+  const id = soft ? softSoundOf(impact) : soundOf(impact);
   const sounds: ImpactSound[] = [
     {
       id,
       gain: clamp(0.68 * speed ** 2 * weight ** 0.7, 0.45, 1.05),
       // Nur wenige Prozent, sonst klingt Sisal nach Spielzeugtrommel. Der Abpraller bleibt bei 1, damit er zum sichtbaren Fall passt.
-      rate: id === 'bounce' ? 1 : clamp(speed ** 0.15 * weight ** -0.25, 0.92, 1.08)
+      rate: id === 'bounce' || id === 'softBounce' ? 1 : clamp(speed ** 0.15 * weight ** -0.25, 0.92, 1.08)
     }
   ];
   const streak = impact.strongStreak ?? 0;
+  if (soft) {
+    // In einer Serie starker Darts steigt der Ton, wie die Glocke am Sisal.
+    sounds.push({ id: beepOf(impact.settled), gain: 0.75, rate: streak > 1 && isStrong(impact.settled) ? semitones(Math.min(4, 2 * (streak - 1))) : 1 });
+    return sounds;
+  }
   if (streak > 0 && isStrong(impact.settled)) sounds.push({ id: 'good', gain: 0.6, rate: semitones(Math.min(6, 2 * streak)) });
   return sounds;
 };
