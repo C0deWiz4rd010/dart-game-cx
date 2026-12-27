@@ -297,3 +297,5 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 3S | „Vibration“ steht nur, wo das Gerät sie kann, und lässt sich beim Einschalten spüren | Auf dem iPhone wirkungslos | `canVibrate` in `systems/haptics.ts` | – |
 | 3S | iPhone: Vor dem Ablegen bietet das Spiel an, den Spielstand zu kopieren | Die abgelegte App hat vermutlich einen eigenen, leeren Speicher | `ui/screens/install.ts` | Auf einem iPhone, falls greifbar |
 | 3S | Treffer, Aufnahme, Rest und Sprüche stehen in festen, unsichtbaren Statusfeldern | Eingeblendete Felder liest nicht jedes Vorleseprogramm | `ui/hud/Hud.ts` | TalkBack |
+| 3T | Ein Zufallsspieler spielt jeden Modus durch, mit Abbrechen, Fortsetzen, Pause, Vorspulen und Tageswechsel. Bei jedem Testlauf 12 Matches je Modus, einmal 1.000 (28 Spielarten, alles in Ordnung) | Hänger und doppelte Buchungen fallen sonst erst Spielern auf | `tests/randomPlayer.test.ts`, mehr mit `RUNDEN=1000` | – |
+| 3T | Zufallsklicker mit echten Zeigern in fünf Größen, dazu verlorene Grafik, voller Speicher, gesperrte Dateien und zwei Tabs: keine Meldung in der Konsole | Verlangte Prüfung aus dem Plan | – | – |
