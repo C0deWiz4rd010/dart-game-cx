@@ -68,6 +68,9 @@ const colourOf = (field: Field, index: number, palette: BoardPalette): string =>
   }
 };
 
+/** Farbe eines Feldes, auch ohne Netz. */
+export const fieldColour = (field: Field, palette: BoardPalette): string => colourOf(field, Math.max(SEGMENTS.indexOf(field.segment ?? 0), 0), palette);
+
 /** Vorderseite samt Rand und Seitenwand als ein einziges Netz mit Farben je Ecke. */
 export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic, board: BoardSpec = STEEL): FaceGeometry => {
   const { mm, fieldAt } = board;

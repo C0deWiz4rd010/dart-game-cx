@@ -109,6 +109,7 @@ import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
+import { PULL_GAP_MS } from './three/dartMotion';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist, type AssistId } from './throw/assist';
 import { adviseAssist, endOf, offered } from './throw/assistAdvice';
@@ -132,7 +133,6 @@ const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
 const STEP_GAIN = 0.55;
-const PULL_GAP_MS = 110;
 /** So lange nach dem Sieg stoßen die Gäste an. */
 const TOAST_MS = 700;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
@@ -247,6 +247,8 @@ export class GameApp {
   private history: HistoryEntry[] = [];
   private shownTime = '';
   /** Doppel, Triple und Bull in Folge. */
+  /** Ein Leg ist vorbei. Mit dem nächsten Abräumen wird die Scheibe wieder glatt. */
+  private legOver = false;
   private strongStreak = 0;
   private dartMemo: { key: string; set: DressedSet } | null = null;
   private sway: { key: string; phases: SwayPhases } | null = null;
@@ -1108,6 +1110,8 @@ export class GameApp {
     this.scene.lowerArm();
     this.scene.setConfetti(false);
     this.scene.clearBoard();
+    this.scene.smoothBoard();
+    this.legOver = false;
     this.scene.drill.set(null);
   }
 
@@ -1492,7 +1496,8 @@ export class GameApp {
         this.ui.hud.setHistory(this.history);
         break;
       case 'clearDarts': {
-        const count = this.scene.clearBoard();
+        const count = this.scene.pullDarts(this.legOver);
+        this.legOver = false;
         for (let i = 0; i < count; i += 1) this.clock.after(i * PULL_GAP_MS, () => this.audio.play('pull'));
         break;
       }
@@ -1500,6 +1505,7 @@ export class GameApp {
         this.input.cancel();
         break;
       case 'unitWon':
+        this.legOver = true;
         if (!effect.unfinished) this.recordBest(effect.seat, effect.darts, state);
         break;
       case 'banked':

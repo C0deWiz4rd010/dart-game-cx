@@ -322,3 +322,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5A | Die Obergrenze von 10 % gilt für alle Boni zusammen, auch Nerven, Ausdauer und Eigenart. Ein Test prüft das | Vorher waren nur die vier Werte belegt. Zusammen sind es bis zu 10,0 %, der Platz ist also aufgebraucht | `tools/balance/traits.mjs`, `tests/rpg.test.ts` | – |
 | 5B | Übergänge zwischen Bewegungen rechnet das Spiel selbst, die Anteile ergeben immer 1 | Three.js blendet beim Ablösen eines Übergangs von vollem Gewicht aus, die Figur sprang | `characters/AnimationController.ts` | Gäste beim Losgehen und Anhalten |
 | 5B | Ruhende Knochen teilen sich in `clips.glb` gleiche Haltungen: 512 statt 579 KB, alle 1.504 Spuren unverändert | Platz für neue Bewegungen | `tools/characters/glb.py` | – |
+| 5C | Darts werfen einen weichen Schatten, höchstens 35 % dunkel und nur ein Drittel so lang wie echt | Die Felder daneben müssen lesbar bleiben | `three/BoardMarks.ts`, `three/dartMotion.ts` | Auf dem Handy: hilft der Schatten beim Einschätzen, oder stört er? |
+| 5C | Nachzittern nach Gewicht, Pendeln im Flug nach Flugruhe. Der Trefferpunkt ändert sich nie | Die Werte der Sets sollen zu sehen sein, ohne die Regeln anzufassen | `three/DartLayer.ts` | Leichtes gegen schweres Set |
+| 5D | Einstiche bleiben bis zum nächsten Leg, höchstens 180, nur auf der Sisalscheibe | Am Automaten steckt der Dart in Löchern, die es schon gibt | `three/BoardMarks.ts` | – |
+| 5D | Beim Ziehen wartet der nächste Wurf nicht | Das Tempo soll gleich bleiben | `DartLayer.pull` | – |

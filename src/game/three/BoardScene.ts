@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BOARD_MM, SOFT, STEEL, type BoardId, type PointMm } from '../rules/board';
+import { BOARD_MM, SOFT, STEEL, type BoardId, type Field, type PointMm } from '../rules/board';
 import type { ModeLights } from '../flow/modeEngine';
 import { lampsOf } from '../rules/lamps';
 import type { Handedness, QualitySetting } from '../save/schema';
@@ -16,8 +16,9 @@ import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/fli
 import { ArmRack } from './ArmRack';
 import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
-import { PALETTES, type PaletteId } from './boardGeometry';
+import { PALETTES, SOFT_PALETTES, fieldColour, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
+import { BoardMarks } from './BoardMarks';
 import { DartLayer } from './DartLayer';
 import { DrillProps } from './DrillProps';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
@@ -26,7 +27,7 @@ import { Confetti } from './Confetti';
 import { Programs, releaseMaps, uploadMaps } from './programs';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
-import { ImpactParticles } from './ImpactParticles';
+import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { WINNER_MS } from '../flow/turnShow';
 import { TargetMark } from './TargetMark';
@@ -52,6 +53,8 @@ const MARGIN_PX = 8;
 /** So weit reicht die Anzeige des Automaten über die Scheibe hinaus, gemessen an deren Durchmesser. */
 const SCREEN_ABOVE = 0.55;
 const KICK_MS = 260;
+/** So nah am Draht sprühen Funken. */
+const WIRE_SPARK_MM = 1.2;
 const HOLD_ZOOM = 1.2;
 const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
@@ -83,9 +86,12 @@ export class BoardScene {
   private readonly reticle = new Reticle();
   private readonly targetMark = new TargetMark();
   private readonly particles = new ImpactParticles();
+  /** Fasern der Sisalscheibe. Sie leuchten nicht, sie fallen. */
+  private readonly fibres = new ImpactParticles(FIBRES);
+  private readonly marks = new BoardMarks();
   /** Requisiten der Übungen. */
   readonly drill = new DrillProps();
-  private readonly layer = new DartLayer(this.scene, this.darts);
+  private readonly layer = new DartLayer(this.scene, this.darts, this.marks);
   private readonly library = new CharacterLibrary();
   /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
   readonly bar = new BarStage(this.scene, this.library, this.darts, this.upload);
@@ -177,7 +183,7 @@ export class BoardScene {
     key.target.position.set(0, BULL_WORLD.y, 0);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.particles.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -253,6 +259,8 @@ export class BoardScene {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
+    this.layer.clear();
+    this.marks.smooth();
     this.layer.prepare([]);
     this.darts.clearUnused();
     void this.rival.load(null);
@@ -473,6 +481,7 @@ export class BoardScene {
     const soft = id === 'soft';
     this.darts.soft = soft;
     this.board.group.visible = !soft;
+    this.marks.smooth();
     if (this.led) this.led.group.visible = soft;
     const back = soft ? SOFT.ocheM - STEEL.ocheM : 0;
     for (const figure of [this.rival, this.self]) figure.group.position.z = RIVAL_Z + back;
@@ -593,7 +602,8 @@ export class BoardScene {
   updateFlight(id: number, path: FlightPath, elapsedMs: number): void {
     // Bis zum Loslassen steckt der Dart noch in der Hand.
     this.layer.setVisible(id, elapsedMs >= path.startDelayMs);
-    this.layer.updateFlight(id, positionAt(path, elapsedMs, this.position), velocityAt(path, elapsedMs, this.velocity));
+    const share = Math.min(Math.max((elapsedMs - path.startDelayMs) / path.durationMs, 0), 1);
+    this.layer.updateFlight(id, positionAt(path, elapsedMs, this.position), velocityAt(path, elapsedMs, this.velocity), share);
   }
 
   stick(id: number, path: FlightPath): void {
@@ -610,9 +620,21 @@ export class BoardScene {
     this.layer.removeFlight(id);
   }
 
-  /** Meldet, wie viele Darts gesteckt haben. */
-  clearBoard(): number {
-    return this.layer.clear();
+  /** Räumt die Scheibe sofort. */
+  clearBoard(): void {
+    this.layer.clear();
+  }
+
+  /** Zieht die Darts nacheinander heraus und meldet, wie viele es sind. `fresh` glättet dabei die Scheibe für ein neues Leg. */
+  pullDarts(fresh = false): number {
+    if (fresh) this.marks.smooth();
+    // Am Automaten steckt der Dart in einem Loch, das schon da war.
+    return this.layer.pull(!fresh && this.boardId === 'steel');
+  }
+
+  /** Neues Match, frische Scheibe. */
+  smoothBoard(): void {
+    this.marks.smooth();
   }
 
   placeStuck(points: readonly PointMm[], set: DartSet): void {
@@ -627,7 +649,18 @@ export class BoardScene {
     this.kick = strength * 0.012;
     const count = hit ? strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6) : 0;
     const color = ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
-    this.particles.burst(boardToWorld(point, this.position), count, color);
+    const at = boardToWorld(point, this.position);
+    this.particles.burst(at, count, color);
+    this.splinter(at, point, field, kind);
+  }
+
+  /** Woraus die Scheibe an dieser Stelle ist: Fasern aus Sisal, Funken vom Draht, Splitterglanz vom Kunststoff. */
+  private splinter(at: Vec3, point: PointMm, field: Field, kind: Settled['kind']): void {
+    if (kind === 'off' || this.options.reducedMotion) return;
+    const few = resolveQuality(this.options.quality) === 'low';
+    if (this.boardId === 'soft') return this.particles.burst(at, few ? 2 : 5, fieldColour(field, SOFT_PALETTES[this.palette]));
+    if (kind === 'bounce' || STEEL.wireDistance(point) < WIRE_SPARK_MM) this.particles.burst(at, few ? 4 : 9, '#fff1c4');
+    if (kind === 'stuck') this.fibres.burst(at, few ? 3 : 7, fieldColour(field, PALETTES[this.palette]));
   }
 
   /** Die Bar bewegt sich einmal je Bild statt in den festen Schritten der Spieluhr, das spart Rechenzeit und ruckelt nicht. */
@@ -641,6 +674,8 @@ export class BoardScene {
   animate(dtMs: number): void {
     if (this.bar.isOpen) return;
     this.particles.update(dtMs);
+    this.fibres.update(dtMs);
+    this.layer.calm = this.options.reducedMotion;
     this.confetti.update(dtMs);
     this.moveCrowd(dtMs);
     this.layer.animate(dtMs);
