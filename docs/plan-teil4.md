@@ -141,7 +141,7 @@ Paul, Jule, Uwe, Jörg, Gerda und Ronny sind heute umgefärbte Kopien. Jede Pers
 
 Dazu Nebenfiguren aus vorhandenen Teilen, etwa Reporter und Schiedsrichter. Je Modell unter 900 KB, geladen erst bei Bedarf.
 
-### M2. „Wohin?“ wird ein gezeichneter Lageplan (Wunsch von John)
+### ✅ M2. „Wohin?“ wird ein gezeichneter Lageplan (Wunsch von John)
 Heute ist „Wohin?“ in der begehbaren Bar eine graue Liste aus Knöpfen. Der Platz vor den neuen Orten ist Absicht: Jeder neue Ort bekommt seinen Plan dann gleich mit.
 
 1. **Der Raum von oben:** In Blender gerendert aus dem echten Raummodell, als kleines Puppenhaus ohne Decke, auf einem Holzbrett mit Messingrahmen. Ein Bild je Ort, unter 120 KB, geladen beim ersten Öffnen.

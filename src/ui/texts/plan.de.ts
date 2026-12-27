@@ -1,0 +1,51 @@
+import type { PlaceId } from '../../game/bar/places';
+import type { TownId } from '../../game/bar/roomPlan';
+
+const places: Record<PlaceId, string> = {
+  scheibe: 'Hier wird geworfen: einwerfen, frei spielen oder zum Match.',
+  pokale: 'Kalles Regal für das, was du gewinnst.',
+  orden: 'Deine Orden, ordentlich an die Wand genagelt.',
+  tafel: 'Deine Zahlen, mit Kreide geschrieben.',
+  koffer: 'Pfeile auswählen, umbauen und bemalen.',
+  vitrine: 'Darts, Teile, Kleidung und Krimskrams für Münzen.',
+  spiegel: 'Frisur, Kleidung und dein Spielerbogen.',
+  musikbox: 'Musik an, Musik aus.',
+  tuer: 'Raus auf die Straße, rüber in die Stadt.',
+  turnierplan: 'Wer gegen wen, und wer schon draußen ist.',
+  pokal: 'Glänzt. Wer das Finale gewinnt, nimmt ihn mit.',
+  publikum: 'Die warten nur darauf, dass du winkst.',
+  ausgang: 'Raus auf die Straße, rüber in die Stadt.',
+  strikeomat: 'Lottes E-Dart, mit Lämpchen und Lärm.',
+  gewinne: 'Plüsch, Pokale und Lottes strenger Blick.',
+  training: 'Übungen für Auge, Ruhe und Arm.',
+  bestenliste: 'Wer hier oben steht, hat zu viel Kleingeld.'
+};
+
+/** Name und ein Satz zu jedem Haus. */
+const town: Record<TownId, readonly [string, string]> = {
+  kneipe: ['Zum Pfeil', 'Deine Stammkneipe. Kalle hat schon eingeschenkt.'],
+  spielhalle: ['Strike Zone', 'Neon, Münzen und Lotte. E-Dart bis die Lampen glühen.'],
+  halle: ['Stadthalle', 'Hier wird um die Stadtmeisterschaft gespielt.'],
+  palast: ['Kronenpalast', 'Die größte Bühne von allen. Von hier sieht man nur die Kuppel leuchten.'],
+  hafen: ['Zum Klabauter', 'Eine schiefe Hütte am Steg. Es riecht bis hierher nach Teer.'],
+  zelt: ['Festzelt', 'Blasmusik weht herüber. Irgendwer lacht sehr laut.']
+};
+
+export const planDe = {
+  text: 'Tipp an, wohin du willst',
+  pages: { raum: 'Hier', stadt: 'Stadt' },
+  pick: 'Tipp auf eine Nadel oder ein Gesicht.',
+  waiting: 'Hier wartet etwas auf dich',
+  go: 'Hingehen',
+  jump: 'Gleich dort sein',
+  you: 'Du',
+  here: 'Du bist hier',
+  back: 'Raum zeigen',
+  pickTown: 'Tipp auf ein Haus.',
+  places,
+  town,
+  /** Warum es dort noch nicht hingeht. */
+  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
+  map: (name: string) => `Lageplan: ${name}`,
+  townMap: 'Stadtplan'
+} as const;

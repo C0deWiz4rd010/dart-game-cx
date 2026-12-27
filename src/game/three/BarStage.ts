@@ -443,6 +443,53 @@ export class BarStage {
     this.walker.stop();
   }
 
+  /** Wer gerade wo steht, für den Lageplan. */
+  get whereabouts(): { self: { at: Spot; heading: number }; guests: { id: FigureId; at: Spot }[] } {
+    const { at, heading } = this.walker;
+    const guests = this.company.slice(0, this.planned).map(({ id, place }) => {
+      const { x, z } = this.guests.find((guest) => guest.id === id)?.at ?? place;
+      return { id, at: { x, z } };
+    });
+    return { self: { at: { x: at.x, z: at.z }, heading }, guests };
+  }
+
+  /** Der Weg zu einem Ort oder Gast, ohne loszugehen. */
+  routeTo(id: TargetId): Spot[] {
+    const goal = this.goalOf(id);
+    return goal ? this.walker.routeTo(goal.stand) : [];
+  }
+
+  private canvas: HTMLCanvasElement | null = null;
+  /** Malt das eigene Gesicht vor dem nächsten Bild. */
+  draw(canvas: HTMLCanvasElement): void {
+    this.canvas = canvas;
+  }
+
+  /** Porträt in einer Ecke der Leinwand, das folgende Bild übermalt sie. Die Tiefe reicht nur um den Kopf, so fehlt der Raum dahinter. */
+  private drawFace(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement): void {
+    const { self, walker } = this;
+    if (!self) return;
+    this.canvas = null;
+    const camera = new THREE.PerspectiveCamera(18, 1, 1.05, 2.3);
+    const [turn, y] = [walker.heading + 0.4, this.headY - 0.02];
+    camera.position.set(walker.at.x + Math.sin(turn) * 1.7, y + 0.06, walker.at.z + Math.cos(turn) * 1.7);
+    camera.lookAt(walker.at.x, y, walker.at.z);
+    const [ratio, size, was] = [renderer.getPixelRatio(), renderer.getSize(new THREE.Vector2()), renderer.getClearColor(new THREE.Color())];
+    const [alpha, shown] = [renderer.getClearAlpha(), self.root.visible];
+    const px = Math.floor(Math.min(canvas.width, size.x * ratio, size.y * ratio));
+    self.root.visible = true;
+    renderer.setClearColor('#2b6a4d', 1);
+    renderer.setScissorTest(true);
+    renderer.setScissor(0, 0, px / ratio, px / ratio);
+    renderer.setViewport(0, 0, px / ratio, px / ratio);
+    renderer.render(this.scene, camera);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, size.x, size.y);
+    renderer.setClearColor(was, alpha);
+    self.root.visible = shown;
+    canvas.getContext('2d')?.drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, canvas.width, canvas.height);
+  }
+
   /** Geht zu einem Ort oder Gast. Mit `now` steht man sofort dort. */
   walkTo(id: TargetId, now = false): void {
     this.forget();
@@ -642,6 +689,7 @@ export class BarStage {
       this.camera.updateProjectionMatrix();
       this.placeCamera(0);
     }
+    if (this.canvas) this.drawFace(renderer, this.canvas);
     renderer.render(this.scene, this.camera);
   }
 

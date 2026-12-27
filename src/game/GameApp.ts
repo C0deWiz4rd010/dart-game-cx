@@ -390,6 +390,9 @@ export class GameApp {
           this.scene.bar.wave();
           this.crowd(1);
         },
+        whereabouts: () => this.scene.bar.whereabouts,
+        routeTo: (id) => this.scene.bar.routeTo(id),
+        portrait: (canvas) => this.scene.bar.draw(canvas),
         halt: () => this.scene.bar.halt(),
         hurry: () => this.scene.bar.hurry(),
         stay: () => this.scene.bar.stay(),

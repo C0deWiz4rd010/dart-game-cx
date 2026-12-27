@@ -10,6 +10,7 @@ import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { DecorId } from '../game/bar/decor';
 import type { CardId, PlaceId, TargetId } from '../game/bar/places';
+import type { Spot } from '../game/bar/floor';
 import type { SiteId } from '../game/bar/sites';
 import type { Sign } from '../game/bar/signs';
 import type { FigureId } from '../game/characters/figures';
@@ -90,6 +91,12 @@ export interface BarPort {
   readonly site: SiteId;
   /** Orte dort, in der Reihenfolge der Liste. */
   readonly places: readonly PlaceId[];
+  /** Für den Lageplan: wo man steht, wohin man schaut und wo die Gäste gerade sind. */
+  whereabouts(): { self: { at: Spot; heading: number }; guests: { id: FigureId; at: Spot }[] };
+  /** Der Weg zu einem Ort oder Gast, so wie man ihn gehen würde. */
+  routeTo(id: TargetId): Spot[];
+  /** Malt das eigene Gesicht, sobald das nächste Bild entsteht. */
+  portrait(canvas: HTMLCanvasElement): void;
   /** Hinüber zum anderen Ort. Der Bildschirm ist dabei schon dunkel, danach kommt `onReady`. */
   travel(site: SiteId): void;
   /** Beginnt ein Turnier. Die Gegner kommen dazu auf die Bühne, also ebenfalls nur im Dunkeln. */

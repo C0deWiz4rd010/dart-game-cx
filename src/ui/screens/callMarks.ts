@@ -1,4 +1,6 @@
 import type { TargetId } from '../../game/bar/places';
+import { SITES, type SiteId } from '../../game/bar/sites';
+import { FIGURES, type FigureId } from '../../game/characters/figures';
 import { callOf, type Call } from '../../game/career/calls';
 import { h } from '../dom';
 import { icon } from '../icons';
@@ -10,6 +12,13 @@ import { extrasDe } from '../texts/extras.de';
 
 /** Was jemand dort will, wo man gerade ist. */
 export const callAt = (app: AppPort, id: TargetId): Call | null => callOf(app.save, app.bar.site, id);
+
+/** Alle, die an einem Ort etwas von einem wollen, auch wenn man gerade woanders ist. */
+export const callsAt = (app: AppPort, site: SiteId): Map<TargetId, Call> =>
+  new Map([...(Object.keys(FIGURES) as FigureId[]), ...SITES[site].places.map(({ id }) => id)].flatMap((id): [TargetId, Call][] => {
+    const call = callOf(app.save, site, id);
+    return call ? [[id, call]] : [];
+  }));
 
 /** Marken fürs Schild: ein roter Dart für ein Match, ein Bierdeckel für einen Auftrag, mit Ausrufezeichen oder Stand. */
 export const marksOf = ({ match, league, errand }: Call): Node[] => [

@@ -13,8 +13,10 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { coinChip } from '../picture';
 import { barDe } from '../texts/bar.de';
-import { callAt, marksOf, wishesOf } from './callMarks';
+import { callAt, marksOf } from './callMarks';
 import { cardOf, nameOf, shopItems } from './barCards';
+import { planCard } from './planCard';
+import { planDe } from '../texts/plan.de';
 import { backOnce, type FramedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
 import type { SetupChoice } from './setup';
@@ -113,7 +115,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   /** Maße des Bildes und was die Karte davon verdeckt. Nach dem Drehen des Handys gilt beides neu. */
   const measure = (): void => {
     Object.assign(view, { w: stage.clientWidth, h: stage.clientHeight, top: top.offsetTop + top.offsetHeight + 6 });
-    if (!shown) app.bar.cover(0, 0);
+    // Der Lageplan füllt fast das ganze Bild, da hilft kein Rücken.
+    if (!shown || shown === 'liste') app.bar.cover(0, 0);
     else if (view.w > view.h) app.bar.cover(panel.offsetWidth, 0);
     else app.bar.cover(0, panel.offsetHeight);
   };
@@ -151,6 +154,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     // Sonst liefe die Figur hinter der Karte weiter.
     letGo();
     shown = what;
+    panel.classList.toggle('bar__card--plan', what === 'liste');
     shownAt = performance.now();
     app.bar.attend(what);
     quiet();
@@ -163,7 +167,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     panel.scrollTop = 0;
     measure();
     router.cover(hide);
-    (panel.querySelector<HTMLElement>('.primary, .bar__goal, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
+    (panel.querySelector<HTMLElement>('.primary, .plan__pin, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
   };
   /** Wie ein Tipp darauf, nur ohne Weg: Die Figur wendet sich hin, dann geht die Karte auf. */
   const address = (id: TargetId): void => {
@@ -225,22 +229,15 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     const call = calls.get(id);
     return call ? marksOf(call) : [];
   };
-  const wishesFor = (id: TargetId): string[] => {
-    const call = calls.get(id);
-    return call ? wishesOf(call) : [];
-  };
   const openList = (): void => {
     listen();
     // Sonst ginge bei der Ankunft eine Karte auf, wo eben noch die Liste war.
     app.bar.halt();
-    const goals = (title: string, ids: readonly TargetId[]): Node[] => [
-      h('h3', {}, title),
-      h('div', { class: 'bar__goals' }, ...ids.map((id) => h('button', { type: 'button', class: 'bar__goal', onclick: () => {
-        close();
-        app.bar.visit(id);
-      } }, h('strong', {}, nameOf(app, id), ...marksFor(id)), ...wishesFor(id).map((text) => h('small', {}, text)))))
-    ];
-    show('liste', barDe.where, barDe.whereText, [...goals(barDe.things, app.bar.places), ...goals(barDe.guests, app.bar.present)]);
+    show('liste', barDe.where, planDe.text, [planCard({ app, calls, go: (id, now) => {
+      close();
+      if (now) app.bar.visit(id);
+      else app.bar.approach(id);
+    }, travel: (site) => leaveFor(() => app.bar.travel(site)) })]);
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {

@@ -59,6 +59,11 @@ export class Walker {
   }
 
   /** Ein Gast kam dazu oder ging. */
+  /** Der Weg dorthin, ohne loszugehen. */
+  routeTo(to: Spot): Spot[] {
+    return findPath(this.plan, this.at, to, this.body);
+  }
+
   setPlan(plan: FloorPlan): void {
     this.plan = plan;
     if (this.goal) this.path = findPath(plan, this.at, this.goal, this.body);

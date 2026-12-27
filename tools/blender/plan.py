@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import args, beauty, camera, principled, reset, say, srgb  # noqa: E402
 
-a = args(("--only", {"default": ""}), ("--samples", {"type": int, "default": 32}), ("--width", {"type": int, "default": 1240}))
+a = args(("--only", {"default": ""}), ("--samples", {"type": int, "default": 32}), ("--width", {"type": int, "default": 1160}))
 BUILD = os.path.join(a.root, "assets-src/.build")
 ROOMS = json.load(open(os.path.join(BUILD, "plan.json"), encoding="utf-8"))
 THICK = 0.17

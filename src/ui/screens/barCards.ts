@@ -70,6 +70,9 @@ export interface CardContext {
 const hallGuest = (app: AppPort, id: FigureId): Opponent | undefined => (app.bar.site === 'halle' ? hallGuests(app.save.career).find(({ baseId }) => baseId === id) : undefined);
 
 export const nameOf = (app: AppPort, id: TargetId): string => (isPlace(id) ? barDe.places[id] : (hallGuest(app, id) ?? rivalById(id)).name);
+/** Bild und Beiname für den Lageplan. */
+export const portraitOf = (app: AppPort, id: FigureId): string => hallGuest(app, id)?.portrait ?? id;
+export const titleOf = (app: AppPort, id: FigureId): string => de.rivals[hallGuest(app, id)?.id ?? id]?.title ?? '';
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 

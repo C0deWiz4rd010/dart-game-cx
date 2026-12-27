@@ -2040,10 +2040,6 @@
   font-size: 0.85rem;
 }
 
-.bar__goal .call {
-  margin-left: 0;
-}
-
 .bar__sign--guest {
   border-color: transparent;
   background: rgba(10, 7, 5, 0.72);
@@ -2216,19 +2212,16 @@
   line-height: 1;
 }
 
-.bar__actions,
-.bar__goals {
+.bar__actions {
   display: grid;
   gap: 0.5rem;
 }
 
-.bar__actions--many,
-.bar__goals {
+.bar__actions--many {
   grid-template-columns: 1fr 1fr;
 }
 
 .bar__actions--many > :last-child:nth-child(even),
-.bar__goals > :last-child:nth-child(odd),
 .bar__actions--many .primary:first-child {
   grid-column: 1 / -1;
 }
@@ -2246,26 +2239,6 @@
 .bar__actions span {
   font-size: 0.85rem;
   opacity: 0.85;
-}
-
-.bar__goal {
-  display: grid;
-  align-content: center;
-  gap: 0.15rem;
-  min-height: 44px;
-}
-
-.bar__goal strong {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  font-weight: inherit;
-}
-
-.bar__goal small {
-  font-size: 0.8rem;
-  line-height: 1.2;
 }
 
 .bar__scores {

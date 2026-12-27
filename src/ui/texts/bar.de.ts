@@ -46,7 +46,6 @@ export const barDe = {
   pick: 'Bierdeckel aufheben',
   skip: 'Auf geht’s zur Scheibe. Tippen überspringt den Weg.',
   where: 'Wohin?',
-  whereText: 'Du stehst sofort dort.',
   calls: {
     career: 'Karriere-Match',
     cup: 'Turniermatch',
