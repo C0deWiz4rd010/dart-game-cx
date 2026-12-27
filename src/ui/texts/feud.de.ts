@@ -36,7 +36,7 @@ export const feudDe = {
   against: (name: string) => `Duell gegen ${name}`,
   next: (n: number, name: string) => `${n + 1}. Duellabend: ${name}`,
   about: (stake: Stake) => `Einsatz: ${feudDe.stakes[stake][0]}`,
-  discard: { title: 'Duell verwerfen?', text: 'Der Abend zählt als verloren. Die Serie geht danach weiter.', confirm: 'Verwerfen', cancel: 'Behalten' },
+  discard: (isLast: boolean) => ({ title: 'Duell verwerfen?', text: isLast ? 'Damit verlierst du die ganze Serie und deinen Einsatz.' : 'Der Abend zählt als verloren. Die Serie geht danach weiter.', confirm: 'Verwerfen', cancel: 'Behalten' }),
   /** Sagt die Figur selbst. Es muss zu `ai/practice.ts` passen. */
   practice: {
     doppel: ['Ich hab nur Doppel geworfen. Den ganzen Abend.', 'Letzter Pfeil, immer wieder. Meine Doppel sitzen jetzt.'],

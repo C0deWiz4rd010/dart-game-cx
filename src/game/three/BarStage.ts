@@ -406,6 +406,11 @@ export class BarStage {
     void this.showDecor();
   }
 
+  /** Eine Saison hat begonnen, während man vor der Tafel steht. */
+  rewrite(honours: Honours): void {
+    this.trophies.show(honours);
+  }
+
   /** Bleibt stehen und will nirgends mehr hin. */
   halt(): void {
     if (this.duel) return;

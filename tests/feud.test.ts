@@ -102,6 +102,8 @@ describe('Erzrivale', () => {
     const tomorrow = withDaily({ ...after, daily: { ...withDaily(after, DAY).daily! } }, '2026-12-28');
     expect(feudMatch(tomorrow.career)).not.toBeNull();
     expect(feudMatch(withDaily({ ...after, daily: withDaily(after, DAY).daily }, DAY).career)).toBeNull();
+    // Die Uhr geht einen Tag nach.
+    expect(feudMatch(withDaily({ ...after, daily: withDaily(after, DAY).daily }, '2026-12-26').career)).toBeNull();
   });
 
   it('steht hinter dem Turnier und vor der Liga, ein Verwerfen kostet den Abend', () => {
@@ -113,6 +115,11 @@ describe('Erzrivale', () => {
     expect(lost.save.career.feud?.duel).toMatchObject({ won: 0, lost: 1, due: false });
     expect(lost.save.wallet).toEqual(save.wallet);
     expect(matchById(lost.save.career, id)).toBeNull();
+  });
+
+  it('sagt beim Verwerfen, wenn damit die Serie weg ist', () => {
+    expect(feudDe.discard(false).text).toContain('geht danach weiter');
+    expect(feudDe.discard(true).text).toContain('ganze Serie');
   });
 
   it('ein verspieltes Trikot trägt fünf Matches lang die Farbe des anderen', () => {

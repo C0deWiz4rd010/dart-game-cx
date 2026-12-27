@@ -124,6 +124,7 @@ import { resolveQuality, setChosenQuality, setMeasuredTier, startTier } from './
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline, type Offline } from '../pwa';
 import { GUEST_COUNT, type BarCall } from './three/BarStage';
+import type { Honours } from './three/BarTrophies';
 import { BoardScene } from './three/BoardScene';
 import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
@@ -157,6 +158,8 @@ const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800,
 const ENTRANCE_WAIT_MS = 1500;
 /** So lange steht die Duellkarte vor einem Abend gegen den Erzrivalen. */
 const SERIES_MS = 4500;
+/** Bei „Weniger Bewegung“ gibt es keinen Auftritt, die Karte steht trotzdem so lange wie sonst. */
+const CARD_MS = 2200;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
@@ -419,7 +422,7 @@ export class GameApp {
         if (this.runner) return;
         this.showBoard(board);
         this.setVenue(match ?? null, board);
-        void this.show.present(match ? inPawn(this.save, match.opponent) : who);
+        void this.show.present(match ? inPawn(this.save, match.opponent) : typeof who === 'string' ? inPawn(this.save, { id: who, baseId: who, palette: {} }) : who);
       }
     };
     this.ui = new Shell(root, port, {
@@ -950,24 +953,33 @@ export class GameApp {
     this.seated.spielhalle = guests;
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
 
+  /** Eine Figur, wie sie heute angezogen ist. */
+  private look(id: FigureId): FigureSpec {
+    return guestSpec(inPawn(this.save, { id, baseId: id, palette: {} })) ?? FIGURES[id];
+  }
+
+  private pubHonours(): Honours {
+    const { career } = this.save;
+    const best = bestLeg(this.save);
+    return { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) };
+  }
+
   private pubCall(): BarCall {
-    const { career, wallet } = this.save;
+    const { wallet } = this.save;
     const guests = this.seat('kneipe', pubGuests(this.save));
     this.seated.kneipe = guests;
-    const best = bestLeg(this.save);
-    const look = (id: FigureId): FigureSpec => guestSpec(inPawn(this.save, { id, baseId: id, palette: {} })) ?? FIGURES[id];
     return {
-      guests: guests.map((id) => ({ id, spec: look(id) })),
-      host: look('kalle'),
+      guests: guests.map((id) => ({ id, spec: this.look(id) })),
+      host: this.look('kalle'),
       talks,
       ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
-      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) },
+      honours: this.pubHonours(),
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
@@ -1200,6 +1212,7 @@ export class GameApp {
   }
 
   private closeMatch(): void {
+    this.ui.hud.setDuel(null);
     this.replay.cancel();
     this.bigThrow.reset();
     this.extras.end();
@@ -1308,7 +1321,8 @@ export class GameApp {
 
   private rivalSpec({ rivalId, profile, ghost }: SeatConfig): FigureSpec | null {
     if (ghost) return ghostSpec(this.figureOf('owner'));
-    return profile ? this.figureOf(profile) : guestSpec(rivalId);
+    if (profile) return this.figureOf(profile);
+    return rivalId && rivalId in FIGURES ? this.look(rivalId as FigureId) : guestSpec(rivalId);
   }
 
   /**
@@ -1918,7 +1932,7 @@ export class GameApp {
     }
     const shown = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm, wornOf(this.save).entrance);
     // Die Karte zur Serie steht länger, sonst liest sie niemand. Ein Tipp geht sofort weiter.
-    const ms = isSeries ? Math.max(shown, SERIES_MS) : shown;
+    const ms = Math.max(shown, isSeries ? SERIES_MS : card ? CARD_MS : 0);
     if (ms === 0) return this.begin();
     if (rival && !this.isMachine(rival) && !calm) this.enter(wornOf(this.save).entrance);
     this.ui.hud.setSkippable(true);
@@ -2324,7 +2338,9 @@ export class GameApp {
   // --- Menüs und Einstellungen ----------------------------------------------
 
   private change(edit: (save: SaveV2) => void): void {
+    const { season } = this.save.career;
     this.store.update(edit);
+    if (this.save.career.season?.seed !== season?.seed && this.scene.bar.isOpen && this.site === 'kneipe') this.scene.bar.rewrite(this.pubHonours());
     this.applySave();
     this.settleAwards();
     // Auch eine Lokalrunde kann eine Stufe bringen. Mitten im Match wartet die Feier.

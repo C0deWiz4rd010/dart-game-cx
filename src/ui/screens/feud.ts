@@ -7,7 +7,7 @@ import { feudDe as t } from '../texts/feud.de';
 import { face } from './face';
 
 /** Herausforderung mit Einsatz zur Wahl. */
-const askPart = (app: AppPort, id: string, done: (accepted: boolean) => void): HTMLElement => {
+const askPart = (app: AppPort, id: string, done: () => void): HTMLElement => {
   const { career, wallet } = app.save;
   const { name, portrait } = opponentAt(id, 0);
   let stake = offeredStake(career, wallet.coins);
@@ -34,7 +34,7 @@ const askPart = (app: AppPort, id: string, done: (accepted: boolean) => void): H
     about,
     h('div', { class: 'feud__actions' }, button(t.decline, () => {
       app.change((save) => void (save.career = decline(save.career)));
-      done(false);
+      done();
     }, 'ghost'), button(t.accept, () => {
       app.change((save) => {
         const next = acceptDuel(save.career, save.wallet.coins, stake);
@@ -42,13 +42,13 @@ const askPart = (app: AppPort, id: string, done: (accepted: boolean) => void): H
         save.career = next.career;
         save.wallet.coins = next.coins;
       });
-      done(true);
+      done();
     }, 'primary'))
   );
 };
 
 /** Abschnitt der Karriere: Herausforderung, laufende Serie oder ein offener Einsatz. `null`, wenn nichts davon ansteht. */
-export const feudPart = (app: AppPort, done: (accepted: boolean) => void): HTMLElement | null => {
+export const feudPart = (app: AppPort, done: () => void): HTMLElement | null => {
   const { ask, duel } = feudOf(app.save.career);
   const pawn = pawnLine(app.save);
   if (ask) return askPart(app, ask, done);

@@ -435,4 +435,8 @@ export const forfeit = (save: SaveV2, matchId: string, ownLegs: number): { save:
 };
 
 /** Vor jedem Match und beim Öffnen des Menüs, nie während eines Matches. */
-export const withDaily = (save: SaveV2, day: string): SaveV2 => ({ ...save, daily: dailyFor(save.daily, day), career: save.daily?.day === day ? save.career : nextEvening(save.career) });
+export const withDaily = (save: SaveV2, day: string): SaveV2 => {
+  const daily = dailyFor(save.daily, day);
+  // Geht die Uhr nach, bleibt das alte Tagesziel. Dann hat auch kein neuer Abend begonnen.
+  return { ...save, daily, career: daily === save.daily ? save.career : nextEvening(save.career) };
+};

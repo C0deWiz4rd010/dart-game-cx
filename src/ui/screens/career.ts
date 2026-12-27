@@ -186,7 +186,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       };
       return [
         steps(career),
-        feudPart(app, (accepted) => (accepted ? begun(refresh) : refresh())),
+        feudPart(app, () => begun(refresh)),
         canStartCup(career) ? cupPart(refresh) : null,
         seasonFirst ? league : null,
         h('fieldset', { class: 'rivals' }, h('legend', { class: 'sr-only' }, t.opponent), ...openMatches(career).map((match) => card(match, pick))),

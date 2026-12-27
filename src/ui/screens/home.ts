@@ -20,7 +20,7 @@ import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
 import { seasonDe } from '../texts/season.de';
-import { eveningOf, feudOf, isFeudId } from '../../game/career/feud';
+import { TO_WIN, eveningOf, feudOf, isFeudId } from '../../game/career/feud';
 import { feudDe } from '../texts/feud.de';
 import { albumDe } from '../texts/album.de';
 import { trainingDe } from '../texts/training.de';
@@ -53,7 +53,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   let label = (): void => undefined;
 
   const discard = async ({ matchId }: MatchState): Promise<boolean> => {
-    const { title, text, confirm, cancel } = isSeasonId(matchId) ? seasonDe.discard : isFeudId(matchId) ? feudDe.discard : careerDe.cup.discard;
+    const { title, text, confirm, cancel } = isSeasonId(matchId) ? seasonDe.discard : isFeudId(matchId) ? feudDe.discard(feudOf(career()).duel?.lost === TO_WIN - 1) : careerDe.cup.discard;
     const sure = !isRankedId(matchId) || (await openDialog({
       title,
       text,

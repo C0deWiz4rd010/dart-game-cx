@@ -137,8 +137,9 @@ export const seasonMatch = ({ season }: Pick<CareerState, 'season'>): SeasonMatc
 
 /** Nach dem ersten gespielten Turnier oder ab Stufe 15. Wer schon eine Saison hat, behält die Liga. */
 export const isSeasonOpen = (save: Pick<SaveV2, 'career' | 'rpg' | 'stats'>): boolean => {
-  const { season, cup, cupsWon } = save.career;
-  return season !== undefined || cupsWon > 0 || (cup !== null && cup.status !== 'running') || playerLevel(rpgOf(save)).level >= SEASON_LEVEL;
+  const { season, cup, cupsWon, seedCounter } = save.career;
+  // Vor der ersten Saison zählt `seedCounter` nur Turniere. Läuft schon das zweite, ist das erste vorbei.
+  return season !== undefined || cupsWon > 0 || (cup !== null && (cup.status !== 'running' || seedCounter > 1)) || playerLevel(rpgOf(save)).level >= SEASON_LEVEL;
 };
 export const canStartSeason = (save: Pick<SaveV2, 'career' | 'rpg' | 'stats'>): boolean => isSeasonOpen(save) && seasonMatch(save.career) === null;
 

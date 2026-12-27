@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { settle, parseUnseen } from '../src/game/album/award';
-import { bookById, careerConfig, forfeit, matchById, nextMatch, nextUp, openMatches } from '../src/game/career/career';
+import { bookById, careerConfig, forfeit, matchById, nextMatch, nextUp, openMatches, startCup } from '../src/game/career/career';
 import { PLAYER } from '../src/game/career/cup';
 import { DAYS, TWISTS, canStartSeason, dayResults, fixtures, isOver, isSeasonOpen, placeOf, seasonFormat, seasonMatch, seasonOpponent, startSeason, tableOf } from '../src/game/career/season';
 import { FAME_RANKS, fameFor, fameOf, fameRank, rimOf } from '../src/game/rpg/fame';
@@ -39,6 +39,12 @@ describe('Kneipenliga', () => {
     const cup = { seed: 1, round: 0, slots: [], results: [], status: 'lost' as const };
     expect(isSeasonOpen({ ...save, career: { ...save.career, cup } })).toBe(true);
     expect(isSeasonOpen({ ...save, career: { ...save.career, cup: { ...cup, status: 'running' } } })).toBe(false);
+    // Das erste ist verloren, das zweite läuft: Die Liga bleibt offen.
+    const first = startCup({ ...save.career, tier: 'stadt' });
+    expect(isSeasonOpen({ ...save, career: first })).toBe(false);
+    const second = startCup({ ...first, cup: { ...first.cup!, status: 'lost' } });
+    expect(second.cup?.status).toBe('running');
+    expect(isSeasonOpen({ ...save, career: second })).toBe(true);
   });
 
   it('jeder spielt gegen jeden genau einmal, der Stärkste kommt am letzten Tag', () => {
