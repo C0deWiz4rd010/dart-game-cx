@@ -73,7 +73,7 @@ import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
-import { humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
+import { WINNER_MS, humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, hasHeadStart, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
@@ -93,7 +93,7 @@ import { localDay } from './systems/day';
 import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
-import { ThrowReplay } from './three/ThrowReplay';
+import { REPLAY, ThrowReplay, replayMs } from './three/ThrowReplay';
 import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
@@ -109,6 +109,7 @@ import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
+import { BigThrow } from './flow/bigThrow';
 import { tensionOf } from './flow/drama';
 import { PULL_GAP_MS } from './three/dartMotion';
 import { boardToWorld } from './three/units';
@@ -192,6 +193,7 @@ export class GameApp {
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
   private readonly replay: ThrowReplay;
+  private readonly bigThrow: BigThrow;
   private readonly extras = new ExtrasKeeper(this.store, localDay);
   private readonly debug: DebugOverlay | null;
   private readonly clock = new GameClock();
@@ -432,6 +434,18 @@ export class GameApp {
     this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
     this.replay = new ThrowReplay(this.scene, this.clock);
+    this.bigThrow = new BigThrow(this.replay, {
+      set: () => this.ownDart() as DressedSet,
+      ready: () => this.show.isThere && !this.isCalm,
+      landed: (point, field) => {
+        this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
+        this.audio.play('good', { gain: 0.5, rate: 0.8 });
+      },
+      started: () => {
+        this.scene.lowerArm();
+        this.audio.play('whoosh', { rate: 0.5 });
+      }
+    });
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
@@ -1076,6 +1090,7 @@ export class GameApp {
 
   private closeMatch(): void {
     this.replay.cancel();
+    this.bigThrow.reset();
     this.extras.end();
     this.bookOpenVisit();
     this.arcade?.rest();
@@ -1427,7 +1442,9 @@ export class GameApp {
   }
 
   private skip(): void {
-    if (this.replay.isOn) return this.replay.finish();
+    // Eine Wiederholung mitten im Match endet mit ihrer Aufnahme, die vom Knopf auf der Karte führt zurück zur Karte.
+    if (this.replay.isOn && !this.bigThrow.isOn) return this.replay.finish();
+    this.bigThrow.stop();
     const { match } = this;
     this.castCall += 1;
     if (match?.phase === 'intro') return void this.begin();
@@ -1498,6 +1515,7 @@ export class GameApp {
         this.ui.hud.setHistory(this.history);
         break;
       case 'clearDarts': {
+        this.bigThrow.stop();
         const count = this.scene.pullDarts(this.legOver);
         this.legOver = false;
         for (let i = 0; i < count; i += 1) this.clock.after(i * PULL_GAP_MS, () => this.audio.play('pull'));
@@ -1540,6 +1558,7 @@ export class GameApp {
   private onPhase(state: MatchState, bot: boolean): void {
     const { hud } = this.ui;
     this.pace(null);
+    this.bigThrow.stop();
     this.setMood();
     if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
     if (state.phase === 'unitEnd' || state.phase === 'result') this.scene.stage.glow();
@@ -1599,20 +1618,26 @@ export class GameApp {
       case 'unitEnd':
         // Nach dem Vorspulen steht womöglich noch ein anderer an der Linie.
         this.withCast(state, bot ? state.seat : this.castSeat, () => {
+          let ms = PACE_MS.unitEnd;
           if (bot) {
             this.show.visitEnd(ownMood(this.visitResult(state)));
           } else {
             this.show.react(watchMood(this.visitResult(state)));
-            this.ownMoment(state);
+            ms = Math.max(this.ownMoment(state), ms);
           }
-          this.pace(PACE_MS.unitEnd);
+          this.pace(ms);
         });
         break;
       case 'result': {
         const { winner } = state;
         hud.setSkippable(true);
         this.withCast(state, winner ?? this.castSeat, () => {
-          const partyMs = winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm);
+          const party = (ms?: number): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, ms));
+          const again = this.bigThrow.show(state, () => {
+            this.pace(party(WINNER_MS - replayMs(REPLAY.match)), () => this.showResult(state));
+          });
+          if (again) return this.speak(state, 'lose');
+          const partyMs = party();
           if (winner === null && this.castSeat >= 0) this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
           this.speak(state, winner === null ? null : state.seats[winner].kind === 'bot' ? 'win' : 'lose');
           this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
@@ -1673,8 +1698,10 @@ export class GameApp {
     // Das erste Überwerfen ist ein Auftritt, jedes weitere nur noch Wartezeit. Dafür reicht die Meldung.
     if (!mood || (mood.clip === 'bust' && this.bustShown)) return 0;
     this.bustShown ||= mood.clip === 'bust';
-    this.scene.lowerArm();
     this.ui.hud.setSkippable(true);
+    const again = this.bigThrow.show(state);
+    if (again) return again;
+    this.scene.lowerArm();
     return this.show.moment(whoOf(state, state.seat), mood);
   }
 
@@ -1852,20 +1879,22 @@ export class GameApp {
         this.audio.play('whoosh', { rate: 0.5 });
         const point = { x: bestThrow.x, y: bestThrow.y };
         const set = dressedSet(this.save, bestThrow.set || this.save.owner.dart.barrelId);
-        this.replay.play(point, set, this.isCalm, () => {
+        const stuck = this.match?.stuck ?? [];
+        this.replay.play({ point, set, others: [], pace: REPLAY.best, cheer: 'good', calm: this.isCalm, onLand: () => {
           const field = fieldById(bestThrow.field);
           this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
           this.audio.play('good', { rate: 0.8 });
-        }, () => {
+        }, onDone: () => {
           if (this.runner !== runner || this.match?.matchId !== matchId) return;
           hud.setSkippable(false);
           this.messages.clear();
           hud.setMessage(null);
+          this.scene.placeStuck(stuck, this.dartOf(seats[this.match.seat].kind === 'bot'));
           if (winner === null) this.scene.setShot({ kind: 'board' });
           else this.show.together(seats[winner].profile === 'owner' ? 'self' : 'rival');
           back();
           this.honour();
-        });
+        } });
       }
     };
   }

@@ -31,7 +31,6 @@ import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from '
 import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
-import { WINNER_MS } from '../flow/turnShow';
 import { TargetMark } from './TargetMark';
 import { setRimColour } from '../characters/materials';
 import { Reticle, type ReticleState } from './Reticle';
@@ -583,6 +582,17 @@ export class BoardScene {
     this.rival.hold(set && this.darts.acquire(set));
   }
 
+  /** Dasselbe für die eigene Figur, in der Wiederholung. */
+  selfDart(set: DartSet | null): void {
+    this.updatePoses();
+    this.self.hold(set && this.darts.acquire(set));
+  }
+
+  selfTip(): Vec3 {
+    this.updatePoses();
+    return this.self.tip();
+  }
+
   /** Hand herunternehmen, z. B. solange der Gegner wirft. */
   lowerArm(): void {
     this.held = null;
@@ -782,7 +792,7 @@ export class BoardScene {
   }
 
   private placeShot(shot: Shot): void {
-    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / (shot.kind === 'winner' ? WINNER_MS : DRIFT_MS), 1);
+    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / (shot.kind === 'winner' ? shot.ms : DRIFT_MS), 1);
     const { eye, target, tangents } = viewOf(shot, this.subjectOf(shot), drift);
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);

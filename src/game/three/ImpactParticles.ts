@@ -20,6 +20,17 @@ interface Kind {
 const SPARKS: Kind = { size: 0.0085, speed: 1, blending: THREE.AdditiveBlending, drag: 0, gravity: 1.6, pale: 0, lifeS: 0.25 };
 export const FIBRES: Kind = { size: 0.013, speed: 0.75, blending: THREE.NormalBlending, drag: 3.5, gravity: 2.4, pale: 0.35, lifeS: 0.4 };
 
+/** Rund statt eckig, sonst fallen aus der Nähe kleine Kacheln von der Scheibe. */
+const round = (): THREE.Texture => {
+  const size = 16;
+  const data = new Uint8Array(size * size * 4).fill(255);
+  for (let i = 0; i < size * size; i += 1) data[i * 4 + 3] = 255 * Math.min(Math.max(7.6 - Math.hypot((i % size) - 7.5, Math.floor(i / size) - 7.5), 0), 1);
+  const map = new THREE.DataTexture(data, size, size);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+};
+
 const WHITE = new THREE.Color('#ffffff');
 
 /** Fester Vorrat an Funken in einem einzigen Zeichenaufruf. */
@@ -38,7 +49,7 @@ export class ImpactParticles {
     geometry.setAttribute('color', this.colour);
     this.object = new THREE.Points(
       geometry,
-      new THREE.PointsMaterial({ size: kind.size, vertexColors: true, transparent: true, blending: kind.blending, depthWrite: false })
+      new THREE.PointsMaterial({ map: round(), size: kind.size, vertexColors: true, transparent: true, blending: kind.blending, depthWrite: false })
     );
     this.object.frustumCulled = false;
     this.object.visible = false;

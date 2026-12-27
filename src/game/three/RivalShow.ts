@@ -175,7 +175,7 @@ export class RivalShow {
   }
 
   /** Schlussbild: Erst feiert der Sieger allein, danach stehen beide nebeneinander. Liefert die Dauer des ersten Teils, 0 ohne ihn. */
-  finale(winner: Who, clip: ClipId, calm: boolean): number {
+  finale(winner: Who, clip: ClipId, calm: boolean, ms = WINNER_MS): number {
     const loser: Who = winner === 'self' ? 'rival' : 'self';
     this.cancel();
     this.scene.rivalDart(null);
@@ -185,8 +185,8 @@ export class RivalShow {
       this.together(winner);
       return 0;
     }
-    this.scene.setShot({ kind: 'winner', who: winner });
-    return WINNER_MS;
+    this.scene.setShot({ kind: 'winner', who: winner, ms });
+    return ms;
   }
 
   /** Sieger und Verlierer nebeneinander, hinter der Ergebniskarte. */

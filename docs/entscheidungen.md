@@ -330,3 +330,5 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5E | Dart und Draht spiegeln den echten Raum, die Felder der Scheibe nicht | Die Farben der Felder müssen überall gleich lesbar sein | `three/reflections.ts` | – |
 | 5E | Spiegelbilder in 128 statt 256 Punkten, dafür zwei | Zusammen 3 statt 6 MB Bildspeicher, kein Unterschied zu sehen | `three/reflections.ts` | – |
 | 5E | Auf Haut ist die helle Gegenlichtkante viel schwächer | Sie zeichnete jeden Lidrand als weißen Ring nach | `characters/materials.ts` | – |
+| 5F | Die Wiederholung von außen läuft höchstens zweimal je Match, einer der beiden Plätze gehört dem Matchdart | Öfter zieht sie sich | `flow/bigThrow.ts` | Lust auf mehr oder schon zu viel? |
+| 5F | Nach dem Matchdart: 1,5 s Wiederholung und 1,5 s Jubel statt 3 s Jubel | Die Ergebniskarte soll nicht später kommen als vorher | `three/ThrowReplay.ts` | – |

@@ -16,7 +16,9 @@ export type Shot =
   /** Gesicht und Oberkörper, `wide` für große Gesten. */
   | { kind: 'reaction'; wide: boolean; who?: Who }
   /** Die Kamera fährt im Bogen um den Sieger. */
-  | { kind: 'winner'; who: Who }
+  | { kind: 'winner'; who: Who; ms: number }
+  /** Der eigene Wurf von schräg vorn, der ganze Wurfarm ist im Bild. */
+  | { kind: 'throw'; who: Who }
   /** Beide nebeneinander, für Auftritt und Ergebnis. */
   | { kind: 'duel' }
   /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
@@ -58,13 +60,17 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     const { at, near } = shot;
     const ease = near * near * (3 - 2 * near);
     const eye = { x: at.x + 0.34 - 0.1 * ease, y: at.y + 0.1 - 0.04 * ease, z: at.z + 0.5 - 0.16 * ease };
-    return view(eye, { x: at.x, y: at.y, z: at.z - 0.06 * (1 - ease) }, 0.17 - 0.05 * ease, 0.17 - 0.05 * ease);
+    return view(eye, { x: at.x, y: at.y - 0.01, z: at.z + 0.05 * (1 - ease) }, 0.17 - 0.05 * ease, 0.17 - 0.05 * ease);
   }
   if (shot.kind === 'board') {
     return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);
   }
   if (shot.kind === 'duel') {
     return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.74, h * 0.34);
+  }
+  if (shot.kind === 'throw') {
+    // Von der anderen Seite, sonst verdeckt der Arm das Gesicht. Etwas von unten, das macht den Wurf größer.
+    return view({ x: -side * 0.95, y: h * 0.72, z: RIVAL_Z - 1.5 }, { x: side * 0.14, y: h * 0.84, z: RIVAL_Z - 0.16 }, 0.4, h * 0.25);
   }
   if (shot.kind === 'winner') {
     // Von schräg unten nach vorn, am Ende etwas näher. Arme und Hände bleiben im Bild.
