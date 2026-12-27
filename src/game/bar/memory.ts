@@ -2,8 +2,8 @@ import { recordOf } from '../album/rivals';
 import { errandById, errandsOf } from '../extras/errands';
 import type { SaveV2 } from '../save/schema';
 
-/** Woran sich jemand in der Bar erinnert: noch nie gesehen, geschlagen worden, gewonnen, drei Siege in Folge, eine starke Aufnahme gegen sich, ein Turniersieg. */
-export type Memory = 'first' | 'beaten' | 'won' | 'slump' | 'big' | 'cup';
+/** Woran sich jemand in der Bar erinnert: noch nie gesehen, geschlagen worden, gewonnen, drei Siege in Folge, eine starke Aufnahme gegen sich, ein Turniersieg, die Krone. */
+export type Memory = 'first' | 'beaten' | 'won' | 'slump' | 'big' | 'cup' | 'crown';
 
 /** Ab so vielen Punkten in einer Aufnahme spricht man noch danach darüber. */
 export const BIG_VISIT = 100;
@@ -18,7 +18,7 @@ const hasTalked = (save: Pick<SaveV2, 'errands'>, id: string): boolean => {
 export const memoryOf = (save: Pick<SaveV2, 'album' | 'career' | 'errands'>, id: string): Memory | null => {
   const last = save.album?.last;
   // Den Pokal hat die ganze Kneipe gesehen.
-  if (last?.cup) return 'cup';
+  if (last?.cup) return last.cup === 'krone' ? 'crown' : 'cup';
   const { met, slump = 0 } = recordOf(save, id);
   if (last?.id !== id) return met === 0 && !hasTalked(save, id) ? 'first' : null;
   if (!last.won && slump >= 3) return 'slump';

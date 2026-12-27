@@ -101,6 +101,8 @@ export interface LifetimeStats {
 }
 
 export interface CupState {
+  /** Fehlt bei der Stadtmeisterschaft, auch in älteren Ständen. Die Kronenmeisterschaft hat 16 Plätze statt acht. */
+  kind?: 'krone';
   seed: number;
   round: number;
   slots: string[];
@@ -134,6 +136,8 @@ export interface CareerState {
   met: Record<string, number>;
   cup: CupState | null;
   cupsWon: number;
+  /** Gewonnene Kronenmeisterschaften. Fehlt bis zur ersten. */
+  crownsWon?: number;
   seedCounter: number;
   /** Siege in der Arcade-Liga je Schritt aus `career/league.ts`. Fehlt in älteren Ständen. */
   league?: Record<string, number>;
@@ -360,16 +364,20 @@ const parseAssistRun = (value: unknown): AssistRun => {
 const parseCup = (value: unknown): CupState | null => {
   const raw = asRecord(value);
   const slots = texts(raw.slots);
-  if (slots.length !== 8 || new Set(slots).size !== 8) return null;
+  const isCrown = raw.kind === 'krone';
+  const size = isCrown ? 16 : 8;
+  const last = isCrown ? 3 : 2;
+  if (slots.length !== size || new Set(slots).size !== size) return null;
   return {
+    ...(isCrown && { kind: 'krone' as const }),
     seed: asCount(raw.seed),
-    round: Math.round(asNumber(raw.round, 0, 2, 0)),
+    round: Math.round(asNumber(raw.round, 0, last, 0)),
     slots,
     results: asList(raw.results).map((entry) => {
       const r = asRecord(entry);
       const legs = asList(r.legs);
       return {
-        round: Math.round(asNumber(r.round, 0, 2, 0)),
+        round: Math.round(asNumber(r.round, 0, last, 0)),
         a: String(r.a ?? ''),
         b: String(r.b ?? ''),
         winner: String(r.winner ?? ''),
@@ -461,6 +469,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       met: asMap(career.met, asCount),
       cup: parseCup(career.cup),
       cupsWon: asCount(career.cupsWon),
+      ...(career.crownsWon !== undefined && { crownsWon: asCount(career.crownsWon) }),
       seedCounter: asCount(career.seedCounter),
       ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) }),
       ...(season && { season }),

@@ -1,6 +1,6 @@
 import { shirtStars } from '../../game/rpg/lift';
 import { rpgOf } from '../../game/rpg/player';
-import { banded } from '../../game/rpg/wear';
+import { adorned } from '../../game/rpg/wear';
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
 import { OWN_POSTURES, type OwnPosture } from '../../game/characters/posture';
@@ -76,7 +76,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   const show = (): void => {
     const { handedness, posture } = app.save[who];
     const spec = { ...avatarSpec(draft, handedness, who === 'owner' ? shirtStars(rpgOf(app.save)) : 0), posture };
-    void stage?.show(who === 'owner' ? banded(spec, app.save) : spec);
+    void stage?.show(who === 'owner' ? adorned(spec, app.save) : spec);
   };
   const store = (): void => {
     const outfit = owned(draft.outfit) ? draft.outfit : saved().outfit;

@@ -10,6 +10,7 @@ import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
 import { marchSpeed, viewOf, type Who } from './shots';
+import { CrownLift, loadCrownCup } from './CrownLift';
 import { MEET_MS, WIPE_MS, bumpFists, wipeBrow } from './meeting';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
@@ -31,7 +32,12 @@ export const guestSpec = (who: Guest): FigureSpec | null => (who === null ? null
  * Phase stehen soll. Ob eine Animation fehlt oder hängt, ist für das Match egal.
  */
 
+/** So lange dauert die Siegerehrung, und dann geht der Pokal hoch. */
+const CROWN_MS = 5200;
+const LIFT_MS = 900;
+
 export class RivalShow {
+  private readonly crown = new CrownLift();
   private style: TurnStyle = 'compact';
   private cues: (() => void)[] = [];
   /** Zählt, wer an der Linie stehen soll. Wer zu spät geladen ist, tritt nicht mehr auf. */
@@ -251,6 +257,28 @@ export class RivalShow {
     return ms;
   }
 
+  /** Vor dem Finale, damit der Pokal bei der Siegerehrung schon da ist. */
+  prepareCrown(): void {
+    void loadCrownCup();
+  }
+
+  /** Siegerehrung: Der Name steht auf der Leinwand, der Pokal geht in die Höhe. Liefert die Dauer. */
+  crowned(name: string, onLift: () => void): number {
+    const { view } = this.scene.self;
+    if (!view) return 0;
+    this.cancel();
+    this.scene.setShot({ kind: 'crown', who: 'self', ms: CROWN_MS });
+    this.scene.announce(name);
+    this.act('self', { clip: 'idle', expression: 'smile' });
+    this.crown.take(view);
+    this.cue(LIFT_MS, () => {
+      this.crown.lift();
+      view.setExpression('cheer');
+      onLift();
+    });
+    return CROWN_MS;
+  }
+
   /** Sieger und Verlierer nebeneinander, hinter der Ergebniskarte. */
   together(winner: Who): void {
     this.part();
@@ -297,6 +325,7 @@ export class RivalShow {
   }
 
   cancel(): void {
+    this.crown.drop();
     this.reacted = false;
     this.part();
     this.scene.rival.view?.reach(null);

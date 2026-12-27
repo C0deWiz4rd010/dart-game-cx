@@ -77,6 +77,31 @@
   object-fit: cover;
 }
 
+/* Orden liegen gefächert im Kreis, der Titel zeigt den Orden, von dem er kommt. */
+.kit__round--pins,
+.kit__round--title {
+  background: radial-gradient(circle at 40% 30%, #8a2434, #37090f 78%);
+}
+
+.kit__round .medal {
+  grid-area: 1 / 1;
+  width: 56%;
+  height: auto;
+  aspect-ratio: 112 / 144;
+  margin: 0;
+}
+
+.kit__round[data-n='2'] .medal,
+.kit__round[data-n='3'] .medal {
+  width: 46%;
+}
+
+.kit__round[data-n='2'] .medal:first-child { transform: translateX(-42%) rotate(8deg); }
+.kit__round[data-n='2'] .medal:last-child { transform: translateX(42%) rotate(-8deg); }
+.kit__round[data-n='3'] .medal:nth-child(1) { transform: translate(-58%, -6%) rotate(12deg); }
+.kit__round[data-n='3'] .medal:nth-child(3) { transform: translate(58%, -6%) rotate(-12deg); }
+.kit__round[data-n='3'] .medal:nth-child(2) { z-index: 1; }
+
 /* Der Messingring liegt über dem Bild. */
 .kit__round::after {
   position: absolute;
@@ -352,6 +377,13 @@
 }
 
 /* Kopf der Tafel und Seiten */
+.profile__title {
+  display: block;
+  color: #ffd98a;
+  font-size: 0.6em;
+  line-height: 1.2;
+}
+
 .profile__head {
   display: grid;
   gap: 0.6rem;
@@ -400,7 +432,7 @@
     top: 0.3rem;
     bottom: 3.7rem;
     left: 0.3rem;
-    gap: 0.35rem;
+    gap: 0.2rem;
   }
 
   .kit__side + .kit__side {
@@ -413,8 +445,8 @@
   }
 
   .kit__round {
-    width: 50px;
-    height: 50px;
+    width: 40px;
+    height: 40px;
   }
 
   .kit__row .kit__round {

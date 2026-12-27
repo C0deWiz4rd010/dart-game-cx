@@ -3,8 +3,8 @@ import type { Medal, MedalGroup, Metal } from '../album/medals';
 import { loadGltf } from './assets';
 
 /** Dieselben Farben wie in `tools/blender/orden.py`. */
-const METAL: Record<Metal, readonly [color: string, roughness: number]> = { bronze: ['#b8743c', 0.3], silber: ['#d3d8dd', 0.22], gold: ['#f5b52e', 0.2], platin: ['#a9d4f5', 0.12] };
-const GROUP: Record<MedalGroup, readonly [rim: string, glaze: string, band: string, stripe: string]> = {
+export const METAL: Record<Metal, readonly [color: string, roughness: number]> = { bronze: ['#b8743c', 0.3], silber: ['#d3d8dd', 0.22], gold: ['#f5b52e', 0.2], platin: ['#a9d4f5', 0.12] };
+export const GROUP: Record<MedalGroup, readonly [rim: string, glaze: string, band: string, stripe: string]> = {
   wurf: ['rund', '#b3201c', '#b3201c', '#f4e6c6'], karriere: ['schild', '#11633a', '#11633a', '#f0b83e'], automat: ['zahnrad', '#4a1f86', '#4a1f86', '#2fd6d0'],
   training: ['stern', '#14578f', '#14578f', '#f4e6c6'], sammeln: ['blume', '#c05a12', '#8a3d0c', '#ffd98a'], geheim: ['sechseck', '#17161b', '#17161b', '#c9ccd6']
 };

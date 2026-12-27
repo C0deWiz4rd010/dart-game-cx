@@ -6,7 +6,7 @@ import { RIVALS } from '../../game/ai/roster';
 import { knownRivals } from '../../game/album/rivals';
 import { cupCoins, isRankedId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
 import { isNewcomer, pubNews } from '../../game/career/calls';
-import { CUP_ROUNDS } from '../../game/career/cup';
+import { kindOf, roundsLeft } from '../../game/career/cup';
 import { DAYS, isSeasonId } from '../../game/career/season';
 import { fameOf, fameRank, rimOf, starsOf } from '../../game/rpg/fame';
 import type { MatchState } from '../../game/flow/matchFlow';
@@ -88,8 +88,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   };
   /** Was ein Sieg einbringt, im letzten Match des Turniers mit dem Pokal. */
   const prizeOf = (match: CareerMatch): number => {
-    const isFinal = match.kind === 'cup' && app.save.career.cup?.round === CUP_ROUNDS.length - 1;
-    return matchCoins(app.save, match) + (isFinal ? cupCoins(rpgOf(app.save)) : 0);
+    const { cup } = app.save.career;
+    return matchCoins(app.save, match) + (match.cup && cup && roundsLeft(cup) === 0 ? cupCoins(rpgOf(app.save), match.cup) : 0);
   };
 
   /** Leiste über der Bühne und das Namensschild des Gegners. */
@@ -165,7 +165,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           app.save.settings.stars !== false && ranksOf(allFields(app.save.fields)).some((rank) => rank > 0) && tip(app, 'sterne', refresh, button(tipsDe.map, () => { showStats('throws'); router.go('stats'); }, 'ghost')),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
-          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : next.kind === 'feud' ? evening() : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
+          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cups[kindOf(career.cup)].rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : next.kind === 'feud' ? evening() : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
           h('div', { class: `split split--play${next ? ' split--second' : ''}` }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           tile(barDe.enter, barDe.calls.news(news.match?.opponent.name ?? null, news.errands) || barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
           h(

@@ -9,7 +9,7 @@ import { dartSetById } from '../../game/darts/catalogue';
 import { printOf } from '../../game/darts/print';
 import { dressedSet, gearFor, statSources, totals, withGear } from '../../game/rpg/gear';
 import { PART_SHIFT, partById, type Part, type Parts } from '../../game/rpg/parts';
-import { banded } from '../../game/rpg/wear';
+import { adorned } from '../../game/rpg/wear';
 import { AvatarStage } from '../../game/three/AvatarStage';
 import { DartStage } from '../../game/three/DartStage';
 import { prefersReducedMotion } from '../a11y/motion';
@@ -75,7 +75,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       const look = avatarOf('owner', avatar);
       const stage = figure;
       stage.focus(good.shelf === 'geste' ? 'party' : 'body', isNew);
-      void stage.show(banded({ ...avatarSpec(good.shelf === 'outfit' ? { ...look, outfit: Number(good.key) } : look, handedness, shirtStars(rpgOf(app.save))), posture }, app.save)).then(() => {
+      void stage.show(adorned({ ...avatarSpec(good.shelf === 'outfit' ? { ...look, outfit: Number(good.key) } : look, handedness, shirtStars(rpgOf(app.save))), posture }, app.save)).then(() => {
         if (stage === figure) stage.play(good.shelf === 'geste' ? winClip(good.key) : 'good');
       });
     } else {

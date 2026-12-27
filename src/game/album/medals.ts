@@ -86,7 +86,8 @@ export const MEDALS: readonly Medal[] = [
 
   // Hinten angehängt, damit das Sammelbild der übrigen gleich bleibt.
   medal('scheibenmeister', 'wurf', 'platin', 'scheibe', ({ fields }) => [ranksOf(allFields(fields)).filter((rank) => rank === 3).length, NUMBERS.length]),
-  medal('eiskalt', 'karriere', 'gold', 'flocke', (save) => [rpgOf(save).iced ?? 0, 10])
+  medal('eiskalt', 'karriere', 'gold', 'flocke', (save) => [rpgOf(save).iced ?? 0, 10]),
+  medal('kronenmeister', 'karriere', 'platin', 'palast', ({ career }) => [career.crownsWon ?? 0, 1])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

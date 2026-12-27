@@ -14,7 +14,7 @@ import type { RpgState } from '../rpg/state';
 import { albumOf, cardById, cardFactor, cardOpponent, isCardId, recordOf, withMeeting, type Stage } from '../album/rivals';
 import { newMedals } from '../album/medals';
 import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin, type LeagueStep } from './league';
-import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
+import { createCrown, createCup, kindOf, nextPlayerMatch, resolveRound, type CupKind, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
@@ -25,11 +25,12 @@ import { chronicleOf, withTally } from './chronicle';
 import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
 import { addStats, type Recorder } from './stats';
 
-export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
+export const COINS = { winBase: 10, loss: 5, cupWin: 250, crownWin: 800, daily: 40 } as const;
 
 /** Lohn mit den Talenten des Spielers. */
 export const dailyCoins = (rpg: RpgState): number => COINS.daily + (hasTalent(rpg, 'tagwerk') ? 15 : 0);
-export const cupCoins = (rpg: RpgState): number => COINS.cupWin + (hasTalent(rpg, 'turnierkasse') ? 100 : 0);
+/** Der Pokal selbst, `kind` sagt welcher. */
+export const cupCoins = (rpg: RpgState, kind: CupKind = 'stadt'): number => (kind === 'krone' ? COINS.crownWin : COINS.cupWin) + (hasTalent(rpg, 'turnierkasse') ? 100 : 0);
 type Earner = Pick<SaveV2, 'rpg' | 'stats' | 'owner' | 'chronicle'>;
 
 /** Lohn je weiterem Sieg in Folge, ab dem dritten. */
@@ -73,6 +74,8 @@ export interface CareerMatch {
   kind: 'ladder' | 'cup' | 'card' | 'season' | 'feud';
   opponent: Opponent;
   format: MatchFormat;
+  /** Nur im Turnier: welches es ist. */
+  cup?: CupKind;
   /** Nur beim Erzrivalen. */
   practice?: Practice;
 }
@@ -80,7 +83,7 @@ export interface CareerMatch {
 const cupMatch = (career: CareerState): CareerMatch | null => {
   const next = career.cup && nextPlayerMatch(career.cup);
   if (!career.cup || !next) return null;
-  return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', opponent: cupOpponentOf(career, next.opponent), format: next.format };
+  return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', cup: kindOf(career.cup), opponent: cupOpponentOf(career, next.opponent), format: next.format };
 };
 
 /** Steht in der Kennung eines Leitermatches. Ein Turniersieg gegen denselben Gegner darf sie nicht ändern, sonst ginge ein offenes Match leer aus. */
@@ -116,9 +119,11 @@ export const nextUp = (career: CareerState): CareerMatch | null => openMatches(c
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
   played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : played.kind === 'feud' ? nextUp(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
 
-/** Die Stadtmeisterschaft und jedes Match gegen den Stadtmeister finden in der Halle statt, alles andere in der Kneipe. */
-export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' =>
-  match && (match.kind === 'cup' || match.opponent.baseId === 'rex') ? 'halle' : 'kneipe';
+/** Jedes Turnier hat seine Bühne. Eine Revanche gegen den Stadtmeister gibt es in der Halle, gegen den Champion im Palast, alles andere in der Kneipe. */
+export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' | 'palast' => {
+  if (match?.cup === 'krone' || (match?.kind === 'card' && match.opponent.baseId === 'kron')) return 'palast';
+  return match && (match.kind === 'cup' || match.opponent.baseId === 'rex') ? 'halle' : 'kneipe';
+};
 
 /** Der Spieler sitzt immer auf Platz 0. */
 export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number): MatchConfig => {
@@ -139,13 +144,16 @@ export const seatsToday = (save: Pick<SaveV2, 'career' | 'album'>, { matchId, se
 
 export const canStartCup = (career: CareerState): boolean => tierReached(career, 'stadt') && cupMatch(career) === null;
 
-export const startCup = (career: CareerState): CareerState =>
-  canStartCup(career)
-    ? { ...career, cup: createCup(career.seedCounter), seedCounter: career.seedCounter + 1 }
+/** In den Palast darf nur, wer Stadtmeister ist. Beide Turniere gleichzeitig gehen nicht. */
+export const canStartCrown = (career: CareerState): boolean => career.cupsWon > 0 && cupMatch(career) === null;
+
+export const startCup = (career: CareerState, kind: CupKind = 'stadt'): CareerState =>
+  (kind === 'krone' ? canStartCrown : canStartCup)(career)
+    ? { ...career, cup: (kind === 'krone' ? createCrown : createCup)(career.seedCounter), seedCounter: career.seedCounter + 1 }
     : career;
 
-/** Gegen die anderen spielt Rex immer mit voller Stärke, sonst fehlte er zu oft im Finale. */
-const behindTheScenes = (career: CareerState, id: string): number => Math.max(cupOpponentOf(career, id).strength, id === 'rex' ? opponentAt(id, 0).strength : 0);
+/** Gegen die anderen spielen Rex und Kron immer mit voller Stärke, sonst fehlten sie zu oft im Finale. */
+const behindTheScenes = (career: CareerState, id: string): number => Math.max(cupOpponentOf(career, id).strength, id === 'rex' || id === 'kron' ? opponentAt(id, 0).strength : 0);
 
 const withResult = (career: CareerState, match: CareerMatch, legs: Legs): CareerState => {
   const { id } = match.opponent;
@@ -153,13 +161,16 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
   // Ein zweiter Tab kann das Turnier schon weitergespielt haben, dann zählt das Match dort nicht noch einmal.
   const current = match.kind === 'cup' && cupMatch(career)?.id === match.id;
   const cup = current && career.cup ? resolveRound(career.cup, legs, (entrant) => behindTheScenes(career, entrant)) : career.cup;
+  const isWon = current && cup?.status === 'won';
+  const isCrown = kindOf(cup) === 'krone';
   const next: CareerState = {
     ...career,
     met: { ...career.met, [id]: (career.met[id] ?? 0) + 1 },
     beaten: won ? { ...career.beaten, [id]: (career.beaten[id] ?? 0) + 1 } : career.beaten,
     ...(won && match.kind !== 'card' && { ladder: { ...career.ladder, [id]: ladderWins(career, id) + (match.kind === 'ladder' ? 1 : 0) } }),
     cup,
-    cupsWon: career.cupsWon + (current && cup?.status === 'won' ? 1 : 0)
+    cupsWon: career.cupsWon + (isWon && !isCrown ? 1 : 0),
+    ...(isWon && isCrown && { crownsWon: (career.crownsWon ?? 0) + 1 })
   };
   return { ...next, tier: tierAfter(next) };
 };
@@ -174,7 +185,7 @@ export interface Unlock {
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
-  /** Stufe, geschlagener Gegner, `cup` für ein gewonnenes Turnier oder `liga` für die Arcade-Liga. */
+  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft oder `liga` für die Arcade-Liga. */
   needs: string;
 }
 
@@ -198,7 +209,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'set:laserlicht', price: 0, needs: 'liga' },
   { id: 'set:klabauter', price: 190, needs: 'kneipe' },
   { id: 'set:lebkuchenherz', price: 240, needs: 'verein' },
-  { id: 'set:kronjuwel', price: 450, needs: 'cup' },
+  { id: 'set:kronjuwel', price: 0, needs: 'krone' },
   { id: 'outfit:1', price: 100, needs: 'kneipe' },
   { id: 'outfit:2', price: 200, needs: 'verein' },
   { id: 'outfit:3', price: 140, needs: 'kneipe' },
@@ -225,6 +236,7 @@ export const UNLOCKS: readonly Unlock[] = [
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
   if (needs === 'cup') return career.cupsWon > 0;
+  if (needs === 'krone') return (career.crownsWon ?? 0) > 0;
   if (needs === 'liga') return leagueWins(career, LEAGUE_FINAL) > 0;
   const tier = TIER_IDS.find((id) => id === needs);
   return tier ? tierReached(career, tier) : (career.beaten[needs] ?? 0) > 0;
@@ -341,7 +353,8 @@ export interface CareerBooking {
   /** Belohnungen, die ohne Kauf dazukommen. */
   unlocked: string[];
   tierUp: TierId | null;
-  cupWon: boolean;
+  /** Welches Turnier damit gewonnen ist. */
+  cupWon: CupKind | null;
   achievements: string[];
   /** Es war ein Spieltag der Liga, am letzten mit dem Ergebnis der Saison. */
   season?: { day: number; end: SeasonEnd | null };
@@ -363,21 +376,21 @@ const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): C
   const unlocked = prizes(career, save.wallet);
   const album = withMeeting(albumOf(save), step.rivalId, won);
   const booked: SaveV2 = { ...save, album, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] } };
-  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked, tierUp: null, cupWon: false };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked, tierUp: null, cupWon: null };
 };
 
 /** Nach einem zu Ende gespielten Karriere-Match, `legs` mit den eigenen zuerst. Eine Niederlage nimmt nie etwas weg. */
 export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
   const career = passed(withResult(save.career, match, legs));
   const won = legs[0] > legs[1];
-  const cupWon = career.cupsWon > save.career.cupsWon;
+  const cupWon = career.cupsWon > save.career.cupsWon ? 'stadt' : (career.crownsWon ?? 0) > (save.career.crownsWon ?? 0) ? 'krone' : null;
   const rpg = rpgOf(save);
-  const coins = (won ? matchCoins(save, match) : COINS.loss) + (cupWon ? cupCoins(rpg) : 0);
+  const coins = (won ? matchCoins(save, match) : COINS.loss) + (cupWon ? cupCoins(rpg, cupWon) : 0);
   const unlocked = prizes(career, save.wallet);
   const met = withMeeting(albumOf(save), match.opponent.id, won);
   const booked: SaveV2 = {
     ...save,
-    album: cupWon && met.last ? { ...met, last: { ...met.last, cup: true } } : met,
+    album: cupWon && met.last ? { ...met, last: { ...met.last, cup: cupWon === 'krone' ? 'krone' : true } } : met,
     career,
     wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...unlocked] }
   };
@@ -392,7 +405,7 @@ const bookSeason = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): 
   const asks = career.feud?.ask !== save.career.feud?.ask ? career.feud?.ask : undefined;
   const coins = (won ? matchCoins(save, match) : COINS.loss) + (end?.coins ?? 0);
   const booked: SaveV2 = { ...save, career, album: withMeeting(albumOf(save), match.opponent.id, won), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
-  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false, season: { day: save.career.season?.results.length ?? 0, end }, ...(asks && { asks }) };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: null, season: { day: save.career.season?.results.length ?? 0, end }, ...(asks && { asks }) };
 };
 
 /** Ein Abend gegen den Erzrivalen. Wie die Liga macht er in der Leiter niemanden stärker. */
@@ -403,7 +416,7 @@ const bookFeud = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): Ca
   const { career, result } = next;
   const coins = (won ? matchCoins(save, match) : COINS.loss) + (result.end?.coins ?? 0);
   const booked: SaveV2 = { ...save, career, album: withMeeting(albumOf(save), match.opponent.id, won), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
-  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false, feud: result };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: null, feud: result };
 };
 
 /** Revanche von einer Karte: Lohn und Bilanz, aber kein Aufstieg in der Karriere. */
@@ -413,7 +426,7 @@ const bookCard = (save: SaveV2, matchId: string, won: boolean, day: string): Car
   const { opponent, stage } = match;
   const coins = won ? cardCoins(save, opponent.id, stage) : COINS.loss;
   const booked: SaveV2 = { ...save, album: withMeeting(albumOf(save), opponent.id, won, stage, true), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
-  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: null };
 };
 
 /** Wie `bookMatch`, aber nur solange das Match offen ist. So zahlt derselbe Sieg auch mit zwei Tabs nur einmal. */

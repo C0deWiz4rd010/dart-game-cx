@@ -1,5 +1,5 @@
-import { COINS, canStartCup, cupCoins, matchCoins, nextUp, openMatches, payFactor, startCup, type CareerMatch } from '../../game/career/career';
-import { CUP_ROUNDS, PLAYER, cupPairs } from '../../game/career/cup';
+import { COINS, canStartCrown, canStartCup, cupCoins, matchCoins, nextUp, openMatches, payFactor, startCup, type CareerMatch } from '../../game/career/career';
+import { PLAYER, cupPairs, kindOf, roundsLeft, roundsOf, type CupKind } from '../../game/career/cup';
 import { TIER_IDS, isOpponent, opponentOf, tierProgress, tierReached, type TierId } from '../../game/career/ladder';
 import type { CareerState, CupState } from '../../game/save/schema';
 import { rpgOf } from '../../game/rpg/player';
@@ -16,7 +16,7 @@ import { eveningOf, feudOf } from '../../game/career/feud';
 import { feudDe } from '../texts/feud.de';
 import { nerveBadge } from '../hud/nerveBadge';
 import { face } from './face';
-import { coinChip } from '../picture';
+import { coinChip, picture } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
 
 const t = careerDe;
@@ -25,40 +25,45 @@ const steps = (career: CareerState): HTMLElement => {
   const state = (tier: TierId): string => {
     const { beaten, all } = tierProgress(career, tier);
     if (!tierReached(career, tier)) return t.ahead;
-    if (tier === 'stadt') return t.cup.trophies(career.cupsWon);
+    if (tier === 'stadt') return t.cups.stadt.trophies(career.cupsWon);
     return tier === career.tier ? t.progress(beaten, all) : t.passed;
   };
+  const crowns = career.crownsWon ?? 0;
+  const isNear = career.cupsWon > 0;
+  // Weiche Trennstelle, in schmalen Spalten passt das Wort nicht in eine Zeile.
+  const soft = (name: string): string => name.replace('meisterschaft', '\u00admeister\u00adschaft');
   return h(
     'ol',
     { class: 'steps', 'aria-label': t.steps },
     ...TIER_IDS.map((tier) =>
       h(
         'li',
-        { class: tierReached(career, tier) ? undefined : 'steps__ahead', 'aria-current': tier === career.tier ? 'step' : undefined },
-        // Weiche Trennstelle, in drei Spalten passt das Wort auf schmalen Geräten nicht in eine Zeile.
-        h('strong', {}, t.tiers[tier].name.replace('meisterschaft', 'meister\u00adschaft')),
+        { class: tierReached(career, tier) ? undefined : 'steps__ahead', 'aria-current': tier === career.tier && !isNear ? 'step' : undefined },
+        h('strong', {}, soft(t.tiers[tier].name)),
         h('small', {}, state(tier))
       )
-    )
+    ),
+    h('li', { class: isNear ? undefined : 'steps__ahead', 'aria-current': isNear ? 'step' : undefined }, h('strong', {}, soft(t.cups.krone.title)), h('small', {}, isNear ? t.cups.krone.trophies(crowns) : t.crownAhead))
   );
 };
 
 /** Turnierbaum, je Runde eine Liste. Noch unbekannte Teilnehmer bleiben offen. */
 export const bracket = (career: CareerState, cup: CupState): HTMLElement => {
   const nameOf = (id: string | undefined): string => (id === PLAYER ? t.cup.you : id !== undefined && isOpponent(id) ? opponentOf(career, id).name : t.cup.open);
-  return h(
+  const kind = kindOf(cup);
+  const tree = h(
     'div',
-    { class: 'bracket' },
-    ...CUP_ROUNDS.map((_, round) => {
+    { class: `bracket bracket--${kind}`, ...(kind === 'krone' && { tabIndex: 0, role: 'group', 'aria-label': t.cups.krone.title }) },
+    ...roundsOf(cup).map((_, round) => {
       const pairs = cupPairs(cup, round);
       return h(
         'section',
-        {},
-        h('h3', {}, t.cup.rounds[round]),
+        { class: round === cup.round ? 'bracket__now' : undefined },
+        h('h3', {}, t.cups[kind].rounds[round]),
         h(
           'ol',
           {},
-          ...Array.from({ length: 4 >> round }, (__, i) => {
+          ...Array.from({ length: cup.slots.length >> (round + 1) }, (__, i) => {
             const pair: (string | undefined)[] = pairs[i] ?? [undefined, undefined];
             const result = cup.results.find((entry) => entry.round === round && entry.a === pair[0] && entry.b === pair[1]);
             const side = (id: string | undefined, seat: 0 | 1): HTMLElement =>
@@ -74,12 +79,19 @@ export const bracket = (career: CareerState, cup: CupState): HTMLElement => {
       );
     })
   );
+  // Die laufende Runde steht vorn, die davor schaut noch ein Stück heraus.
+  requestAnimationFrame(() => {
+    const now = tree.querySelector<HTMLElement>('.bracket__now');
+    if (now) tree.scrollLeft = now.offsetLeft - 40;
+  });
+  return tree;
 };
 
 export const champion = (career: CareerState, cup: CupState): string | null => {
-  if (cup.status === 'won') return t.cup.won;
+  const words = t.cups[kindOf(cup)];
+  if (cup.status === 'won') return words.won;
   const last = cup.results[cup.results.length - 1]?.winner;
-  return cup.status === 'lost' && last !== undefined && isOpponent(last) ? t.cup.lost(opponentOf(career, last).name) : null;
+  return cup.status === 'lost' && last !== undefined && isOpponent(last) ? words.lost(opponentOf(career, last).name) : null;
 };
 
 /** Der Weg vom Stammtisch zum Pokal: Stufen, offene Gegner und das Turnier. */
@@ -124,7 +136,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     const round = career.cup?.round ?? 0;
     const day = career.season?.results.length ?? 0;
     const { duel } = feudOf(career);
-    const title = { cup: `${t.cup.rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name }[kind];
+    const title = { cup: `${t.cups[kindOf(career.cup)].rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name }[kind];
     const lines = [
       t.opponents[opponent.id],
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
@@ -133,7 +145,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonDe.finalDay : '',
       t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
       match.practice ? feudDe.practised[match.practice] : '',
-      kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(cupCoins(rpgOf(app.save))) : ''
+      match.cup && career.cup && roundsLeft(career.cup) === 0 ? t.cup.prize(cupCoins(rpgOf(app.save), match.cup)) : ''
     ];
     return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line)), nerveBadge(opponent.baseId)];
   };
@@ -151,16 +163,20 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     if (!tierReached(career, 'stadt')) return null;
     const { cup } = career;
     const over = cup && champion(career, cup);
-    const start = button(cup ? t.cup.again : t.cup.start, () => {
-      app.change((save) => void (save.career = startCup(save.career)));
-      begun(refresh);
-    }, 'primary');
+    const start = (kind: CupKind): HTMLElement => h('button', {
+      type: 'button',
+      class: `ticket ticket--${kind}`,
+      onclick: () => {
+        app.change((save) => void (save.career = startCup(save.career, kind)));
+        begun(refresh);
+      }
+    }, picture(kind === 'krone' ? 'krone' : 'pokal'), h('strong', {}, cup && kindOf(cup) === kind ? t.cups[kind].again : t.cups[kind].start), h('small', {}, t.cups[kind].about), h('span', { class: 'ticket__pot' }, t.cup.pot(cupCoins(rpgOf(app.save), kind))));
     return h(
       'section',
       { class: 'cup' },
-      h('h2', {}, t.cup.title),
+      h('h2', {}, cup || !canStartCrown(career) ? t.cups[kindOf(cup)].title : t.cup.both),
       over ? h('p', { class: 'note' }, over) : null,
-      canStartCup(career) ? start : null,
+      canStartCup(career) ? h('div', { class: 'tickets' }, canStartCrown(career) ? start('krone') : null, start('stadt')) : null,
       // Ein beschädigtes Turnier läuft noch, hat aber kein nächstes Match. Zu sehen gibt es dort nichts.
       cup && !(cup.status === 'running' && canStartCup(career)) ? bracket(career, cup) : null
     );

@@ -54,6 +54,14 @@ export class Stroll {
     this.walker.turnTo(at);
   }
 
+  /** Beim Betreten eines Raums: stellt sie an die Tür, die Kamera steht sofort dahinter. */
+  place(at: Spot, heading: number): void {
+    this.byHand = false;
+    this.settleMs = 0;
+    this.walker.place(at, heading);
+    this.look.snap(heading);
+  }
+
   /** Ohne Weg und ohne Kamerafahrt. */
   jumpTo(to: Spot, face: number | Spot | null): void {
     this.byHand = false;

@@ -238,6 +238,58 @@
   font-size: clamp(0.78rem, 3.9vw, 1rem);
 }
 
+.screen--career .steps li:nth-child(4) {
+  rotate: 0.9deg;
+}
+
+/* Startknöpfe der Turniere: wie Eintrittskarten, links das Bild, rechts das Preisgeld */
+.tickets {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.screen--career .tickets button.ticket {
+  --top: #7a5312;
+  --foot: #4a2f08;
+  display: grid;
+  grid-template: 'bild name' auto 'bild text' auto 'bild geld' auto / 58px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  text-align: left;
+}
+
+.screen--career .tickets button.ticket--krone {
+  --top: #8f1b36;
+  --foot: #55091c;
+  box-shadow: 0 3px 0 #30040f, inset 0 0 0 2px #e8b64e;
+}
+
+.ticket .picture {
+  grid-area: bild;
+  width: 58px;
+  height: 58px;
+}
+
+.ticket strong {
+  grid-area: name;
+  font-size: 1.08rem;
+  line-height: 1.15;
+}
+
+.ticket small {
+  grid-area: text;
+  color: #f3dfb8;
+  line-height: 1.25;
+}
+
+.ticket__pot {
+  grid-area: geld;
+  color: #ffd98a;
+  font-weight: 700;
+}
+
 /* Was noch vor einem liegt, hängt verblasst da. */
 .screen--career .steps .steps__ahead {
   background-color: #cdbb98;

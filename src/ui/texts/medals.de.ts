@@ -42,7 +42,8 @@ const list: Record<string, Entry> = {
   treu: ['Treue Seele', 'Du hast 5.000 Darts mit demselben Set geworfen', 'Treue Seele'],
   stehauf: ['Stehauf', 'Du hast nach fünf Niederlagen doch noch gewonnen', 'Stehaufmännchen'],
   scheibenmeister: ['Scheibenmeister', 'Bring alle zwanzig Zahlen und das Bull auf Gold', 'Scheibenmeister'],
-  eiskalt: ['Eiskalt', 'Mach zehnmal ein Leg unter großem Druck aus', 'Eiskalt']
+  eiskalt: ['Eiskalt', 'Mach zehnmal ein Leg unter großem Druck aus', 'Eiskalt'],
+  kronenmeister: ['Kronenmeister', 'Gewinne die Kronenmeisterschaft im Kronenpalast', 'Kronenträger']
 };
 
 /** Mehr verrät ein geheimer Orden vorher nicht. */
@@ -74,9 +75,15 @@ export const medalDe = {
   none: 'Noch kein Orden. Der erste kommt schneller, als du denkst.',
   all: 'Alle Orden im Album',
   caseText: (n: number, all: number) => `${n === 1 ? 'Einer hängt' : `${n} hängen`} schon in der Vitrine. Platz ist für ${all}.`,
+  /** Plätze am Spielerbogen: Orden an der Brust und Titel neben dem Namen. */
+  slots: { pins: 'Orden', title: 'Titel' },
+  pinsHint: (most: number) => `Such dir bis zu ${most} aus, sie hängen an deiner Brust`,
+  pinned: (n: number, most: number) => `${n} von ${most} hängen an deiner Brust`,
+  noTitle: ['Ohne Titel', 'Im Match steht nur dein Name'],
+  titleText: (name: string) => `Kommt vom Orden „${name}“ und steht im Match bei deinem Namen`,
   pin: 'Anstecken',
   unpin: 'Abnehmen',
-  pinNote: (n: number, most: number) => `${n} von ${most} angesteckt. Sie stehen im Match neben deinem Namen.`,
+  pinNote: (n: number, most: number) => `${n} von ${most} angesteckt. Sie hängen an deiner Brust und stehen im Match neben deinem Namen.`,
   wear: (title: string) => `Als „${title}“ antreten`,
   unwear: 'Titel ablegen',
   award: { medal: 'Orden verliehen', many: (n: number) => `${n} Orden auf einmal`, manyText: 'Das hast du alles schon geschafft.', grants: (title: string) => `Neuer Titel: „${title}“`, next: 'Weiter', done: 'Danke!', skip: 'Alle überspringen' }

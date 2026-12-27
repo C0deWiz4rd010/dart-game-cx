@@ -12,7 +12,7 @@ export const unlockOf = (setId: string): Unlock | null => UNLOCKS.find(({ id }) 
 export const rarityOf = (setId: string): Rarity => {
   const unlock = unlockOf(setId);
   if (!unlock) return 'gewoehnlich';
-  if (unlock.price === 0) return ['cup', 'liga'].includes(unlock.needs) ? 'legendaer' : 'selten';
+  if (unlock.price === 0) return ['cup', 'krone', 'liga'].includes(unlock.needs) ? 'legendaer' : 'selten';
   return unlock.price < 200 ? 'ungewoehnlich' : unlock.price < 300 ? 'selten' : 'episch';
 };
 

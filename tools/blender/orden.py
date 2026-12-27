@@ -1,6 +1,6 @@
 """Orden: Rand, Emaille, Band und Relief als Bauteile fürs Spiel, dazu alle Orden als ein Sammelbild fürs Menü.
 
-Aufruf: node tools/blender/build.mjs orden [--preview] [--nur=glb|bild]
+Aufruf: node tools/blender/build.mjs orden [--preview] [--nur=glb|bild|klein]
 Welche Orden es gibt, steht in `src/game/album/medals.ts` und kommt über masse.json. Vorn ist -Y, die Scheibe hat den Halbmesser 0,5.
 """
 import json
@@ -179,6 +179,16 @@ def m_krone():
     for x, z in ((-0.29, 0.15), (0, 0.25), (0.29, 0.15)):
         disc(0.04, (x, z), n=14)
     line([(-0.2, -0.13), (0.2, -0.13)], 0.014, y=RELIEF - 0.025)
+
+
+def m_palast():
+    """Kuppel des Kronenpalasts mit vier Säulen, obendrauf eine kleine Krone."""
+    flat([(-0.26, -0.24), (0.26, -0.24), (0.26, -0.17), (-0.26, -0.17)])
+    for x in (-0.19, -0.065, 0.065, 0.19):
+        rect(0.055, 0.15, at=(x, -0.1))
+    flat([(-0.25, -0.03), (0.25, -0.03), (0.25, 0.02), (-0.25, 0.02)])
+    flat([(-0.2, 0.03)] + [(-0.2 * math.cos(t), 0.03 + 0.15 * math.sin(t)) for t in np.linspace(0.15, math.pi - 0.15, 9)] + [(0.2, 0.03)])
+    flat([(-0.07, 0.19), (0.07, 0.19), (0.1, 0.29), (0.04, 0.24), (0, 0.31), (-0.04, 0.24), (-0.1, 0.29)])
 
 
 def m_muenze():
@@ -369,6 +379,32 @@ def parts(root, medals):
     export_glb(os.path.join(root, "public/assets/orden/orden.glb"), made)
 
 
+#: So viele Dreiecke darf ein Bauteil an der Brust einer Figur haben. Dort ist ein Orden fünf Zentimeter groß.
+SMALL = {"rand": 230, "motiv": 170, "perlen": 90, "emaille": 48, "band": 28, "streif": 28}
+
+
+def small(root, medals):
+    """Dieselben Bauteile stark vereinfacht, zum Anstecken an die eigene Figur."""
+    reset()
+    looks()
+    builds = [(f"rand-{form}", lambda form=form: rim(form)) for form in FORMS]
+    builds += [("perlen", pearls), ("emaille", enamel), ("band", lambda: ribbon("band")), ("streif", lambda: ribbon("streif"))]
+    builds += [(f"motiv-{name}", lambda name=name: motif(name)) for name in dict.fromkeys(m["motif"] for m in medals)]
+    made = []
+    for name, build in builds:
+        ob = merged(name, build)
+        most, count = SMALL[name.split("-")[0]], sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        if count > most:
+            bpy.context.view_layer.objects.active = ob
+            modifier = ob.modifiers.new("klein", "DECIMATE")
+            modifier.ratio = most / count
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        ob.data.shade_smooth()
+        ob.data.set_sharp_from_angle(angle=math.radians(40))
+        made.append(ob)
+    export_glb(os.path.join(root, "public/assets/orden/orden-klein.glb"), made)
+
+
 W, H, COLUMNS = 112, 144, 8
 
 
@@ -416,9 +452,11 @@ def main():
     a = args(("--nur", {"default": ""}))
     with open(a.json, encoding="utf-8") as file:
         medals = json.load(file)["medals"]
-    if a.nur != "bild":
+    if a.nur in ("", "glb"):
         parts(a.root, medals)
-    if a.nur != "glb":
+    if a.nur in ("", "glb", "klein"):
+        small(a.root, medals)
+    if a.nur in ("", "bild"):
         sheet(a.root, medals, 12 if a.preview else 48)
     say(len(medals), "Orden")
 

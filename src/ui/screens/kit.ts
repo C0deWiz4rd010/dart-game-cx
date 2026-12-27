@@ -1,15 +1,22 @@
 import { recordOf } from '../../game/album/rivals';
 import { rivalById } from '../../game/ai/roster';
 import { GLOW_COLOUR, WEAR_IDS, type GlowId, type WearKind } from '../../game/rpg/road';
+import { hasMedal, honourOf, MAX_PINS, MEDALS, withPin, type Honour } from '../../game/album/medals';
 import { isOwned, unlockOf, withWear, wornOf } from '../../game/rpg/wear';
 import { assetUrl } from '../../game/three/assets';
 import { h } from '../dom';
 import { icon } from '../icons';
+import { medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
+import { medalDe } from '../texts/medals.de';
 import { roadDe as t } from '../texts/road.de';
 import { rpgDe } from '../texts/rpg.de';
 
-const SIDES: readonly (readonly WearKind[])[] = [['band', 'sign'], ['entrance', 'glow']];
+/** Was man als Belohnung trägt, dazu Orden und Titel aus dem Album. */
+export type SlotKind = WearKind | 'pins' | 'title';
+
+const SIDES: readonly (readonly SlotKind[])[] = [['pins', 'band', 'sign'], ['title', 'entrance', 'glow']];
+const isHonour = (kind: SlotKind): kind is 'pins' | 'title' => kind === 'pins' || kind === 'title';
 const NONE = 'ohne';
 
 /** Rundes Bild zum Tragen oder Zeigen, `null` ist der leere Platz. */
@@ -20,10 +27,12 @@ const roundel = (kind: WearKind, id: string | null): HTMLElement => {
   return h('span', { class: 'kit__round' }, picture(`zeichen/${kind}-${id ?? NONE}`));
 };
 
+const medalRound = (kind: 'pins' | 'title', ids: readonly string[]): HTMLElement => h('span', { class: `kit__round kit__round--${kind}`, 'data-n': String(ids.length) }, ...(ids.length > 0 ? ids.map(medalPicture) : [icon(kind === 'pins' ? 'medal' : 'title')]));
+
 export interface KitStage {
   /** Zeigt die Figur mit diesem Band, auch wenn es einem noch nicht gehört. */
   dress(band?: string): void;
-  present(kind: WearKind, id: string | null): void;
+  present(kind: SlotKind, id: string | null): void;
 }
 
 /**
@@ -31,7 +40,7 @@ export interface KitStage {
  * Gesperrtes darf man anprobieren, es bleibt aber nicht dran.
  */
 export const createKit = (app: AppPort, stage: KitStage, look: () => void): { nodes: () => Node[]; close: () => void } => {
-  let open: WearKind | null = null;
+  let open: SlotKind | null = null;
   let tried: string | null = null;
   const root = h('div', { class: 'kit' });
 
@@ -44,13 +53,49 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
   const line = (kind: WearKind, id: string | null): (Node | string)[] =>
     id === null ? [h('strong', {}, t.none[kind]), ` ${t.noneText[kind]}`] : [h('strong', {}, names(kind)[id][0]), ` ${isOwned(app.save, kind, id) ? names(kind)[id][1] : t.locked(how(kind, id))}`];
 
-  const slot = (kind: WearKind): HTMLElement => {
+  const slot = (kind: SlotKind): HTMLElement => {
+    if (isHonour(kind)) {
+      const honour = honourOf(app.save);
+      const ids = kind === 'pins' ? honour.pins : honour.title ? [honour.title] : [];
+      const name = ids.length === 0 ? medalDe.noTitle[0] : ids.map(kind === 'pins' ? medalDe.nameOf : medalDe.titleOf).join(', ');
+      return h('button', { type: 'button', class: 'kit__slot', 'aria-expanded': String(open === kind), 'aria-label': `${medalDe.slots[kind]}: ${kind === 'pins' && ids.length === 0 ? '0' : name}`, 'data-kind': kind, onclick: () => toggle(kind) }, medalRound(kind, ids), h('span', { 'aria-hidden': 'true' }, medalDe.slots[kind]));
+    }
     const id = open === kind && tried ? tried : wornId(kind);
     const name = id ? names(kind)[id][0] : t.none[kind];
     return h('button', { type: 'button', class: 'kit__slot', 'aria-expanded': String(open === kind), 'aria-label': `${t.kinds[kind]}: ${name}`, 'data-kind': kind, onclick: () => toggle(kind) }, roundel(kind, id), h('span', { 'aria-hidden': 'true' }, t.kinds[kind]));
   };
 
-  const tray = (kind: WearKind): HTMLElement => {
+  /** Orden zum Anstecken, bis zu drei zugleich, oder ein Titel. */
+  const honours = (kind: 'pins' | 'title'): { row: HTMLElement; text: HTMLElement } => {
+    const mine = MEDALS.filter(({ id }) => hasMedal(app.save, id)).map(({ id }) => id);
+    const say = (id: string | null): (Node | string)[] => {
+      const { pins, title } = honourOf(app.save);
+      if (mine.length === 0) return [medalDe.none];
+      if (kind === 'title') return title === null ? [h('strong', {}, medalDe.noTitle[0]), ` ${medalDe.noTitle[1]}`] : [h('strong', {}, medalDe.titleOf(title)), ` ${medalDe.titleText(medalDe.nameOf(title))}`];
+      return [h('strong', {}, id ? medalDe.nameOf(id) : medalDe.slots.pins), ` ${pins.length > 0 ? medalDe.pinned(pins.length, MAX_PINS) : medalDe.pinsHint(MAX_PINS)}`];
+    };
+    const text = h('p', { class: 'kit__text', 'aria-live': 'polite' }, ...say(null));
+    const set = (honour: Honour, id: string | null): void => {
+      app.change((save) => void (save.honour = honour));
+      // Der vierte Orden verdrängt den ältesten.
+      if (kind === 'pins') row.querySelectorAll('input').forEach((input) => void (input.checked = honour.pins.includes(input.value)));
+      text.replaceChildren(...say(id));
+      slots();
+      stage.dress();
+      stage.present(kind, id);
+    };
+    const choice = (id: string | null): HTMLElement => {
+      const { pins, title } = honourOf(app.save);
+      const input = kind === 'pins'
+        ? h('input', { type: 'checkbox', value: id ?? NONE, checked: id !== null && pins.includes(id), 'aria-label': id ? medalDe.nameOf(id) : medalDe.slots.pins, onchange: () => id && set(withPin(honourOf(app.save), id), id) })
+        : h('input', { type: 'radio', name: 'kit-title', value: id ?? NONE, checked: id === title, 'aria-label': id ? medalDe.titleOf(id) : medalDe.noTitle[0], onchange: () => set({ ...honourOf(app.save), title: id }, id) });
+      return h('label', {}, input, medalRound(kind, id ? [id] : []));
+    };
+    const row = h('fieldset', { class: 'kit__row' }, h('legend', { class: 'sr-only' }, medalDe.slots[kind]), ...(kind === 'title' && mine.length > 0 ? [null, ...mine] : mine).map(choice));
+    return { row, text };
+  };
+
+  const wearables = (kind: WearKind): { row: HTMLElement; text: HTMLElement } => {
     const text = h('p', { class: 'kit__text', 'aria-live': 'polite' }, ...line(kind, wornId(kind)));
     const pick = (id: string | null): void => {
       const mine = id === null || isOwned(app.save, kind, id);
@@ -72,6 +117,11 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
       );
     };
     const row = h('fieldset', { class: 'kit__row' }, h('legend', { class: 'sr-only' }, t.kinds[kind]), ...[null, ...(WEAR_IDS[kind] as readonly string[])].map(choice));
+    return { row, text };
+  };
+
+  const tray = (kind: SlotKind): HTMLElement => {
+    const { row, text } = isHonour(kind) ? honours(kind) : wearables(kind);
     const el = h('div', { class: 'kit__tray' }, row, text, h('button', { type: 'button', class: 'kit__close', 'aria-label': t.close, onclick: () => toggle(kind) }, icon('check')));
     el.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -82,7 +132,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
   };
 
   /** Farbe und Licht hinter der Figur. Der Auftritt läuft einmal durch. */
-  const paint = (kind: WearKind | null, id: string | null): void => {
+  const paint = (kind: SlotKind | null, id: string | null): void => {
     const glow = kind === 'glow' ? id : wornId('glow');
     root.style.setProperty('--glow', glow ? GLOW_COLOUR[glow as GlowId] : 'transparent');
     fx.className = 'kit__fx';
@@ -102,7 +152,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
     foot.replaceChildren(open ? tray(open) : change);
     root.classList.toggle('is-open', open !== null);
   };
-  const toggle = (kind: WearKind): void => {
+  const toggle = (kind: SlotKind): void => {
     const wasTried = tried !== null;
     const closing = open === kind;
     tried = null;
@@ -112,8 +162,8 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
     if (wasTried) stage.dress(wornId('band') ?? undefined);
     if (closing) root.querySelector<HTMLElement>(`[data-kind="${kind}"]`)?.focus({ preventScroll: true });
     else {
-      foot.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true });
-      stage.present(kind, wornId(kind));
+      foot.querySelector<HTMLElement>('input:checked, input')?.focus({ preventScroll: true });
+      stage.present(kind, isHonour(kind) ? null : wornId(kind));
       if (kind === 'entrance') paint(kind, wornId(kind));
     }
   };

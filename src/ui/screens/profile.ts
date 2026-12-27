@@ -1,4 +1,5 @@
-import { banded } from '../../game/rpg/wear';
+import { honourOf } from '../../game/album/medals';
+import { adorned } from '../../game/rpg/wear';
 import { avatarSpec } from '../../game/characters/avatar';
 import { ownAvatar } from '../../game/characters/jersey';
 import { dartSetById } from '../../game/darts/catalogue';
@@ -20,6 +21,7 @@ import { radar } from '../radar';
 import { skillWeb } from '../skillWeb';
 import type { Router } from '../router';
 import { trainingDe } from '../texts/training.de';
+import { medalDe } from '../texts/medals.de';
 import { rpgDe } from '../texts/rpg.de';
 import { styleDe } from '../texts/style.de';
 import { roadDe } from '../texts/road.de';
@@ -50,7 +52,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
 
   const talents = createTalentWall(app);
   const dress = (band?: string): Promise<void> | undefined => {
-    const spec = banded(avatarSpec(ownAvatar(app.save), app.save.owner.handedness, shirtStars(rpgOf(app.save))), app.save);
+    const spec = adorned(avatarSpec(ownAvatar(app.save), app.save.owner.handedness, shirtStars(rpgOf(app.save))), app.save);
     return stage?.show({ ...spec, posture: app.save.owner.posture, ...(band && { band: band as BandId }) });
   };
   const kit = createKit(app, { dress: (band) => void dress(band), present: (kind, id) => stage?.present(kind, id) }, () => router.go('avatar'));
@@ -100,6 +102,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
       const page = h('div', { class: `stack profile profile--${tab}` });
       const fill = (): void => page.replaceChildren(...pages[tab](refresh).filter((node): node is Node => node !== null));
       const free = freePoints(rpg);
+      const { title } = honourOf(save);
       const tabs = h(
         'fieldset',
         { class: 'tabs' },
@@ -114,7 +117,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
         )
       );
       fill();
-      return [h('div', { class: 'profile__head' }, h('div', { class: 'bio' }, h('h2', {}, save.owner.name), levelBar(playerLevel(rpg))), tabs), page];
+      return [h('div', { class: 'profile__head' }, h('div', { class: 'bio' }, h('h2', {}, save.owner.name, title !== null && h('small', { class: 'profile__title' }, medalDe.titleOf(title))), levelBar(playerLevel(rpg))), tabs), page];
     },
     {
       headEnd: () => coinChip(app.save.wallet.coins),

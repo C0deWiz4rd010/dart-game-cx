@@ -4,7 +4,7 @@ import type { SiteId } from '../bar/sites';
 import { guestsOf } from '../bar/guests';
 import { isFull, offerOf } from '../extras/errands';
 import type { SaveV2 } from '../save/schema';
-import { isStage } from './venues';
+import { cupAt, isStage } from './venues';
 import { nextUp, openMatches, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
 
@@ -25,7 +25,7 @@ export const isNewcomer = ({ stats, tutorialVersion }: Pick<SaveV2, 'stats' | 't
 
 const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | null => {
   const open = openMatches(career);
-  if (site === 'halle') return open.find(({ kind, opponent }) => kind === 'cup' && opponent.baseId === id) ?? null;
+  if (isStage(site)) return open.find(({ cup, opponent }) => cup === cupAt(site) && opponent.baseId === id) ?? null;
   return site === 'kneipe' ? (open.find(({ kind, opponent }) => opponent.id === id && (kind === 'season' || kind === 'feud' || (kind === 'ladder' && !career.beaten[id]))) ?? null) : null;
 };
 

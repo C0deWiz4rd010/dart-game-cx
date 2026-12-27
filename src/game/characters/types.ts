@@ -63,11 +63,16 @@ export interface FigureSpec {
   features: FaceFeatures;
   /** Nur beim Avatar: Er entsteht aus einzelnen Dateien statt aus einer mit seiner Kennung. */
   parts?: AvatarParts;
+  /** Angesteckte Orden auf der Brust. */
+  medals?: readonly string[];
   /** Armband an der Wurfhand. */
   band?: BandId;
   /** Wie sie steht und geht. */
   posture?: PostureId;
 }
+
+/** Was sich an einer Figur ändern lässt, ohne sie neu zu laden. */
+export type Dress = Pick<FigureSpec, 'palette' | 'band' | 'medals' | 'posture'>;
 
 export interface PlayOptions {
   fadeMs?: number;
@@ -93,8 +98,8 @@ export interface CharacterView {
   talk(ms: number): void;
   /** Haltepunkt des Darts. +Z zeigt beim Zielen zur Scheibe. */
   readonly dartSocket: THREE.Object3D;
-  /** Neue Farben, Armband und Haltung für dieselbe Figur. */
-  dress(spec: Pick<FigureSpec, 'palette' | 'band' | 'posture'>): void;
+  /** Neue Farben, Armband, Orden und Haltung für dieselbe Figur. */
+  dress(spec: Dress): void;
   update(dtMs: number): void;
   dispose(): void;
 }

@@ -19,6 +19,8 @@ export type Shot =
   | { kind: 'winner'; who: Who; ms: number }
   /** Einmarsch im Palast: Die Figur kommt über den Laufsteg, die Kamera weicht vor ihr zurück. */
   | { kind: 'march'; who: Who; ms: number }
+  /** Siegerehrung im Palast: tief von vorn, über dem erhobenen Pokal leuchtet der Name. */
+  | { kind: 'crown'; who: Who; ms: number }
   /** Der eigene Wurf von schräg vorn, der ganze Wurfarm ist im Bild. */
   | { kind: 'throw'; who: Who }
   /** Beide nebeneinander, für Auftritt und Ergebnis. */
@@ -100,6 +102,10 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     // Tief und weit weg genug, dass über dem Kopf die Leinwand mit dem Namen steht.
     const z = marchZ(drift);
     return view({ x: side * (0.62 - 0.9 * drift), y: 0.95, z: z - 3.1 }, { x: 0, y: 1.32, z }, 0.95, 1.36);
+  }
+  if (shot.kind === 'crown') {
+    const ease = drift * (2 - drift);
+    return view({ x: side * (0.75 - 1.05 * ease), y: 0.95 - 0.1 * ease, z: RIVAL_Z - 3.1 + 0.35 * ease }, { x: 0, y: h * 0.78, z: RIVAL_Z }, 0.8 - 0.1 * ease, h * (0.76 - 0.08 * ease));
   }
   if (shot.kind === 'lounge') {
     return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);

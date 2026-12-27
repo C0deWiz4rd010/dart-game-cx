@@ -4,9 +4,10 @@ import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
 import { localDay } from '../../game/systems/day';
-import { UNLOCKS, canStartCup, isAvailable, matchOf, openMatches, payRound, priceOf, pubRound, type CareerMatch, type Unlock } from '../../game/career/career';
+import { UNLOCKS, canStartCrown, canStartCup, cupCoins, isAvailable, matchOf, openMatches, payRound, priceOf, pubRound, type CareerMatch, type Unlock } from '../../game/career/career';
 import { isNewcomer } from '../../game/career/calls';
-import { siteOpen, stageGuest } from '../../game/career/venues';
+import { kindOf } from '../../game/career/cup';
+import { cupAt, siteOpen, stageGuest } from '../../game/career/venues';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
 import { rpgOf } from '../../game/rpg/player';
@@ -146,7 +147,9 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
   return { ...card, text: errand.text ?? careerDe.opponents[id], actions: [...fights, ...errands] };
 };
 
-const cupMatch = (app: AppPort): CareerMatch | undefined => openMatches(app.save.career).find(({ kind }) => kind === 'cup');
+/** Das offene Match des Turniers, das auf dieser Bühne läuft. */
+const cupMatch = (app: AppPort): CareerMatch | undefined => openMatches(app.save.career).find(({ cup }) => cup === cupAt(app.bar.site));
+const canStart = (app: AppPort): boolean => (cupAt(app.bar.site) === 'krone' ? canStartCrown : canStartCup)(app.save.career);
 
 /** Auf der Bühne zählt nur das Turnier: Wer als Nächstes dran ist, lässt sich ansprechen. */
 const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard => {
@@ -156,7 +159,7 @@ const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard
     note: noteOf(app, guest.id, guest.id === id ? de.rivals[id as keyof typeof de.rivals].title : undefined),
     says: news(app.save, guest.id) ?? oneOf(quips[guest.id].greet),
     text: careerDe.opponents[guest.id],
-    actions: next?.opponent.id === guest.id ? [{ label: careerDe.cup.rounds[app.save.career.cup?.round ?? 0], text: barDe.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
+    actions: next?.opponent.id === guest.id ? [{ label: careerDe.cups[cupAt(app.bar.site)].rounds[app.save.career.cup?.round ?? 0], text: barDe.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
   };
 };
 
@@ -167,24 +170,27 @@ const warmUp = (app: AppPort): BarCard['actions'][number] => ({
 /** Nächstes Turniermatch oder ein neues Turnier. */
 const cupActions = ({ app, startCup }: CardContext): BarCard['actions'] => {
   const next = cupMatch(app);
-  const { rounds, start, again } = careerDe.cup;
+  const kind = cupAt(app.bar.site);
+  const { rounds, start, again } = careerDe.cups[kind];
   if (next) return [{ label: `${rounds[app.save.career.cup?.round ?? 0]}: ${next.opponent.name}`, text: barDe.guest.level(next.opponent.strength), run: () => app.playCareer(next.id) }];
-  return canStartCup(app.save.career) ? [{ label: app.save.career.cup ? again : start, run: startCup }] : [];
+  const { cup } = app.save.career;
+  return canStart(app) ? [{ label: cup && kindOf(cup) === kind ? again : start, text: careerDe.cup.pot(cupCoins(rpgOf(app.save), kind)), run: startCup }] : [];
 };
 
 const stageCard = (context: CardContext): BarCard => ({
   title: barDe.places.scheibe,
-  text: cupMatch(context.app) ? undefined : canStartCup(context.app.save.career) ? barDe.hall.ready : barDe.hall.out,
+  text: cupMatch(context.app) ? undefined : canStart(context.app) ? barDe.hall.ready : barDe.hall.out,
   actions: [...cupActions(context), warmUp(context.app)]
 });
 
-/** Im Palast ein Freundschaftsspiel mit Einmarsch oder einfach werfen. */
-const palaceCard = ({ app, choice }: CardContext): BarCard => {
+/** Im Palast geht es um die Krone. Ein Freundschaftsspiel mit Einmarsch oder einfach werfen geht immer. */
+const palaceCard = (context: CardContext): BarCard => {
+  const { app, choice } = context;
   const rival = choice.opponent === 'solo' || choice.opponent === 'guest' ? 'kalle' : choice.opponent;
   return {
     title: barDe.places.scheibe,
-    text: barDe.palace.stage,
-    actions: [{ label: barDe.board.against(rivalById(rival).name), text: barDe.guest.friendly, run: () => app.play(requestOf({ ...choice, opponent: rival, board: 'steel' }, namesOf(app.save))) }, warmUp(app)]
+    text: cupMatch(app) ? undefined : canStart(app) ? barDe.palace.ready : barDe.palace.stage,
+    actions: [...cupActions(context), { label: barDe.board.against(rivalById(rival).name), text: barDe.guest.friendly, run: () => app.play(requestOf({ ...choice, opponent: rival, board: 'steel' }, namesOf(app.save))) }, warmUp(app)]
   };
 };
 
@@ -290,17 +296,18 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     const { app, router } = context;
     const { career } = app.save;
     const { cup } = career;
-    if (app.bar.site === 'palast') return { title: barDe.palace.title, text: barDe.palace.noCup, actions: [] };
+    const kind = cupAt(app.bar.site);
+    const here = cup && kindOf(cup) === kind ? cup : null;
     return {
-      title: barDe.places.turnierplan,
-      text: cup ? champion(career, cup) ?? undefined : barDe.hall.noCup,
-      extra: [cup && !(cup.status === 'running' && canStartCup(career)) ? bracket(career, cup) : null],
+      title: kind === 'krone' ? careerDe.cups.krone.title : barDe.places.turnierplan,
+      text: here ? champion(career, here) ?? undefined : kind === 'krone' ? barDe.palace.noCup : barDe.hall.noCup,
+      extra: [here && !(here.status === 'running' && canStart(app)) ? bracket(career, here) : null],
       actions: [...cupActions(context), { label: careerDe.toCareer, run: () => router.go('career') }]
     };
   },
   pokal: ({ app, router }) => {
-    const { cupsWon } = app.save.career;
-    if (app.bar.site === 'palast') return { title: barDe.places.pokal, text: barDe.palace.cup, actions: [] };
+    const { cupsWon, crownsWon = 0 } = app.save.career;
+    if (app.bar.site === 'palast') return { title: barDe.places.pokal, text: crownsWon > 0 ? barDe.palace.won(crownsWon) : barDe.palace.cup, actions: [] };
     return { title: barDe.places.pokal, text: cupsWon > 0 ? barDe.cups.won(cupsWon) : barDe.hall.cup, actions: [{ label: barDe.cups.go, run: () => router.go('career') }] };
   },
   publikum: ({ wave }) => ({ title: barDe.places.publikum, text: barDe.hall.crowd, actions: [{ label: barDe.hall.wave, run: wave }] }),

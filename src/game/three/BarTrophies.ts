@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadCrownCup } from './CrownLift';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Tabelle der Kneipenliga für die Tafel. */
@@ -12,6 +13,8 @@ export interface SlateTable {
 export interface Honours {
   /** Gewonnene Turniere. */
   cups: number;
+  /** Gewonnene Kronenmeisterschaften. */
+  crowns?: number;
   /** Bestes Leg für die Kreidetafel. */
   best: string | null;
   /** Läuft eine Saison, steht stattdessen ihre Tabelle da. */
@@ -34,6 +37,9 @@ const FLAG = { w: 0.2, h: 0.25 };
 /** Mehr passen nicht nebeneinander. Weitere Siege nennt die Karte. */
 const MOST_CUPS = 5;
 const SPACE_M = 0.135;
+/** Der Kronenpokal ist im Original 34 cm hoch, unter der Tafel ist nur Platz für gut 28. */
+const CROWN_SIZE = 0.8;
+const MOST_CROWNS = 2;
 
 const createCup = (): THREE.LatheGeometry =>
   new THREE.LatheGeometry([[0.045, 0], [0.045, 0.025], [0.013, 0.045], [0.011, 0.1], [0.044, 0.14], [0.054, 0.22], [0.046, 0.22], [0, 0.155]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
@@ -81,6 +87,8 @@ export class BarTrophies {
   private readonly canvas = document.createElement('canvas');
   private readonly chalk: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly flags = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, color: '#c4b6a2' }));
+  private readonly crowns = new THREE.Group();
+  private crownCount = 0;
   private text: string | null = null;
   private hung = '';
 
@@ -95,17 +103,19 @@ export class BarTrophies {
     this.flags.position.set(LINE.x + LINE.w, LINE.y, LINE.z);
     this.flags.rotation.y = Math.PI;
     this.flags.visible = false;
-    this.group.add(this.cups, this.chalk, this.flags);
+    this.group.add(this.cups, this.crowns, this.chalk, this.flags);
   }
 
-  show({ cups, best, table, line, pennants }: Honours): void {
+  show({ cups, crowns = 0, best, table, line, pennants }: Honours): void {
     this.hang(pennants.slice(-MOST_PENNANTS));
-    const count = Math.min(cups, MOST_CUPS);
+    const tall = Math.min(crowns, MOST_CROWNS);
+    void this.crown(tall);
+    const count = Math.min(cups, MOST_CUPS - tall);
     this.cups.count = count;
     this.cups.visible = count > 0;
     const at = new THREE.Matrix4();
     for (let i = 0; i < count; i += 1) {
-      const x = SHELF.x + (i - (count - 1) / 2) * SPACE_M;
+      const x = SHELF.x + (i - (count + tall - 1) / 2) * SPACE_M;
       this.cups.setMatrixAt(i, at.makeTranslation(x, SHELF.y, SHELF.z));
     }
     this.cups.instanceMatrix.needsUpdate = true;
@@ -125,6 +135,22 @@ export class BarTrophies {
     if (line) this.confess(line);
     else if (table) this.list(table);
     else if (best) this.write(best);
+  }
+
+  /** Kronenpokale stehen links neben den übrigen. */
+  private async crown(count: number): Promise<void> {
+    this.crownCount = count;
+    this.crowns.visible = count > 0;
+    const source = count > 0 ? await loadCrownCup() : null;
+    if (!source || this.crownCount !== count) return;
+    const others = this.cups.count;
+    this.crowns.clear();
+    for (let i = 0; i < count; i += 1) {
+      const cup = source.clone();
+      cup.scale.setScalar(CROWN_SIZE);
+      cup.position.set(SHELF.x + (others + i - (others + count - 1) / 2) * SPACE_M, SHELF.y, SHELF.z);
+      this.crowns.add(cup);
+    }
   }
 
   private hang(colours: Honours['pennants']): void {

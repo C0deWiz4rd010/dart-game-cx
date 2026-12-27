@@ -13,7 +13,7 @@ import { paperChart } from './paperChart';
 /** Wenige Wochen sollen nicht über die ganze Breite gezerrt werden. */
 const MIN_SPAN = 5;
 const BOOK_OPEN = 8;
-const SIGNS = { level: '▲', set: '◆', cup: '★' } as const;
+const SIGNS = { level: '▲', set: '◆', cup: '★', crown: '♛' } as const;
 
 const topOf = (measure: Measure, points: readonly WeekPoint[]): number => {
   const most = Math.max(...points.map(({ value }) => value));

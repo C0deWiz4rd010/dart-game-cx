@@ -15,7 +15,7 @@ import { playerLevel, practise, rpgOf, skillLevels, skillProgress, styleOf } fro
 import { freePoints, hasTalent } from './rpg/talents';
 import type { EntranceId } from './rpg/road';
 import type { BandId } from './rpg/road';
-import { banded, riseOf, withHanded, wornOf } from './rpg/wear';
+import { adorned, riseOf, withHanded, wornOf } from './rpg/wear';
 import { applauseFor, sighsAt } from './flow/applause';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
@@ -79,6 +79,7 @@ import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
+import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -384,8 +385,10 @@ export class GameApp {
         },
         travel: (site) => this.travel(site),
         startCup: () => {
-          this.change((save) => void (save.career = startCup(save.career)));
-          this.travel('halle');
+          // Auf der Bühne des Palasts geht es um die Krone.
+          const site = this.site === 'palast' ? 'palast' : 'halle';
+          this.change((save) => void (save.career = startCup(save.career, cupAt(site))));
+          this.travel(site);
         },
         wave: () => {
           this.scene.bar.wave();
@@ -728,7 +731,7 @@ export class GameApp {
   private figureOf(who: ProfileId): FigureSpec {
     const { avatar, handedness, posture } = this.save[who];
     const spec = { ...avatarSpec(who === 'owner' ? ownAvatar(this.save) : avatarOf(who, avatar), handedness, who === 'owner' ? shirtStars(rpgOf(this.save)) : 0), posture };
-    return who === 'owner' ? banded(spec, this.save) : spec;
+    return who === 'owner' ? adorned(spec, this.save) : spec;
   }
 
   private armOf(who: ProfileId): FigureSpec {
@@ -1064,7 +1067,7 @@ export class GameApp {
   private pubHonours(): Honours {
     const { career } = this.save;
     const best = bestLeg(this.save);
-    return { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) };
+    return { cups: career.cupsWon, crowns: career.crownsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) };
   }
 
   private pubCall(): BarCall {
@@ -1097,8 +1100,9 @@ export class GameApp {
       const id = opponent.baseId as FigureId;
       return { id, spec: guestSpec(inPawn(this.save, opponent)) ?? FIGURES[id] };
     });
-    const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: site === 'palast' ? { title: barDe.palace.title, rounds, plan: null, empty: barDe.palace.noCup } : { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
+    const kind = cupAt(site);
+    const { title, rounds } = careerDe.cups[kind];
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerDe.cup.you, kind), empty: kind === 'krone' ? barDe.palace.noCup : barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -1968,19 +1972,32 @@ export class GameApp {
         this.withCast(state, winner ?? this.castSeat, () => {
           const party = (): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, state.seats.length === 2));
           const again = this.bigThrow.show(state, () => {
-            this.pace(party(), () => this.showResult(state));
+            this.pace(party(), () => this.crownWinner(state));
           });
           if (again) return this.speak(state, 'lose');
           const partyMs = party();
           if (winner === null && this.castSeat >= 0) this.show.visitEnd(this.mannerOf(state, this.castSeat));
           this.speak(state, winner === null ? null : state.seats[winner].kind === 'bot' ? 'win' : 'lose');
-          this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
+          this.pace(partyMs || PACE_MS.result, () => this.crownWinner(state));
         });
         break;
       }
       default:
         break;
     }
+  }
+
+  /** Wer die Krone gewonnen hat, wird erst geehrt. Danach kommt die Ergebniskarte. */
+  private crownWinner(state: MatchState): void {
+    if (this.booking?.cupWon !== 'krone' || this.isCalm) return this.showResult(state);
+    this.ui.hud.setSkippable(true);
+    this.crowd(1);
+    const ms = this.show.crowned(this.playerName, () => {
+      this.scene.setConfetti(true);
+      this.audio.play('win');
+      this.crowd(1);
+    });
+    this.pace(ms, () => this.showResult(state));
   }
 
   /** Jubel und Trauer ohne Kamerafahrt, hinter der Ergebniskarte. */
@@ -2357,7 +2374,7 @@ export class GameApp {
     if (duel) return [{ label: feudDe.next(eveningOf(duel), next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
     // Nach einem Duellabend geht es in Liga oder Leiter weiter.
     if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerDe.onTo(next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
-    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(this.save.career.cup?.round ?? 0), primary: true, run: () => this.playCareer(next) }, back];
+    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(careerDe.cups[next.cup ?? 'stadt'].rounds[this.save.career.cup?.round ?? 0]), primary: true, run: () => this.playCareer(next) }, back];
     // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
     const ahead = booking?.won ? nextUp(this.save.career) : null;
     const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, run: () => this.playCareer(next) };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cupPairs, resolveRound } from '../src/game/career/cup';
 import { startCup } from '../src/game/career/career';
-import { cupPlan, hallGuests } from '../src/game/career/hall';
+import { cupGuests, cupPlan } from '../src/game/career/hall';
 import { opponentOf } from '../src/game/career/ladder';
 import { defaultSave, type CareerState } from '../src/game/save/schema';
 import { hallTalks } from '../src/ui/texts/talks.de';
@@ -17,7 +17,7 @@ describe('Stadthalle', () => {
     for (let seed = 0; seed < 40; seed += 1) {
       let career = fresh(seed);
       for (const most of [4, 3, 1]) {
-        const guests = hallGuests(career);
+        const guests = cupGuests(career, 'stadt');
         const { cup } = career;
         if (!cup) throw new Error('kein Turnier');
         expect(guests[0].id).toBe(cupPairs(cup, cup.round)[0][1]);
@@ -29,8 +29,8 @@ describe('Stadthalle', () => {
   });
 
   it('ohne Turnier ist trotzdem jemand da', () => {
-    expect(hallGuests(defaultSave().career).map(({ id }) => id)).toEqual(['rex', 'selma', 'bruno', 'mia']);
-    expect(hallGuests(play(fresh(), 0))[0].id).toBe('rex');
+    expect(cupGuests(defaultSave().career, 'stadt').map(({ id }) => id)).toEqual(['rex', 'selma', 'bruno', 'mia']);
+    expect(cupGuests(play(fresh(), 0), 'stadt')[0].id).toBe('rex');
   });
 
   it('die Tafel zeigt Paarungen, Sieger und den eigenen Platz', () => {
@@ -46,6 +46,14 @@ describe('Stadthalle', () => {
     const lost = cupPlan(play(fresh(), 0), 'Du');
     expect(lost?.[0][0].winner).toBe(1);
     expect(lost?.[2][0].winner).not.toBeNull();
+  });
+
+  it('die Kronenmeisterschaft hängt nur im Palast, mit 16 Namen in vier Runden', () => {
+    const crown = startCup({ ...defaultSave().career, tier: 'stadt', cupsWon: 1, seedCounter: 5 }, 'krone');
+    expect(cupPlan(crown, 'Du')).toBeNull();
+    expect(cupPlan(crown, 'Du', 'krone')?.map((pairs) => pairs.length)).toEqual([8, 4, 2, 1]);
+    expect(cupGuests(crown, 'krone')[0].id).toBe(crown.cup?.slots[1]);
+    expect(cupGuests(crown, 'stadt')[0].id).toBe('rex');
   });
 
   it('auch zu zweit haben sich die Gäste etwas zu sagen, allein nicht', () => {

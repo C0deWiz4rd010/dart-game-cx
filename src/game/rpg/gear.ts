@@ -86,7 +86,7 @@ export const trialGear = (save: SaveV2, setId: string, parts: Parts): Gear =>
 export const coolOf = (save: Pick<SaveV2, 'rpg' | 'stats' | 'career'>): number => {
   const rpg = rpgOf(save);
   const part = (have: number, goal: number): number => Math.min(have / goal, 1);
-  return Math.round(100 * (0.5 * part(playerLevel(rpg).level - 1, 24) + 0.3 * part(save.career.cupsWon, 3) + 0.2 * part(rpg.iced ?? 0, 10))) / 100;
+  return Math.round(100 * (0.5 * part(playerLevel(rpg).level - 1, 24) + 0.3 * part(save.career.cupsWon + 2 * (save.career.crownsWon ?? 0), 3) + 0.2 * part(rpg.iced ?? 0, 10))) / 100;
 };
 
 /** Ausrüstung des Besitzers für ein Match. */

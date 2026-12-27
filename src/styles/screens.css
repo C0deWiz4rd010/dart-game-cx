@@ -1179,11 +1179,17 @@
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
   margin: 0 0 0.6rem;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 640px), (orientation: landscape) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .steps li {
@@ -1348,6 +1354,31 @@
 
 .bracket__you {
   color: var(--brass);
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .bar__card h2 {
+    font-size: 1.28rem;
+  }
+}
+
+/* Vier Runden passen am Handy nicht nebeneinander. Man schiebt, die laufende Runde steht vorn. */
+.bracket--krone {
+  position: relative;
+  grid-template-columns: repeat(4, minmax(7.2rem, 1fr));
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.bracket--krone section {
+  scroll-snap-align: start;
+}
+
+.bracket--krone .bracket__now h3 {
+  color: inherit;
+  font-weight: 700;
 }
 
 /* Avatar-Editor */
@@ -2129,6 +2160,7 @@
 
 .bar__card h2 {
   padding-inline: 2.4rem;
+  hyphens: auto;
   font-size: 1.5rem;
 }
 

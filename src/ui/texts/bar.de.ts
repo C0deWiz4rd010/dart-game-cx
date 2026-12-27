@@ -105,9 +105,11 @@ export const barDe = {
   sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone', palast: 'Kronenpalast' },
   palace: {
     title: 'Kronenmeisterschaft',
-    noCup: 'Der Spielplan hängt bald hier.',
+    noCup: 'Sechzehn Namen passen hier drauf. Deiner auch.',
+    ready: 'Vier Runden bis zur Krone. Bist du so weit?',
     home: 'aus dem „Zum Pfeil“',
     cup: 'Der große Kronenpokal. Anfassen verboten, Staunen erlaubt.',
+    won: (n: number) => (n === 1 ? 'Dein Name steht drauf. Jetzt darfst du ihn anfassen.' : `Dein Name steht ${n}-mal drauf. Langsam wird der Platz knapp.`),
     stage: 'Die größte Bühne von allen. Heute darfst du sie ausprobieren.',
     walk: 'Rotes Licht, roter Teppich, alle Köpfe drehen sich um.',
     walkGo: 'Einmarsch üben',

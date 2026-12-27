@@ -1,5 +1,6 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
 import type { Finding } from '../../game/career/grouping';
+import type { CupKind } from '../../game/career/cup';
 import type { TierId } from '../../game/career/ladder';
 import { avatarDe } from './avatar.de';
 import { barDe } from './bar.de';
@@ -13,7 +14,29 @@ const tiers: Record<TierId, { name: string; text: string }> = {
   stadt: { name: 'Stadtmeisterschaft', text: 'Acht Spieler, drei Runden, ein Pokal. Rex gilt als Favorit.' }
 };
 
-const rounds: readonly string[] = ['Viertelfinale', 'Halbfinale', 'Finale'];
+/** Worte, die in beiden Turnieren verschieden sind. */
+const cups: Record<CupKind, { title: string; about: string; start: string; again: string; rounds: readonly string[]; won: string; lost: (champion: string) => string; trophies: (n: number) => string }> = {
+  stadt: {
+    title: 'Stadtmeisterschaft',
+    about: 'Acht Spieler, drei Runden in der Stadthalle',
+    start: 'Turnier beginnen',
+    again: 'Neues Turnier',
+    rounds: ['Viertelfinale', 'Halbfinale', 'Finale'],
+    won: 'Du bist Stadtmeister!',
+    lost: (champion) => `Ausgeschieden. Den Pokal holt ${champion}.`,
+    trophies: (n) => times(n, '1 Pokal', 'Pokale')
+  },
+  krone: {
+    title: 'Kronenmeisterschaft',
+    about: '16 Spieler, vier Runden im Kronenpalast',
+    start: 'Um die Krone spielen',
+    again: 'Neue Kronenmeisterschaft',
+    rounds: ['Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'],
+    won: 'Du trägst die Krone!',
+    lost: (champion) => `Ausgeschieden. Die Krone geht an ${champion}.`,
+    trophies: (n) => times(n, '1 Krone', 'Kronen')
+  }
+};
 
 const rivalNames: Record<string, string> = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', bruno: 'Bruno', selma: 'Dr. Frost', rex: 'Rex' };
 
@@ -59,12 +82,11 @@ export const careerDe = {
   newSet: (name: string) => `Neues Dart-Set: ${name}`,
   won: 'Gewonnen!',
   lost: 'Diesmal nicht. Du behältst alles, was du hast.',
+  cups,
+  crownAhead: 'Erst Stadtmeister werden',
   cup: {
-    title: 'Stadtmeisterschaft',
-    start: 'Turnier beginnen',
-    again: 'Neues Turnier',
-    rounds,
-    next: (round: number) => `Weiter: ${rounds[round]}`,
+    both: 'Turniere',
+    next: (round: string) => `Weiter: ${round}`,
     against: (name: string) => `Turnier gegen ${name}`,
     discard: {
       title: 'Turniermatch verwerfen?',
@@ -76,9 +98,8 @@ export const careerDe = {
     open: 'offen',
     legs: (own: number, other: number) => `${own} zu ${other} Legs`,
     prize: (coins: number) => `Der Pokal bringt dazu ${coins} Münzen.`,
-    won: 'Du bist Stadtmeister!',
-    lost: (champion: string) => `Ausgeschieden. Den Pokal holt ${champion}.`,
-    trophies: (n: number) => times(n, '1 Pokal', 'Pokale')
+    /** Preisgeld auf dem Startknopf. */
+    pot: (coins: number) => times(coins, '1 Münze', 'Münzen')
   },
   /** Vorstellung der Gegner und Turniergäste. */
   opponents: {
@@ -111,6 +132,8 @@ export const careerDe = {
     needs: (needs: Unlock['needs']) =>
       needs === 'cup'
         ? 'Gewinne die Stadtmeisterschaft'
+        : needs === 'krone'
+          ? 'Gewinne die Kronenmeisterschaft'
         : needs === 'liga'
           ? 'Schlag den DART-O-MAT in der Arcade-Liga'
         : needs in tiers

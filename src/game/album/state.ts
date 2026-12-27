@@ -21,8 +21,8 @@ export interface LastMeeting {
   won: boolean;
   /** Eigene stärkste Aufnahme darin. */
   big?: number;
-  /** Damit war das Turnier gewonnen. */
-  cup?: true;
+  /** Damit war ein Turnier gewonnen, `true` ist die Stadtmeisterschaft. */
+  cup?: true | 'krone';
 }
 
 export interface AlbumState {
@@ -54,6 +54,6 @@ export const parseAlbum = (value: unknown): AlbumState => {
   const last = asRecord(asRecord(value).last);
   return {
     rivals,
-    ...(typeof last.id === 'string' && typeof last.won === 'boolean' && { last: { id: last.id, won: last.won, ...(last.big !== undefined && { big: asCount(last.big, 180) }), ...(last.cup === true && { cup: true as const }) } })
+    ...(typeof last.id === 'string' && typeof last.won === 'boolean' && { last: { id: last.id, won: last.won, ...(last.big !== undefined && { big: asCount(last.big, 180) }), ...((last.cup === true || last.cup === 'krone') && { cup: last.cup }) } })
   };
 };

@@ -163,7 +163,7 @@ Große Bühne im Geist der berühmten WM-Hallen, mit eigenem Namen.
 3. Begehbar, mit Bühne, Spielergang und Umkleide.
 4. Grenze 48.000 Dreiecke je Raum, Bilder je unter 600 KB.
 
-### O. Kronenmeisterschaft
+### ✅ O. Kronenmeisterschaft
 1. Neues Hauptziel nach der Stadtmeisterschaft: 16 Leute, vier Runden, 501 Doppel-Out, Finale über drei Gewinnlegs.
 2. `cup.ts` rechnet heute fest mit acht Plätzen und wird auf acht oder 16 erweitert. Laufende Turniere bleiben gültig.
 3. Voller Druck, eigene Pokale, Preisgeld, Siegerehrung, Eintrag in Album und Chronik.
@@ -240,6 +240,10 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
 ### X. Balance und Leistung
 1. Siegchancen mit `tools/balance` neu messen, mit und ohne Druck. Ziel: Für mittlere Spieler ändern sich die Werte aus `docs/messwerte.md` um höchstens fünf Punkte, starke Nerven zeigen einen klaren Vorteil.
 2. Münzen: Der neue Laden soll über etwa 60 Partien etwas zu wünschen übrig lassen.
+   - **Anmerkung von John (27.12.2026):** Man hat sehr schnell sehr viel Geld (bei ihm schon 3.000 Münzen) und kann sich alles kaufen. Man soll ein Gefühl haben, etwas zu erreichen.
+   - Alle Quellen einzeln über 10, 30 und 60 Partien messen: Siege, Turniere, Liga, Aufträge, Tagesziel, Übungen, Bierdeckel, Automaten, Kronenpreisgeld. Danach die ergiebigsten kürzen und Wiederholungen weniger bringen lassen.
+   - Preise staffeln: Kleines nach ein bis zwei Abenden, Gutes nach etwa zehn Partien, einzelne Traumstücke erst nach vielen Stunden oder nur gegen einen Titel.
+   - Schon Verdientes und Gekauftes bleibt. Kein Spielstand verliert etwas.
 3. Bildspeicher, Zeichenaufrufe, Dreiecke an jedem Ort. Die Seite wächst von rund 24 auf höchstens 38 MB. Neue Orte kommen erst bei Bedarf oder über „Alles für unterwegs laden“.
 
 ### Y. Feinschliff und Gesamtprüfung

@@ -11,6 +11,8 @@ const TURN_SPEED = (430 * Math.PI) / 180;
 /** Weiter weg als das dreht sie sich erst auf der Stelle. */
 const TURN_FIRST = (65 * Math.PI) / 180;
 const ARRIVED = 0.02;
+/** So nah gilt ein Punkt als erreichbar. */
+const STEP = 0.6;
 
 export type Gait = 'stand' | 'turn' | 'walk';
 
@@ -105,6 +107,22 @@ export class Walker {
     }
     this.stop();
     this.heading = this.facing(face) ?? this.heading;
+  }
+
+  /**
+   * Stellt sie an einen Platz, egal wo sie vorher war. Beim Wechsel in einen anderen Raum gilt die alte Stelle nichts mehr:
+   * Im neuen Raum kann dort eine Nische hinter einem Tisch sein, aus der kein Weg herausführt.
+   */
+  place(at: Spot, heading: number): void {
+    this.stop();
+    this.at = pushOut(this.plan, at, this.body);
+    this.heading = heading;
+  }
+
+  /** Kommt sie von hier bis auf einen Schritt an einen Punkt heran? */
+  reaches(to: Spot): boolean {
+    const end = findPath(this.plan, this.at, to, this.body).pop() ?? this.at;
+    return Math.hypot(end.x - to.x, end.z - to.z) < STEP;
   }
 
   /** Geht in eine Richtung, solange sie gehalten wird. `null` lässt los. */

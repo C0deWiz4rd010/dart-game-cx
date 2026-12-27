@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { RIVALS, rivalById } from '../src/game/ai/roster';
-import { newMedals } from '../src/game/album/medals';
+import { hasMedal, newMedals } from '../src/game/album/medals';
 import {
-  UNLOCKS, bookMatch, bookRecord, buy, canStartCup, careerConfig, isUnlocked, openMatches, startCup, withDaily, type CareerMatch
+  UNLOCKS, bookMatch, bookRecord, buy, canStartCrown, canStartCup, careerConfig, isUnlocked, openMatches, startCup, withDaily, type CareerMatch
 } from '../src/game/career/career';
-import { PLAYER, createCup, cupPairs, nextPlayerMatch, resolveRound } from '../src/game/career/cup';
+import { PLAYER, createCrown, createCup, cupPairs, nextPlayerMatch, resolveRound } from '../src/game/career/cup';
 import { DAILY_GOALS, addProgress, dailyFor, goalById, goalForDay } from '../src/game/career/dailyGoal';
 import { CUP_GUESTS, TOUR, cupOpponentAt, opponentAt } from '../src/game/career/ladder';
 import { startRecorder } from '../src/game/career/stats';
@@ -14,7 +14,8 @@ import { arcadeModeFormat, engineFor, humanSeat, matchConfig, x01Format } from '
 import { aimPoint, fieldById } from '../src/game/rules/board';
 import { isMissed } from '../src/game/rules/x01';
 import { planBotDart } from '../src/game/ai/botPlanner';
-import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
+import { venueOf } from '../src/game/career/career';
+import { defaultSave, parseSave, type CareerState, type SaveV2 } from '../src/game/save/schema';
 import { careerDe } from '../src/ui/texts/career.de';
 import { mulberry } from './helpers';
 
@@ -141,6 +142,71 @@ describe('Leiter', () => {
   });
 });
 
+/** Gewinnt alle vier Runden der Kronenmeisterschaft. */
+const winCrown = (from: SaveV2): SaveV2 => {
+  let save: SaveV2 = { ...from, career: startCup(from.career, 'krone') };
+  while (save.career.cup?.status === 'running') {
+    const match = openMatches(save.career).find(({ kind }) => kind === 'cup');
+    if (!match) throw new Error('keine Runde offen');
+    save = bookMatch(save, match, [match.format.legsToWin, 0], DAY).save;
+  }
+  return save;
+};
+
+describe('Kronenmeisterschaft', () => {
+  const champion = (): SaveV2 => winCup(cityPlayer());
+
+  it('hat 16 verschiedene Teilnehmer, Kron wartet ganz unten', () => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      const cup = createCrown(seed);
+      expect(new Set(cup.slots).size).toBe(16);
+      expect([cup.slots[0], cup.slots[15]]).toEqual([PLAYER, 'kron']);
+      expect(cup.slots.indexOf('rex')).toBeGreaterThan(7);
+      expect(createCrown(seed)).toEqual(cup);
+    }
+  });
+
+  it('öffnet erst nach dem Stadtpokal und spielt vier Runden 501 im Palast, das Finale über drei Legs', () => {
+    const city = cityPlayer().career;
+    expect(canStartCrown(city)).toBe(false);
+    expect(startCup(city, 'krone').cup).toEqual(city.cup);
+    let save: SaveV2 = { ...champion(), career: startCup(champion().career, 'krone') };
+    const legs: number[] = [];
+    while (save.career.cup?.status === 'running') {
+      const match = openMatches(save.career).find(({ kind }) => kind === 'cup')!;
+      expect(match).toMatchObject({ cup: 'krone', format: { start: 501, out: 'double' } });
+      expect(venueOf(match)).toBe('palast');
+      legs.push(match.format.legsToWin);
+      save = bookMatch(save, match, [match.format.legsToWin, 0], DAY).save;
+    }
+    expect(legs).toEqual([2, 2, 2, 3]);
+    expect(save.career).toMatchObject({ cupsWon: 1, crownsWon: 1, cup: { kind: 'krone', status: 'won' } });
+    expect(save.wallet.unlocked).toContain('set:kronjuwel');
+    expect(hasMedal(save, 'kronenmeister')).toBe(true);
+  });
+
+  it('übersteht das Speichern, und alte Turniere bleiben gültig', () => {
+    const crown = startCup(champion().career, 'krone');
+    const round = (career: CareerState): CareerState => parseSave(JSON.parse(JSON.stringify({ ...defaultSave(), career })))!.career;
+    expect(round(crown)).toEqual(crown);
+    const old = startCup(cityPlayer().career);
+    expect(old.cup).not.toHaveProperty('kind');
+    expect(round(old)).toEqual(old);
+    // Acht Namen reichen nicht für die Krone.
+    expect(round({ ...crown, cup: { ...crown.cup!, slots: crown.cup!.slots.slice(0, 8) } }).cup).toBeNull();
+  });
+
+  it('zählt auch eine Niederlage als Teilnahme, das Turnier läuft ohne einen zu Ende', () => {
+    const save: SaveV2 = { ...champion(), career: startCup(champion().career, 'krone') };
+    const match = openMatches(save.career).find(({ kind }) => kind === 'cup')!;
+    const { career } = bookMatch(save, match, [0, 2], DAY).save;
+    expect(career.cup).toMatchObject({ status: 'lost' });
+    expect(career.cup?.results).toHaveLength(15);
+    expect(career.crownsWon ?? 0).toBe(0);
+    expect(canStartCrown(career)).toBe(true);
+  });
+});
+
 describe('Turnier', () => {
   it('hat acht verschiedene Teilnehmer und ist für denselben Startwert gleich', () => {
     for (let seed = 0; seed < 200; seed += 1) {
@@ -215,7 +281,7 @@ describe('Turnier', () => {
     save = bookMatch(save, final, [2, 0], DAY).save;
     expect(save.career.cupsWon).toBe(1);
     const again = bookMatch(save, final, [2, 0], DAY);
-    expect(again).toMatchObject({ cupWon: false, coins: 10 + final.opponent.strength });
+    expect(again).toMatchObject({ cupWon: null, coins: 10 + final.opponent.strength });
     expect(again.save.career).toMatchObject({ cupsWon: 1, cup: save.career.cup });
   });
 
@@ -249,7 +315,7 @@ describe('Münzen und Freischaltungen', () => {
   });
 
   it('jede Freischaltung ist erreichbar', () => {
-    let save = winCup(cityPlayer());
+    let save = winCrown(winCup(cityPlayer()));
     save = { ...save, career: { ...save.career, league: { automat1: 1 } } };
     // Oft geschlagene Gegner zahlen weniger, es dauert, aber es reicht.
     for (let i = 0; i < 560; i += 1) save = win(save, 'heinz');

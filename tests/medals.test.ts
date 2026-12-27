@@ -119,4 +119,13 @@ describe('Dateien der Orden', () => {
     for (const rim of ['rund', 'schild', 'zahnrad', 'stern', 'blume', 'sechseck']) expect(names).toContain(`rand-${rim}`);
     expect(glb.length).toBeLessThan(1_300_000);
   });
+
+  it('gibt es auch klein genug zum Anstecken an die Figur', () => {
+    const glb = readFileSync('public/assets/orden/orden-klein.glb');
+    const file = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + new DataView(glb.buffer, glb.byteOffset).getUint32(12, true)))) as { nodes: { name: string; mesh: number }[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] };
+    const size = new Map(file.nodes.map(({ name, mesh }) => [name, file.meshes[mesh].primitives.reduce((sum, { indices }) => sum + file.accessors[indices].count / 3, 0)]));
+    for (const { motif } of MEDALS) expect(size.has(`motiv-${motif}`), motif).toBe(true);
+    for (const [name, triangles] of size) expect(triangles, name).toBeLessThan(260);
+    expect(glb.length).toBeLessThan(260_000);
+  });
 });

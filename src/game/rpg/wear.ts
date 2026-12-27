@@ -1,3 +1,4 @@
+import { honourOf } from '../album/medals';
 import { recordOf } from '../album/rivals';
 import type { SaveV2 } from '../save/schema';
 import { fameOf, glowFame } from './fame';
@@ -31,8 +32,8 @@ export const wornOf = (save: Holder): Wear => {
   return Object.fromEntries(WEAR_KINDS.flatMap((kind) => (wear[kind] !== undefined && isOwned(save, kind, wear[kind]) ? [[kind, wear[kind]]] : [])));
 };
 
-/** Dieselbe Figur mit ihrem Armband. */
-export const banded = <T extends object>(spec: T, save: SaveV2): T & { band?: BandId } => ({ ...spec, band: wornOf(save).band });
+/** Dieselbe Figur mit Armband und angesteckten Orden. */
+export const adorned = <T extends object>(spec: T, save: SaveV2): T & { band?: BandId; medals: readonly string[] } => ({ ...spec, band: wornOf(save).band, medals: honourOf(save).pins });
 
 export const withWear = (save: SaveV2, kind: WearKind, id: string | null): SaveV2 => {
   const rpg = rpgOf(save);

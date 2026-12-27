@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { AnimationController } from './AnimationController';
 import { Wrist } from './band';
+import { Pins } from './pins';
 import { FaceController } from './FaceController';
 import type { FigureMaterials } from './materials';
 import { Reacher, type Reach } from './reach';
 import { UPRIGHT, postureOf, type Lean, type Posture } from './posture';
-import type { CharacterView, ClipId, Expression, FigureSpec, PlayOptions } from './types';
+import type { CharacterView, ClipId, Dress, Expression, FigureSpec, PlayOptions } from './types';
 
 const MAX_YAW = THREE.MathUtils.degToRad(60);
 const MAX_PITCH = THREE.MathUtils.degToRad(30);
@@ -41,6 +42,7 @@ export class CharacterActor implements CharacterView {
   private readonly controller: AnimationController;
   private readonly face: FaceController;
   private readonly wrist: Wrist;
+  private readonly pins: Pins;
   private readonly bones: Record<(typeof BONES)[number], THREE.Object3D>;
   private readonly base = new Map<THREE.Object3D, THREE.Quaternion>();
   private readonly target = new THREE.Vector3();
@@ -68,6 +70,7 @@ export class CharacterActor implements CharacterView {
     this.controller = new AnimationController(parts.root, parts.clips);
     this.face = new FaceController(parts.root, parts.materials.cell);
     this.wrist = new Wrist(parts.root);
+    this.pins = new Pins(parts.root);
     this.reacher = new Reacher(parts.root, spec.handScale, (b) => void (this.base.has(b) || this.base.set(b, b.quaternion.clone())));
     this.dress(spec, false);
     this.play('idle', { fadeMs: 0 });
@@ -108,9 +111,10 @@ export class CharacterActor implements CharacterView {
   }
 
   /** `paint`: Beim Bauen haben die Materialien ihre Farben schon. */
-  dress({ palette, band, posture }: Pick<FigureSpec, 'palette' | 'band' | 'posture'>, paint = true): void {
+  dress({ palette, band, medals, posture }: Dress, paint = true): void {
     if (paint) this.parts.materials.setColours(palette);
     void this.wrist.wear(band ?? null, palette.shirt);
+    void this.pins.wear(medals ?? []);
     // Eine eigene Art zu stehen und zu gehen. Beim Werfen und im Sitzen ruht sie.
     this.posture = postureOf(posture);
     this.controller.calm = this.posture.calm;
@@ -132,6 +136,7 @@ export class CharacterActor implements CharacterView {
   dispose(): void {
     this.controller.dispose();
     this.wrist.dispose();
+    this.pins.dispose();
     this.root.removeFromParent();
     this.parts.materials.dispose();
     this.parts.release();

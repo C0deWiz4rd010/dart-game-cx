@@ -1,7 +1,7 @@
 import { planBotDart } from '../../src/game/ai/botPlanner';
 import { chooseTarget } from '../../src/game/ai/target';
 import { CUP_ROUNDS } from '../../src/game/career/cup';
-import { cupOpponentAt, opponentAt, TIERS } from '../../src/game/career/ladder';
+import { cupOpponentAt, crownOpponentAt, opponentAt, TIERS } from '../../src/game/career/ladder';
 import { rivalById } from '../../src/game/ai/roster';
 import { STAGE, feltBy, underPressure } from '../../src/game/flow/pressure';
 import { NO_TWEAK, plainGear, type Gear } from '../../src/game/rpg/gear';
@@ -71,14 +71,15 @@ export const versus = (player: Player, assist: AssistId, rival: { baseId: string
 /** Alle Karrierespiele in der Reihenfolge, in der man sie zum ersten Mal spielt. */
 export const careerSteps = (): { label: string; rival: { baseId: string; strength: number }; format: MatchFormat }[] => [
   ...(['kneipe', 'verein'] as const).flatMap((tier) => TIERS[tier].rivals.map((id) => ({ label: id, rival: opponentAt(id, 0), format: TIERS[tier].own?.[id] ?? TIERS[tier].format }))),
-  { label: 'cup1 joerg', rival: cupOpponentAt('joerg', 0, 0), format: CUP_ROUNDS[0] },
-  { label: 'cup2 selma', rival: cupOpponentAt('selma', 1, 0), format: CUP_ROUNDS[1] },
-  ...[0, 1, 2, 4].map((cups) => ({ label: `Finale ${cups + 1}`, rival: cupOpponentAt('rex', cups, cups), format: CUP_ROUNDS[2] }))
+  { label: 'cup1 joerg', rival: cupOpponentAt('joerg', 0, 0), format: CUP_ROUNDS.stadt[0] },
+  { label: 'cup2 selma', rival: cupOpponentAt('selma', 1, 0), format: CUP_ROUNDS.stadt[1] },
+  ...[0, 1, 2, 4].map((cups) => ({ label: `Finale ${cups + 1}`, rival: cupOpponentAt('rex', cups, cups), format: CUP_ROUNDS.stadt[2] })),
+  ...(['jule', 'enno', 'buchhalter', 'kron'] as const).map((id, round) => ({ label: `Krone${round + 1} ${id}`, rival: crownOpponentAt(id, 0, 0), format: CUP_ROUNDS.krone[round] }))
 ];
 
 /** Derselbe Weg mit dem Druck, den er im Spiel hat. */
 const pressureAt = (label: string): MatchFormat['pressure'] =>
-  label.startsWith('Finale') ? { stage: STAGE.halle, round: 'final' } : label.startsWith('cup2') ? { stage: STAGE.halle, round: 'semi' } : label.startsWith('cup') ? { stage: STAGE.halle } : { stage: label === 'bruno' || label === 'selma' ? STAGE.verein : STAGE.kneipe };
+  label.startsWith('Krone') ? { stage: STAGE.palast, ...(label[5] === '4' ? { round: 'final' } : label[5] === '3' ? { round: 'semi' } : {}) } : label.startsWith('Finale') ? { stage: STAGE.halle, round: 'final' } : label.startsWith('cup2') ? { stage: STAGE.halle, round: 'semi' } : label.startsWith('cup') ? { stage: STAGE.halle } : { stage: label === 'bruno' || label === 'selma' ? STAGE.verein : STAGE.kneipe };
 
 /** Ohne Druck, mit Druck ohne Nerven, mit Druck und allem, was Nerven stark macht. */
 export const runPressure = (assist: AssistId, count: number): void => {

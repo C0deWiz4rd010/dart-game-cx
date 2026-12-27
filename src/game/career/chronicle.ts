@@ -28,7 +28,7 @@ export interface MatchNote {
 /** Montag, Darts, Punkte, Darts aufs Finish, Finishes, gezielte Doppel, getroffene Doppel. Kurz, weil 26 davon im Spielstand liegen. */
 export type Week = [monday: string, darts: number, points: number, tries: number, finishes: number, aimed: number, made: number];
 
-export const MARKS = ['level', 'set', 'cup'] as const;
+export const MARKS = ['level', 'set', 'cup', 'crown'] as const;
 export interface Mark {
   week: string;
   kind: (typeof MARKS)[number];
@@ -41,7 +41,7 @@ export interface Chronicle {
   weeks: Week[];
   marks: Mark[];
   /** Stand beim letzten Match. Daran sieht man, was seitdem neu ist. */
-  seen?: { level: number; set: string; cups: number };
+  seen?: { level: number; set: string; cups: number; crowns?: number };
 }
 
 export const WEEKS_KEPT = 26;
@@ -71,13 +71,14 @@ export const withTally = (chronicle: Chronicle, day: string, { stats, fields }: 
 /** Am Ende eines Matches: ins Buch damit, und was seit dem letzten neu ist, wird zur Marke. */
 export const withNote = (save: SaveV2, note: MatchNote): Chronicle => {
   const chronicle = chronicleOf(save);
-  const seen = { level: playerLevel(rpgOf(save)).level, set: save.owner.dart.barrelId, cups: save.career.cupsWon };
+  const seen = { level: playerLevel(rpgOf(save)).level, set: save.owner.dart.barrelId, cups: save.career.cupsWon, ...(save.career.crownsWon && { crowns: save.career.crownsWon }) };
   const old = chronicle.seen ?? seen;
   const week = mondayOf(note.day);
   const fresh: Mark[] = [
     ...(seen.level > old.level ? [{ week, kind: 'level' as const, value: String(seen.level) }] : []),
     ...(seen.set !== old.set ? [{ week, kind: 'set' as const, value: seen.set }] : []),
-    ...(seen.cups > old.cups ? [{ week, kind: 'cup' as const, value: String(seen.cups) }] : [])
+    ...(seen.cups > old.cups ? [{ week, kind: 'cup' as const, value: String(seen.cups) }] : []),
+    ...((seen.crowns ?? 0) > (old.crowns ?? 0) ? [{ week, kind: 'crown' as const, value: String(seen.crowns) }] : [])
   ];
   // Je Woche und Art reicht die letzte Marke.
   const kept = chronicle.marks.filter((mark) => !fresh.some(({ kind }) => kind === mark.kind && week === mark.week));
@@ -166,6 +167,6 @@ export const parseChronicle = (value: unknown): Chronicle => {
       .map(asObject)
       .flatMap(({ week, kind, value: what }) => (isDay(week) && MARKS.includes(kind as Mark['kind']) && typeof what === 'string' ? [{ week, kind: kind as Mark['kind'], value: what.slice(0, 24) }] : []))
       .slice(-MARKS_KEPT),
-    ...(isCount(seen.level) && typeof seen.set === 'string' && isCount(seen.cups) && { seen: { level: seen.level, set: seen.set.slice(0, 24), cups: seen.cups } })
+    ...(isCount(seen.level) && typeof seen.set === 'string' && isCount(seen.cups) && { seen: { level: seen.level, set: seen.set.slice(0, 24), cups: seen.cups, ...(isCount(seen.crowns) && { crowns: seen.crowns }) } })
   };
 };

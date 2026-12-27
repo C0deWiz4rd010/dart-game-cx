@@ -266,7 +266,8 @@ export class BarStage {
     this.stroll.keys = NO_KEYS;
     // Hindernisse gelten sofort, zu sehen ist die Einrichtung erst mit dem Raum.
     this.setDecor(decor);
-    if (moved) this.stroll.jumpTo(door.at, door.heading);
+    // Auch im selben Raum kann inzwischen jemand den einzigen Weg verstellen, dann geht es an der Tür weiter.
+    if (moved || !this.walker.reaches(door.at)) this.stroll.place(door.at, door.heading);
     const self = await this.library.create(spec, {}, 'self');
     await this.prepare(self.root);
     if (visit !== this.visit) return this.drop(self);
@@ -731,7 +732,14 @@ export class BarStage {
       return;
     }
     this.wanted = wanted;
-    show(this.stroll.goTo(to, face) ?? this.walker.at);
+    let goal = this.stroll.goTo(to, face);
+    const { door } = this.site;
+    // Eingeklemmt, etwa weil sich jemand danebengestellt hat: Von der Tür aus geht es wieder überallhin.
+    if (!goal && Math.hypot(to.x - this.walker.at.x, to.z - this.walker.at.z) > ROOM_M && !this.walker.reaches(door.at)) {
+      this.stroll.place(door.at, door.heading);
+      goal = this.stroll.goTo(to, face);
+    }
+    show(goal ?? this.walker.at);
   }
 
   /** Angekommen: Ein Gast grüßt, dann geht seine Karte auf. */

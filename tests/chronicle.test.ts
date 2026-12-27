@@ -58,10 +58,10 @@ describe('Chronik', () => {
   it('stempelt das Größte', () => {
     const visit = (more: Partial<StoryVisit>): StoryVisit => ({ seat: 0, no: 1, score: 60, rest: 441, bust: false, darts: [], chances: 0, ...more });
     const story = (...visits: StoryVisit[]): MatchStory => ({ start: 501, seats: 2, legs: [{ visits, winner: 0 }], open: { darts: [], chances: 0 } });
-    expect(stampOf({ cupWon: true, tierUp: null }, story(visit({ score: 180 })), 0, true)).toBe('cup');
+    expect(stampOf({ cupWon: 'stadt', tierUp: null }, story(visit({ score: 180 })), 0, true)).toBe('cup');
     const end = { division: 2, place: 1, up: false, coins: 0, fame: 10 } as const;
-    expect(stampOf({ cupWon: false, tierUp: null, season: { day: 6, end } }, null, 0, true)).toBe('league');
-    expect(stampOf({ cupWon: false, tierUp: null, season: { day: 6, end: { ...end, place: 4 } } }, null, 0, true)).toBeUndefined();
+    expect(stampOf({ cupWon: null, tierUp: null, season: { day: 6, end } }, null, 0, true)).toBe('league');
+    expect(stampOf({ cupWon: null, tierUp: null, season: { day: 6, end: { ...end, place: 4 } } }, null, 0, true)).toBeUndefined();
     expect(stampOf(null, story(visit({ score: 180 })), 0, false)).toBe('max');
     expect(stampOf(null, story(visit({ score: 180, seat: 1 })), 0, false)).toBeUndefined();
     expect(stampOf(null, story(visit({ score: 121, rest: 0 })), 0, true)).toBe('finish');

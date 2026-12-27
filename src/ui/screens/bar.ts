@@ -6,6 +6,7 @@ import { FIGURES, type FigureId } from '../../game/characters/figures';
 import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
+import { softly } from './goods';
 import { h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
@@ -171,7 +172,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     quiet();
     panel.replaceChildren(
       h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
-      h('h2', { id: 'bar-card' }, title, note !== '' && h('small', {}, note)),
+      h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)),
       ...content.filter((node) => node !== null)
     );
     panel.hidden = false;

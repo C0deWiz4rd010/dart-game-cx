@@ -648,10 +648,8 @@ export class BoardScene {
     this.selfShadow.position.x = side;
     this.footShadow.position.x = -side;
     this.shotMs = 0;
-    if (shot?.kind !== 'march') {
-      this.palace?.hide();
-      this.standAt(RIVAL_Z);
-    }
+    if (shot?.kind !== 'march' && shot?.kind !== 'crown') this.palace?.hide();
+    if (shot?.kind !== 'march') this.standAt(RIVAL_Z);
     this.reticle.object.visible = shot === null;
   }
 

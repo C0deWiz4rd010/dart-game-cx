@@ -139,7 +139,7 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 ## Karriere
 
 - Ein Karriere-Match erkennt man an seiner `matchId` (`ladder:heinz:0`, `cup:7:1`). `matchById` findet es damit auch nach dem Neuladen wieder. Nach einem Sieg und nach jeder Turnierrunde ist die Kennung verbraucht, `bookById` zahlt deshalb nie zweimal.
-- Im Turnier wachsen die Gegner mit `cupsWon`, in der Leiter mit den Siegen gegen sie (`cupOpponentAt`, `opponentAt`). Messen mit `tools/balance/ladder.mjs`.
+- Im Turnier wachsen die Gegner mit `cupsWon`, in der Leiter mit den Siegen gegen sie (`cupOpponentAt`, `opponentAt`). Messen mit `tools/balance/ladder.mjs`. Die Kronenmeisterschaft nutzt dieselben Regeln mit `kind: 'krone'`, 16 Plätzen und `crownsWon`.
 - Was ein Sieg bringt, steht nur in `matchCoins`, `cardCoins` und `leagueWinCoins`. Anzeige und Buchung nutzen dieselben Funktionen.
 - Beim Verlassen schreibt `OpenMatches.keep` den Stand nur, wenn kein anderer Tab weiter ist.
 - Gestartet wird nur über `openMatches` und `careerConfig`. `rematchConfig` vergibt eine neue Kennung und gilt für freie Spiele.

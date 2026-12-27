@@ -122,10 +122,23 @@ export const cupOpponentAt = (id: string, timesBeaten: number, cups: number): Op
   return { ...opponentAt(id, timesBeaten), growth, strength: (isRex ? REX_IN_CUP.first : opponentAt(id, 0).strength) + growth };
 };
 
+/** Im Palast treten alle mit ihrer vollen Stärke an, nur Rex und Kron wachsen erst mit den Kronen des Spielers dahin. */
+const CROWN_GROWTH = { perCup: 3, most: 9 } as const;
+const CROWN_FIRST: Readonly<Record<string, number>> = { rex: 66, kron: 70 };
+const STARS = { perCup: 5, most: 15 } as const;
+
+/** Derselbe Gegner in der Kronenmeisterschaft. */
+export const crownOpponentAt = (id: string, timesBeaten: number, crowns: number): Opponent => {
+  const { perCup, most } = id in CROWN_FIRST ? STARS : CROWN_GROWTH;
+  const growth = Math.min(crowns * perCup, most);
+  return { ...opponentAt(id, timesBeaten), growth, strength: (CROWN_FIRST[id] ?? opponentAt(id, 0).strength) + growth };
+};
+
 /** Wer denselben Gegner immer wieder schlägt, bekommt weniger: dreimal voll, dreimal zwei Drittel, danach ein Drittel. */
 export const wornFactor = (wins: number): number => (wins < 3 ? 1 : wins < 6 ? 2 / 3 : 1 / 3);
 
-export const cupOpponentOf = (career: CareerState, id: string): Opponent => cupOpponentAt(id, career.beaten[id] ?? 0, career.cupsWon);
+export const cupOpponentOf = (career: CareerState, id: string): Opponent =>
+  career.cup?.kind === 'krone' ? crownOpponentAt(id, career.beaten[id] ?? 0, career.crownsWon ?? 0) : cupOpponentAt(id, career.beaten[id] ?? 0, career.cupsWon);
 
 /** Format eines Leitermatches gegen diesen Gegner. */
 export const ladderFormat = (career: CareerState, id: string): MatchFormat => TIERS[career.tier].own?.[id] ?? TIERS[career.tier].format;

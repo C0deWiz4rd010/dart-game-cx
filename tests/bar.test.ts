@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FollowCamera, fovOf, turnOf } from '../src/game/bar/camera';
 import { BODY_R, PUB, clearance, findPath, isStraight, pushOut, untilWall, type FloorPlan, type Spot } from '../src/game/bar/floor';
+import { DECOR, withDecor } from '../src/game/bar/decor';
+import { footprint } from '../src/game/bar/guests';
+import { SITES } from '../src/game/bar/sites';
 import { TapGesture, pickTarget } from '../src/game/bar/TapGesture';
 import { Stroll } from '../src/game/bar/Stroll';
 import { WALK_SPEED, Walker, angleTo, headingTo } from '../src/game/bar/Walker';
@@ -148,6 +151,32 @@ describe('Gehen', () => {
     expect(walker.at).toEqual({ x: 1.5, z: 3 });
     expect(walker.heading).toBe(2);
     expect(walker.isBusy).toBe(false);
+  });
+});
+
+describe('Reisen in einen anderen Raum', () => {
+  it('stellt einen an die Tür, egal wo man im alten Raum stand, und von dort kommt man überallhin', () => {
+    for (const [id, site] of Object.entries(SITES)) {
+      const base = withDecor(site.plan, DECOR.filter((entry) => entry.site === id));
+      const plan = { ...base, pillars: [...base.pillars, ...site.seats.map(footprint)] };
+      const { at, heading } = site.door;
+      expect(clearance(plan, at), id).toBeGreaterThan(0.1);
+      // Diese Stelle aus der Kneipe liegt in der Spielhalle in einer Nische hinter dem Tisch.
+      for (const from of [{ x: -1.8, z: 4.1 }, { x: 2.7, z: 3.2 }, { x: -9, z: 0.9 }]) {
+        const walker = new Walker(plan, from, 0);
+        walker.place(at, heading);
+        expect(walker.at, id).toEqual(at);
+        expect(walker.heading).toBe(heading);
+      }
+      const walker = new Walker(plan, at, heading);
+      for (const { id: place, stand } of site.places) expect(walker.reaches(stand), `${id} ${place}`).toBe(true);
+      for (const { meet } of site.seats) expect(walker.reaches(meet), id).toBe(true);
+    }
+  });
+
+  it('merkt, wenn man eingeschlossen ist', () => {
+    const plan = { ...SITES.spielhalle.plan, pillars: [...SITES.spielhalle.plan.pillars, ...SITES.spielhalle.seats.map(footprint)] };
+    expect(new Walker(plan, { x: -1.7, z: 3.82 }, 0).reaches(SITES.spielhalle.door.at)).toBe(false);
   });
 });
 
