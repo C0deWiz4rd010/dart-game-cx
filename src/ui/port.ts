@@ -7,6 +7,7 @@ import type { MatchState } from '../game/flow/matchFlow';
 import type { MatchFormat } from '../game/flow/modeEngine';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
 import type { BoardId, Field } from '../game/rules/board';
+import type { Guest } from '../game/three/arcade/stage';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { DecorId } from '../game/bar/decor';
@@ -77,6 +78,12 @@ export interface BarPort {
   cover(right: number, bottom: number): void;
   /** Mit wem gerade die Karte offen ist. Der redet dann nicht nebenher. */
   attend(id: CardId | null): void;
+  /** Ein Automat füllt den Bildschirm, dahinter steht alles still. */
+  rest(on: boolean): void;
+  /** Rechnet die Klänge der Spielhallengeräte. */
+  tune(): void;
+  /** Malt ein Spielgerät in 3D auf die große Leinwand. */
+  paint(guest: Guest): void;
   /** Wessen Schild man auch von weitem sieht. */
   call(ids: ReadonlySet<TargetId>): void;
   /** Kauft ein Stück Einrichtung, stellt es auf und führt den Spieler davor. */

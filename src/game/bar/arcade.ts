@@ -14,11 +14,13 @@ export const ARCADE: FloorPlan = {
     { x: 1.55, z: 3, r: TABLE_R },
     { x: -2.12, z: 2.72, r: STOOL_R },
     { x: -1.42, z: 3.45, r: STOOL_R },
-    { x: 1.35, z: 3.52, r: STOOL_R }
+    { x: 2.03, z: 3.28, r: STOOL_R }
   ],
   blocks: [
     // Drei Automaten nebeneinander, der mittlere kommt erst im Spiel dazu
-    { minX: -1.88, maxX: 1.88, minZ: -0.1, maxZ: 0.19 },
+    { minX: -1.88, maxX: 1.97, minZ: -0.1, maxZ: 0.21 },
+    // Unter der Plane, der Stoff steht vorn etwas ab
+    { minX: 1.02, maxX: 1.97, minZ: -0.1, maxZ: 0.33 },
     // Regal der Trainingsecke
     { minX: -4.62, maxX: -3.08, minZ: -0.1, maxZ: 0.3 },
     // Rennsitz
@@ -54,6 +56,12 @@ export const ARCADE_PLACES: readonly BarPlace[] = [
   { id: 'gewinne', at: { x: -2.75, y: 0.85, z: 3.9 }, r: 0.42, sign: 1.42, stand: { x: -2.72, z: 3.3 }, low: true },
   { id: 'training', at: { x: -3.85, y: 1.35, z: 0.1 }, r: 0.55, sign: 2.42, stand: { x: -3.75, z: 1.25 }, low: true },
   { id: 'bestenliste', at: { x: -2.5, y: 1.62, z: 0 }, r: 0.52, sign: 2.36, stand: { x: -2.4, z: 1.6 }, low: true },
+  { id: 'plane', at: { x: 1.5, y: 1.4, z: 0.2 }, r: 0.4, sign: 2.62, stand: { x: 0.98, z: 1.42 }, low: true },
+  { id: 'weltraum', at: { x: -1.72, y: 1.28, z: 4.28 }, r: 0.34, sign: 2.3, stand: { x: -1.85, z: 3.7 }, low: true },
+  { id: 'keksklau', at: { x: -0.98, y: 1.2, z: 4.26 }, r: 0.34, sign: 2.16, stand: { x: -0.94, z: 3.72 }, low: true },
+  { id: 'flipper', at: { x: 0, y: 1.1, z: 4 }, r: 0.5, sign: 2.24, stand: { x: 0.02, z: 3.24 }, low: true },
+  { id: 'faust', at: { x: 0.98, y: 1.3, z: 4.5 }, r: 0.34, sign: 2.2, stand: { x: 0.92, z: 3.68 }, low: true },
+  { id: 'block', at: { x: 1.72, y: 1.24, z: 4.45 }, r: 0.34, sign: 2.34, stand: { x: 1.86, z: 3.7 }, low: true },
   { id: 'ausgang', at: { x: 4.95, y: 1.3, z: 0.95 }, r: 0.5, sign: 2.2, stand: { x: 4.12, z: 0.98 } }
 ];
 
@@ -65,5 +73,5 @@ export const ARCADE_SEATS: readonly Place[] = [
   { x: 1.52, z: 1.2, heading: -0.75, pose: 'hold', meet: { x: 1.02, z: 2 } },
   { x: -1.42, z: 3.45, heading: -2.76, pose: 'sit', seat: STOOL_Y, meet: { x: -0.82, z: 3 } },
   { x: 4.72, z: 1.64, heading: -Math.PI / 2, pose: 'lean', meet: { x: 3.82, z: 1.86 } },
-  { x: 1.35, z: 3.52, heading: 2.77, pose: 'sit', seat: STOOL_Y, meet: { x: 0.78, z: 3.02 } }
+  { x: 2.03, z: 3.28, heading: -2.1, pose: 'sit', seat: STOOL_Y, meet: { x: 1.72, z: 2.41 } }
 ];

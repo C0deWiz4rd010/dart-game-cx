@@ -24,7 +24,13 @@ const places: Record<PlaceId, string> = {
   steuerrad: 'Von einem echten Kutter. Dreht sich noch.',
   nebelhorn: 'Laut. Sehr laut.',
   fernrohr: 'Zeigt den ganzen Hafen, wenn es nicht regnet. Also selten.',
-  klabauter: 'Der gute Geist des Hauses, mit roter Nase.'
+  klabauter: 'Der gute Geist des Hauses, mit roter Nase.',
+  plane: 'Brummt, glimmt und geht dich nichts an. Sagt Lotte.',
+  flipper: 'Flipper mit Rampe, Mondbasis und einem frechen Kometen.',
+  weltraum: 'Gelandete Raumkapsel. Drinnen warten Aliens.',
+  keksklau: 'Eine Maus, ein Sack und sehr viele Kekse.',
+  faust: 'Sechs Gegner, ein Gürtel, keine Ausreden.',
+  block: 'Steine stapeln, Reihen räumen, Dart werfen.'
 };
 
 /** Name und ein Satz zu jedem Haus. */

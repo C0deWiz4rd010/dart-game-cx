@@ -1,0 +1,476 @@
+/* Bildschirmautomat von vorn: Leuchtschild, Glas, Pult. Jedes Spiel hat seine Farben. */
+.cab {
+  --neon: #35d6ff;
+  --body: #16204a;
+  --trim: #ff4fa3;
+
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template: 'marquee' auto 'glass' minmax(0, 1fr) 'desk' auto / minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) max(0.7rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 26px), radial-gradient(90% 60% at 50% 40%, color-mix(in srgb, var(--neon) 26%, transparent), transparent 75%), var(--body);
+  color: #fff;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.cab[data-game='keksklau'] { --neon: #ffb54a; --body: #3a1e10; --trim: #6fd3ff; }
+.cab[data-game='faust'] { --neon: #ff5a4a; --body: #2a0c18; --trim: #ffd23d; }
+.cab[data-game='block'] { --neon: #b27bff; --body: #1c1238; --trim: #4be06b; }
+
+.cab__marquee {
+  grid-area: marquee;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  border: 3px solid var(--trim);
+  border-radius: 14px;
+  background: linear-gradient(rgba(255, 255, 255, 0.28), transparent 45%), linear-gradient(color-mix(in srgb, var(--neon) 55%, #000), color-mix(in srgb, var(--neon) 22%, #000));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--trim) 55%, transparent), inset 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+.cab__marquee h2 {
+  margin: 0;
+  padding: 0.35rem 0;
+  font: 700 1.6rem/1.1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 0 0 12px var(--neon), 0 2px 0 #000;
+}
+
+.cab .cab__pause {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font: 700 1.2rem var(--font-display);
+}
+
+.cab__pause[hidden] { display: none; }
+
+.cab__glass {
+  grid-area: glass;
+  position: relative;
+  display: grid;
+  grid-template: 'bild' auto 'druck' minmax(0, 1fr) / minmax(0, 1fr);
+  justify-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border: 4px solid #0a0a12;
+  border-radius: 16px;
+  background: radial-gradient(70% 40% at 50% 100%, color-mix(in srgb, var(--trim) 34%, transparent), transparent), conic-gradient(from -12deg at 50% 118%, color-mix(in srgb, var(--neon) 24%, #05050b) 0 6deg, #07070f 0 12deg, color-mix(in srgb, var(--trim) 22%, #05050b) 0 18deg, #07070f 0 24deg, transparent 0), #07070f;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--trim) 60%, #000), inset 0 0 18px #000;
+  touch-action: none;
+}
+
+/* Bedruckte Blende unter dem Bild. Hier hat der Daumen Platz, ohne etwas zu verdecken. */
+.cab__art {
+  grid-area: druck;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--neon) 70%, #fff);
+  font: 700 1.1rem/1 var(--font-display);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.cab__art img {
+  flex: 0 1 7rem;
+  min-height: 0;
+  max-width: 7rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--neon) 60%, transparent));
+}
+
+.cab__art span::before { content: '◄  '; }
+.cab__art span::after { content: '  ►'; }
+
+.cab__screen {
+  grid-area: bild;
+  display: block;
+  box-shadow: 0 0 0 3px #000, 0 0 26px color-mix(in srgb, var(--neon) 35%, transparent);
+}
+
+.cab__screen:focus { outline: 0; }
+
+/* Gewölbtes Glas mit einem Lichtstreifen. Zeilen gibt es nur in ganzen Bildpunkten, darum keine. */
+.cab__glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0.09) 0 16%, transparent 16.5% 60%, rgba(255, 255, 255, 0.04) 60.5% 68%, transparent 68.5%), radial-gradient(120% 110% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.cab__panel {
+  position: absolute;
+  bottom: 0.5rem;
+  z-index: 1;
+  display: grid;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  width: min(21rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  padding: 0.9rem;
+  overflow: hidden auto;
+  border: 2px solid var(--neon);
+  border-radius: 14px;
+  background: rgba(8, 8, 20, 0.92);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--neon) 40%, transparent);
+  text-align: center;
+  touch-action: pan-y;
+}
+
+.cab__panel[hidden] { display: none; }
+
+:is(.cab__story, .cab__actions) {
+  display: grid;
+  align-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.cab__panel :is(p, h3, ol) { margin: 0; }
+.cab__panel h3 { color: var(--neon); font: 700 1.7rem/1.1 var(--font-display); }
+.cab__goal { font-weight: 600; line-height: 1.35; }
+.cab__how { color: #c9cfe6; font-size: 0.92rem; line-height: 1.3; }
+.cab__score { font: 700 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.cab__tickets { color: #ffd964; font: 700 1.3rem/1 var(--font-display); }
+
+.cab__ranks {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  list-style: none;
+}
+
+.cab__ranks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font: 600 0.98rem/1.35 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.cab__ranks .is-own { color: #ffd964; }
+
+.cab__slot { display: grid; gap: 0.25rem; }
+.cab__slot small { color: #c9cfe6; }
+
+/* Pult */
+.cab__desk {
+  grid-area: desk;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 18px;
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.3)), color-mix(in srgb, var(--body) 70%, #556);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* Mit Pult ist unter dem Bild kein Platz für einen Aufdruck. */
+.cab--pult .cab__glass {
+  grid-template: 'bild' minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
+}
+
+.cab--pult .cab__art { display: none; }
+
+/* Wo der Finger auf dem Bild spielt, braucht es kein Pult. */
+.cab:not(.cab--pult) .cab__desk { display: none; }
+
+.cab__cross {
+  display: grid;
+  grid-template: repeat(3, 50px) / repeat(3, 50px);
+}
+
+.cab .cab__dir {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(#3b3f55, #1d2032);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 3px 0 #0b0d18;
+}
+
+.cab__dir--hoch { grid-area: 1 / 2; }
+.cab__dir--links { grid-area: 2 / 1; }
+.cab__dir--rechts { grid-area: 2 / 3; }
+.cab__dir--runter { grid-area: 3 / 2; }
+
+.cab__dir::before {
+  content: '';
+  position: absolute;
+  inset: 17px;
+  background: var(--neon);
+  clip-path: polygon(50% 8%, 100% 92%, 0 92%);
+}
+
+.cab__dir--links::before { transform: rotate(-90deg); }
+.cab__dir--rechts::before { transform: rotate(90deg); }
+.cab__dir--runter::before { transform: rotate(180deg); }
+
+.cab__knobs {
+  display: flex;
+  align-items: end;
+  gap: 0.8rem;
+}
+
+.cab .cab__knob {
+  width: 78px;
+  height: 78px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, #ffb1a6, #e0302a 45%, #8c1218);
+  box-shadow: 0 0 0 5px #15161f, 0 5px 0 5px #000;
+  color: #fff;
+  font: 700 0.95rem/1 var(--font-display);
+  text-shadow: 0 1px 2px #000;
+}
+
+.cab .cab__knob--b {
+  margin-bottom: -0.8rem;
+  background: radial-gradient(circle at 38% 28%, #fff0b0, #f0b320 45%, #96640a);
+}
+
+.cab :is(.cab__knob, .cab__dir).is-down {
+  transform: translateY(3px);
+  filter: brightness(1.25);
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .cab {
+    grid-template: 'marquee glass knobs' minmax(0, 1fr) 'cross glass knobs' auto / 11rem minmax(0, 1fr) 11rem;
+  }
+
+  .cab__marquee {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-self: start;
+    min-height: 50px;
+  }
+
+  .cab[data-mode]:not([data-mode='play']) .cab__marquee {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cab__glass {
+    grid-template: 'bild' minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: center;
+  }
+
+  /* Quer liegt die Karte über dem ganzen Gerät, links lesen, rechts drücken. */
+  .cab__panel {
+    position: fixed;
+    inset: 0;
+    bottom: 0;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.2rem;
+    width: min(40rem, calc(100% - 2rem));
+    height: fit-content;
+    max-height: calc(100% - 1rem);
+    margin: auto;
+  }
+
+  .cab__art { display: none; }
+
+  .cab__marquee > span { display: none; }
+  .cab__marquee h2 { font-size: 1.12rem; letter-spacing: 0.03em; }
+
+  .cab--pult .cab__desk { display: contents; }
+
+  .cab__cross {
+    grid-area: cross;
+    justify-content: center;
+  }
+
+  .cab__knobs {
+    grid-area: knobs;
+    align-self: end;
+    justify-content: center;
+    padding-bottom: 1.4rem;
+  }
+
+  .cab .cab__knob { width: 72px; height: 72px; }
+}
+
+@media (min-width: 1100px) and (min-height: 561px) {
+  .cab {
+    justify-content: center;
+    grid-template-columns: min(100%, 46rem);
+    background-color: var(--body);
+  }
+
+  .cab__marquee h2 { font-size: 2.2rem; }
+}
+
+/* Mit Maus und Tastatur ist das Pult nur Zierde und bleibt klein. */
+@media (hover: hover) and (pointer: fine) {
+  .cab__cross { grid-template: repeat(3, 34px) / repeat(3, 34px); }
+  .cab__dir::before { inset: 11px; }
+  .cab .cab__knob { width: 58px; height: 58px; font-size: 0.8rem; }
+}
+
+.cab__roll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.bar__purse {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+:is(.cab__roll, .bar__purse) img {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* Im Automaten leuchten auch die Knöpfe, statt aus Holz zu sein. */
+.cab .cab__panel button {
+  border: 2px solid color-mix(in srgb, var(--neon) 65%, #000);
+  border-radius: 12px;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), transparent 50%), color-mix(in srgb, var(--body) 80%, #334);
+  box-shadow: none;
+  color: #fff;
+  text-shadow: none;
+}
+
+.cab .cab__panel button.primary {
+  border-color: #fff;
+  background: linear-gradient(rgba(255, 255, 255, 0.4), transparent 48%), var(--trim);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--trim) 70%, transparent), 0 4px 0 color-mix(in srgb, var(--trim) 45%, #000);
+  color: #14060f;
+}
+
+.cab__panel button.primary:is(button)::before,
+.cab__panel button.primary:is(button)::after {
+  content: none;
+}
+
+.cab .cab__panel button:active {
+  transform: translateY(2px);
+}
+
+.cab .cab__panel button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+/* Geräte in 3D: Die große Leinwand scheint durch, der Kasten ist nur noch ein Rahmen. */
+.is-gaming > :not(.cab) { visibility: hidden; }
+
+.cab--solid { background: none; }
+
+.cab--solid .cab__glass {
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cab--solid .cab__glass::after,
+.cab--solid .cab__art { display: none; }
+.cab__glass:focus { outline: 0; }
+
+/* Flipper: Statt des Namens leuchtet oben die Punktanzeige. */
+.cab--tisch .cab__marquee {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: center;
+  width: min(100%, 34rem);
+  border-color: #ffb52a;
+  background: linear-gradient(#2a1450, #0d0720);
+  box-shadow: 0 0 18px rgba(255, 79, 158, 0.45);
+}
+
+.cab--tisch .cab__marquee > span { display: none; }
+
+.cab--tisch .cab__marquee h2 {
+  min-width: 0;
+  padding: 4px;
+  line-height: 0;
+}
+
+/* Die Pause sitzt unter der Anzeige, so bleibt die ganz breit. */
+.cab--tisch .cab__pause {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -4px;
+  z-index: 1;
+  border: 2px solid rgba(255, 181, 42, 0.7);
+  border-radius: 12px;
+  background: rgba(13, 7, 32, 0.8);
+}
+
+.cab__led {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+
+/* Wo die Daumen hingehören. Nach den ersten Schlägen verschwinden die Schilder. */
+.cab__flips {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.cab__flips span {
+  padding: 0.5rem 0.9rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(13, 7, 32, 0.7);
+  font: 700 0.95rem/1 var(--font-display);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.cab[data-mode='play'] .cab__flips.is-pull span { opacity: 1; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .cab--tisch { grid-template: 'marquee glass' minmax(0, 1fr) / 17rem minmax(0, 1fr); }
+  .cab[data-mode].cab--tisch .cab__marquee {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cab__flips { display: none; }
+}
+
+/* Kleine Handys: enger, damit der Schließen-Knopf ohne Rollen zu sehen ist. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .cab__panel { padding: 0.6rem; }
+  .cab__panel, .cab__story, .cab__actions { gap: 0.35rem; }
+  .cab__goal { font-size: 0.92rem; }
+  .cab__how { font-size: 0.82rem; }
+  .cab__ranks { padding: 0.25rem 0.5rem; }
+  .cab__ranks li { font-size: 0.86rem; line-height: 1.25; }
+}

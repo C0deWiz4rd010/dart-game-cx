@@ -7,7 +7,7 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(__file__))
-from spielhalle_teile import *  # noqa: E402,F403
+from spielhalle_kisten import *  # noqa: E402,F403
 
 SIDE_X, BACK_Z, CEIL_Y = 5.0, 5.0, 3.2
 NEAR = "vorn" if opt.bar else "raum"
@@ -122,18 +122,20 @@ for s, tint in ((-1, "t_cyan"), (1, "t_pink")):
     rod((s * 4.4, CEIL_Y - 0.12, 0.5), (s * 4.4, CEIL_Y - 0.12, 4.6), 0.02, tint, "raum", 8, 0.6)
 
 # --- Einrichtung ---------------------------------------------------------------------------
-for s, turn in ((-1, 0), (1, 7)):
-    with place(s * 1.5, WALL_Z + 0.045):
-        dart_machine(NEAR, turn)
+with place(-1.5, WALL_Z + 0.045):
+    dart_machine(NEAR)
+with place(1.5, WALL_Z + 0.012):
+    covered(NEAR)
 with place(0, WALL_Z):
     neon_box("wand" if not opt.bar else NEAR, "STRIKE  ZONE", 0.24, "g_pink", 2.66, 1.95)
 
-for x, name, row, side, trim in ((-1.72, "WELTRAUM", "weltraum", "k_navy", "g_cyan"), (-0.98, "KEKSKLAU", "labyrinth", "k_yellow", "g_pink"), (0.98, "FAUSTKÖNIG", "kampf", "k_red", "g_gold"), (1.72, "BLOCKSTURZ", "bloecke", "k_teal", "g_mint")):
+for x, device in ((-1.72, space_pod), (-0.98, cookie_jar), (0.98, ring_corner), (1.72, block_tower)):
     with place(x, BACK_Z - 0.03, 180):
-        cabinet(name, row, side, trim, "raum")
+        device("raum")
 for x in (-0.33, 0.33):
     with place(x, BACK_Z - 0.03, 180):
         pinball("raum")
+        comet("raum")
 with place(2.62, BACK_Z - 0.03, 180):
     vending("raum")
 with place(3.4, BACK_Z - 0.03, 180):
@@ -156,10 +158,11 @@ with place(-2.5, WALL_Z):
     scores(NEAR)
 with place(SIDE_X, 0.95, -90):
     way_out(NEAR)
-for x, z, tint in ((-1.62, 2.95, "g_pink"), (1.55, 3.0, "g_cyan")):
-    with place(x, z):
-        high_table("raum", tint)
-for x, z in ((-2.12, 2.72), (-1.42, 3.45), (1.35, 3.52)):
+with place(-1.62, 2.95, 25):
+    ping_table("raum")
+with place(1.55, 3.0):
+    high_table("raum", "g_cyan")
+for x, z in ((-2.12, 2.72), (-1.42, 3.45), (2.03, 3.28)):
     with place(x, z):
         stool("raum")
 with place(-3.6, BACK_Z - 0.32, 180):
@@ -211,6 +214,11 @@ if opt.bar:
         "hinten": ((0, 1.7, 0.7), (0, 1.35, 5), 66),
         "theke": ((-2.2, 1.7, 1.6), (-3.8, 1.1, 4.6), 60),
         "fenster": ((0.6, 1.8, 1.4), (4.4, 1.1, 3.6), 62),
+        "kisten": ((-1.3, 1.6, 2.5), (-1.3, 1.15, 4.8), 62),
+        "kisten2": ((1.35, 1.6, 2.5), (1.35, 1.15, 4.8), 62),
+        "flipper": ((0, 1.75, 2.9), (0, 1.25, 4.8), 62),
+        "plane": ((0.9, 1.6, 2.5), (1.5, 1.35, 0), 62),
+        "ping": ((-1.0, 1.75, 2.0), (-1.62, 1.0, 2.95), 50),
     }.items() if not opt.only or title in opt.only.split(",")}, **LOOK)
     sys.exit(0)
 finish("spielhalle", eyes=EYES, **LOOK)

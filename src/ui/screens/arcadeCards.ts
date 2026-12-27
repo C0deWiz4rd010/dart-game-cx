@@ -1,3 +1,4 @@
+import type { MachineId } from '../../game/arcade/core';
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
 import { nextStep } from '../../game/career/league';
@@ -7,10 +8,11 @@ import type { FigureId } from '../../game/characters/figures';
 import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import type { MatchFormat } from '../../game/flow/modeEngine';
 import { h } from '../dom';
-import { coinChip } from '../picture';
+import { coinChip, picture } from '../picture';
 import { arcadeDe } from '../texts/arcade.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { barDe } from '../texts/bar.de';
+import { cabinetDe } from '../texts/cabinet.de';
 import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
@@ -70,12 +72,38 @@ export const lotteSays = (fresh: boolean): string => {
   return lines[Math.floor(Math.random() * lines.length)];
 };
 
+/** Wie oft Lotte schon schimpfen musste. */
+let peeks = 0;
+
+/** Marken und Lose aus den Spielautomaten. */
+const purseLine = ({ save }: CardContext['app']): HTMLElement | null => {
+  const { tokens = 0, tickets = 0 } = save.arcade ?? {};
+  return tokens + tickets > 0 ? h('p', { class: 'bar__purse' }, picture('marke'), h('b', {}, cabinetDe.tokens(tokens)), h('b', {}, cabinetDe.held(tickets))) : null;
+};
+
+/** Bildschirmautomaten haben keine Karte, sondern gleich ihr eigenes Bild. */
+const machine = (id: MachineId & PlaceId) => (): BarCard => ({ title: barDe.places[id], machine: id, actions: [] });
+
 export const ARCADE_CARDS = {
+  plane: ({ app }) => ({
+    title: barDe.places.plane,
+    text: cabinetDe.cover.text,
+    extra: [picture('plane')],
+    actions: [{ label: cabinetDe.cover.peek, text: cabinetDe.cover.peekText, run: () => {
+      app.sound('creak');
+      app.tell(rivalById('lotte').name, cabinetDe.cover.lotte[peeks++ % cabinetDe.cover.lotte.length]);
+    } }]
+  }),
+  flipper: machine('flipper'),
+  weltraum: machine('weltraum'),
+  keksklau: machine('keksklau'),
+  faust: machine('faust'),
+  block: machine('block'),
   strikeomat: ({ app, router, choice, again }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice)], actions: [] }),
   gewinne: (context) => ({
     title: barDe.places.gewinne,
     text: arcadeDe.prizes,
-    extra: [coinChip(context.app.save.wallet.coins)],
+    extra: [coinChip(context.app.save.wallet.coins), purseLine(context.app)],
     actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
   }),
   training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),

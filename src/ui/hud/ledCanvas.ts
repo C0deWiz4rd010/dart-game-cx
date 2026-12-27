@@ -29,7 +29,7 @@ export class LedCanvas {
   private readonly small = h('canvas', { width: SCREEN_W, height: SCREEN_H });
   private seen = -1;
 
-  constructor(readonly screen: DotScreen, className: string) {
+  constructor(readonly screen: Pick<DotScreen, 'pixels' | 'version'>, className: string) {
     this.el = h('canvas', { class: className, width: SCREEN_W * LAMP, height: SCREEN_H * LAMP, 'aria-hidden': 'true' });
   }
 

@@ -52,7 +52,15 @@ export type SoundId =
   | 'horn'
   | 'creak'
   | 'tusch'
-  | 'pfiffe';
+  | 'pfiffe'
+  // Flipper und die anderen Geräte der Halle
+  | 'flick'
+  | 'chime'
+  | 'thwack'
+  | 'spring'
+  | 'glass'
+  | 'sink'
+  | 'jackpot';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -684,6 +692,70 @@ const coin = (rng: Rng, sr: number): Track => {
   return finish(track, 0.24, { fadeOut: 0.05 });
 };
 
+/** Magnetspule zieht den Flipperfinger hoch: trockener Schlag, dann fällt er zurück. */
+const flick = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.16);
+  addPlastic(track, 0, 0.8);
+  addTone(track, 0, [128 * vary(rng, 0.05), 1, 0.014], { attack: 0.0006, drop: 0.5 });
+  addNoise(track, 0, 1.1, { attack: 0.0004, tau: 0.006, length: 0.04, hz: 1500, q: 0.7 });
+  addPlastic(track, between(rng, 0.07, 0.09), 0.25);
+  return finish(track, 0.3);
+};
+
+/** Schlagturm: Spule und eine helle Glocke. Die Varianten klingen verschieden hoch. */
+const CHIMES = [784, 988, 1175, 1319] as const;
+const chime = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.62);
+  const hz = CHIMES[Math.floor(rng.next() * CHIMES.length)];
+  addTone(track, 0, [150, 1, 0.012], { attack: 0.0006, drop: 0.6 });
+  for (const [times, level, tau] of [[1, 0.8, 0.16], [2.01, 0.42, 0.09], [3.9, 0.24, 0.045], [5.4, 0.12, 0.025]] as const) addTone(track, 0.002, [hz * times, level, tau]);
+  addNoise(track, 0, 0.7, { attack: 0.0003, tau: 0.004, length: 0.02, hz: 3200, q: 0.8 });
+  return finish(track, 0.3, { fadeOut: 0.04 });
+};
+
+/** Gummiband der Schleuder. */
+const thwack = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.18);
+  const tune = vary(rng, 0.08);
+  addTone(track, 0, [210 * tune, 1.1, 0.03], { attack: 0.0005, drop: 0.55 });
+  addNoise(track, 0, 1.5, { attack: 0.0004, tau: 0.008, length: 0.05, hz: 1000 * tune, q: 0.6 });
+  return finish(track, 0.34);
+};
+
+/** Der Abzug schnellt los, die Feder schwingt nach. */
+const spring = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.5);
+  addTone(track, 0, [170, 1.2, 0.02], { attack: 0.0006, drop: 0.6 });
+  addNoise(track, 0.004, 0.8, { attack: 0.02, tau: 0.1, length: 0.34, hz: 900, q: 0.9, sweep: (t) => 700 + 4200 * t });
+  for (let i = 0; i < 6; i += 1) addMetal(track, 0.03 + i * 0.045, 0.3 * 0.7 ** i, [[1480, 0.5, 0.02], [2630, 0.35, 0.014]]);
+  return finish(track, 0.34, { fadeOut: 0.05 });
+};
+
+/** Kugel an Stahl und Draht. */
+const glass = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.2);
+  addMetal(track, 0, 0.8, [[2350, 0.6, 0.03], [4120, 0.45, 0.02], [6900, 0.2, 0.012]]);
+  return finish(track, 0.2);
+};
+
+/** Kugel weg: fallende Töne, die sich entschuldigen. */
+const sink = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.85);
+  [523.25, 466.16, 392, 293.66].forEach((hz, i) => addBeep(track, i * 0.13, hz, 0.4 - i * 0.04, i === 3 ? 0.36 : 0.12, i === 3 ? hz * 0.7 : hz));
+  return finish(track, 0.24, { fadeOut: 0.05 });
+};
+
+/** Alles läutet, alles blinkt. */
+const jackpot = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.7);
+  [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1568].forEach((hz, i) => {
+    addBeep(track, i * 0.085, hz, 0.34, i === 7 ? 0.6 : 0.1);
+    addTone(track, i * 0.085, [hz * 2, 0.4, i === 7 ? 0.4 : 0.09]);
+  });
+  for (let i = 0; i < 9; i += 1) addMetal(track, 0.72 + i * 0.075, 0.34 * (1 - i / 12), [[2093, 0.6, 0.06], [4186, 0.35, 0.035]]);
+  return finish(track, 0.32, { fadeOut: 0.1 });
+};
+
 /** Dicker Taster mit Feder: runter, kurz darauf wieder hoch. */
 const key = (rng: Rng, sr: number): Track => {
   const track = createTrack(rng, sr, 0.14);
@@ -1015,6 +1087,8 @@ export interface SoundSpec {
   harbour?: true;
   /** Nur im Festzelt. */
   tent?: true;
+  /** Erst wenn man vor Flipper, Greifer oder Lufthockey steht. */
+  table?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -1068,7 +1142,14 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   horn: { rate: SOFT_RATE, variants: 1, room: true, harbour: true, create: horn },
   creak: { rate: SOFT_RATE, variants: 2, room: true, harbour: true, create: creak },
   tusch: { rate: SOFT_RATE, variants: 1, room: true, tent: true, create: tusch },
-  pfiffe: { rate: SOFT_RATE, variants: 2, room: true, tent: true, create: pfiffe }
+  pfiffe: { rate: SOFT_RATE, variants: 2, room: true, tent: true, create: pfiffe },
+  flick: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: flick },
+  chime: { rate: SOFT_RATE, variants: 4, room: true, table: true, create: chime },
+  thwack: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: thwack },
+  spring: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: spring },
+  glass: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: glass },
+  sink: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: sink },
+  jackpot: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: jackpot }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

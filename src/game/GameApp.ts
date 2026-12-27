@@ -388,6 +388,9 @@ export class GameApp {
           return app.scene.bar.present;
         },
         attend: (id) => this.scene.bar.attend(id),
+        rest: (on) => void (this.isAtCabinet = on),
+        tune: () => this.audio.prepareTable(),
+        paint: (guest) => this.scene.paintGuest(guest),
         get tonight() {
           return app.tonight();
         },
@@ -949,10 +952,13 @@ export class GameApp {
     return true;
   }
 
+  /** Ein Automat verdeckt die Halle ganz, dann braucht sie niemand zu zeichnen. */
+  private isAtCabinet = false;
+
   /** Wie oft gerade gezeichnet werden muss. */
   private paceNow(): Pace {
     const { current } = this.ui.router;
-    if (this.isHonouring) return 'none';
+    if (this.isHonouring || this.isAtCabinet) return 'none';
     if (STILL_SCREENS.includes(current) || this.clock.paused) return 'still';
     if (current === 'bar') return 'smooth';
     if (!this.match || current !== 'match') return 'menu';

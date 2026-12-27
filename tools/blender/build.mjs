@@ -1,5 +1,6 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
+// flipper: Tisch, Kugelbild und bewegte Teile von „Kometenjagd“
 // orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
 // flaechen: Holzschilder und Kacheln für die Menüs
 // edart: der Automat mit der Lochscheibe
@@ -45,11 +46,12 @@ export async function writeJson() {
     const set = { ...plain, id, flight: { shape: 'standard', motif: PRINT_MOTIFS[id], colors } };
     return { ...set, form: dartForm(set) };
   });
+  const table = await load('arcade/flipperTable.ts');
   const { MEDALS } = await load('album/medals.ts');
   const medals = MEDALS.map(({ id, group, metal, motif }) => ({ id, group, metal, motif }));
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts, prints }, medals }, null, 1));
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts, prints }, medals, flipper: { ...table } }, null, 1));
   return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 
@@ -100,7 +102,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
   }));
   // Schon gepackte Dateien bleiben unberührt.
-  for (const folder of ['baender', 'board', 'orden', 'room', 'uebung']) {
+  for (const folder of ['arcade', 'baender', 'board', 'orden', 'room', 'uebung']) {
     const at = join(ROOT, 'public/assets', folder);
     for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
   }

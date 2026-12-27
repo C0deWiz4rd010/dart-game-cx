@@ -23,7 +23,13 @@ const places: Record<PlaceId, string> = {
   steuerrad: 'Steuerrad',
   nebelhorn: 'Nebelhorn',
   fernrohr: 'Fernrohr',
-  klabauter: 'Klabauter'
+  klabauter: 'Klabauter',
+  plane: 'Unter der Plane',
+  flipper: 'Kometenjagd',
+  weltraum: 'Weltraum',
+  keksklau: 'Keksklau',
+  faust: 'Faustkönig',
+  block: 'Blocksturz'
 };
 
 /** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */

@@ -1,3 +1,4 @@
+import type { MachineId } from '../../game/arcade/core';
 import type { DecorId } from '../../game/bar/decor';
 import { turnOf } from '../../game/bar/camera';
 import { isPlace, type CardId, type TargetId } from '../../game/bar/places';
@@ -148,7 +149,10 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   }, { capture: true });
   const hide = (): void => {
     if (!shown) return;
-    const inside = panel.contains(document.activeElement);
+    const inside = quit !== null || panel.contains(document.activeElement);
+    quit?.();
+    quit = null;
+    app.bar.rest(false);
     shown = null;
     panel.hidden = true;
     listen();
@@ -187,14 +191,28 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     letGo();
     app.bar.address(id);
   };
+  /** Schließt den Automaten, an dem man gerade spielt. */
+  let quit: (() => void) | null = null;
+  const openMachine = async (id: TargetId & MachineId): Promise<void> => {
+    letGo();
+    const { openCabinet } = await import('../arcade/cabinet');
+    if (shown || walking || !ready) return;
+    shown = id;
+    app.bar.attend(id);
+    app.bar.rest(true);
+    quiet();
+    quit = openCabinet(app, id, el, close);
+    router.cover(hide);
+  };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', says, text, extra = [], actions, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
       close();
       app.bar.parade();
     } });
+    if (machine) return void openMachine(machine);
     show(id, title, note, [
       says ? h('p', { class: 'bar__says' }, `„${says}“`) : null,
       text ? h('p', {}, text) : null,
@@ -373,6 +391,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   });
 
   const onKey = (event: KeyboardEvent): void => {
+    // Am Automaten gehören alle Tasten dem Spiel.
+    if (quit) return;
     // Wer Enter hält, soll eine Karte öffnen und nicht gleich ihren Knopf drücken.
     if (event.code === 'Enter' && event.repeat) return event.preventDefault();
     if (walking && !isControl(event.target) && event.type === 'keydown' && ['Enter', 'Space'].includes(event.code) && !event.repeat) {

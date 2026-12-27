@@ -1,5 +1,6 @@
 import { hasMedal, MEDALS } from '../../game/album/medals';
 import { rivalById } from '../../game/ai/roster';
+import type { MachineId } from '../../game/arcade/core';
 import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { decorAt, decorKey, ownedDecor, type DecorId } from '../../game/bar/decor';
 import type { SiteId } from '../../game/bar/sites';
@@ -65,6 +66,8 @@ export interface BarCard {
   says?: string;
   text?: string;
   extra?: (Node | null)[];
+  /** Statt der Karte geht dieser Automat auf. */
+  machine?: MachineId & PlaceId;
   /** Die erste ist die wichtigste. */
   actions: BarAction[];
 }

@@ -1,0 +1,39 @@
+import type { Game, MachineId, Pad } from '../../game/arcade/core';
+import type { SoundId } from '../../game/audio/synth';
+import type { Rng } from '../../game/rules/rng';
+import type { PictureId } from '../picture';
+import type { AppPort } from '../port';
+
+/** Wie man am Handy spielt: `finger` zieht etwas hinter sich her, `wisch` gibt eine Richtung vor, `pult` hat Steuerkreuz und Knöpfe, `tisch` zwei Bildschirmhälften. */
+export type Touch = 'finger' | 'wisch' | 'pult' | 'tisch';
+
+/** Was man von einem Gerät sieht. Der Rahmen `cabinet.ts` kümmert sich um Einwurf, Pause und Ergebnis. */
+export interface Face {
+  /** Kommt ins Glas. */
+  glass: Node[];
+  /** Ersetzt den Namen oben, etwa durch eine Leuchtanzeige. */
+  sign?: HTMLElement;
+  /** Fingerstelle in Spielpunkten. */
+  at?(x: number, y: number): Pad['point'];
+  /** Das Glas hat eine neue Größe. */
+  fit(glass: HTMLElement): void;
+  /** `ahead`: Zeit seit dem letzten gerechneten Schritt in Sekunden. */
+  paint(game: Game, dtMs: number, ahead: number, isPlaying: boolean): void;
+  /** Eine neue Partie beginnt. */
+  begin?(): void;
+  dispose(): void;
+}
+
+export interface Device {
+  touch: Touch;
+  /** Aufdruck auf der Blende. */
+  art: PictureId;
+  /** 3D-Geräte zeigen die große Leinwand hinter dem Glas. */
+  isSolid?: true;
+  make(rng: Rng, easy: boolean): Game;
+  /** `null`, wenn etwas nicht geladen werden konnte. */
+  open(app: AppPort, title: string): Promise<Face | null> | Face | null;
+  /** Eigene Klänge statt der üblichen. */
+  sounds?: Partial<Record<string, SoundId>>;
+}
+export type Devices = Partial<Record<MachineId, Device>>;

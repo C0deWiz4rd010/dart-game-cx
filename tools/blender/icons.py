@@ -853,6 +853,140 @@ def klabauter():
     return (0, 0, -0.08), 2.0
 
 
+def sphere(r, look, at, squash=(1, 1), n=17):
+    """Kugel oder Ei: `squash` staucht Radius und Höhe."""
+    lathe([(r * squash[0] * math.sin(t), -r * squash[1] * math.cos(t)) for t in np.linspace(0, np.pi, n)], look, 40, at=at)
+
+
+def rakete():
+    """Automat „Weltraum“."""
+    MATS["blau"] = principled("blau", srgb("#25398f"), 0.3)
+    glow("luke", "#4fd0ff", 1.8)
+    glow("feuer", "#ffa02e", 2.6)
+    turn = (0, 24, 0)
+    k = math.radians(24)
+    spot = lambda x, z, y=0.0: (x * math.cos(k) + z * math.sin(k), y, -x * math.sin(k) + z * math.cos(k))
+    lathe([(0, -0.56), (0.3, -0.56), (0.4, -0.35), (0.43, 0.0), (0.38, 0.35), (0.25, 0.62)], "cream", 48, turn=turn)
+    lathe([(0.252, 0.6), (0.13, 0.82), (0.05, 0.92), (0, 0.94)], "red", 48, turn=turn)
+    lathe([(0.405, -0.38), (0.42, -0.37), (0.43, -0.27), (0.42, -0.26)], "blau", 48, turn=turn)
+    lathe([(0, 0), (0.2, 0), (0.22, 0.03), (0.2, 0.06), (0.15, 0.05)], "brass", 40, at=spot(0, 0.16, -0.38), turn=(90, 0, 0))
+    lathe([(0, 0.052), (0.155, 0.05)], "luke", 40, at=spot(0, 0.16, -0.38), turn=(90, 0, 0))
+    for s in (-1, 1):
+        box((0.1, 0.12, 0.46), "red", 0.04, at=spot(s * 0.47, -0.5), turn=(0, 24 + s * 22, 0))
+    lathe([(0, -0.72), (0.2, -0.7), (0.24, -0.56), (0, -0.56)], "ink", 32, turn=turn)
+    lathe([(0, -1.08), (0.07, -0.95), (0.16, -0.8), (0.16, -0.7), (0, -0.7)], "feuer", 32, turn=turn)
+    return (0.02, 0, -0.04), 2.1
+
+
+def keks():
+    """Automat „Keksklau“: angebissen, mit Mauseohren dahinter."""
+    MATS["teig"] = principled("teig", srgb("#c07d3a"), 0.8)
+    MATS["schoko"] = principled("schoko", srgb("#3b1d0f"), 0.4)
+    MATS["maus"] = principled("maus", srgb("#9aa2ba"), 0.6)
+    MATS["rosa"] = principled("rosa", srgb("#ff9db8"), 0.6)
+    n = 120
+    edge = []
+    for i in range(n):
+        a = i / n * math.tau
+        r = 0.72 + 0.012 * math.sin(a * 11)
+        for middle in (0.55, 0.95):
+            if abs(a - middle) < 0.21:
+                r -= 0.2 * math.sqrt(1 - ((a - middle) / 0.21) ** 2)
+        edge.append((r * math.cos(a), r * math.sin(a) - 0.18))
+    slab(edge, 0.2, "teig", 0.06)
+    for x, z, r in ((-0.36, 0.1, 0.1), (0.02, 0.2, 0.08), (-0.1, -0.2, 0.11), (0.34, -0.32, 0.09), (-0.44, -0.38, 0.08), (0.05, -0.62, 0.09), (0.28, 0.0, 0.07)):
+        sphere(r, "schoko", (x, -0.13, z))
+    for s in (-1, 1):
+        lathe([(0, -0.05), (0.27, -0.05), (0.32, 0), (0.27, 0.05), (0, 0.05)], "maus", 40, at=(s * 0.4 - 0.12, 0.2, 0.6), turn=(90, 0, 0))
+        lathe([(0, 0.055), (0.2, 0.055), (0.2, 0.04)], "rosa", 40, at=(s * 0.4 - 0.12, 0.2, 0.6), turn=(90, 0, 0))
+    return (0, 0, 0), 2.05
+
+
+def handschuh():
+    """Automat „Faustkönig“."""
+    sphere(0.55, "red", (0.05, 0, 0.22), (1.0, 0.95))
+    sphere(0.42, "red", (0.12, -0.16, 0.34), (1.0, 0.8))
+    sphere(0.24, "red", (-0.42, -0.24, 0.05), (0.85, 1.35))
+    lathe([(0.36, -0.5), (0.4, -0.42), (0.42, -0.2), (0.36, -0.05)], "red", 40)
+    lathe([(0, -0.86), (0.4, -0.86), (0.44, -0.8), (0.44, -0.5), (0.4, -0.44), (0, -0.44)], "cream", 48)
+    box((0.34, 0.06, 0.16), "brass", 0.03, at=(0, -0.44, -0.65))
+    for k in range(3):
+        tube([(-0.12, -0.41, -0.32 + k * 0.1), (0.12, -0.41, -0.28 + k * 0.1)], 0.018, "cream")
+    return (0, 0, -0.03), 1.95
+
+
+def steine():
+    """Automat „Blocksturz“."""
+    looks = {"lila": "#7a3fe0", "tuerkis": "#19b5ad", "orange": "#f39a1c"}
+    for name, tint in looks.items():
+        MATS[name] = principled(name, srgb(tint), 0.25)
+    w = 0.44
+    for x, z, look in ((-1, -1, "tuerkis"), (0, -1, "tuerkis"), (1, -1, "tuerkis"), (-1, 0, "tuerkis"), (0, 0, "red"), (1, 0, "red"), (0.18, 1.12, "orange")):
+        turn = (0, 14, 0) if look == "orange" else (0, 0, 0)
+        at = (x * w * 1.03, 0, z * w * 1.03 - 0.1)
+        box((w, w, w), look, 0.05, at=at, turn=turn)
+        box((w * 0.56, 0.02, 0.035), "cream", 0.005, at=(at[0], -w / 2 - 0.005, at[2] + w * 0.27), turn=turn)
+        box((0.035, 0.02, w * 0.4), "cream", 0.005, at=(at[0] - w * 0.27, -w / 2 - 0.005, at[2] + w * 0.08), turn=turn)
+    return (0, 0, 0.02), 1.95
+
+
+def marke():
+    """Spielmarke der Halle: Kupfer mit Neonstern, nicht zu verwechseln mit den Münzen."""
+    MATS["kupfer"] = principled("kupfer", srgb("#c4703a"), 0.25, 0.9)
+    glow("stern", "#46e6ff", 1.9)
+    lathe([(0, -0.09), (0.86, -0.09), (0.92, -0.04), (0.92, 0.04), (0.86, 0.1), (0.76, 0.1), (0.72, 0.05), (0, 0.05)], "kupfer", 8, turn=(90, 0, 22.5))
+    points = [((0.5 if i % 2 == 0 else 0.22) * math.sin(i * math.pi / 5), (0.5 if i % 2 == 0 else 0.22) * math.cos(i * math.pi / 5)) for i in range(10)]
+    slab(points, 0.08, "stern", 0.02, at=(0, -0.08, 0))
+    return (0, 0, 0), 2.05
+
+
+def plane():
+    """Verhüllter Automat: Tuch mit Fledermausohren, darunter glimmt es."""
+    MATS["tuch"] = principled("tuch", srgb("#5a4688"), 0.7)
+    MATS["seil"] = principled("seil", srgb("#d3b07c"), 0.8)
+    glow("augen", "#b56bff", 3.0)
+    n, rows = 96, 18
+    verts = []
+    for j in range(rows + 1):
+        t = j / rows
+        r0 = 0.62 - 0.12 * t if t < 0.86 else 0.517 * math.sqrt(max(1 - ((t - 0.86) / 0.14) ** 2, 0)) + 0.001
+        fold = 0.05 * (1 - t) ** 1.2
+        for i in range(n):
+            a = i / n * math.tau
+            r = r0 + fold * math.sin(a * 11)
+            verts.append((r * math.cos(a), r * 0.75 * math.sin(a), -0.95 + 1.62 * t))
+    put(mesh(verts, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(rows) for i in range(n)]), "tuch")
+    for s in (-1, 1):
+        lathe([(0.2, -0.18), (0.15, 0.0), (0.07, 0.2), (0, 0.32)], "tuch", 32, at=(s * 0.3, 0, 0.55), turn=(0, s * 14, 0))
+        slab([(s * 0.07, 0.2), (s * 0.31, 0.32), (s * 0.29, 0.16), (s * 0.16, 0.1)][::-s], 0.03, "augen", 0.005, at=(0, -0.41, 0))
+    lathe([(0.55, -0.2), (0.6, -0.165), (0.55, -0.13)], "seil", 64)
+    return (0, 0, 0), 2.05
+
+
+def komet():
+    """Frecher Komet mit buntem Schweif, Zeichen des Flippers."""
+    for name, colour, off in (("k_violett", "#7a4bff", 0.42), ("k_cyan", "#2fc8f4", 0.22), ("k_pink", "#ff4f9e", 0.0), ("k_rot", "#ff6a2e", -0.2)):
+        MATS[name] = principled(name, srgb(colour), 0.35)
+        way = [(0.25 - t * 1.25, 0.12, 0.12 + off * (0.7 + 0.6 * t) + 0.62 * t + 0.1 * math.sin(t * 5)) for t in np.linspace(0, 1, 9)]
+        for a, b, r in zip(way, way[1:], np.linspace(0.13, 0.03, 8)):
+            tube([a, b], r, name)
+    MATS["gelb"] = principled("gelb", srgb("#ffc23a"), 0.45)
+    MATS["krater"] = principled("krater", srgb("#d98a1e"), 0.6)
+    MATS["weiss"] = principled("weiss", srgb("#ffffff"), 0.25)
+    MATS["pupille"] = principled("pupille", srgb("#1a1038"), 0.2)
+    n = 24
+    ball = [(0.55 * math.sin(math.pi * i / n) + 1e-4, -0.55 * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    lathe(ball, "gelb", 48, at=(0.32, 0, -0.18))
+    for x, z, r in ((0.0, 0.14, 0.09), (0.64, 0.2, 0.07), (0.68, -0.34, 0.1), (-0.06, -0.38, 0.07)):
+        y = -math.sqrt(max(0.55 ** 2 - (x - 0.32) ** 2 - (z + 0.18) ** 2, 0))
+        lathe([(r, -0.01), (r * 0.8, 0.02), (r * 0.6, 0.0), (0.001, -0.005)], "krater", 24, at=(x, y, z), turn=(90, 0, 0))
+    for s in (-1, 1):
+        lathe([(0.155 * math.sin(math.pi * i / 12) + 1e-4, -0.155 * math.cos(math.pi * i / 12)) for i in range(13)], "weiss", 32, at=(0.32 + s * 0.17, -0.44, -0.08))
+        lathe([(0.075 * math.sin(math.pi * i / 12) + 1e-4, -0.075 * math.cos(math.pi * i / 12)) for i in range(13)], "pupille", 24, at=(0.36 + s * 0.17, -0.56, -0.1))
+    slab([(0.32 + 0.2 * math.cos(a), -0.36 + 0.15 * math.sin(a)) for a in np.linspace(math.pi, 2 * math.pi, 16)], 0.05, "pupille", 0.01, at=(0, -0.51, 0))
+    return (0.0, 0, 0.08), 2.0
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -897,7 +1031,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

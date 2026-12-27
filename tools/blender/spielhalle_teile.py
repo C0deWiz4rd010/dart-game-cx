@@ -207,51 +207,6 @@ def dart_machine(atlas, turn=0):
         lathe(0, 0.42, 0.052, [(r, 0.0), (r, 0.0012 + (0.15 - r) * 0.02), (0, 0.0014 + (0.15 - r) * 0.02)], tint, 24, atlas, 0.8, axis="z")
 
 
-def cabinet(name, row, side, trim, atlas, sub="1 MÜNZE"):
-    """Klassischer Videoautomat, 66 cm breit und 78 cm tief, Rückwand bei z = 0."""
-    half = 0.33
-    side_shape = [(0, 0), (0.62, 0), (0.62, 0.86), (0.78, 0.94), (0.78, 1.04), (0.5, 1.14), (0.36, 1.56), (0.5, 1.66), (0.5, 1.88), (0.42, 1.92), (0, 1.92)]
-    for s in (-1, 1):
-        profile(side_shape, s * half - 0.012, s * half + 0.012, side, atlas, 0.7)
-        edge = side_shape[2:9]
-        for (z0, y0), (z1, y1) in zip(edge, edge[1:]):
-            poly([(s * half - 0.012, y0, z0 + 0.002), (s * half + 0.012, y0, z0 + 0.002), (s * half + 0.012, y1, z1 + 0.002), (s * half - 0.012, y1, z1 + 0.002)], trim, atlas, 0.6)
-        out = s * (half + 0.0135)
-        for k, tint in enumerate((trim, SOLID["white"], trim)):
-            y0 = 0.42 + k * 0.1
-            pts = [(out, y0, 0.05), (out, y0 + 0.62, 0.45), (out, y0 + 0.68, 0.45), (out, y0 + 0.06, 0.05)]
-            poly(pts if s < 0 else pts[::-1], tint, atlas, 0.6)
-    inner = half - 0.012
-    profile([(0, 0.1), (0.57, 0.1), (0.57, 0.86), (0.74, 0.94), (0.74, 1.0), (0.46, 1.1), (0.3, 1.56), (0.3, 1.88), (0, 1.88)], -inner, inner, "k_black", atlas, 0.8)
-    box(0, 0.05, 0.28, inner * 2, 0.1, 0.52, "k_black", atlas, 0.3)
-    # Bildschirm, schräg
-    low, high = Vector((0, 1.12, 0.4525)), Vector((0, 1.535, 0.309))
-    up = (high - low).normalized()
-    out = Vector((0, up.z * -1, up.y))
-    a, b = low + up * 0.025 + out * 0.006, high - up * 0.02 + out * 0.006
-    screen(row, [(-0.265, a.y, a.z), (0.265, a.y, a.z), (0.265, b.y, b.z), (-0.265, b.y, b.z)], atlas)
-    # Leuchtkasten
-    profile([(0.3, 1.66), (0.47, 1.66), (0.47, 1.87), (0.3, 1.87)], -inner, inner, trim, atlas, 0.8)
-    sheet(-0.3, 0.3, 1.675, 1.855, 0.472, "g_night", atlas, 1.0)
-    size = min(0.105, 0.62 / max(len(name), 1) * 1.45)
-    say(name, 0, 1.765 - size * 0.34, 0.475, size, "g_white", atlas, 2.0)
-    profile([(0.3, 1.565), (0.45, 1.64), (0.45, 1.66), (0.3, 1.66)], -inner, inner, "k_black", atlas, 0.5)
-    # Bedienfeld: Stick und Knöpfe
-    panel = lambda u, v: (u, 1.0 + (1 - v) * 0.1 + 0.002, 0.46 + v * 0.28)
-    p = Vector(panel(-0.15, 0.55))
-    rod(p, p + Vector((0, 0.075, 0.015)), 0.008, "k_chrome", atlas)
-    ball(p.x, p.y + 0.09, p.z + 0.018, 0.024, "k_red", atlas, (8, 5))
-    for k, tint in enumerate(("g_red", "g_gold", "g_cyan", "g_mint")):
-        q = panel(0.05 + (k % 2) * 0.09 + (k // 2) * 0.03, 0.38 + (k // 2) * 0.36)
-        lathe(*q, [(0.024, -0.01), (0.024, 0.012), (0.019, 0.017)], tint, 9, atlas, 1.2)
-    # Münztür
-    box(0, 0.5, 0.572, 0.3, 0.42, 0.014, "k_dark", atlas, 0.9, 0.004)
-    for s in (-1, 1):
-        box(s * 0.07, 0.58, 0.582, 0.07, 0.1, 0.012, "k_chrome", atlas, 1.0)
-        box(s * 0.07, 0.585, 0.59, 0.016, 0.06, 0.004, "g_gold", atlas, 1.0)
-    say(sub, 0, 0.42, 0.581, 0.045, "k_white", atlas, 1.6)
-
-
 def pinball(atlas):
     """Flipper: 58 cm breit, 1,32 m tief, Kopfteil an der Wand."""
     half = 0.29
@@ -373,15 +328,15 @@ def hockey(atlas):
 def plush(x, y, z, r, kind, atlas, detail=1.4):
     """Stofftier aus Kugeln: Bär, Hase, Krake oder Pit Pixel als Knubbel."""
     tint = ("k_pink", "k_mint", "k_yellow", "k_teal", "k_violet", "k_white")[kind % 6]
-    ball(x, y + r * 0.8, z, r * 0.8, tint, atlas, (9, 6), detail)
-    ball(x, y + r * 2.0, z, r * 0.66, tint, atlas, (9, 6), detail)
+    ball(x, y + r * 0.8, z, r * 0.8, tint, atlas, (8, 5), detail)
+    ball(x, y + r * 2.0, z, r * 0.66, tint, atlas, (8, 5), detail)
     for s in (-1, 1):
         tall = 0.62 if kind % 2 else 0.24
-        ball(x + s * r * 0.4, y + r * (2.55 + tall * 0.5), z, r * 0.2, tint, atlas, (6, 4), detail, (1, 1 + tall * 2, 0.7))
-        ball(x + s * r * 0.24, y + r * 2.12, z + r * 0.58, r * 0.1, "k_black", atlas, (5, 3), detail)
-        ball(x + s * r * 0.45, y + r * 0.2, z + r * 0.6, r * 0.27, tint, atlas, (6, 4), detail)
-        ball(x + s * r * 0.8, y + r * 1.1, z + r * 0.2, r * 0.24, tint, atlas, (6, 4), detail)
-    ball(x, y + r * 1.82, z + r * 0.52, r * 0.24, "k_white" if kind % 6 != 5 else "k_pink", atlas, (6, 4), detail)
+        ball(x + s * r * 0.4, y + r * (2.55 + tall * 0.5), z, r * 0.2, tint, atlas, (5, 3), detail, (1, 1 + tall * 2, 0.7))
+        ball(x + s * r * 0.24, y + r * 2.12, z + r * 0.58, r * 0.1, "k_black", atlas, (4, 3), detail)
+        ball(x + s * r * 0.45, y + r * 0.2, z + r * 0.6, r * 0.27, tint, atlas, (5, 3), detail)
+        ball(x + s * r * 0.8, y + r * 1.1, z + r * 0.2, r * 0.24, tint, atlas, (5, 3), detail)
+    ball(x, y + r * 1.82, z + r * 0.52, r * 0.24, "k_white" if kind % 6 != 5 else "k_pink", atlas, (5, 3), detail)
 
 
 def claw(atlas):

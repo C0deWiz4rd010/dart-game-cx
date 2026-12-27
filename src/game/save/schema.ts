@@ -10,6 +10,7 @@ import { parseSeason } from '../career/season';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
 import { parseGrouping, type Grouping } from '../career/grouping';
 import type { FinishLight } from '../flow/finishMarks';
+import { parseArcade, type ArcadeState } from '../arcade/purse';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
 import { parseErrands, type ErrandState } from '../extras/errands';
 import { parseGoals, type GoalState } from '../extras/goals';
@@ -228,6 +229,8 @@ export interface SaveV2 {
   ghosts?: Record<string, Ghost>;
   /** Automat der Woche. */
   weekly?: WeeklyState;
+  /** Marken, Lose und Rekorde der Spielhalle. */
+  arcade?: ArcadeState;
   /** Wurf des Tages. */
   bestThrow?: BestThrow;
   /** Wie eng die eigenen Darts um ihr Ziel liegen, je Monat. */
@@ -415,6 +418,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const feud = parseFeud(career.feud, asCount);
   const weekly = parseWeekly(raw.weekly);
   const bestThrow = parseBestThrow(raw.bestThrow);
+  const arcade = parseArcade(raw.arcade);
   const grouping = parseGrouping(raw.grouping);
   return {
     version: 2,
@@ -476,6 +480,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
     ...(weekly && { weekly }),
     ...(bestThrow && { bestThrow }),
+    ...(arcade && { arcade }),
     ...(grouping && { grouping }),
     ...(raw.chronicle !== undefined && { chronicle: parseChronicle(raw.chronicle) }),
     ...(raw.fields !== undefined && { fields: parseFieldBook(raw.fields) }),

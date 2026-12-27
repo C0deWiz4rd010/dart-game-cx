@@ -1,0 +1,112 @@
+import type { SaveV2 } from '../save/schema';
+import type { MachineId } from './core';
+
+/** Marken, Lose und Rekorde der Spielhalle. Die Geräte zahlen nie Münzen aus, sonst wäre Dart Nebensache. */
+export interface ArcadeState {
+  tokens: number;
+  /** Tag, für den `free` und `won` gelten. */
+  day: string;
+  /** Heute schon verbrauchte Freispiele. */
+  free: number;
+  /** Heute schon gewonnene Lose. */
+  won: number;
+  tickets: number;
+  best: Partial<Record<MachineId, number>>;
+  plays: number;
+  /** Leichter Modus für alle Geräte. */
+  easy?: true;
+}
+
+export const FREE_PER_DAY = 3;
+export const TICKETS_PER_DAY = 40;
+/** Der Wechsler gibt nur ganze Rollen heraus. */
+export const ROLL = { tokens: 5, coins: 30 } as const;
+
+/** Ab diesen Punkten gibt es mehr Lose. Mit den Testspielern gemessen: Übung, gut, sehr gut. */
+export const MARKS: Partial<Record<MachineId, readonly [number, number, number]>> = {
+  weltraum: [5000, 12000, 25000],
+  keksklau: [6000, 12000, 24000],
+  faust: [6000, 16000, 40000],
+  block: [2500, 12000, 60000],
+  flipper: [500_000, 1_200_000, 3_000_000]
+};
+const TICKETS = [1, 3, 5, 8] as const;
+
+/** Wer in der Halle die Bestenlisten anführt. */
+export const HOUSE: Partial<Record<MachineId, readonly (readonly [string, number])[]>> = {
+  weltraum: [['LOTTE', 32000], ['MIA', 21000], ['REX', 13500], ['HEINZ', 4200]],
+  keksklau: [['MIA', 28000], ['LOTTE', 19500], ['KALLE', 11000], ['BRUNO', 3800]],
+  faust: [['BRUNO', 52000], ['LOTTE', 27000], ['REX', 15500], ['HEINZ', 2900]],
+  block: [['DR. FROST', 88000], ['LOTTE', 41000], ['MIA', 16000], ['KALLE', 3100]],
+  flipper: [['LOTTE', 2_604_800], ['REX', 1_048_520], ['MIA', 640_300], ['KALLE', 212_900]]
+};
+
+const EMPTY: ArcadeState = { tokens: 0, day: '', free: 0, won: 0, tickets: 0, best: {}, plays: 0 };
+
+/** Stand von heute. Freispiele und Tagesgrenze beginnen jeden Tag neu. */
+export const arcadeOf = (save: Pick<SaveV2, 'arcade'>, day: string): ArcadeState => {
+  const held = save.arcade ?? EMPTY;
+  return held.day === day ? held : { ...held, day, free: 0, won: 0 };
+};
+
+export const freeLeft = ({ free }: ArcadeState): number => Math.max(FREE_PER_DAY - free, 0);
+export const canPlay = (state: ArcadeState): boolean => freeLeft(state) > 0 || state.tokens > 0;
+
+/** Wirft eine Marke ein, zuerst die geschenkten. `null`, wenn keine da ist. */
+export const insert = (state: ArcadeState): ArcadeState | null => {
+  if (freeLeft(state) > 0) return { ...state, free: state.free + 1, plays: state.plays + 1 };
+  return state.tokens > 0 ? { ...state, tokens: state.tokens - 1, plays: state.plays + 1 } : null;
+};
+
+/** Kauft eine Rolle Marken. `false`, wenn die Münzen nicht reichen. */
+export const buyRoll = (save: Pick<SaveV2, 'arcade' | 'wallet'>, day: string): boolean => {
+  if (save.wallet.coins < ROLL.coins) return false;
+  const state = arcadeOf(save, day);
+  save.wallet.coins -= ROLL.coins;
+  save.arcade = { ...state, tokens: state.tokens + ROLL.tokens };
+  return true;
+};
+
+export const ticketsFor = (id: MachineId, score: number): number => (score <= 0 ? 0 : TICKETS[(MARKS[id] ?? []).filter((mark) => score >= mark).length]);
+
+export interface Booked {
+  state: ArcadeState;
+  tickets: number;
+  isBest: boolean;
+}
+
+/** Nach einem Spiel. Im leichten Modus zählt der Rekord nicht, Lose gibt es trotzdem. */
+export const bookPlay = (state: ArcadeState, id: MachineId, score: number, easy = false): Booked => {
+  const tickets = Math.min(ticketsFor(id, score), Math.max(TICKETS_PER_DAY - state.won, 0));
+  const isBest = !easy && score > (state.best[id] ?? 0);
+  return { state: { ...state, tickets: state.tickets + tickets, won: state.won + tickets, best: isBest ? { ...state.best, [id]: score } : state.best }, tickets, isBest };
+};
+
+export interface Place {
+  name: string;
+  points: number;
+  own: boolean;
+}
+/** Bestenliste eines Geräts, Platz 1 zuerst. Bei Gleichstand steht der eigene Name vorn. */
+export const ranking = (id: MachineId, name: string, best: number | undefined): Place[] =>
+  [...(HOUSE[id] ?? []).map(([who, points]) => ({ name: who, points, own: false })), { name: name.toLocaleUpperCase('de'), points: best ?? 0, own: true }].sort((a, b) => b.points - a.points || Number(b.own) - Number(a.own));
+
+const whole = (value: unknown, max: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), max) : 0);
+const IDS: readonly MachineId[] = ['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'greifer', 'rennen', 'hockey'];
+
+/** Liest den Stand aus einer Datei. Unsinn wird zu null. */
+export const parseArcade = (value: unknown): ArcadeState | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const raw = value as Record<string, unknown>;
+  const best = (typeof raw.best === 'object' && raw.best !== null ? raw.best : {}) as Record<string, unknown>;
+  return {
+    tokens: whole(raw.tokens, 9999),
+    day: typeof raw.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.day) ? raw.day : '',
+    free: whole(raw.free, FREE_PER_DAY),
+    won: whole(raw.won, TICKETS_PER_DAY),
+    tickets: whole(raw.tickets, 99999),
+    best: Object.fromEntries(IDS.flatMap((id) => (whole(best[id], 1e9) > 0 ? [[id, whole(best[id], 1e9)]] : []))),
+    plays: whole(raw.plays, 1e6),
+    ...(raw.easy === true && { easy: true as const })
+  };
+};

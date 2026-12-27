@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BOARD_MM, SOFT, STEEL, type BoardId, type Field, type PointMm } from '../rules/board';
+import type { Guest } from './arcade/stage';
 import type { ModeLights } from '../flow/modeEngine';
 import type { FieldId } from '../rules/board';
 import { lampsOf } from '../rules/lamps';
@@ -1022,6 +1023,11 @@ export class BoardScene {
     this.camera.lookAt(target.x, target.y, target.z);
     this.camera.rotateZ(this.roll);
     this.camera.updateMatrixWorld();
+  }
+
+  /** Ein Gerät aus der Spielhalle leiht sich die Leinwand. */
+  paintGuest(guest: Guest): void {
+    guest.render(this.renderer);
   }
 
   render(): void {

@@ -1,7 +1,8 @@
 import { FIGURES, type FigureId } from '../characters/figures';
+import type { MachineId } from '../arcade/core';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine' | 'laufsteg' | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'klabauter';
+export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine' | 'laufsteg' | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'klabauter' | 'plane' | 'flipper' | Extract<MachineId, 'weltraum' | 'keksklau' | 'faust' | 'block'>;
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
