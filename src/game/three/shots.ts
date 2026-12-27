@@ -21,12 +21,17 @@ export type Shot =
   | { kind: 'throw'; who: Who }
   /** Beide nebeneinander, für Auftritt und Ergebnis. */
   | { kind: 'duel' }
+  /** Beide zueinander gedreht, nah genug für ihre Hände. */
+  | { kind: 'meet' }
   /** Die Scheibe schräg von der Seite, als ruhiges Bild hinter Menüs. */
   | { kind: 'board' }
   /** Zeitlupe: neben dem fliegenden Dart her, am Ende nah an der Scheibe. `near` 0..1. */
   | { kind: 'replay'; at: Vec3; near: number }
   /** Der Gegner mit viel Kneipe drumherum, hinter Menüs. */
   | { kind: 'lounge' };
+
+/** Beide stehen nebeneinander im Bild. */
+export const isPair = (shot: Shot | null): boolean => shot?.kind === 'duel' || shot?.kind === 'meet';
 
 export interface Subject {
   heightM: number;
@@ -64,6 +69,9 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
   }
   if (shot.kind === 'board') {
     return view({ x: 0.62 - 0.1 * drift, y: 1.62, z: 1.25 }, { x: 0, y: BULL_WORLD.y, z: 0 }, 0.3, 0.3);
+  }
+  if (shot.kind === 'meet') {
+    return view({ x: 0.1 - 0.12 * drift, y: h * 0.82, z: RIVAL_Z - 2 + 0.12 * drift }, { x: 0, y: h * 0.78, z: RIVAL_Z }, 0.6, h * 0.29);
   }
   if (shot.kind === 'duel') {
     return view({ x: 0.18 - 0.1 * drift, y: h * 0.86, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.74, h * 0.34);

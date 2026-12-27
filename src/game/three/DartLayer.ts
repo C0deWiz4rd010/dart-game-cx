@@ -75,6 +75,11 @@ export class DartLayer {
     private readonly marks: BoardMarks | null = null
   ) {}
 
+  /** Wohin man greift, um sie zu ziehen. */
+  get stuckAt(): THREE.Vector3 | null {
+    return this.stuck[0]?.view.root.position ?? null;
+  }
+
   get stuckCount(): number {
     return this.stuck.length;
   }

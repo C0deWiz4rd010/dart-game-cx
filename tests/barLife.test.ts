@@ -40,7 +40,7 @@ describe('Gespräche', () => {
   const pair: Talk = { who: ['heinz', 'kalle'], lines: [[0, 'Noch eins.'], [1, 'Kommt.']], toast: true };
 
   it('spielt Zeile für Zeile, stößt an und hört auf', () => {
-    const heard = listen(new Chatter([pair], () => 0), ['heinz', 'kalle'], 10500);
+    const heard = listen(new Chatter([pair], () => 0), ['heinz', 'kalle'], 12500);
     expect(heard.map((event) => (event.t === 'line' ? `${event.speaker}>${event.listener}` : event.t))).toEqual(['heinz>kalle', 'kalle>heinz', 'toast', 'end']);
   });
 

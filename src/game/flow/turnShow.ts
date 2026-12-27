@@ -43,6 +43,8 @@ export interface StyleInput {
   /** Aufnahmen dieses Gegners im laufenden Match, ab 0. */
   visit: number;
   canFinish: boolean;
+  /** Auf Doppel wird er unruhig, und jetzt ist eins fällig. */
+  nervous?: boolean;
   /** Weniger Bewegung und schwache Geräte zeigen immer die kurze Fassung. */
   calm: boolean;
   tempo: Tempo;

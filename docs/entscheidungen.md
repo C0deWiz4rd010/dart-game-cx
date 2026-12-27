@@ -368,3 +368,9 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5T | Beim Werfen, im Sitzen und an der Theke ruht die Haltung | Hand und Dart, Glas und Tisch passen nur in der gebauten Haltung zusammen | `CharacterActor.stand` | – |
 | 5T | Die eigene Figur geht in jeder Haltung gleich schnell | In der Bar steuert man sie, da wäre Langsamkeit nur lästig | `BarStage.ts` | – |
 | 5T | Turniergäste erben die Haltung ihrer Vorlage, nur Gerda ist flink statt kerzengerade | Dr. Frosts Haltung soll ihr allein gehören | `postureFor` | – |
+| 5U | Eine Armrechnung für alle Berührungen (Faust, Stirn, Glas, Scheibe) statt neuer Clips | `clips.glb` ist fast voll, und nur so treffen sich zwei verschieden große Figuren wirklich | `characters/reach.ts` | – |
+| 5U | Der Fauststoß dauert 1,2 s, dafür ist die Siegerkamera 1,8 statt 3,0 s lang. Nach der Zeitlupe des Matchdarts bleibt nur der Fauststoß | Die Ergebniskarte darf nicht später kommen | `RivalShow.finale` | Match zu zweit beenden |
+| 5U | Handschlag und Schulterklopfen gibt es nicht | Die Faust sieht sauber aus, beim Handschlag gingen Finger ineinander | – | – |
+| 5U | Bruno wischt sich nur vor der Aufnahme die Stirn, in der ein Doppel zum Sieg reicht, das kostet 0,85 s | Er ist der Einzige, der dort in der Rechnung schlechter wird | `three/meeting.ts` | Gegen Bruno auf Rest 40 warten |
+| 5U | Zum Anstoßen geht der stehende Gast hinüber. Sind beide weit weg, heben sie nur das Glas | Vorher tranken beide quer durch den Raum für sich | `three/BarToast.ts` | In der Bar eine Weile zusehen |
+| 5U | Das Glas bleibt auf dem Tisch, wo einer steht. In Halle und Spielhalle nimmt der Gast es mit | Dort steht kein Tisch in Reichweite | `Place.table` | – |

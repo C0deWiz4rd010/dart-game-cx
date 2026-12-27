@@ -27,6 +27,8 @@ export interface Place extends Spot {
   meet: Spot;
   /** Höhe der Sitzfläche. */
   seat?: number;
+  /** Hier stellt er sein Glas ab, wenn er weggeht. Ohne Tisch in Reichweite nimmt er es mit. */
+  table?: { x: number; y: number; z: number };
   /** Hinter der Theke liegt ein Podest, sonst schaute Kalle kaum darüber. */
   up?: number;
 }
@@ -34,6 +36,7 @@ export interface Place extends Spot {
 /** Oberkanten aus `room.py` und `bar_teile.py`. */
 export const STOOL_Y = 0.645;
 export const BENCH_Y = 0.485;
+const TABLE_Y = 1.09;
 
 /** Wer immer da ist und seinen Laden führt. */
 export interface Host extends Place {
@@ -47,7 +50,7 @@ export const KALLE: Host = { who: 'kalle', x: 0.02, z: 5.74, heading: Math.PI, p
 /** Wer vorn steht, wird zuerst besetzt. Schwache Geräte zeigen nur die ersten zwei. */
 export const PLACES: readonly Place[] = [
   { x: -0.719, z: 4.48, heading: Math.PI + 0.25, pose: 'sit', seat: STOOL_Y, meet: { x: -0.95, z: 3.5 } },
-  { x: 2.12, z: 3.2, heading: 3.7, pose: 'hold', meet: { x: 1.62, z: 2.4 } },
+  { x: 2.12, z: 3.2, heading: 3.7, pose: 'hold', meet: { x: 1.62, z: 2.4 }, table: { x: 2.52, y: TABLE_Y, z: 3.5 } },
   { x: -2.62, z: 0.3, heading: 0.12, pose: 'sit', seat: BENCH_Y, meet: { x: -2.3, z: 1.35 } },
   { x: -4.17, z: 2.55, heading: Math.PI / 2, pose: 'lean', meet: { x: -3.2, z: 2.55 } }
 ];

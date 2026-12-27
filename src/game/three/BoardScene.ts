@@ -28,7 +28,7 @@ import { roomLight, studioLight } from './reflections';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
-import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
+import { DUEL_X, RIVAL_Z, isPair, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { TargetMark } from './TargetMark';
@@ -567,7 +567,7 @@ export class BoardScene {
     // Die Zeitlupe rückt in jedem Bild nach, das ist kein Schnitt.
     if (shot !== this.shot && !(shot?.kind === 'replay' && this.shot?.kind === 'replay')) this.onCut();
     this.shot = shot;
-    const side = shot?.kind === 'duel' ? DUEL_X : 0;
+    const side = isPair(shot) ? DUEL_X : 0;
     // Die Kamera schaut von der Scheibe her. So steht man selbst links, wie in der Anzeige.
     this.self.placeAt(side);
     this.rival.placeAt(-side);
@@ -779,7 +779,7 @@ export class BoardScene {
   /** Ein Bild je Figur reicht. Es entsteht, sobald sie geladen ist und gerade nicht gezielt wird. */
   private drawSelf(): void {
     const { view } = this.self;
-    if (!view || view === this.selfDrawn || this.zoomAnchor || this.shot?.kind === 'duel') return;
+    if (!view || view === this.selfDrawn || this.zoomAnchor || isPair(this.shot)) return;
     view.setExpression('smile');
     view.update(400);
     this.self.group.updateWorldMatrix(true, true);
@@ -813,7 +813,7 @@ export class BoardScene {
   private isShown(who: Who): boolean {
     const { shot } = this;
     if (!shot || ['impact', 'board', 'replay'].includes(shot.kind)) return false;
-    return shot.kind === 'duel' || who === this.whoIn(shot);
+    return isPair(shot) || who === this.whoIn(shot);
   }
 
   private whoIn(shot: Shot): Who {
@@ -822,7 +822,7 @@ export class BoardScene {
 
   private subjectOf(shot: Shot): Subject {
     const { subject } = this.rival;
-    if (shot.kind === 'duel') return { ...subject, heightM: Math.max(subject.heightM, this.self.subject.heightM) };
+    if (isPair(shot)) return { ...subject, heightM: Math.max(subject.heightM, this.self.subject.heightM) };
     return this.whoIn(shot) === 'self' ? this.self.subject : subject;
   }
 

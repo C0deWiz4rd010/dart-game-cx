@@ -41,7 +41,11 @@ const REST_MS = [35000, 70000] as const;
 const STEADY_MS = 1000;
 const NEXT_DART_MS = 900;
 const LOOK_MS = 1200;
-const FETCH_MS = 550;
+const FETCH_MS = 1050;
+/** Bis die Hand an der Scheibe ist. Danach kommen die Darts einzeln heraus. */
+const GRAB_MS = 380;
+/** Vor dem Umdrehen nimmt er den Arm herunter. */
+const EMPTY_MS = 160;
 const CHEER_MS = 3600;
 const LANE_SAY_MS = 900;
 /** Wer so lange in der Bahn steht, will selbst werfen. */
@@ -209,14 +213,18 @@ export class BarGame {
     const walk = walks[thrower];
     if (this.phase === 'home') {
       if (walks.every(({ isHome }) => isHome)) this.end();
-      else if (this.ms > 0 && !walk.isBusy && (this.ms -= dtMs) <= 0) this.collect();
+      else if (this.ms > 0 && !walk.isBusy) {
+        this.grab(dtMs);
+        if (this.ms <= 0) this.collect();
+      }
       return;
     }
     if (this.phase === 'fly') return;
     if (walks.some(({ isBusy }) => isBusy)) return;
     if (this.phase === 'come') return this.steady(STEADY_MS);
     if (this.phase === 'aim' && this.waits(dtMs, blocked)) return;
-    this.ms -= dtMs;
+    if (this.phase === 'fetch') this.grab(dtMs);
+    else this.ms -= dtMs;
     if (this.ms > 0) return;
     switch (this.phase) {
       case 'aim': {
@@ -231,7 +239,7 @@ export class BarGame {
         walk.goTo(GAME.fetch, BOARD);
         return this.enter('fetch', FETCH_MS);
       case 'fetch':
-        this.layer.clear();
+        this.layer.pull();
         game.pass();
         this.thrower = game.seat;
         return this.line();
@@ -329,8 +337,19 @@ export class BarGame {
     this.enter('home', collects ? FETCH_MS : 0);
   }
 
+  /** Greift nach den Darts und zieht sie. Die Zeit läuft erst, wenn er davorsteht. */
+  private grab(dtMs: number): void {
+    const before = this.ms;
+    this.ms -= dtMs;
+    const { view } = this.walks[this.thrower].guest;
+    const at = this.layer.stuckAt;
+    if (before === FETCH_MS && at) view.reach({ side: 'R', touch: 'palm', of: 'world', at: at.clone().setZ(0.09), along: new THREE.Vector3(0, 0.25, -1), thumb: new THREE.Vector3(0, 1, 0.2), curl: 0.45 });
+    if (before > FETCH_MS - GRAB_MS && this.ms <= FETCH_MS - GRAB_MS) this.layer.pull();
+    if (before > EMPTY_MS && this.ms <= EMPTY_MS) view.reach(null);
+  }
+
   private collect(): void {
-    this.layer.clear();
+    this.layer.pull();
     this.walks[this.thrower].goHome();
   }
 

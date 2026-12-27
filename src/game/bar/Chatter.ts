@@ -8,10 +8,12 @@ export interface Talk {
   toast?: boolean;
 }
 
-export type TalkEvent = { t: 'line'; speaker: FigureId; listener: FigureId; text: string; ms: number } | { t: 'toast' | 'end'; who: readonly [FigureId, FigureId] };
+export type TalkEvent = { t: 'line'; speaker: FigureId; listener: FigureId; text: string; ms: number; toast: boolean } | { t: 'toast' | 'end'; who: readonly [FigureId, FigureId] };
 
 const FIRST_MS = [4000, 7000] as const;
 const PAUSE_MS = [9000, 18000] as const;
+/** Anstoßen und ein Schluck. Wer noch auf dem Weg ist, kommt in dieser Zeit an. */
+const TOAST_MS = 3600;
 /** Lesezeit einer Zeile. */
 const lineMs = (text: string): number => Math.min(1500 + text.length * 55, 4200);
 
@@ -43,11 +45,11 @@ export class Chatter {
       const [turn, text] = line;
       this.next += 1;
       this.waitMs = lineMs(text);
-      return { t: 'line', speaker: talk.who[turn], listener: talk.who[1 - turn], text, ms: this.waitMs };
+      return { t: 'line', speaker: talk.who[turn], listener: talk.who[1 - turn], text, ms: this.waitMs, toast: talk.toast ?? false };
     }
     if (talk.toast && this.next === talk.lines.length) {
       this.next += 1;
-      this.waitMs = 1600;
+      this.waitMs = TOAST_MS;
       return { t: 'toast', who: talk.who };
     }
     return this.stop(talk);

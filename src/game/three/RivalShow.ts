@@ -9,6 +9,7 @@ import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
 import { viewOf, type Who } from './shots';
+import { MEET_MS, WIPE_MS, bumpFists, wipeBrow } from './meeting';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
@@ -25,6 +26,9 @@ export const guestSpec = (who: Guest): FigureSpec | null => (who === null ? null
  * Regie für alle Figuren: den Zug des Gegners und die Auftritte des eigenen Avatars. Sie bekommt Anweisungen vom Ablauf und gibt nur zurück, wie lange die
  * Phase stehen soll. Ob eine Animation fehlt oder hängt, ist für das Match egal.
  */
+/** Kürzer lohnt sich die Fahrt um den Sieger nicht. */
+const SHORTEST_WINNER_MS = 1000;
+
 export class RivalShow {
   private style: TurnStyle = 'compact';
   private cues: (() => void)[] = [];
@@ -33,6 +37,9 @@ export class RivalShow {
   /** Schon gezeigte Reaktion dieser Aufnahme, damit Leg- und Matchende sie nicht neu starten. */
   private reacted = false;
   private kept: (() => void)[] = [];
+  /** Die Fäuste treffen sich. */
+  onTouch: () => void = () => undefined;
+  private isMeeting = false;
 
   constructor(
     private readonly scene: BoardScene,
@@ -117,19 +124,21 @@ export class RivalShow {
   /** Der Gegner legt an. Liefert die Zeit bis zum Loslassen. */
   aim(dart: number, input: StyleInput, set: DartSet): number {
     this.cancel();
+    const waitMs = dart === 0 && input.nervous && !input.calm && this.scene.rival.view ? WIPE_MS : 0;
     const { view } = this.scene.rival;
     if (dart === 0) this.style = view ? turnStyle(input) : 'compact';
     const pace = aimMs(this.style, dart, input.tempo);
     this.scene.setShot(this.style === 'full' ? { kind: 'rival' } : null);
     this.scene.rivalDart(set);
     if (!view) return pace;
+    if (waitMs > 0) wipeBrow(view, (ms, run) => this.cue(ms, run));
     const clip = view.spec.throwClip;
     const cue = throwCue(pace, releaseMs(clip));
     view.setExpression('focus');
     if (dart === 0) view.play(this.style === 'full' ? 'stance' : 'aim');
-    if (dart === 0 && this.style === 'full') this.cue(cue.startMs * 0.35, () => view.play('aim', { fadeMs: 320 }));
-    this.cue(cue.startMs, () => view.play(clip, { fadeMs: Math.min(120, cue.startMs + 60), timeScale: cue.timeScale }));
-    return pace;
+    if (dart === 0 && this.style === 'full') this.cue(waitMs + cue.startMs * 0.35, () => view.play('aim', { fadeMs: 320 }));
+    this.cue(waitMs + cue.startMs, () => view.play(clip, { fadeMs: Math.min(120, cue.startMs + 60), timeScale: cue.timeScale }));
+    return waitMs + pace;
   }
 
   /** Der Dart verlässt die Hand, im selben Augenblick springt die Kamera zur Scheibe. */
@@ -178,13 +187,30 @@ export class RivalShow {
     this.scene.setShot({ kind: 'reaction', wide: false, who });
   }
 
-  /** Schlussbild: Erst feiert der Sieger allein, danach stehen beide nebeneinander. Liefert die Dauer des ersten Teils, 0 ohne ihn. */
-  finale(winner: Who, clip: ClipId, calm: boolean, ms = WINNER_MS): number {
+  /**
+   * Schlussbild: Zu zweit gibt es erst die Faust, dann feiert der Sieger allein, danach stehen beide nebeneinander.
+   * Liefert die Dauer der ersten beiden Teile, 0 ohne sie.
+   */
+  finale(winner: Who, clip: ClipId, calm: boolean, ms = WINNER_MS, meets = false): number {
     const loser: Who = winner === 'self' ? 'rival' : 'self';
     this.cancel();
     this.scene.rivalDart(null);
-    this.act(winner, { clip, expression: 'cheer' });
-    this.act(loser, { clip: 'lose', expression: 'sad' });
+    const feel = (): void => {
+      this.act(winner, { clip, expression: 'cheer' });
+      this.act(loser, { clip: 'lose', expression: 'sad' });
+    };
+    if (meets && !calm && this.isThere) {
+      this.meet(winner, loser);
+      const leftMs = ms - MEET_MS;
+      this.cue(MEET_MS, () => {
+        this.part();
+        feel();
+        // Nach der Wiederholung hat er schon gejubelt, für eine eigene Fahrt bleibt dann keine Zeit.
+        if (leftMs >= SHORTEST_WINNER_MS) this.scene.setShot({ kind: 'winner', who: winner, ms: leftMs });
+      });
+      return ms;
+    }
+    feel();
     if (calm || !this.view(winner)) {
       this.together(winner);
       return 0;
@@ -195,8 +221,33 @@ export class RivalShow {
 
   /** Sieger und Verlierer nebeneinander, hinter der Ergebniskarte. */
   together(winner: Who): void {
+    this.part();
     // Der Automat hat keine Figur, sein Gesicht ist die Scheibe.
     this.scene.setShot(this.isThere ? { kind: 'duel' } : this.view(winner) ? { kind: 'reaction', wide: true, who: winner } : { kind: 'board' });
+  }
+
+  private meet(winner: Who, loser: Who): void {
+    this.isMeeting = true;
+    this.act(winner, { clip: 'idle', expression: 'smile' });
+    this.act(loser, { clip: 'idle', expression: 'neutral' });
+    this.scene.setShot({ kind: 'meet' });
+    bumpFists(this.scene.self, this.scene.rival, (ms, run) => this.cue(ms, run), () => this.onTouch());
+  }
+
+  /** Beide lassen voneinander ab. */
+  private part(): void {
+    if (!this.isMeeting) return;
+    this.isMeeting = false;
+    for (const who of [this.scene.self, this.scene.rival]) {
+      who.view?.reach(null);
+      who.watch(null);
+      who.turnTo(0);
+    }
+  }
+
+  /** Der Fauststoß läuft noch, der Sieger hat also noch nicht gejubelt. */
+  get isGreeting(): boolean {
+    return this.isMeeting;
   }
 
   private act(who: Who, { clip, expression }: Pick<Mood, 'clip' | 'expression'>, timeScale = 1): void {
@@ -215,6 +266,8 @@ export class RivalShow {
 
   cancel(): void {
     this.reacted = false;
+    this.part();
+    this.scene.rival.view?.reach(null);
     this.cues.forEach((stop) => stop());
     this.cues = [];
   }

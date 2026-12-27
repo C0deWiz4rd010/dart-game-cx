@@ -29,10 +29,14 @@ export class GuestWalk {
   private homeMs: number | null = null;
   private gait: Gait | null = null;
 
-  constructor(readonly guest: Guest, private readonly plan: FloorPlan) {
+  private readonly carries: boolean;
+
+  /** `keepsGlass`: Er geht zu jemandem, um anzustoßen. */
+  constructor(readonly guest: Guest, private readonly plan: FloorPlan, keepsGlass = false) {
     const at = pushOut(plan, guest.at);
     this.walker = new Walker(plan, at, guest.view.root.rotation.y);
     this.walker.tempo = postureOf(guest.view.spec.posture).tempo;
+    this.carries = guest.leave(keepsGlass);
     this.from = { x: guest.at.x - at.x, z: guest.at.z - at.z };
   }
 
@@ -48,6 +52,7 @@ export class GuestWalk {
   goTo(to: Spot, face: number | Spot): void {
     this.task = { to, face };
     this.waitMs = 0;
+    if (!this.guest.isHandling) this.guest.view.reach(null);
     // Dazwischen kann er geworfen oder gegrüßt haben, dann muss der Gang neu beginnen.
     this.gait = null;
     this.walker.setPlan(this.plan);
@@ -83,6 +88,8 @@ export class GuestWalk {
   /** Einmal je Bild. Liefert `true`, wenn ein Fuß aufsetzt. */
   step(dtMs: number, player: Spot | null = null): boolean {
     const { walker, guest, from } = this;
+    // Erst das Glas abstellen, dann losgehen.
+    if (guest.isHandling) return false;
     this.ms += dtMs;
     if (player && this.isInTheWay(player)) {
       this.waitMs += dtMs;
@@ -126,6 +133,7 @@ export class GuestWalk {
   private play(gait: Gait): void {
     if (gait === this.gait) return;
     this.gait = gait;
-    this.guest.view.play(GAIT_CLIP[gait], { fadeMs: 200 });
+    if (this.carries) this.guest.carry(gait !== 'stand');
+    this.guest.view.play(this.carries && gait === 'stand' ? 'hold' : GAIT_CLIP[gait], { fadeMs: 200 });
   }
 }

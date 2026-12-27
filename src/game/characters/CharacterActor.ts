@@ -3,6 +3,7 @@ import { AnimationController } from './AnimationController';
 import { Wrist } from './band';
 import { FaceController } from './FaceController';
 import type { FigureMaterials } from './materials';
+import { Reacher, type Reach } from './reach';
 import { UPRIGHT, postureOf, type Lean, type Posture } from './posture';
 import type { CharacterView, ClipId, Expression, FigureSpec, PlayOptions } from './types';
 
@@ -52,6 +53,7 @@ export class CharacterActor implements CharacterView {
   /** Wie viel von der eigenen Haltung gerade zu sehen ist. */
   private own = 0;
   private wantedLean: Lean = UPRIGHT;
+  private readonly reacher: Reacher;
 
   constructor(readonly spec: FigureSpec, private readonly parts: FigureParts) {
     this.isFallback = parts.isFallback;
@@ -66,6 +68,7 @@ export class CharacterActor implements CharacterView {
     this.controller = new AnimationController(parts.root, parts.clips);
     this.face = new FaceController(parts.root, parts.materials.cell);
     this.wrist = new Wrist(parts.root);
+    this.reacher = new Reacher(parts.root, spec.handScale, (b) => void (this.base.has(b) || this.base.set(b, b.quaternion.clone())));
     this.dress(spec, false);
     this.play('idle', { fadeMs: 0 });
     this.update(0);
@@ -85,6 +88,10 @@ export class CharacterActor implements CharacterView {
 
   lean(lean: Lean): void {
     this.wantedLean = lean;
+  }
+
+  reach(reach: Reach | null, now?: boolean): void {
+    this.reacher.set(reach, now);
   }
 
   setExpression(expression: Expression, holdMs?: number): void {
@@ -118,6 +125,7 @@ export class CharacterActor implements CharacterView {
     this.spreadArms(dtMs);
     this.stand(dtMs);
     this.turnHead(dtMs);
+    this.reacher.update(dtMs);
     this.face.update(dtMs);
   }
 

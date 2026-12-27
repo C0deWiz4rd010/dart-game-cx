@@ -1,4 +1,5 @@
 import type { Lean, PostureId } from './posture';
+import type { Reach } from './reach';
 import type { BandId } from '../rpg/road';
 import type * as THREE from 'three';
 import type { Handedness } from '../save/schema';
@@ -83,6 +84,8 @@ export interface CharacterView {
   lookAt(point: THREE.Vector3 | null): void;
   /** Neigung des ganzen Körpers beim Anlaufen und in Kurven. */
   lean(lean: Lean): void;
+  /** Greift mit einem Arm nach einem Punkt, `null` lässt los. Der übrige Körper folgt weiter dem Clip. */
+  reach(reach: Reach | null, now?: boolean): void;
   /** Bewegt den Mund für diese Dauer. */
   talk(ms: number): void;
   /** Haltepunkt des Darts. +Z zeigt beim Zielen zur Scheibe. */

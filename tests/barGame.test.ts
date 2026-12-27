@@ -18,7 +18,7 @@ const createGuest = (id: FigureId, seat: number): { guest: Guest; clip: () => st
     dartSocket: new THREE.Group(),
     spec: FIGURES[id],
     play: (next: string) => void (clip = next),
-    pace: () => undefined, lean: () => undefined,
+    pace: () => undefined, lean: () => undefined, reach: () => undefined,
     talk: () => undefined,
     setExpression: () => undefined,
     update: () => undefined,
@@ -39,7 +39,10 @@ describe('Partie der Gäste an der Scheibe', () => {
   const book = { player: { x: -2.2, z: 3.9 }, wanted: null as string | null, isFree: true };
 
   const run = (until: () => boolean, most = 120000): void => {
-    for (let ms = 0; ms < most && !until(); ms += FRAME_MS) game.update(FRAME_MS, [bruno.guest, rex.guest], PUB, book);
+    for (let ms = 0; ms < most && !until(); ms += FRAME_MS) {
+      game.update(FRAME_MS, [bruno.guest, rex.guest], PUB, book);
+      [bruno, rex].forEach(({ guest }) => guest.tick(FRAME_MS, true));
+    }
     expect(until()).toBe(true);
   };
   /** Was gerade geschieht, steht nur innen. */
@@ -74,7 +77,10 @@ describe('Partie der Gäste an der Scheibe', () => {
     run(() => inside().phase === 'fetch' && bruno.clip() === 'walk');
     book.wanted = 'scheibe';
     const before = bruno.guest.at.z;
-    for (let i = 0; i < 8; i += 1) game.update(FRAME_MS, [bruno.guest, rex.guest], PUB, book);
+    for (let i = 0; i < 8; i += 1) {
+      game.update(FRAME_MS, [bruno.guest, rex.guest], PUB, book);
+      [bruno, rex].forEach(({ guest }) => guest.tick(FRAME_MS, true));
+    }
     expect(inside().phase).toBe('home');
     expect(bruno.guest.at.z).toBeLessThan(before - 0.05);
     expect(bruno.clip()).toBe('walk');

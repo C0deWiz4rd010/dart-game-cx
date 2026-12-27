@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
-import { untilWall, type FloorPlan, type Spot } from '../bar/floor';
+import { untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
@@ -29,6 +29,7 @@ import { Guest } from './BarGuest';
 import { BarTrophies, type Honours } from './BarTrophies';
 import { CupBoard, type CupNotice } from './CupBoard';
 import type { DartModelCache } from './dartFactory';
+import { BarToast } from './BarToast';
 import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { MedalCase } from './MedalCase';
 import { createFootShadow } from './room';
@@ -145,6 +146,7 @@ export class BarStage {
   private readonly decor = new BarDecor(this.shadow);
   private readonly neon = new ArcadeDecor();
   private readonly game: BarGame;
+  private readonly toast = new BarToast();
   private lines: PubLines | null = null;
   private site: Site = SITES.kneipe;
   /** Wo gerade Gäste im Weg stehen. Nur bei einer Änderung rechnet die Wegsuche neu. */
@@ -200,6 +202,11 @@ export class BarStage {
     this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
+    this.toast.onClink = () => this.onToast();
+    this.toast.onStep = (at) => {
+      const { gain, pan } = this.ear(at);
+      this.onStep(gain * 0.6, pan);
+    };
     this.game.onSay = (id, text) => this.say(id, text, 1400 + text.length * 50);
     this.game.onStep = (at) => {
       const { gain, pan } = this.ear(at);
@@ -294,6 +301,7 @@ export class BarStage {
     this.visit += 1;
     this.walker.stop();
     this.game.abort();
+    this.toast.abort();
     this.self?.dispose();
     this.self = null;
     this.keepGuests(0);
@@ -317,6 +325,7 @@ export class BarStage {
     if (this.planned <= GUEST_COUNT[tier]) return;
     this.planned = GUEST_COUNT[tier];
     this.game.abort();
+    this.toast.abort();
     this.keepGuests(this.planned);
     this.replan();
     void this.library.trim();
@@ -440,11 +449,10 @@ export class BarStage {
     this.forget();
     this.endTalk();
     this.game.take(guest);
+    this.toast.take(guest);
     // An der Linie steht jetzt niemand mehr.
     this.replan();
-    const others = this.company.slice(0, this.planned).filter((entry) => entry.id !== id && entry.place !== this.site.host);
-    const plan: FloorPlan = { ...this.floor, pillars: [...this.floor.pillars, ...others.map(({ place }) => footprint(place))] };
-    this.duel = { walk: new GuestWalk(guest, plan), ms: 0, restMs: 0, done };
+    this.duel = { walk: new GuestWalk(guest, this.floorWithout(guest)), ms: 0, restMs: 0, done };
     this.go(DUEL.self, BOARD, null);
     return true;
   }
@@ -454,6 +462,12 @@ export class BarStage {
     const { duel } = this;
     this.duel = null;
     duel?.done();
+  }
+
+  /** Der Boden mit allen Gästen, die an ihrem Platz bleiben. */
+  private floorWithout(...moving: readonly { id: FigureId }[]): FloorPlan {
+    const others = this.company.slice(0, this.planned).filter((entry) => moving.every(({ id }) => id !== entry.id) && entry.place !== this.site.host);
+    return { ...this.floor, pillars: [...this.floor.pillars, ...others.map(({ place }) => footprint(place))] };
   }
 
   /** Doch nicht: Der Gast geht zurück an seinen Platz. */
@@ -649,6 +663,7 @@ export class BarStage {
       const guest = this.guests.find((entry) => entry.id === id);
       if (guest) {
         this.game.hurryHome(guest);
+        this.toast.hurryHome(guest);
         guest.greet();
       }
     }
@@ -660,14 +675,19 @@ export class BarStage {
     const { floor, planned, site } = this;
     const { at } = this.walker;
     const seats = this.company.slice(0, planned).filter(({ place }) => place !== site.host).map(({ place }) => footprint(place));
-    const players = this.game.pillars.filter(({ x, z }) => Math.hypot(at.x - x, at.z - z) > ROOM_M);
+    const players = this.pacing.filter(({ x, z }) => Math.hypot(at.x - x, at.z - z) > ROOM_M);
     this.crowd = this.crowdKey;
     this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...seats, ...players] });
   }
 
+  /** Wer gerade nicht an seinem Platz ist, steht dort im Weg, wo er hingeht. */
+  private get pacing(): Pillar[] {
+    return [...this.game.pillars, ...this.toast.pillars];
+  }
+
   private get crowdKey(): string {
     const { at } = this.walker;
-    return this.game.pillars.map(({ x, z }) => (Math.hypot(at.x - x, at.z - z) > ROOM_M ? `${x.toFixed(1)} ${z.toFixed(1)}` : '')).join();
+    return this.pacing.map(({ x, z }) => (Math.hypot(at.x - x, at.z - z) > ROOM_M ? `${x.toFixed(1)} ${z.toFixed(1)}` : '')).join();
   }
 
   private keepGuests(count: number): void {
@@ -706,8 +726,9 @@ export class BarStage {
     if (this.calm || !this.lines) this.game.abort();
     else {
       const wanted = this.wanted ?? this.host;
-      this.game.update(dtMs, this.guests, this.floor, { player: this.walker.at, wanted, isFree: wanted === null && !this.duel });
+      this.game.update(dtMs, this.guests, this.floor, { player: this.walker.at, wanted, isFree: wanted === null && !this.duel && !this.toast.isOn });
     }
+    this.toast.update(dtMs, this.walker.at);
     if (this.crowd === this.crowdKey) return;
     this.replan();
     // War das Ziel eben noch verstellt, geht es jetzt vielleicht bis ganz hin.
@@ -743,18 +764,19 @@ export class BarStage {
       speaker.focus = new THREE.Vector3(listener.at.x, listener.headY, listener.at.z);
       listener.focus = new THREE.Vector3(speaker.at.x, speaker.headY, speaker.at.z);
       listener.view.setExpression('smile', event.ms);
+      if (event.toast && !this.calm) this.toast.begin([speaker, listener], this.floorWithout(speaker, listener));
       this.say(event.speaker, event.text, event.ms, true);
       return;
     }
     const pair = this.guests.filter(({ id }) => event.who.includes(id));
     if (event.t === 'end') {
       for (const guest of pair) guest.focus = null;
+      this.toast.end();
       // Was jemand bei der Partie sagt, bleibt stehen.
       if (this.speech?.isChat) this.speech = null;
       return;
     }
-    pair.forEach((guest) => guest.sip());
-    this.onToast();
+    this.toast.raise(pair);
   }
 
   /** Der letzte Gegner meldet sich, sobald man wieder da ist, andere ab und zu im Vorbeigehen. */
@@ -804,7 +826,7 @@ export class BarStage {
     this.guests.forEach((guest, i) => {
       const { place, at: spot, view } = guest;
       guest.owedMs += dtMs;
-      const walks = this.duel?.walk.guest === guest || this.game.has(guest);
+      const walks = this.duel?.walk.guest === guest || this.game.has(guest) || this.toast.has(guest);
       guest.tick(dtMs, walks || this.wanted === guest.id);
       const far = Math.hypot(eye.x - spot.x, eye.z - spot.z);
       const blocks = far <= TOO_CLOSE_M || toLine(spot, eye, at) < IN_LINE_M;

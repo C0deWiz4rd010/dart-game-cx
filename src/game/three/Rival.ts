@@ -23,6 +23,8 @@ export class Rival {
   private loading: Promise<void> = Promise.resolve();
 
   private x = 0;
+  /** Drehung gegenüber der Scheibe und wohin sie gerade geht. */
+  private facing = { now: 0, wanted: 0 };
 
   /** Eine Lampe reicht für alle, die dort stehen. */
   constructor(
@@ -94,7 +96,14 @@ export class Rival {
   /** Seitlicher Platz an der Linie. Die Gruppe schaut zur Scheibe, deshalb ist ihre Seite umgekehrt. */
   placeAt(x: number): void {
     this.x = x;
+    this.turnTo(0, 0);
     if (this.view) this.view.root.position.x = -x;
+  }
+
+  /** Dreht sich, positiv nach rechts aus Sicht der Kamera. Mit `from` beginnt die Drehung dort. */
+  turnTo(angle: number, from = this.facing.now): void {
+    this.facing = { now: from, wanted: angle };
+    if (this.view) this.view.root.rotation.y = from;
   }
 
   hold(dart: DartView | null): void {
@@ -116,6 +125,10 @@ export class Rival {
   }
 
   update(dtMs: number): void {
+    if (this.view && this.facing.now !== this.facing.wanted) {
+      this.facing.now = THREE.MathUtils.damp(this.facing.now, this.facing.wanted, 9, dtMs / 1000);
+      this.view.root.rotation.y = this.facing.now;
+    }
     this.view?.update(dtMs);
   }
 

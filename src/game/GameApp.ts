@@ -459,6 +459,7 @@ export class GameApp {
     };
     this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
+    this.show.onTouch = () => this.audio.play('thud', { gain: 0.35, rate: 0.72 });
     this.replay = new ThrowReplay(this.scene, this.clock);
     this.bigThrow = new BigThrow(this.replay, {
       set: () => this.ownDart() as DressedSet,
@@ -1578,7 +1579,7 @@ export class GameApp {
     // Das Schlussbild führt sofort zur Karte, ein eigener großer Moment zur nächsten Aufnahme.
     if (match?.phase === 'result') {
       this.pace(null);
-      if (cut) this.poseResult(match);
+      if (cut || this.show.isGreeting) this.poseResult(match);
       return void this.showResult(match);
     }
     if (match && ['visitEnd', 'unitEnd'].includes(match.phase) && match.seats[match.seat].kind === 'human') return void this.next();
@@ -1779,7 +1780,7 @@ export class GameApp {
         const { winner } = state;
         hud.setSkippable(true);
         this.withCast(state, winner ?? this.castSeat, () => {
-          const party = (ms?: number): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, ms));
+          const party = (ms?: number): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, ms, state.seats.length === 2));
           const again = this.bigThrow.show(state, () => {
             this.pace(party(WINNER_MS - replayMs(REPLAY.match)), () => this.showResult(state));
           });
@@ -1902,10 +1903,13 @@ export class GameApp {
 
   private styleInput(state: MatchState): StyleInput {
     const { settings } = this.save;
+    const { rivalId } = state.seats[state.seat];
+    const out = state.format.mode === 'x01' && canFinish((state.mode as X01State).rests[state.seat], 1, state.format.out ?? 'double');
     return {
       visit: state.stats[state.seat].visits,
-      tempo: tempoOf(state.seats[state.seat].rivalId),
-      canFinish: state.format.mode === 'x01' && canFinish((state.mode as X01State).rests[state.seat], 1, state.format.out ?? 'double'),
+      tempo: tempoOf(rivalId),
+      canFinish: out,
+      nervous: out && rivalId !== null && rivalById(rivalId).traits.doublePressure > 0,
       // Zu dritt und zu viert dauern die langen Kamerafahrten zu lange.
       calm: state.seats.length > 2 || prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'
     };
