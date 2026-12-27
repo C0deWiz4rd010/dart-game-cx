@@ -18,7 +18,7 @@ const at = (x: number, y: number, { sway = { x: 0, y: 0 }, ring = 1, errorMs = 0
   const base = thrown();
   return {
     ...base, aim: { x, y }, settled: { ...base.settled, point: { x, y } },
-    breakdown: { swayMm: sway, timingMm: 0, residualMm: { x: 0, y: 0 }, timing: { rawMs: errorMs, errorMs, effectiveMs: errorMs, ringIndex: ring } }
+    breakdown: { swayMm: sway, timingMm: 0, residualMm: { x: 0, y: 0 }, timing: { rawMs: errorMs, errorMs, effectiveMs: errorMs, excessMs: 0, ringIndex: ring } }
   };
 };
 const throwAt = (state: DrillState, wurf: SettledThrow, fieldId = 'MISS') => drillMode.applyDart(state, 0, { fieldId: fieldId as never, bounced: false, points: 0 } as never, wurf);
@@ -138,17 +138,17 @@ describe('Sterne', () => {
 });
 
 describe('Lottes Rat', () => {
-  const faults = (more: Partial<Faults>): Faults => ({ throws: 40, spread: 100, sway: 100, timing: 100, finish: 0, tired: 0, ...more });
+  const faults = (more: Partial<Faults>): Faults => ({ throws: 40, spread: 100, sway: 200, timing: 180, finish: 0, tired: 0, ...more });
   const having = (more: Partial<RpgState>): RpgState => ({ ...emptyRpg(), ...more });
 
   it('nennt die Übung zum größten Fehler', () => {
     expect(advise(having({ faults: faults({ spread: 200 }) }))).toEqual({ id: 'auge', why: 'spread' });
-    expect(advise(having({ faults: faults({ sway: 200 }) }))).toEqual({ id: 'ruhe', why: 'sway' });
-    expect(advise(having({ faults: faults({ timing: 200 }) }))).toEqual({ id: 'timing', why: 'timing' });
+    expect(advise(having({ faults: faults({ sway: 300 }) }))).toEqual({ id: 'ruhe', why: 'sway' });
+    expect(advise(having({ faults: faults({ timing: 300 }) }))).toEqual({ id: 'timing', why: 'timing' });
     expect(advise(having({ faults: faults({ finish: 12 }) }))).toEqual({ id: 'nerven', why: 'finish' });
     expect(advise(having({ faults: faults({ tired: 20 }) }))).toEqual({ id: 'ausdauer', why: 'tired' });
     const skills = { ...emptyRpg().skills, timing: SKILL_LEVELS[2] };
-    expect(advise(having({ skills, faults: faults({ timing: 200 }) }))).toEqual({ id: 'arm', why: 'timing' });
+    expect(advise(having({ skills, faults: faults({ timing: 300 }) }))).toEqual({ id: 'arm', why: 'timing' });
   });
 
   it('kommt ohne Würfe aus und schweigt, wenn alles ausgereizt ist', () => {

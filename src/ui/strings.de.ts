@@ -3,7 +3,7 @@ import { arcadeModesDe } from './texts/arcadeModes.de';
 
 // Alle sichtbaren Texte. Regeln und Ablauf liefern nur Kennungen.
 
-const one = (n: number, single: string, many: string): string => `${n} ${n === 1 ? single : many}`;
+export const one = (n: number, single: string, many: string): string => `${n} ${n === 1 ? single : many}`;
 const decimal = (n: number): string => n.toFixed(1).replace('.', ',');
 
 export const de = {
@@ -104,7 +104,7 @@ export const de = {
   },
   msg: {
     ready: 'Zielen, halten, loslassen',
-    points: (field: string, points: number) => `${field} · ${points} Punkte`,
+    points: (field: string, points: number) => `${field} · ${one(points, 'Punkt', 'Punkte')}`,
     bounce: 'Abpraller · 0 Punkte',
     off: 'Neben der Scheibe',
     miss: 'Kein Punktefeld',
@@ -112,7 +112,7 @@ export const de = {
     bustReason: { over: 'Zu viele Punkte', restOne: 'Rest 1 ist nicht zu beenden', noDouble: 'Zum Schluss zählt nur ein Doppel', noMaster: 'Zum Schluss zählt nur Doppel oder Triple' },
     shut: (field: string) => `${field} zählt noch nicht`,
     shutText: 'Erst ein Doppel öffnet dein Spiel',
-    opened: (field: string, points: number) => `${field} · du bist drin, ${points} Punkte`,
+    opened: (field: string, points: number) => `${field} · du bist drin, ${one(points, 'Punkt', 'Punkte')}`,
     playoff: 'Gleichstand!',
     playoffText: 'Je ein Dart, der nächste am Bull gewinnt',
     playoffAgain: 'Gleich weit weg. Noch einmal!',

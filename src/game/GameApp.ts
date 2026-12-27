@@ -3,6 +3,7 @@ import { KeyRouter } from '../ui/a11y/keys';
 import { applyMotion, onMotionChange, prefersReducedMotion } from '../ui/a11y/motion';
 import { DebugOverlay, debugEnabled } from '../ui/debug/DebugOverlay';
 import { HitCloud } from '../ui/debug/HitCloud';
+import type { MeasurePort } from '../ui/debug/measure';
 import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
 import { albumDe } from '../ui/texts/album.de';
@@ -77,7 +78,7 @@ import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish, isFinishDart } from './rules/checkout';
 import { threeDartAverage } from './rules/average';
-import { BOARD_MM, STEEL, boardOf, fieldById, type BoardId, type PointMm } from './rules/board';
+import { BOARD_MM, STEEL, aimPoint, boardOf, fieldById, type BoardId, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
 import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
@@ -114,7 +115,7 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 /** So lange steht das Ergebnis allein da, bevor ein Orden verliehen wird. */
 const HONOUR_MS = 900;
-const PACE_MS = { landed: 300, visitEnd: 1100, unitEnd: 1800, result: 1400 };
+const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
@@ -242,6 +243,7 @@ export class GameApp {
   /** Umstände des letzten eigenen Wurfs. */
   private lastTweak = { finishing: false, tiredMs: Infinity };
   private lastFrame = 0;
+  private probe: MeasurePort | null = null;
   private frames = 0;
 
   constructor(root: HTMLElement) {
@@ -406,11 +408,14 @@ export class GameApp {
       canHold: () => this.canHold,
       boardAt: (x, y) => this.scene.boardAt(x, y),
       pressToThrow: () => this.save.settings.pressToThrow,
-      onThrow: (aim, holdMs, kind) => this.throwDart(aim, holdMs, kind),
+      onThrow: (aim, holdMs, kind, from) => this.throwDart(aim, holdMs, kind, from),
       onBank: () => this.runner?.send({ t: 'bank' }),
       canSkip: () => !this.clock.paused && this.ui.hud.isSkippable,
       onSkip: () => this.skip(),
-      onAbort: (reason) => this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready)
+      onAbort: (reason) => {
+        this.probe?.onAbort(reason);
+        this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready);
+      }
     });
     this.keys.push({
       onKeyDown: (event) => {
@@ -557,6 +562,44 @@ export class GameApp {
     window.requestAnimationFrame(this.loop);
   }
 
+  /** Für `?messen`: holt wie mit der Taste aus und wirft auf die Triple 20. */
+  measurePort(): MeasurePort {
+    const app = this;
+    const { machine } = this.input;
+    this.probe = {
+      go: (screen) => (screen === 'home' ? this.ui.router.home() : this.ui.router.go(screen)),
+      play: (request) => this.play(request),
+      get canHold() {
+        return app.canHold;
+      },
+      hold: () => {
+        machine.setAim(aimPoint('T20'));
+        if (app.canHold) machine.down({ x: 0, y: 0 }, performance.now(), 'key');
+      },
+      release: () => {
+        const event = machine.up(performance.now());
+        if (event.type === 'throw') this.throwDart(event.aim, event.holdMs, event.kind, event.from);
+      },
+      get quality() {
+        return `${app.save.settings.quality}/${resolveQuality(app.save.settings.quality)}`;
+      },
+      get drawn() {
+        return app.scene.info.render;
+      },
+      saveMs: () => {
+        const from = performance.now();
+        const key = 'dart-strike-messung';
+        for (let i = 0; i < 2; i += 1) window.localStorage.setItem(key, JSON.stringify(this.save));
+        window.localStorage.removeItem(key);
+        this.store.update(() => undefined);
+        return performance.now() - from;
+      },
+      onThrow: () => undefined,
+      onAbort: () => undefined
+    };
+    return this.probe;
+  }
+
   /** Ein Bild. Prüfskripte rufen das unter ?debug im Zeitraffer direkt auf. */
   tick(now: number): void {
     this.debug?.begin();
@@ -598,11 +641,13 @@ export class GameApp {
     const params = throwParams(this.dartOf(false).stats);
     const { assist } = this;
     const tweak = this.tweak(machine.aim);
+    const swayMm = params.swayMm * assist.sway * tweak.sway;
+    machine.swayMm = swayMm;
     if (holding) {
       const key = dartKey(match);
       const id = JSON.stringify(key);
       if (this.sway?.key !== id) this.sway = { key: id, phases: swayPhases(streamFor(key, 'sway')) };
-      this.swayShown = swayAt(holdMs, params.swayMm * assist.sway * tweak.sway, this.sway.phases, tweak.tiredMs);
+      this.swayShown = swayAt(holdMs, swayMm, this.sway.phases, tweak.tiredMs);
     } else {
       this.swayShown = NO_SWAY;
     }
@@ -1163,7 +1208,7 @@ export class GameApp {
 
   /** Überreicht alles, was sich angesammelt hat. Mitten im Match wartet es. */
   private honour(): void {
-    if (this.honours.length === 0 || this.isHonouring || this.replay.isOn) return;
+    if (this.probe || this.honours.length === 0 || this.isHonouring || this.replay.isOn) return;
     this.keepHonours();
     this.isHonouring = true;
     this.scene.bar.hushed = true;
@@ -1449,7 +1494,8 @@ export class GameApp {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
         } else {
           this.show.react(watchMood(this.visitResult(state)));
-          this.pace(this.ownMoment(state) || PACE_MS.visitEnd);
+          hud.setSkippable(true, true);
+          this.pace(this.ownMoment(state) || (state.seats.length > 1 ? PACE_MS.visitEnd : PACE_MS.visitEndAlone));
         }
         break;
       case 'unitEnd':
@@ -1774,7 +1820,7 @@ export class GameApp {
 
   // --- Wurf ----------------------------------------------------------------
 
-  private throwDart(aim: PointMm, holdMs: number, kind: InputKind): void {
+  private throwDart(aim: PointMm, holdMs: number, kind: InputKind, from: PointMm): void {
     const { match, runner, assist } = this;
     if (!match || !runner || !this.canHold) return;
     this.hush();
@@ -1782,7 +1828,7 @@ export class GameApp {
     const tweak = this.tweak(aim);
     this.lastTweak = { finishing: this.isFinishing(match), tiredMs: tweak.tiredMs };
     const raw = resolveThrow(
-      { aim, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format), tweak },
+      { aim, from, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format), tweak },
       streamFor(key, 'skill')
     );
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
@@ -1798,10 +1844,11 @@ export class GameApp {
     }
     runner.send({ t: 'holdStart' });
     runner.send({ t: 'release', settled: { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown } });
+    this.probe?.onThrow(raw.breakdown, kind);
     if (this.debug && this.cloud) {
       const b = raw.breakdown;
       this.debug.set('Wolke', this.cloud.add({ x: raw.point.x - aim.x, y: raw.point.y - aim.y }));
-      this.debug.set('Wurf', `Zeit ${b.timing.rawMs.toFixed(0)} ms (Ausgleich ${this.calibrationMs(kind).toFixed(0)}) = ${b.timingMm.toFixed(1)} mm · Schwanken ${b.swayMm.x.toFixed(1)}/${b.swayMm.y.toFixed(1)} · Rest ${b.residualMm.x.toFixed(1)}/${b.residualMm.y.toFixed(1)}`);
+      this.debug.set('Wurf', `Zeit ${b.timing.rawMs.toFixed(0)} ms (Ausgleich ${this.calibrationMs(kind).toFixed(0)}) = ${b.timingMm.toFixed(1)} mm · Schwanken ${b.swayMm.x.toFixed(1)}/${b.swayMm.y.toFixed(1)}, übrig ${(b.leftMm ?? b.swayMm).x.toFixed(1)}/${(b.leftMm ?? b.swayMm).y.toFixed(1)} · Rest ${b.residualMm.x.toFixed(1)}/${b.residualMm.y.toFixed(1)}`);
     }
   }
 

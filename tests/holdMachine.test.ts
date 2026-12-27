@@ -45,12 +45,43 @@ describe('Zielen, Halten, Loslassen', () => {
     m.tick(200, true);
     drag(m, 0, 60, 600, 700);
     expect(m.state).toBe('aiming');
-    expect(m.up(800)).toEqual({ type: 'none' });
+    expect(m.up(800)).toEqual({ type: 'left' });
     m.down({ x: 0, y: 0 }, 900, 'touch');
     m.tick(1100, true);
     drag(m, 0, 60, 1500, 1600);
     m.tick(1800, true);
     expect(m.state).toBe('holding');
+  });
+
+  it('Gegenhalten beendet das Ausholen nicht, solange es zum Schwanken passt', () => {
+    for (const gain of [0.7, 1, 1.3]) {
+      const m = new HoldMachine();
+      Object.assign(m, { gain, swayMm: 19 });
+      m.down({ x: 0, y: 0 }, 0, 'touch');
+      m.tick(200, true);
+      // Voller Ausschlag in einer halben Sekunde, so schnell schwankt der Arm höchstens.
+      drag(m, 0, 19 / (0.55 * gain), 300, 800);
+      expect(m.state, String(gain)).toBe('holding');
+      expect(m.up(1120)).toMatchObject({ type: 'throw', from: { x: 0, y: 0 } });
+    }
+  });
+
+  it('schnelles Wegziehen bricht immer ab, langsames erst weit draußen', () => {
+    const m = new HoldMachine();
+    m.swayMm = 19;
+    m.down({ x: 0, y: 0 }, 0, 'touch');
+    m.tick(200, true);
+    drag(m, 0, 40, 700, 760);
+    expect(m.state).toBe('aiming');
+    m.abort();
+    m.down({ x: 0, y: 0 }, 2000, 'mouse');
+    m.move({ x: 30, y: 0 }, 2600);
+    expect(m.state).toBe('aiming');
+    m.abort();
+    m.down({ x: 0, y: 0 }, 4000, 'touch');
+    m.tick(4200, true);
+    drag(m, 0, 100, 4300, 5300);
+    expect(m.state).toBe('aiming');
   });
 
   it('nimmt bei Touch das Ziel von 30 ms vor dem Abheben, auch wenn der Finger wegrollt', () => {
@@ -62,6 +93,14 @@ describe('Zielen, Halten, Loslassen', () => {
     m.move({ x: 40, y: 0 }, 1110);
     expect(m.state).toBe('aiming');
     expect(m.up(1120)).toMatchObject({ type: 'throw', aim: steady });
+  });
+
+  it('ein weiter Wisch im letzten Moment ist kein Wegrollen, sondern ein Abbruch', () => {
+    const m = new HoldMachine();
+    m.down({ x: 0, y: 0 }, 0, 'touch');
+    m.tick(200, true);
+    m.move({ x: 100, y: 0 }, 1110);
+    expect(m.up(1115)).toEqual({ type: 'left' });
   });
 
   it('beginnt nicht zu halten, solange kein Dart bereitliegt', () => {

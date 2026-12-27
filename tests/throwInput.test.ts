@@ -60,6 +60,51 @@ describe('Zu früh gedrückt', () => {
   });
 });
 
+describe('Im Zug des Gegners aufgelegt', () => {
+  it.each(['Finger', 'Maus', 'Leertaste'])('%s: liegt es länger als ein Tipp, wird ausgeholt, sobald man dran ist', (which) => {
+    const { stage, window, can, thrown, skipped, input } = setUp();
+    const kind = which === 'Maus' ? 'mouse' : 'touch';
+    const press = (down: boolean, t: number): boolean => (which === 'Leertaste' ? window.dispatchEvent(key(down ? 'keydown' : 'keyup', t)) : stage.dispatchEvent(pointer(down ? 'pointerdown' : 'pointerup', t, kind)));
+    Object.assign(can, { aim: false, hold: false });
+    press(true, 1000);
+    input.frame(1100, 16);
+    // Der Ablauf räumt bei jeder Phase die Eingabe auf, das darf den Griff nicht kosten.
+    input.cancel(true);
+    if (which === 'Leertaste') window.dispatchEvent(key('keydown', 1900, true));
+    Object.assign(can, { aim: true, hold: true });
+    input.frame(2000, 16);
+    input.frame(2130, 16);
+    expect(input.machine.state).toBe('holding');
+    press(false, 3130);
+    expect(thrown).toHaveLength(1);
+    expect(thrown[0]).toBeGreaterThan(980);
+    expect(skipped).not.toHaveBeenCalled();
+  });
+
+  it('ein kurzer Tipp, ein zweiter Finger, Abbrechen oder eine verlorene Taste holen nicht aus', () => {
+    const { stage, window, can, thrown, input } = setUp();
+    const later = (t: number): void => {
+      Object.assign(can, { aim: true, hold: true });
+      input.frame(t, 16);
+      input.frame(t + 200, 16);
+      expect(input.machine.state).toBe('idle');
+      Object.assign(can, { aim: false, hold: false });
+    };
+    Object.assign(can, { aim: false, hold: false });
+    [pointer('pointerdown', 1000, 'touch'), pointer('pointerup', 1200, 'touch')].forEach((event) => stage.dispatchEvent(event));
+    later(2000);
+    [pointer('pointerdown', 3000, 'touch'), pointer('pointerdown', 3100, 'touch', 200)].forEach((event) => stage.dispatchEvent(event));
+    later(4000);
+    [pointer('pointerup', 4500, 'touch')].forEach((event) => stage.dispatchEvent(event));
+    stage.dispatchEvent(pointer('pointerdown', 5000, 'touch'));
+    input.cancel();
+    later(6000);
+    window.dispatchEvent(key('keydown', 7000));
+    later(9000);
+    expect(thrown).toEqual([]);
+  });
+});
+
 describe('Vorspulen', () => {
   it('geht mit einem Tipp auf die Scheibe und mit der Leertaste, auch im Zug des Gegners', () => {
     const { stage, window, can, skipped, thrown } = setUp();

@@ -1,6 +1,6 @@
 import { fieldById } from '../../game/rules/board';
 import type { ExtraNews } from '../../game/extras/keeper';
-import { fieldName } from '../strings.de';
+import { fieldName, one } from '../strings.de';
 import { careerDe } from './career.de';
 
 /** Je Auftrag: worum es geht und was der Gast dazu sagt. */
@@ -62,8 +62,8 @@ export const extrasDe = {
     seat: 'Dein Geist',
     motto: 'Kennt jeden deiner Würfe',
     none: 'Spiel ein Leg zu Ende, dann wartet hier dein Geist.',
-    darts: (n: number): string => `${n} Darts`,
-    points: (n: number): string => `${n} Punkte`,
+    darts: (n: number): string => one(n, 'Dart', 'Darts'),
+    points: (n: number): string => one(n, 'Punkt', 'Punkte'),
     go: (name: string): string => `Geisterduell: ${name}`,
     mirror: 'Gegen dein Spiegelbild',
     again: 'Noch einmal gegen den Geist'
@@ -71,11 +71,11 @@ export const extrasDe = {
   weekly: {
     title: 'Automat der Woche',
     week: (week: string): string => `KW ${Number(week.slice(-2))}`,
-    tile: (name: string, tier: number, best: number): string => (best > 0 ? `${name}: ${best} Punkte${tier > 0 ? `, ${tiers[tier]}` : ''}` : `${name}, für alle gleich`),
+    tile: (name: string, tier: number, best: number): string => (best > 0 ? `${name}: ${one(best, 'Punkt', 'Punkte')}${tier > 0 ? `, ${tiers[tier]}` : ''}` : `${name}, für alle gleich`),
     textOf: (id: string): string => weekly[id] ?? '',
     goals: (goals: readonly number[]): string => goals.map((goal, i) => `${tiers[i + 1]} ab ${goal}`).join(', '),
     again: 'Noch ein Versuch',
-    result: (score: number, best: number): string => `Automat der Woche: ${score} Punkte${score < best ? `, Bestwert ${best}` : ''}`,
+    result: (score: number, best: number): string => `Automat der Woche: ${one(score, 'Punkt', 'Punkte')}${score < best ? `, Bestwert ${best}` : ''}`,
     reached: (tier: number, coins: number): string => `${tiers[tier]} geschafft: +${careerDe.coins(coins)}`
   },
   best: {

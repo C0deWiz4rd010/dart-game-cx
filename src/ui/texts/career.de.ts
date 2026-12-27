@@ -130,7 +130,7 @@ export const careerDe = {
     title: 'Statistik',
     tile: 'Schnitt, Bestwerte und Orden',
     averageText: 'Punkte im Schnitt mit drei Darts',
-    trend: (n: number) => `Schnitt der letzten ${n} Legs. Gefüllt heißt gewonnen.`,
+    trend: (n: number) => `Schnitt ${n === 1 ? 'des letzten Legs' : `der letzten ${n} Legs`}. Gefüllt heißt gewonnen.`,
     trendText: (values: number[]) => `Verlauf des Schnitts, ältestes Leg zuerst: ${values.join(', ')}`,
     won: 'gewonnen',
     lost: 'nicht gewonnen',

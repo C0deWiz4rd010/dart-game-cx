@@ -7,6 +7,7 @@ import { landingY, solveAngle } from '../src/game/throw/ballistics';
 import { explainThrow, resolveThrow } from '../src/game/throw/resolveThrow';
 import { settleLanding } from '../src/game/throw/settleLanding';
 import { swayAt, swayPhases } from '../src/game/throw/sway';
+import { BALANCED_ASSISTS, HUMANS } from '../tools/balance/measureSets';
 import { Calibration, evaluateTiming, ringProgress } from '../src/game/throw/timing';
 
 const STANDARD = BARREL_TYPES[0].stats;
@@ -70,8 +71,32 @@ describe('Wurf', () => {
     expect(explainThrow(at({ x: 0, y: 0 }, 1012).breakdown).key).toBe('perfect');
     expect(explainThrow(at({ x: 0, y: 0 }, 1040).breakdown)).toEqual({ key: 'timing', ms: 40, high: false });
     expect(explainThrow(at({ x: 0, y: 0 }, 950).breakdown)).toEqual({ key: 'timing', ms: 50, high: true });
-    const breakdown = { ...at({ x: 0, y: 0 }, 1040).breakdown, swayMm: { x: 30, y: 4 } };
+    const breakdown = { ...at({ x: 0, y: 0 }, 1040).breakdown, leftMm: { x: 30, y: 4 } };
     expect(explainThrow(breakdown).key).toBe('sway');
+  });
+
+  it('rechnet nur das Schwanken an, das nach dem Gegenhalten übrig bleibt', () => {
+    const throwFrom = (aim: PointMm, from?: PointMm) => resolveThrow({ aim, from, swayShown: { x: 15, y: 0 }, holdMs: 1000, calibrationMs: 0, dart: STANDARD, assist: ASSISTS.normal }, still).breakdown;
+    expect(explainThrow(throwFrom({ x: -14, y: 60 }, { x: 0, y: 60 })).key).toBe('perfect');
+    expect(explainThrow(throwFrom({ x: 0, y: 60 }, { x: 0, y: 60 })).key).toBe('sway');
+    // Beim Halten neu gezielt: Mehr als das Schwanken selbst zählt nie.
+    expect(throwFrom({ x: 80, y: 0 }, { x: 0, y: 0 }).leftMm).toEqual({ x: 15, y: 0 });
+    expect(throwFrom({ x: 0, y: 0 }).leftMm).toEqual({ x: 15, y: 0 });
+  });
+
+  it('viel zu frühes Loslassen lohnt sich bei keiner Hilfe, auch nicht mit tieferem Ziel', () => {
+    for (const assist of BALANCED_ASSISTS) {
+      for (const player of HUMANS) {
+        const spread = (mean: number): number => {
+          const rng = createRng(5);
+          const hits = Array.from({ length: 3000 }, () => resolveThrow({ aim: { x: 0, y: 0 }, swayShown: { x: 0, y: 0 }, holdMs: Math.max(400, mean + rng.gauss() * player.timingMs), calibrationMs: 0, dart: STANDARD, assist: ASSISTS[assist] }, rng).point);
+          const middle = hits.reduce((sum, p) => sum + p.y, 0) / hits.length;
+          return Math.sqrt(hits.reduce((sum, p) => sum + p.x ** 2 + (p.y - middle) ** 2, 0) / (2 * hits.length));
+        };
+        const ring = spread(1000);
+        for (const mean of [450, 600, 700, 760, 820, 860, 900, 1120, 1200, 1300, 1450]) expect(spread(mean), `${assist} ${player.id} ${mean}`).toBeGreaterThan(ring * 0.96);
+      }
+    }
   });
 
   it('löst den Winkel so, dass die Parabel das Ziel trifft', () => {
@@ -105,7 +130,15 @@ describe('Timing', () => {
     calibration.add(-300);
     expect(calibration.offsetMs).toBe(25);
     expect(new Calibration(JSON.parse(JSON.stringify(calibration))).offsetMs).toBe(25);
-    expect(new Calibration(Array(20).fill(120)).offsetMs).toBe(60);
+    expect(new Calibration(Array(20).fill(120)).offsetMs).toBe(40);
+  });
+
+  it('bestraft nach dem Ausgleich niemanden, der genau bei Grün loslässt, und lernt schnell um', () => {
+    for (const calibration of [-40, 40]) expect(evaluateTiming(1000, calibration, 10, ASSISTS.normal)).toMatchObject({ effectiveMs: 0, errorMs: 0 });
+    expect(evaluateTiming(1050, 40, 10, ASSISTS.normal).errorMs).toBe(10);
+    const calibration = new Calibration(Array(9).fill(35));
+    for (let i = 0; i < 5; i += 1) calibration.add(0);
+    expect(calibration.offsetMs).toBe(0);
   });
 });
 

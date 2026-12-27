@@ -54,6 +54,8 @@ interface SideView {
 
 /** So lange nach dem Wechsel zählt ein Tipp noch nicht als Vorspulen. */
 const SKIP_AFTER_MS = 600;
+/** Nach der eigenen Aufnahme liegt der letzte Einschlag schon zurück. */
+const QUIET_SKIP_AFTER_MS = 150;
 
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
@@ -98,6 +100,8 @@ export class Hud {
   private readonly toastSub: HTMLElement;
   private readonly skip: HTMLButtonElement;
   private skippableSince = 0;
+  private canSkip = false;
+  private skipWait = 0;
   private readonly bank: HTMLButtonElement;
   private readonly card: HTMLElement;
   private readonly history: HTMLElement;
@@ -318,14 +322,17 @@ export class Hud {
     this.coach.style.setProperty('--done', String(content.step / content.of));
   }
 
-  setSkippable(on: boolean): void {
-    if (on && this.skip.hidden) this.skippableSince = performance.now();
-    this.skip.hidden = !on;
+  /** `quiet` lässt nur den Tipp auf die Scheibe zu. Für eine kurze Pause lohnt kein Knopf, er würde nur flackern. */
+  setSkippable(on: boolean, quiet = false): void {
+    if (on && !this.canSkip) this.skippableSince = performance.now();
+    this.canSkip = on;
+    this.skipWait = quiet ? QUIET_SKIP_AFTER_MS : SKIP_AFTER_MS;
+    this.skip.hidden = !on || quiet;
   }
 
   /** Auch ein Tipp auf die Scheibe spult vor. Gleich nach dem eigenen Wurf wäre er aber noch keiner. */
   get isSkippable(): boolean {
-    return !this.skip.hidden && performance.now() - this.skippableSince > SKIP_AFTER_MS;
+    return this.canSkip && performance.now() - this.skippableSince > this.skipWait;
   }
 
   /** `key` verhindert, dass dieselbe Karte neu aufgebaut wird und den Fokus verliert. */

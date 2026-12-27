@@ -29,6 +29,7 @@ export default defineConfig({
   // Relative Pfade, damit das Spiel auch in einem Unterordner läuft (z. B. GitHub Pages).
   base: './',
   plugins: [offline()],
+  define: { __FASSUNG__: JSON.stringify((process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)) },
   server: {
     host: '0.0.0.0',
     port: 4173

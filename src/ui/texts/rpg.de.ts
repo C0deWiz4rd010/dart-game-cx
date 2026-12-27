@@ -91,7 +91,7 @@ export const rpgDe = {
     look: 'Aussehen ändern',
     favourite: 'Lieblingspfeil',
     noFavourite: 'Noch keiner',
-    throws: (n: number) => `${n.toLocaleString('de')} Würfe`,
+    throws: (n: number) => (n === 1 ? '1 Wurf' : `${n.toLocaleString('de')} Würfe`),
     values: 'Werte mit diesem Pfeil',
     skills: 'Fertigkeiten',
     skillOf: (n: number) => `${n} von 6`

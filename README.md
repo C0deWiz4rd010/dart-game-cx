@@ -74,6 +74,7 @@ npm run build      # fertige Seite in dist/
 | Adresse | Wozu |
 |---|---|
 | `?debug` | Bildzeit, Zeichenaufrufe, Speicher, Trefferwolke |
+| `?messen` | Fährt rund 90 Sekunden selbst durch das Spiel und zeigt die Bildzeiten als Text zum Kopieren, danach auf Wunsch ein Wurfprotokoll. Spielt auf einer Kopie des Spielstands und verschickt nichts |
 | `?vitrine` | Alle Modelle drehen und vergleichen |
 | `?halle` | Jedes Match in der Stadthalle |
 

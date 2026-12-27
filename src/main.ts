@@ -4,6 +4,7 @@ import './styles/hud.css';
 import './styles/screens.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';
+import { isMeasuring } from './game/save/SaveStore';
 import { watchLoading } from './ui/loading';
 import { de } from './ui/strings.de';
 
@@ -13,16 +14,29 @@ if (!root) {
   throw new Error('App root not found');
 }
 
-watchLoading();
-
-if (new URLSearchParams(window.location.search).has('vitrine')) {
-  void import('./ui/debug/showcase').then(({ openShowcase }) => openShowcase(root));
-} else {
+const start = (host: HTMLElement): GameApp | null => {
   try {
-    new GameApp(root).mount();
+    const app = new GameApp(host);
+    app.mount();
+    return app;
   } catch (error) {
     // Fast immer fehlt WebGL, etwa in sehr alten Browsern.
     console.error(error);
     window.ladefehler(de.graphics.missing);
+    return null;
   }
+};
+
+watchLoading();
+
+if (new URLSearchParams(window.location.search).has('vitrine')) {
+  void import('./ui/debug/showcase').then(({ openShowcase }) => openShowcase(root));
+} else if (isMeasuring()) {
+  void import('./ui/debug/measure').then(({ runMeasurement, watchTextures }) => {
+    watchTextures();
+    const app = start(root);
+    if (app) void runMeasurement(app.measurePort());
+  });
+} else {
+  start(root);
 }

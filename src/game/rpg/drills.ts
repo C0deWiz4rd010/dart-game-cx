@@ -30,17 +30,20 @@ const FADE = 0.983;
 export const ENOUGH_THROWS = 12;
 
 /** Merkt sich, was einen Wurf vom Ziel weggebracht hat. `finishing` ist ein vergebener Schlusswurf, `tired` langes Halten. */
-export const withFault = (old: Faults | undefined, { swayMm, timingMm, residualMm }: Pick<ThrowBreakdown, 'swayMm' | 'timingMm' | 'residualMm'>, { finishing = false, tired = false } = {}): Faults => {
+export const withFault = (old: Faults | undefined, { swayMm, leftMm = swayMm, timingMm, residualMm }: Pick<ThrowBreakdown, 'swayMm' | 'leftMm' | 'timingMm' | 'residualMm'>, { finishing = false, tired = false } = {}): Faults => {
   const faded = { throws: 0, spread: 0, sway: 0, timing: 0, finish: 0, tired: 0, ...old };
   for (const key of Object.keys(faded) as (keyof Faults)[]) faded[key] *= FADE;
   faded.throws += 1;
   faded.spread += Math.hypot(residualMm.x, residualMm.y);
-  faded.sway += Math.hypot(swayMm.x, swayMm.y);
+  faded.sway += Math.hypot(leftMm.x, leftMm.y);
   faded.timing += Math.abs(timingMm);
   if (finishing) faded.finish += 1;
   if (tired) faded.tired += 1;
   return faded;
 };
+
+/** Übliche Abweichung je Ursache in mm, gemessen an den Musterspielern aus tools/balance. Erst geteilt dadurch lassen sie sich vergleichen, Schwanken wäre sonst fast immer am größten. */
+const USUAL_MM = { spread: 5, sway: 10, timing: 9 };
 
 /** Grund für Lottes Rat, zum Nachschlagen im Text. */
 export type Advice = { id: SkillId; why: keyof Faults | 'lowest' };
@@ -60,7 +63,7 @@ export const advise = (rpg: RpgState): Advice | null => {
     const quick: SkillId = open(rpg, 'timing') && skillLevel(rpg, 'timing') <= skillLevel(rpg, 'arm') ? 'timing' : 'arm';
     const causes = ([['spread', 'auge'], ['sway', 'ruhe'], ['timing', quick]] as const).filter(([, id]) => open(rpg, id));
     if (causes.length > 0) {
-      const [why, id] = causes.reduce((best, now) => (faults[now[0]] > faults[best[0]] ? now : best));
+      const [why, id] = causes.reduce((best, now) => (faults[now[0]] / USUAL_MM[now[0]] > faults[best[0]] / USUAL_MM[best[0]] ? now : best));
       return { id, why };
     }
   }

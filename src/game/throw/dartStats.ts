@@ -27,7 +27,10 @@ export const TUNING = {
   referenceWeightG: 23,
   angleRadPerMs: -8e-5,
   speedPerMs: -3e-4,
-  maxEffectiveMs: 120
+  maxEffectiveMs: 120,
+  // Jenseits davon streut der Dart. Sonst wäre viel zu frühes Loslassen mit tieferem Ziel genauer als der Ring.
+  scatterMmPerMs: 0.45,
+  maxScatterMm: 32
 } as const;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));

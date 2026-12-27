@@ -49,3 +49,58 @@
   background: rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
+
+.measure,
+.measure__now,
+.measure__stop {
+  position: fixed;
+  z-index: 60;
+}
+
+.measure__now {
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 0.4rem);
+  translate: -50% 0;
+  width: max-content;
+  max-width: 94vw;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.measure__stop {
+  right: 0.6rem;
+  top: calc(env(safe-area-inset-top) + 4.3rem);
+}
+
+.measure {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 1rem);
+  overflow: auto;
+  background: #17120e;
+  color: #f4ead8;
+}
+
+.measure h2,
+.measure p {
+  margin: 0;
+}
+
+.measure textarea {
+  flex: 1;
+  min-height: 8rem;
+  font: 12px/1.45 Consolas, monospace;
+}
+
+.measure__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

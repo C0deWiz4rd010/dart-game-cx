@@ -27,21 +27,33 @@ export const PLAYERS: readonly Player[] = [
   { id: 'gut', aimMm: 6, timingMs: 28, swayLeft: 0.6 }
 ];
 
-const throwAt = (aim: PointMm, dart: DartStats, player: Player, assistId: AssistId, key: DartKey) => {
+/** Drei Stufen für die Karriere. Der mittlere liegt dazwischen, ist also doppelt geschätzt. */
+export const HUMANS: readonly Player[] = [PLAYERS[0], { id: 'mittel', aimMm: 11, timingMs: 45, swayLeft: 0.8 }, PLAYERS[1]];
+
+/** `ring` lässt am Ringschluss los, `early` lange davor und gleicht den Versatz beim Zielen aus. Das darf sich nie lohnen. */
+export type Strategy = 'ring' | 'early';
+const EARLY_MS = { mean: 640, spread: 80, min: 420, max: 840 };
+
+const holdOf = (player: Player, strategy: Strategy, roll: number): number =>
+  strategy === 'early'
+    ? Math.min(Math.max(EARLY_MS.mean + roll * EARLY_MS.spread, EARLY_MS.min), EARLY_MS.max)
+    : Math.max(ABORT_BEFORE_MS, FIRST_RING_MS + roll * player.timingMs);
+
+export const throwAt = (aim: PointMm, dart: DartStats, player: Player, assistId: AssistId, key: DartKey, strategy: Strategy = 'ring') => {
   const assist = ASSISTS[assistId];
   const human = streamFor(key, 'mood');
   const at = { x: aim.x + human.gauss() * player.aimMm, y: aim.y + human.gauss() * player.aimMm };
-  const holdMs = Math.max(ABORT_BEFORE_MS, FIRST_RING_MS + human.gauss() * player.timingMs);
+  const holdMs = holdOf(player, strategy, human.gauss());
   const sway = swayAt(holdMs, throwParams(dart).swayMm * assist.sway * player.swayLeft, swayPhases(streamFor(key, 'sway')));
-  return resolveThrow({ aim: at, swayShown: sway, holdMs, calibrationMs: 0, dart, assist }, streamFor(key, 'skill')).point;
+  return resolveThrow({ aim: at, swayShown: sway, holdMs, calibrationMs: 0, dart, assist }, streamFor(key, 'skill'));
 };
 
 /** Mittlere Streuung je Achse mit dem Standarddart. Danach wählt der Spieler sein Ziel, mit jedem Set das gleiche. */
-const usualSpread = (player: Player, assist: AssistId, seed: number): number => {
+export const usualSpread = (player: Player, assist: AssistId, seed: number, strategy: Strategy = 'ring', lift = 0): number => {
   const throws = 2000;
   let sum = 0;
   for (let visit = 0; visit < throws; visit += 1) {
-    const p = throwAt({ x: 0, y: 0 }, BARREL_TYPES[0].stats, player, assist, { matchSeed: seed, leg: 0, visit, seat: 1, dart: 0 });
+    const p = throwAt({ x: 0, y: lift }, BARREL_TYPES[0].stats, player, assist, { matchSeed: seed, leg: 0, visit, seat: 1, dart: 0 }, strategy).point;
     sum += p.x * p.x + p.y * p.y;
   }
   return Math.sqrt(sum / (2 * throws));
@@ -68,7 +80,7 @@ export const measureSet = (dart: DartStats, player: Player, assist: AssistId, le
       for (const d of [0, 1, 2] as const) {
         const key: DartKey = { matchSeed, leg, visit, seat: 0, dart: d };
         const { aim } = chooseTarget({ rest: open.rest, dartsLeft: (DARTS_PER_VISIT - d) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
-        const settled = settleLanding(throwAt(aim, dart, player, assist, key), stuck, { bounce: ASSISTS[assist].bounce }, streamFor(key, 'settle'));
+        const settled = settleLanding(throwAt(aim, dart, player, assist, key).point, stuck, { bounce: ASSISTS[assist].bounce }, streamFor(key, 'settle'));
         if (settled.kind === 'stuck') stuck.push(settled.point);
         const step = applyDart(cfg, open, toScoredDart(settled));
         open = step.visit;

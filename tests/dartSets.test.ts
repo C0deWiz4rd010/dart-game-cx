@@ -102,7 +102,8 @@ describe('Balance der Dart-Sets', () => {
   it.each(PLAYERS.flatMap((player) => BALANCED_ASSISTS.map((assist) => [player.id, assist, player] as const)))(
     '%s mit Hilfe %s: alle Sets liegen eng beieinander',
     (_, assist, player) => {
-      const column = measureColumn(player, assist, 500, 77);
+      // Mit weniger Legs ist der Zufall beim schwachen Spieler größer als der Unterschied der Sets.
+      const column = measureColumn(player, assist, 1000, 77);
       columns.push(column);
       expect(column.band).toBeLessThan(MAX_BAND);
     }

@@ -157,9 +157,17 @@ export class SaveStore {
 }
 
 /** Schon der Zugriff auf localStorage kann in gesperrten Browsern einen Fehler werfen. */
+/** Die Messung mit `?messen` spielt auf einer Kopie, der echte Stand bleibt unberührt. */
+const copyOf = (from: KeyValue): KeyValue => {
+  const own = new Map<string, string>();
+  return { getItem: (key) => own.get(key) ?? from.getItem(key), setItem: (key, value) => void own.set(key, value) };
+};
+
+export const isMeasuring = (): boolean => new URLSearchParams(window.location.search).has('messen');
+
 export const browserStorage = (): KeyValue | null => {
   try {
-    return window.localStorage;
+    return isMeasuring() ? copyOf(window.localStorage) : window.localStorage;
   } catch {
     return null;
   }

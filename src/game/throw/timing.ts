@@ -20,21 +20,26 @@ export interface TimingResult {
   errorMs: number;
   /** Was davon nach Zeitfenster und Hilfe noch wirkt. */
   effectiveMs: number;
+  /** Was über die Obergrenze hinausgeht. Es verreißt den Dart, statt ihn immer gleich weit zu versetzen. */
+  excessMs: number;
   ringIndex: number;
 }
 
 export const evaluateTiming = (holdMs: number, calibrationMs: number, windowMs: number, assist: Assist): TimingResult => {
   const ringIndex = Math.max(Math.round((holdMs - FIRST_RING_MS) / RING_EVERY_MS), 0);
   const rawMs = holdMs - (FIRST_RING_MS + ringIndex * RING_EVERY_MS);
-  const errorMs = rawMs - calibrationMs;
-  const beyond = Math.min(Math.max(Math.abs(errorMs) - windowMs * assist.window, 0), TUNING.maxEffectiveMs);
-  return { rawMs, errorMs, effectiveMs: beyond === 0 ? 0 : Math.sign(errorMs) * beyond * assist.timing, ringIndex };
+  // Der Ausgleich hilft nur. Wer genau bei Grün loslässt, wird nicht für frühere Würfe bestraft.
+  const errorMs = Math.abs(rawMs) < Math.abs(rawMs - calibrationMs) ? rawMs : rawMs - calibrationMs;
+  const over = Math.max(Math.abs(errorMs) - windowMs * assist.window, 0);
+  const beyond = Math.min(over, TUNING.maxEffectiveMs);
+  return { rawMs, errorMs, effectiveMs: beyond === 0 ? 0 : Math.sign(errorMs) * beyond * assist.timing, excessMs: (over - beyond) * assist.timing, ringIndex };
 };
 
-const MAX_SAMPLES = 20;
+/** Wenige Würfe, damit der Ausgleich schnell nachlässt, wenn jemand es besser macht. */
+const MAX_SAMPLES = 9;
 const MIN_SAMPLES = 5;
 const MAX_SAMPLE_MS = 150;
-const MAX_OFFSET_MS = 60;
+const MAX_OFFSET_MS = 40;
 
 /** Gleicht die feste Verzögerung von Gerät und Person aus, je Eingabeart getrennt. */
 export class Calibration {
