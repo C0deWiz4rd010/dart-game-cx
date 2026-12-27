@@ -1,0 +1,122 @@
+{
+  "id": "jule",
+  "name": "Jule Sprint",
+  "legScale": 0.87,
+  "armScale": 0.96,
+  "handScale": 1.06,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.13,
+      0.1
+    ],
+    "waist": [
+      0.104,
+      0.086
+    ],
+    "hips": [
+      0.13,
+      0.11
+    ],
+    "neck": 0.043,
+    "shoulder": 0.054
+  },
+  "limbs": {
+    "upper": [
+      0.045,
+      0.037
+    ],
+    "fore": [
+      0.037,
+      0.026
+    ],
+    "thigh": [
+      0.084,
+      0.0585
+    ],
+    "shin": [
+      0.058,
+      0.0405
+    ]
+  },
+  "head": {
+    "r": [
+      0.128,
+      0.138,
+      0.14
+    ],
+    "jaw": [
+      0.096,
+      0.096,
+      0.084
+    ],
+    "nose": {
+      "len": 0.02,
+      "r": 0.0152,
+      "drop": 0.004
+    },
+    "cheeks": [
+      0.036,
+      0.03,
+      0.028
+    ],
+    "ears": 0.88,
+    "chin": [
+      0.028,
+      0.028,
+      0.024
+    ],
+    "brow": 0.011
+  },
+  "waistline": 0.905,
+  "blush": 0.75,
+  "hair": "dutt",
+  "face": [],
+  "outfit": "renntrikot",
+  "accessories": [
+    "stirnband"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#efc3a4",
+    "shirt": "#7c5cc4",
+    "vest": "#444444",
+    "trousers": "#23242c",
+    "shoes": "#e9e4d6",
+    "hair": "#b5502e",
+    "trim": "#f4efe4",
+    "accent": "#f0b429",
+    "iris": "#4f8a4f"
+  },
+  "height": 1.68,
+  "hand": "right",
+  "throwClip": "throwHard",
+  "armSpread": 3,
+  "features": {
+    "eye": [
+      0.0265,
+      0.03
+    ],
+    "iris": "#4f8a4f",
+    "brow": {
+      "w": 0.046,
+      "thick": 0.0098,
+      "y": 0.058,
+      "color": "#8a3d22"
+    },
+    "lashes": true,
+    "lip": "#b5524a",
+    "freckles": 0.85,
+    "mouthY": -0.063,
+    "mouthW": 0.067,
+    "eyeX": 0.052
+  },
+  "kinds": {
+    "trousers": "knit",
+    "shoes": "cotton",
+    "shirt": "knit"
+  },
+  "shoe": "sneaker"
+}

@@ -1,28 +1,33 @@
 import bruno from './figures/bruno.json';
+import gerda from './figures/gerda.json';
 import heinz from './figures/heinz.json';
+import joerg from './figures/joerg.json';
+import jule from './figures/jule.json';
 import kalle from './figures/kalle.json';
 import lotte from './figures/lotte.json';
 import mia from './figures/mia.json';
+import paul from './figures/paul.json';
 import rex from './figures/rex.json';
+import ronny from './figures/ronny.json';
 import selma from './figures/selma.json';
+import uwe from './figures/uwe.json';
 import { postureFor } from './posture';
 import type { FigureSpec } from './types';
 
-type Id = 'kalle' | 'mia' | 'bruno' | 'heinz' | 'selma' | 'rex' | 'lotte';
+type Id = 'kalle' | 'mia' | 'bruno' | 'heinz' | 'selma' | 'rex' | 'lotte' | 'paul' | 'jule' | 'uwe' | 'joerg' | 'gerda' | 'ronny';
 /** Dieselben Dateien liest Blender beim Bauen der Modelle. Jede Figur steht und geht auf ihre Art, auch in der Kneipe. */
-export const FIGURES = Object.fromEntries(Object.entries({ kalle, mia, bruno, heinz, selma, rex, lotte }).map(([id, spec]) => [id, { ...spec, posture: postureFor(id, id) }])) as unknown as Record<Id, FigureSpec>;
+export const FIGURES = Object.fromEntries(Object.entries({ kalle, mia, bruno, heinz, selma, rex, lotte, paul, jule, uwe, joerg, gerda, ronny }).map(([id, spec]) => [id, { ...spec, posture: postureFor(id) }])) as unknown as Record<Id, FigureSpec>;
 export type FigureId = keyof typeof FIGURES;
 
-/** Wer dort steht: eine Figur, auf Wunsch umgefärbt. Turniergäste und Rückkehrer sind solche Varianten. */
+/** Wer dort steht: eine Figur, auf Wunsch umgefärbt. Wer nach einer Niederlage wiederkommt, trägt andere Farben. */
 export interface Guise {
-  /** Eigene Kennung eines Turniergasts. */
   id?: string;
   baseId: string;
   palette: FigureSpec['palette'];
 }
 
 /** `null` bei unbekannter Figur. Nicht genannte Farben bleiben die der Figur. */
-export const dressed = ({ id, baseId, palette }: Guise): FigureSpec | null => {
+export const dressed = ({ baseId, palette }: Guise): FigureSpec | null => {
   const spec = (FIGURES as Record<string, FigureSpec | undefined>)[baseId];
-  return spec ? { ...spec, palette: { ...spec.palette, ...palette }, posture: postureFor(id, baseId) } : null;
+  return spec ? { ...spec, palette: { ...spec.palette, ...palette }, posture: postureFor(baseId) } : null;
 };

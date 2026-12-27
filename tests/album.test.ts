@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, CARD_IDS, albumOf, cardById, cardMatch, cardNews, cardOpponent, isStageOpen, knowledge, quirksOf, recordOf, rimOf, rivalShare, withMeeting, withVisit } from '../src/game/album/rivals';
+import { STAGES, CARD_IDS, albumOf, cardById, cardMatch, cardNews, cardOpponent, isStageOpen, knowledge, knownRivals, quirksOf, recordOf, rimOf, rivalShare, withMeeting, withVisit } from '../src/game/album/rivals';
 import { RARITIES, isCollected, rarityOf, setShare, throwersOf } from '../src/game/album/sets';
 import { emptyRecord, parseAlbum } from '../src/game/album/state';
 import { COINS, UNLOCKS, bookById, matchOf } from '../src/game/career/career';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
+import { GUEST_RIVALS, RIVALS } from '../src/game/ai/roster';
+import { nerveLevel } from '../src/game/ai/nerves';
+import { FIGURES, type FigureId } from '../src/game/characters/figures';
+import { parseChoice } from '../src/game/save/setupChoice';
+import { de } from '../src/ui/strings.de';
 import { albumDe } from '../src/ui/texts/album.de';
 
 const DAY = '2026-12-26';
@@ -36,6 +41,18 @@ describe('Album der Gegner', () => {
     expect(recordOf(save, 'heinz')).toMatchObject({ met: 4, won: 3, lost: 1, stages: [3, 0, 0] });
     expect(knowledge(recordOf(save, 'mia'))).toBe(1);
     expect(knowledge(recordOf(save, 'rex'))).toBe(0);
+  });
+
+  it('frei fordern kann man die Stammgäste und jeden Gast, den man schon getroffen hat', () => {
+    expect(knownRivals(defaultSave()).map(({ id }) => id)).toEqual(RIVALS.map(({ id }) => id));
+    expect(knownRivals(saveWith('uwe', { met: 1 })).map(({ id }) => id)).toEqual(['heinz', 'mia', 'kalle', 'uwe', 'bruno', 'selma', 'rex']);
+    // Wer frei gewählt wurde, steht nach dem Neuladen noch da und tritt mit eigener Figur an.
+    expect(parseChoice({ opponent: 'uwe' }).opponent).toBe('uwe');
+    for (const { id } of GUEST_RIVALS) {
+      expect(FIGURES[id as FigureId].id).toBe(id);
+      expect(de.rivals[id].title.length, id).toBeLessThan(40);
+      expect(nerveLevel(id)).toBeGreaterThan(0);
+    }
   });
 
   it('merkt sich Bilanz und Bestmarken, unbekannte Kennungen nicht', () => {

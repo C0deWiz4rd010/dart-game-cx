@@ -94,6 +94,12 @@ export const de = {
     bruno: { title: 'Schmied mit Nervenflattern', text: 'Stark im Punkten. Auf das letzte Doppel zittert ihm die Hand.' },
     selma: { title: 'Rechnet jeden Wurf aus', text: 'Kühl, genau, immer gleich gut. Fehler macht sie selten, Pausen nie.' },
     rex: { title: 'Der Star des Abends', text: 'Wird besser, je enger es wird. Und das weiß er auch.' },
+    paul: { title: 'Der kleine Bruder', text: 'Hat vierzig Jahre heimlich geübt. Trifft gut, solange niemand hinsieht.' },
+    jule: { title: 'Immer im Sprint', text: 'Wirft schnell und verliert ungern. Wird eher besser, wenn es knapp ist.' },
+    uwe: { title: 'Kommt wegen der Frikadellen', text: 'Mal fallen alle Neune, mal keiner. Hält eisern auf die Triple 20.' },
+    joerg: { title: 'Trägt Klaviere, wirft Darts', text: 'Viel Kraft und viel Ruhe. Nur beim Absetzen auf dem Doppel wird er vorsichtig.' },
+    gerda: { title: 'Hüterin der Vereinskasse', text: 'Rechnet nach, wirft gleichmäßig und regt sich nie auf.' },
+    ronny: { title: 'Der nächste Rex, sagt er', text: 'Glänzt, wenn es läuft. Unter Druck denkt er zuerst an die Frisur.' },
     lotte: { title: 'Chefin der Strike Zone', text: 'War dreimal Meisterin. Heute führt sie die Spielhalle und trainiert, wer sich traut.' },
     dartomat: { title: 'Der Automat persönlich', text: 'Wirft aus der Klappe, zählt selbst mit und hält sich für unschlagbar.' }
   } as Record<string, { title: string; text: string }>,

@@ -1,4 +1,5 @@
-import { RIVALS } from '../../game/ai/roster';
+import type { RivalSpec } from '../../game/ai/roster';
+import { knownRivals } from '../../game/album/rivals';
 import { button, chips, h, textField, toggleField } from '../dom';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
@@ -13,9 +14,9 @@ import { isFair, namesOf, requestOf, type SetupChoice } from './setup';
 const NO_FACE: Partial<Record<string, PictureId>> = { guest: 'duell', solo: 'ziel' };
 
 /** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
-export const opponentPicker = (value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
+export const opponentPicker = (rivals: readonly RivalSpec[], value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
   const entries: [string, string, string][] = [
-    ...RIVALS.map(({ id, name, strength }): [string, string, string] => [id, name, `Ø ${strength}`]),
+    ...rivals.map(({ id, name, strength }): [string, string, string] => [id, name, `Ø ${strength}`]),
     ['guest', de.setup.guest, de.setup.guestNote],
     ...(solo ? [['solo', de.setup.solo, de.setup.soloNote] as [string, string, string]] : [])
   ];
@@ -40,9 +41,10 @@ export const fairField = (choice: SetupChoice, people: number): HTMLElement =>
 
 export const createOpponents = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.setup;
+  const known = (): RivalSpec[] => knownRivals(app.save);
   const details = (): Node[] => {
     const { owner, guest } = app.save;
-    const rival = RIVALS.find(({ id }) => id === choice.opponent);
+    const rival = known().find(({ id }) => id === choice.opponent);
     const text = rival ? de.rivals[rival.id] : null;
     return [
       ...(text ? [h('div', { class: 'bio' }, h('strong', {}, text.title), h('p', {}, text.text), nerveBadge(choice.opponent))] : []),
@@ -68,12 +70,12 @@ export const createOpponents = (router: Router, app: AppPort, choice: SetupChoic
       const pick = (id: string): void => {
         choice.opponent = id;
         box.replaceChildren(...details());
-        app.preview(RIVALS.some((rival) => rival.id === id) ? id : null);
+        app.preview(known().some((rival) => rival.id === id) ? id : null);
       };
       const play = button(t.play, () => app.play(requestOf(choice, namesOf(app.save))), 'primary');
       play.classList.add('sticky');
-      return [opponentPicker(choice.opponent, pick), box, play];
+      return [opponentPicker(known(), choice.opponent, pick), box, play];
     },
-    { onEnter: () => app.preview(RIVALS.some((rival) => rival.id === choice.opponent) ? choice.opponent : null) }
+    { onEnter: () => app.preview(known().some((rival) => rival.id === choice.opponent) ? choice.opponent : null) }
   );
 };

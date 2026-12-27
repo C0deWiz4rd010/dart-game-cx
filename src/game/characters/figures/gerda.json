@@ -1,0 +1,121 @@
+{
+  "id": "gerda",
+  "name": "Gerda Pfennig",
+  "legScale": 0.73,
+  "armScale": 0.91,
+  "handScale": 1.04,
+  "footScale": 1.13,
+  "torso": {
+    "chest": [
+      0.148,
+      0.122
+    ],
+    "waist": [
+      0.15,
+      0.128
+    ],
+    "hips": [
+      0.168,
+      0.142
+    ],
+    "neck": 0.046,
+    "shoulder": 0.055
+  },
+  "limbs": {
+    "upper": [
+      0.05,
+      0.042
+    ],
+    "fore": [
+      0.041,
+      0.028
+    ],
+    "thigh": [
+      0.092,
+      0.063
+    ],
+    "shin": [
+      0.06,
+      0.044
+    ]
+  },
+  "head": {
+    "r": [
+      0.126,
+      0.136,
+      0.136
+    ],
+    "jaw": [
+      0.106,
+      0.1,
+      0.086
+    ],
+    "nose": {
+      "len": 0.024,
+      "r": 0.0178,
+      "drop": 0
+    },
+    "cheeks": [
+      0.044,
+      0.036,
+      0.036
+    ],
+    "ears": 0.9,
+    "chin": [
+      0.034,
+      0.03,
+      0.024
+    ],
+    "brow": 0.011
+  },
+  "waistline": 0.895,
+  "blush": 0.7,
+  "hair": "dauerwelle",
+  "face": [],
+  "outfit": "twinset",
+  "accessories": [
+    "katzenbrille",
+    "perlen"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#eebfa0",
+    "shirt": "#f1ead9",
+    "vest": "#8a3b52",
+    "trousers": "#4a4452",
+    "shoes": "#3a2a2c",
+    "hair": "#a99a92",
+    "trim": "#d9b25e",
+    "accent": "#2f7f79",
+    "iris": "#5a7a8a"
+  },
+  "height": 1.5,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 4,
+  "features": {
+    "eye": [
+      0.0248,
+      0.0262
+    ],
+    "iris": "#5a7a8a",
+    "brow": {
+      "w": 0.043,
+      "thick": 0.0082,
+      "y": 0.055,
+      "color": "#8a7d76"
+    },
+    "lashes": true,
+    "lip": "#b03a4a",
+    "wrinkles": true,
+    "mouthY": -0.067,
+    "mouthW": 0.06,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather"
+}

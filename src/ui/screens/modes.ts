@@ -1,4 +1,4 @@
-import { RIVALS } from '../../game/ai/roster';
+import { knownRivals } from '../../game/album/rivals';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, COUNT_UP_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT, arcadeModeFormat } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, MatchFormat, ModeId } from '../../game/flow/modeEngine';
 import { LEAGUE } from '../../game/career/league';
@@ -49,7 +49,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
   };
   /** Am Automaten steht der zuletzt gewählte Gegner im Bild. */
   const shown = (): string | null => {
-    if (!isSoft()) return RIVALS.some(({ id }) => id === opponent()) ? opponent() : null;
+    if (!isSoft()) return knownRivals(app.save).some(({ id }) => id === opponent()) ? opponent() : null;
     const { kind, rivals } = crewFor(choice.arcade.crew, need());
     return kind === 'rivals' && mode() !== 'practice' ? rivals[rivals.length - 1] : null;
   };
@@ -86,7 +86,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
           stage();
           box.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
         };
-        box.replaceChildren(...(against ? [opponentPicker(opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []), fairField(choice, against && choice.opponent === 'guest' ? 2 : 1), guide(mode()));
+        box.replaceChildren(...(against ? [opponentPicker(knownRivals(app.save), opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []), fairField(choice, against && choice.opponent === 'guest' ? 2 : 1), guide(mode()));
         centreChecked(box.querySelector<HTMLElement>('.rivals'));
       };
       const fillSoft = (): void => {

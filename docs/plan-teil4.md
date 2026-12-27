@@ -128,7 +128,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 3. Neue Bewegungen im gemeinsamen Skelett: Faust, Kopfschütteln, Handtuch, Zuprosten, Einmarsch, Klatschen. `clips.glb` bleibt unter 600 KB.
 4. Mehr Auswahl beim eigenen Avatar: zwei Köpfe, vier Frisuren, drei Outfits, drei Accessoires.
 
-### L. Sechs Turniergäste bekommen eigene Körper
+### ✅ L. Sechs Turniergäste bekommen eigene Körper
 Paul, Jule, Uwe, Jörg, Gerda und Ronny sind heute umgefärbte Kopien. Jede Person bekommt ein eigenes Modell, Porträt, Haltung, Wurfstil, Sprüche und Nervenkostüm.
 
 ### M. Sechs ganz neue Personen (eigene Erfindungen)
@@ -223,7 +223,7 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
    - Leben: Die Straßenbahn fährt vorbei und wirft Licht in den Raum, Leute mit Schirm und Hund, Fenster gegenüber gehen an und aus, eine Katze läuft übers Dach.
    - Überraschungen: Ein Gegner drückt sich vor dem Match die Nase platt, nach einem Turniersieg gibt es Feuerwerk, an der Litfaßsäule hängt das Plakat zum nächsten Turnier, bei Vollmond passiert etwas Seltenes.
    - Jeder Ort bekommt später seinen eigenen Blick, im Hafen zum Beispiel Schiffe und Leuchtturm. Grenzen: höchstens zwei Zeichenaufrufe je Fenster, „Weniger Bewegung“ hält alles an.
-2. Gäste reden miteinander, prosten, streiten, gratulieren und kommentieren dein letztes Match.
+2. Gäste reden miteinander, prosten (Bewegungen `toast` und `sitToast` liegen bereit), streiten, gratulieren und kommentieren dein letztes Match. Ab und zu sitzt auch einer der Turniergäste da, den du schon kennst (`pubGuests`).
 3. Ein Kneipenkater namens Bulli streift herum, schläft auf dem Tresen, lässt sich streicheln.
 4. Besondere Abende: Stromausfall mit Kerzen, Geburtstag, Quizabend, Fernsehen beim Palastturnier.
 5. Pokale, Fotos und Zeitungsausschnitte hängen sich nach deinen Erfolgen auf.

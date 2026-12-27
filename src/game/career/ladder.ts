@@ -1,4 +1,4 @@
-import { rivalById } from '../ai/roster';
+import { GUEST_RIVALS, rivalById } from '../ai/roster';
 import type { FigureSpec } from '../characters/types';
 import { x01Format } from '../flow/matchSetup';
 import type { MatchFormat } from '../flow/modeEngine';
@@ -52,16 +52,16 @@ const OPPONENTS: readonly OpponentSpec[] = [
   rival('bruno', [{ shirt: '#7d2424', trim: '#e8e2d4' }, { shirt: '#24506b', trim: '#d2a550' }]),
   rival('selma', [{ shirt: '#6b2f52', accent: '#2ac7b8' }, { shirt: '#23483a', accent: '#d2a550' }]),
   rival('rex', [{ vest: '#8f1f3d', trim: '#1f1a1c' }, { vest: '#2b4fa3', trim: '#f4efe4' }], 10),
-  { id: 'paul', name: 'Paul', baseId: 'heinz', strength: 38, dart: 'stammgast', outfits: [{ vest: '#3f4a5c', trim: '#2b3340', hair: '#8b7d6b', skin: '#d79c78' }, { vest: '#8a6a2f', trim: '#5e4820', hair: '#8b7d6b', skin: '#d79c78' }] },
-  { id: 'jule', name: 'Jule', baseId: 'mia', strength: 41, dart: 'drachenglut', outfits: [{ shirt: '#7c5cc4', trim: '#f4efe4', hair: '#b5502e', skin: '#efc3a4' }, { shirt: '#d9483b', trim: '#26221f', hair: '#b5502e', skin: '#efc3a4' }] },
-  { id: 'uwe', name: 'Uwe', baseId: 'kalle', strength: 43, dart: 'uhrwerk', outfits: [{ vest: '#4f4a7a', shirt: '#d5dbe0', hair: '#3a2c22' }, { vest: '#8a5a24', shirt: '#d5dbe0', hair: '#3a2c22' }] },
-  { id: 'joerg', name: 'Jörg', baseId: 'bruno', strength: 47, dart: 'haifischbecken', outfits: [{ shirt: '#4c6b3a', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }, { shirt: '#c07a2b', trim: '#26221f', hair: '#2b211b', skin: '#b9764e' }] },
-  { id: 'gerda', name: 'Gerda', baseId: 'selma', strength: 50, dart: 'waldlaeufer', outfits: [{ shirt: '#8a3b3b', vest: '#d8c9a8', hair: '#7a4b2a' }, { shirt: '#3b6a8a', vest: '#d8c9a8', hair: '#7a4b2a' }] },
-  { id: 'ronny', name: 'Ronny', baseId: 'rex', strength: 52, dart: 'nordlicht', outfits: [{ vest: '#8c939b', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }, { vest: '#2f7f79', trim: '#26221f', hair: '#c9a24a', skin: '#e6b394' }] }
+  rival('paul', [{ vest: '#8a6a2f', trim: '#5e4820', accent: '#35557a' }]),
+  rival('jule', [{ shirt: '#d9483b', trim: '#f4efe4', accent: '#35557a' }]),
+  rival('uwe', [{ shirt: '#3d7a4c', trousers: '#4a3a2c' }]),
+  rival('joerg', [{ trousers: '#3a5580', shirt: '#d9a441' }]),
+  rival('gerda', [{ vest: '#3b6a8a', accent: '#b8433a' }]),
+  rival('ronny', [{ shirt: '#33343c', trim: '#c98a3a', trousers: '#5b2f38' }])
 ];
 
-/** Gäste, die nur beim Turnier mitspielen. */
-export const CUP_GUESTS: readonly string[] = OPPONENTS.filter((entry) => entry.id !== entry.baseId).map((entry) => entry.id);
+/** Gäste, die zuerst nur beim Turnier mitspielen. */
+export const CUP_GUESTS: readonly string[] = GUEST_RIVALS.map(({ id }) => id);
 
 const GROWTH_PER_WIN = 4;
 const MAX_GROWTH = 20;

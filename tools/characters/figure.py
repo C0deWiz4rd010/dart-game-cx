@@ -5,6 +5,7 @@ import numpy as np
 
 import hand
 from detail import EMBLEMS, bumps, groove, inside_polygon, limit, ring, stitches, total
+from leute_teile import People
 from mehr import More
 from sdf import BIG, Field, Prim, ball, cone, euler, plane, unit, vec
 
@@ -48,7 +49,7 @@ def close_hand(spec, rig):
     return hand.Shape(rig.head["hand_R"], axes, spec.get("handScale", 1.0), spec["limbs"]["fore"][1])
 
 
-class Body(More):
+class Body(More, People):
     def __init__(self, spec, rig):
         self.s, self.rig = spec, rig
         self.lift = rig.head["hips"][2] - 0.8

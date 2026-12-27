@@ -31,8 +31,8 @@ describe('Haltung', () => {
   it('jede Figur hat eine, auch die Turniergäste', () => {
     for (const [id, spec] of Object.entries(FIGURES)) expect(spec.posture, id).toBe(dressed({ baseId: id, palette: {} })?.posture);
     for (const id of Object.keys(FIGURES)) expect(dressed({ baseId: id, palette: {} })?.posture, id).toBeDefined();
-    expect(dressed({ id: 'gerda', baseId: 'selma', palette: {} })?.posture).toBe('flink');
-    expect(dressed({ id: 'uwe', baseId: 'kalle', palette: {} })?.posture).toBe('gemuetlich');
+    expect(dressed({ baseId: 'gerda', palette: {} })?.posture).toBe('flink');
+    expect(dressed({ baseId: 'uwe', palette: {} })?.posture).toBe('gemuetlich');
   });
 
   it('beim Gehen rutscht kein Fuß und keiner versinkt im Boden', async () => {

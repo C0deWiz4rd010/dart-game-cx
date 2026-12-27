@@ -1,4 +1,4 @@
-import { RIVALS } from '../../game/ai/roster';
+import { knownRivals } from '../../game/album/rivals';
 import { GUEST_IDS } from '../../game/save/schema';
 import { chips, h, textField } from '../dom';
 import type { AppPort } from '../port';
@@ -16,7 +16,7 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?
       'fieldset',
       { class: 'rivals' },
       h('legend', { class: 'sr-only' }, t.crewHint),
-      ...RIVALS.map(({ id, name, strength }) => {
+      ...knownRivals(app.save).map(({ id, name, strength }) => {
         const input = h('input', {
           type: 'checkbox', name: 'crew', value: id, checked: crew.rivals.includes(id),
           onchange: () => {

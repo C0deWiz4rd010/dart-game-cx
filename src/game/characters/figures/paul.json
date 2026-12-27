@@ -1,0 +1,117 @@
+{
+  "id": "paul",
+  "name": "Paul Anker",
+  "legScale": 0.86,
+  "armScale": 0.99,
+  "handScale": 1.12,
+  "footScale": 1.218,
+  "torso": {
+    "chest": [
+      0.128,
+      0.1
+    ],
+    "chestY": 0.012,
+    "waist": [
+      0.108,
+      0.092
+    ],
+    "hips": [
+      0.116,
+      0.1
+    ],
+    "neck": 0.043,
+    "shoulder": 0.052
+  },
+  "limbs": {
+    "upper": [
+      0.042,
+      0.036
+    ],
+    "fore": [
+      0.036,
+      0.026
+    ],
+    "thigh": [
+      0.067,
+      0.05
+    ],
+    "shin": [
+      0.05,
+      0.0405
+    ]
+  },
+  "head": {
+    "r": [
+      0.118,
+      0.134,
+      0.142
+    ],
+    "jaw": [
+      0.088,
+      0.092,
+      0.09
+    ],
+    "jawZ": -0.008,
+    "nose": {
+      "len": 0.038,
+      "r": 0.0195,
+      "drop": -0.009
+    },
+    "ears": 1.22,
+    "chin": [
+      0.032,
+      0.032,
+      0.028
+    ],
+    "brow": 0.013
+  },
+  "waistline": 0.915,
+  "blush": 0.55,
+  "hair": "scheitel",
+  "face": [
+    "walross"
+  ],
+  "outfit": "pullunder",
+  "accessories": [
+    "fliege"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#d79c78",
+    "shirt": "#e9e4d6",
+    "vest": "#4d6a86",
+    "trousers": "#6b5a47",
+    "shoes": "#4a3526",
+    "hair": "#8b7d6b",
+    "trim": "#2b3340",
+    "accent": "#a5432e",
+    "iris": "#5b86ad"
+  },
+  "height": 1.66,
+  "hand": "left",
+  "throwClip": "throwCalm",
+  "armSpread": 1,
+  "features": {
+    "eye": [
+      0.0238,
+      0.0245
+    ],
+    "iris": "#5b7fa6",
+    "brow": {
+      "w": 0.05,
+      "thick": 0.0135,
+      "y": 0.0525,
+      "color": "#7d705f"
+    },
+    "wrinkles": true,
+    "mouthY": -0.074,
+    "mouthW": 0.068,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather"
+}

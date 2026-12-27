@@ -1,0 +1,120 @@
+{
+  "id": "joerg",
+  "name": "Jörg Wuchtig",
+  "legScale": 0.87,
+  "armScale": 1.09,
+  "handScale": 1.38,
+  "footScale": 1.42,
+  "torso": {
+    "chest": [
+      0.245,
+      0.158
+    ],
+    "chestZ": 1.135,
+    "waist": [
+      0.168,
+      0.134
+    ],
+    "hips": [
+      0.15,
+      0.126
+    ],
+    "neck": 0.082,
+    "shoulder": 0.095
+  },
+  "limbs": {
+    "upper": [
+      0.083,
+      0.067
+    ],
+    "biceps": 1.03,
+    "fore": [
+      0.068,
+      0.044
+    ],
+    "thigh": [
+      0.092,
+      0.069
+    ],
+    "shin": [
+      0.07,
+      0.054
+    ]
+  },
+  "head": {
+    "r": [
+      0.122,
+      0.134,
+      0.136
+    ],
+    "jaw": [
+      0.12,
+      0.106,
+      0.098
+    ],
+    "jawPower": 3.2,
+    "nose": {
+      "len": 0.028,
+      "r": 0.0225,
+      "drop": -0.001
+    },
+    "cheeks": [
+      0.03,
+      0.028,
+      0.024
+    ],
+    "ears": 1.02,
+    "chin": [
+      0.058,
+      0.038,
+      0.034
+    ],
+    "brow": 0.021
+  },
+  "waistline": 0.9,
+  "blush": 0.55,
+  "hair": "vokuhila",
+  "face": [],
+  "outfit": "latzhose",
+  "accessories": [],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#b9764e",
+    "shirt": "#e9e0cc",
+    "vest": "#444444",
+    "trousers": "#5a6b3e",
+    "shoes": "#4a3526",
+    "hair": "#2b211b",
+    "trim": "#c07a2b",
+    "accent": "#c07a2b",
+    "iris": "#4d2c18"
+  },
+  "height": 1.68,
+  "hand": "right",
+  "throwClip": "throwHard",
+  "armSpread": 10,
+  "features": {
+    "eye": [
+      0.0232,
+      0.0228
+    ],
+    "iris": "#4d2c18",
+    "brow": {
+      "w": 0.058,
+      "thick": 0.0185,
+      "y": 0.049,
+      "color": "#241b16"
+    },
+    "stubble": 0.6,
+    "mouthY": -0.067,
+    "mouthW": 0.081,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "denim"
+  },
+  "shoe": "leather",
+  "armHair": 0.4
+}

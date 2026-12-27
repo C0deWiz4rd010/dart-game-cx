@@ -1,0 +1,114 @@
+{
+  "id": "ronny",
+  "name": "Ronny Glanz",
+  "legScale": 0.95,
+  "armScale": 1.06,
+  "handScale": 1.14,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.152,
+      0.112
+    ],
+    "waist": [
+      0.106,
+      0.09
+    ],
+    "hips": [
+      0.118,
+      0.102
+    ],
+    "neck": 0.049,
+    "shoulder": 0.064
+  },
+  "limbs": {
+    "upper": [
+      0.049,
+      0.04
+    ],
+    "fore": [
+      0.04,
+      0.028
+    ],
+    "thigh": [
+      0.071,
+      0.052
+    ],
+    "shin": [
+      0.051,
+      0.041
+    ]
+  },
+  "head": {
+    "r": [
+      0.12,
+      0.132,
+      0.142
+    ],
+    "jaw": [
+      0.096,
+      0.096,
+      0.096
+    ],
+    "nose": {
+      "len": 0.031,
+      "r": 0.0168,
+      "drop": 0.002
+    },
+    "ears": 0.95,
+    "chin": [
+      0.036,
+      0.034,
+      0.034
+    ],
+    "brow": 0.014
+  },
+  "waistline": 0.91,
+  "blush": 0.5,
+  "hair": "wellen",
+  "face": [],
+  "outfit": "jeansjacke",
+  "accessories": [
+    "kette"
+  ],
+  "bobFace": 0.96,
+  "palette": {
+    "metal": "#f2cf6b",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#e6b394",
+    "shirt": "#5b7ba6",
+    "vest": "#f4efe4",
+    "trousers": "#2b2730",
+    "shoes": "#e6dcc8",
+    "hair": "#d9b45a",
+    "trim": "#efe6d2",
+    "accent": "#d2a550",
+    "iris": "#4b97cf"
+  },
+  "height": 1.78,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 4,
+  "features": {
+    "eye": [
+      0.0252,
+      0.0265
+    ],
+    "iris": "#4b97cf",
+    "brow": {
+      "w": 0.05,
+      "thick": 0.0115,
+      "y": 0.055,
+      "color": "#a8843a"
+    },
+    "stubble": 0.18,
+    "mouthY": -0.067,
+    "mouthW": 0.076,
+    "eyeX": 0.051
+  },
+  "kinds": {
+    "trousers": "leather"
+  },
+  "shoe": "leather"
+}

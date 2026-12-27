@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RIVALS } from '../src/game/ai/roster';
+import { RIVALS, rivalById } from '../src/game/ai/roster';
 import { newMedals } from '../src/game/album/medals';
 import {
   UNLOCKS, bookMatch, bookRecord, buy, canStartCup, careerConfig, isUnlocked, openMatches, startCup, withDaily, type CareerMatch
@@ -130,7 +130,8 @@ describe('Leiter', () => {
   it('jeder Gegner und Turniergast ist mit seiner Figur spielbar', () => {
     for (const id of [...RIVALS.map((r) => r.id), ...CUP_GUESTS]) {
       const opponent = opponentAt(id, 0);
-      expect(RIVALS.some((r) => r.id === opponent.baseId)).toBe(true);
+      expect(opponent.baseId).toBe(id);
+      expect(rivalById(id).strength).toBe(opponent.strength);
       const cfg = careerConfig({ id: 'x', kind: 'cup', opponent, format: { mode: 'x01', start: 301, out: 'double', legsToWin: 1 } }, LENA, 1);
       const seats = [cfg.seats[1]];
       const state = createMatch({ ...cfg, seats }, { engine: engineFor('x01'), planBotDart });

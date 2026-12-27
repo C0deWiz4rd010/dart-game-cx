@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mannerOf } from '../src/game/ai/manners';
-import { ARCADE_RIVALS, RIVALS } from '../src/game/ai/roster';
+import { EVERYONE } from '../src/game/ai/roster';
 import { CLIP_IDS, EXPRESSIONS, type Expression } from '../src/game/characters/types';
 import { CornerShow, PHOTO_MS, type CornerPort } from '../src/game/cornerShow';
 import type { VisitResult } from '../src/game/flow/turnShow';
@@ -8,7 +8,7 @@ import type { GameClock } from '../src/game/flow/GameClock';
 
 const visit = (score: number, more: Partial<VisitResult> = {}): VisitResult => ({ score, bust: false, won: false, ...more });
 const VISITS = [visit(180), visit(120), visit(70), visit(40), visit(10), visit(0, { bust: true }), visit(26, { missed: true }), visit(40, { won: true })];
-const IDS = [...RIVALS, ...ARCADE_RIVALS].map(({ id }) => id);
+const IDS = EVERYONE.map(({ id }) => id);
 
 describe('Manieren', () => {
   it('jede Aufnahme bekommt ein Gesicht, und keines bleibt ungenutzt', () => {

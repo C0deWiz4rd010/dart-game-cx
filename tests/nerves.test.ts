@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { CRACKS_AFTER, nerveLevel, nervesOf } from '../src/game/ai/nerves';
-import { ARCADE_RIVALS, RIVALS } from '../src/game/ai/roster';
+import { EVERYONE } from '../src/game/ai/roster';
 import { createMatch, type FlowDeps, type MatchState } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { DartKey } from '../src/game/rules/rng';
@@ -52,7 +52,7 @@ describe('Nerven der Gegner', () => {
   });
 
   it('hält sich in Grenzen und wirkt beim echten Wurf', () => {
-    for (const { id } of [...RIVALS, ...ARCADE_RIVALS]) for (const swing of [-30, 0, 20, 50]) for (const slips of [0, 3]) {
+    for (const { id } of EVERYONE) for (const swing of [-30, 0, 20, 50]) for (const slips of [0, 3]) {
       const { felt, spread, onDouble } = at(id, swing, swing > 0 ? 'max' : null, slips, 30);
       expect(felt, id).toBeGreaterThanOrEqual(0);
       expect(felt, id).toBeLessThanOrEqual(1);

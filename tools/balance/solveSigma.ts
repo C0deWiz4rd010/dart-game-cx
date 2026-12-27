@@ -1,4 +1,4 @@
-import { ARCADE_RIVALS, RIVALS, type RivalSpec } from '../../src/game/ai/roster';
+import { EVERYONE, type RivalSpec } from '../../src/game/ai/roster';
 import { SIGMA_TABLE } from '../../src/game/ai/skill';
 import { SOFT, STEEL, type BoardId, type BoardSpec } from '../../src/game/rules/board';
 import { measureAverage } from './simulateLegs';
@@ -36,5 +36,5 @@ export const run = (legs: number, boardId: BoardId = 'steel', part = '0/1'): voi
     const traits = { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'normal' } as const;
     report({ id: 'neutral', name: '', strength: average, sigmaMm: 0, softSigmaMm: 0, dart: '', traits }, 'Tabelle');
   }
-  for (const rival of [...RIVALS, ...ARCADE_RIVALS]) report(rival, rival.id);
+  for (const rival of EVERYONE) report(rival, rival.id);
 };

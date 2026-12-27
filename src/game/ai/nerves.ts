@@ -1,6 +1,6 @@
 import type { MatchState, Seat } from '../flow/matchFlow';
 import { loadOf } from '../flow/pressure';
-import { RIVALS, ARCADE_RIVALS, type RivalTraits } from './roster';
+import { EVERYONE, type RivalTraits } from './roster';
 
 /** `calm` nichts Besonderes, `cool` eiskalt trotz Druck, `tense` nervös, `lit` blüht auf, `angry` wütend und besser, `cracked` nach zwei Patzern eingebrochen. */
 export type NerveMood = 'calm' | 'cool' | 'tense' | 'lit' | 'angry' | 'cracked';
@@ -31,7 +31,7 @@ export const CRACKS_AFTER = 2;
 
 const ANGERS = ['max', 'big', 'finish'];
 
-const traitsOf = (id: string): RivalTraits | null => [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id)?.traits ?? null;
+const traitsOf = (id: string): RivalTraits | null => EVERYONE.find((entry) => entry.id === id)?.traits ?? null;
 
 /** Reine Rechnung aus dem Stand vor dem Dart. Ohne Druck im Match ist alles wie früher. */
 export const nervesOf = (state: MatchState, seat: Seat): Nerves => {

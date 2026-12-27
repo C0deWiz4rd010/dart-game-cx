@@ -38,6 +38,10 @@ export const POSTURES = {
   flink: { ...PLAIN, stoop: 4, chin: -3, sway: 1.5, bounce: 1.5, tempo: 1.08, calm: 1.1 },
   /** Rex, und auf Wunsch die eigene Figur: Brust raus. */
   stolz: { ...PLAIN, stoop: -12, chin: 1, arms: 5, sway: 3, tempo: 0.95, calm: 0.9 },
+  /** Jule: jederzeit startbereit. */
+  sportlich: { ...PLAIN, stoop: -4, chin: 1, arms: 2, sway: 2, bounce: 3, tempo: 1.14, calm: 1.2 },
+  /** Ronny: Kinn hoch, falls jemand fotografiert. */
+  geschniegelt: { ...PLAIN, stoop: -8, chin: -4, legs: 2, arms: 3, sway: 5, bounce: 1.5, tempo: 0.98, calm: 1.05 },
   laessig: { ...PLAIN, stoop: 6, chin: -5, legs: 2, sway: 5, bounce: 1.5, tempo: 0.92, calm: 0.85 },
   schuechtern: { ...PLAIN, stoop: 8, chin: 7, legs: -1, arms: -2, shoulders: 8, tempo: 0.95, calm: 1.15 },
   breitbeinig: { ...PLAIN, stoop: -2, legs: 8, arms: 8, sway: 7, tempo: 0.95, calm: 0.9 }
@@ -48,9 +52,11 @@ export type PostureId = keyof typeof POSTURES;
 export const OWN_POSTURES = ['laessig', 'stolz', 'schuechtern', 'breitbeinig'] as const satisfies readonly PostureId[];
 export type OwnPosture = (typeof OWN_POSTURES)[number];
 
-/** Turniergäste gehen wie die Figur, aus der sie gemacht sind, wenn sie keine eigene Haltung haben. */
-const OF: Record<string, PostureId> = { heinz: 'schlurfen', bruno: 'schrank', mia: 'wippen', kalle: 'gemuetlich', selma: 'kerze', gerda: 'flink', lotte: 'flink', rex: 'stolz' };
-export const postureFor = (id: string | undefined, baseId = id): PostureId | undefined => (id && OF[id]) || (baseId ? OF[baseId] : undefined);
+const OF: Record<string, PostureId> = {
+  heinz: 'schlurfen', bruno: 'schrank', mia: 'wippen', kalle: 'gemuetlich', selma: 'kerze', lotte: 'flink', rex: 'stolz',
+  paul: 'schuechtern', jule: 'sportlich', uwe: 'gemuetlich', joerg: 'schrank', gerda: 'flink', ronny: 'geschniegelt'
+};
+export const postureFor = (id: string): PostureId | undefined => OF[id];
 
 export const postureOf = (id: PostureId | null | undefined): Posture => (id ? POSTURES[id] : PLAIN);
 

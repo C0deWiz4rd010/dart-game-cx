@@ -20,7 +20,20 @@ export const talks: readonly Talk[] = [
   { who: ['selma', 'bruno'], lines: [[0, 'Dein Ellbogen wandert.'], [1, 'Der geht nur spazieren.']] },
   { who: ['rex', 'mia'], lines: [[0, 'Zugucken kostet nichts.'], [1, 'Verlieren auch nicht!']] },
   { who: ['rex', 'selma'], lines: [[0, 'Statistik ist was für Verlierer.'], [1, 'Dann lies mal deine.']] },
-  { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] }
+  { who: ['rex', 'bruno'], lines: [[0, 'Pass auf, gleich werd ich warm.'], [1, 'Das sagt die Heizung auch immer.']] },
+  { who: ['paul', 'heinz'], lines: [[0, 'Darf ich jetzt mitspielen?'], [1, 'Gleich, Paul. Gleich.']] },
+  { who: ['heinz', 'paul'], lines: [[0, 'Wo warst du heute Mittag?'], [1, 'Im Gartenhaus. Tomaten gießen.']] },
+  { who: ['paul', 'kalle'], lines: [[0, 'Sag Heinz nichts von der 140.'], [1, 'Welche 140? Schreib ich an.']] },
+  { who: ['jule', 'mia'], lines: [[0, 'Der Abwasch wartet auf dich.'], [1, 'Doppelt oder nichts!']] },
+  { who: ['jule', 'bruno'], lines: [[0, 'Einmal um den Block?'], [1, 'Mit dem Auto gern.']] },
+  { who: ['uwe', 'kalle'], lines: [[0, 'Sind noch Frikadellen da?'], [1, 'Du hast den Schlüssel, schau selbst nach.']] },
+  { who: ['kalle', 'uwe'], lines: [[0, 'Auf die alten Kegelzeiten!'], [1, 'Und auf die Frikadellen.']], toast: true },
+  { who: ['joerg', 'bruno'], lines: [[0, 'Dein Amboss, wie schwer?'], [1, 'Schwerer als dein Klavier.']] },
+  { who: ['joerg', 'kalle'], lines: [[0, 'Der Tresen steht schief.'], [1, 'Lass ihn stehen, Jörg.']] },
+  { who: ['gerda', 'kalle'], lines: [[0, 'Auf dem Deckel fehlt ein Strich.'], [1, 'Das war ein Geschenk.'], [0, 'Dann verbuche ich es als Spende.']] },
+  { who: ['gerda', 'rex'], lines: [[0, 'Dein Beitrag fehlt noch.'], [1, 'Ein Autogramm deckt das locker.']] },
+  { who: ['ronny', 'rex'], lines: [[0, 'Die Verbeugung kann ich jetzt auch.'], [1, 'Schön. Und wer bist du noch gleich?']] },
+  { who: ['ronny', 'selma'], lines: [[0, 'Sitzt die Frisur?'], [1, 'Die Frisur ja. Der Ellbogen nein.']] }
 ];
 
 /** In der Spielhalle, Lotte ist immer dabei. */

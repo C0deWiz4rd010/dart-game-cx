@@ -26,6 +26,12 @@ const MANNERS: Record<string, Manner> = {
   selma: { own: { max: ['smug', 'good'], big: ['smug'], solid: ['neutral'], poor: ['squint'], missed: ['squint', 'shake'] }, watch: { max: ['squint'], big: ['squint'], bust: ['smug'], missed: ['smug'], poor: ['neutral'] } },
   rex: { own: { big: ['wink', 'good'], solid: ['smug'], poor: ['angry', 'shake'], missed: ['angry', 'shake'] }, watch: { max: ['angry', 'shake'], big: ['angry'], bust: ['wink'], poor: ['smug'] } },
   lotte: { own: { big: ['wink', 'good'], poor: ['relief'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['wink'], poor: ['squint'] } },
+  paul: { own: { max: ['shocked', 'good'], big: ['relief', 'good'], poor: ['sad', 'rub'], missed: ['nervous', 'shake'] }, watch: { max: ['shocked', 'clap'], big: ['smile', 'clap'], bust: ['sad'], poor: ['neutral'] } },
+  jule: { own: { max: ['cheer', 'good'], big: ['grin', 'good'], solid: ['smile'], poor: ['squint', 'shake'] }, watch: { max: ['grin', 'clap'], big: ['smile', 'clap'], bust: ['wink'], missed: ['relief'], poor: ['smug'] } },
+  uwe: { own: { big: ['cheer', 'good'], solid: ['smile'], poor: ['wink'] }, watch: { max: ['shocked', 'clap'], big: ['grin', 'clap'], bust: ['grin'], poor: ['smile'] } },
+  joerg: { own: { big: ['smug', 'good'], poor: ['squint', 'rub'], missed: ['sad', 'rub'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['sad'], poor: ['neutral'] } },
+  gerda: { own: { max: ['smug', 'good'], big: ['smile'], solid: ['neutral'], poor: ['squint', 'shake'] }, watch: { max: ['squint', 'shake'], big: ['squint'], bust: ['smug'], missed: ['relief'], poor: ['neutral'] } },
+  ronny: { own: { max: ['cheer', 'good'], big: ['wink', 'good'], solid: ['smug'], poor: ['shocked', 'rub'], missed: ['nervous', 'rub'] }, watch: { max: ['shocked', 'rub'], big: ['nervous'], bust: ['grin', 'clap'], poor: ['smug'] } },
   /** Die eigene Figur. */
   owner: { own: { big: ['cheer', 'good'], poor: ['sad', 'shake'] }, watch: { max: ['shocked', 'rub'], big: ['squint', 'shake'], solid: ['focus'], bust: ['grin'], missed: ['relief'], poor: ['smile'] } }
 };

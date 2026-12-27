@@ -1,0 +1,128 @@
+{
+  "id": "uwe",
+  "name": "Uwe Haken",
+  "legScale": 0.76,
+  "armScale": 0.95,
+  "handScale": 1.2,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.165,
+      0.13
+    ],
+    "waist": [
+      0.185,
+      0.155
+    ],
+    "hips": [
+      0.178,
+      0.148
+    ],
+    "belly": {
+      "y": -0.045,
+      "z": 0.95,
+      "r": [
+        0.172,
+        0.165,
+        0.15
+      ]
+    },
+    "neck": 0.064,
+    "shoulder": 0.07
+  },
+  "limbs": {
+    "upper": [
+      0.06,
+      0.049
+    ],
+    "fore": [
+      0.049,
+      0.035
+    ],
+    "thigh": [
+      0.096,
+      0.07
+    ],
+    "shin": [
+      0.07,
+      0.056
+    ]
+  },
+  "head": {
+    "r": [
+      0.132,
+      0.138,
+      0.132
+    ],
+    "jaw": [
+      0.124,
+      0.108,
+      0.088
+    ],
+    "nose": {
+      "len": 0.024,
+      "r": 0.0255,
+      "drop": 0.001
+    },
+    "cheeks": [
+      0.044,
+      0.036,
+      0.036
+    ],
+    "ears": 1.12,
+    "chin": [
+      0.05,
+      0.036,
+      0.026
+    ],
+    "brow": 0.016
+  },
+  "waistline": 0.885,
+  "blush": 0.9,
+  "hair": "kranz",
+  "face": [
+    "kinnbart"
+  ],
+  "outfit": "flanell",
+  "accessories": [],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#e3a681",
+    "shirt": "#c04a35",
+    "vest": "#d5dbe0",
+    "trousers": "#3f4a5c",
+    "shoes": "#5b3a26",
+    "hair": "#3a2c22",
+    "trim": "#d2a550",
+    "accent": "#d2a550",
+    "iris": "#5a7a4a"
+  },
+  "height": 1.55,
+  "hand": "right",
+  "throwClip": "throwLob",
+  "armSpread": 9,
+  "features": {
+    "eye": [
+      0.0248,
+      0.0255
+    ],
+    "iris": "#5a7a4a",
+    "brow": {
+      "w": 0.052,
+      "thick": 0.016,
+      "y": 0.053,
+      "color": "#33261d"
+    },
+    "stubble": 0.35,
+    "mouthY": -0.072,
+    "mouthW": 0.076,
+    "eyeX": 0.052
+  },
+  "kinds": {
+    "trousers": "denim"
+  },
+  "shoe": "leather",
+  "armHair": 0.35
+}

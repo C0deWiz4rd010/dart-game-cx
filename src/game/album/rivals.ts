@@ -1,4 +1,4 @@
-import { ARCADE_RIVALS, RIVALS, rivalById, type RivalTraits } from '../ai/roster';
+import { ARCADE_RIVALS, GUEST_RIVALS, RIVALS, rivalById, type RivalSpec, type RivalTraits } from '../ai/roster';
 import { CUP_GUESTS, isOpponent, opponentAt, wornFactor, type Opponent } from '../career/ladder';
 import { MACHINE, LEAGUE, leagueWins } from '../career/league';
 import type { CareerMatch } from '../career/career';
@@ -25,6 +25,9 @@ const seeded = ({ career }: Pick<SaveV2, 'career'>): AlbumState => {
 };
 export const albumOf = (save: AlbumSave): AlbumState => save.album ?? seeded(save);
 export const recordOf = (save: AlbumSave, id: string): RivalRecord => albumOf(save).rivals[id] ?? emptyRecord();
+
+/** Wen man frei fordern kann, nach Stärke: die Stammgäste und jeden Turniergast, den man schon einmal getroffen hat. */
+export const knownRivals = (save: AlbumSave): RivalSpec[] => [...RIVALS, ...GUEST_RIVALS.filter(({ id }) => recordOf(save, id).met > 0)].sort((a, b) => a.strength - b.strength);
 
 const withRecord = (album: AlbumState, id: string, change: (old: RivalRecord) => RivalRecord): AlbumState =>
   CARD_IDS.includes(id) ? { ...album, rivals: { ...album.rivals, [id]: change(album.rivals[id] ?? emptyRecord()) } } : album;

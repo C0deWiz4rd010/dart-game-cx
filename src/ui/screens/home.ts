@@ -3,6 +3,7 @@ import { freePolish } from '../../game/rpg/gear';
 import { playerLevel, rpgOf } from '../../game/rpg/player';
 import { freePoints } from '../../game/rpg/talents';
 import { RIVALS } from '../../game/ai/roster';
+import { knownRivals } from '../../game/album/rivals';
 import { cupCoins, isRankedId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
 import { isNewcomer, pubNews } from '../../game/career/calls';
 import { CUP_ROUNDS } from '../../game/career/cup';
@@ -39,7 +40,8 @@ import { allFields, ranksOf } from '../../game/career/fieldStats';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.home;
-  const rival = () => RIVALS.find(({ id }) => id === choice.opponent) ?? RIVALS[2];
+  const known = () => knownRivals(app.save);
+  const rival = () => known().find(({ id }) => id === choice.opponent) ?? RIVALS[2];
   const go = (id: Parameters<Router['go']>[0]) => () => router.go(id);
   /** Was in der Karriere als Nächstes kommt. Ein offenes Match steht schon weiter oben. */
   const ahead = (): CareerMatch | null => {
@@ -71,9 +73,10 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
 
   const step = (by: number) => (): void => {
     const next = onStage();
-    const at = next ? RIVALS.findIndex(({ id }) => id === next.opponent.baseId) : RIVALS.indexOf(rival());
+    const rivals = known();
+    const at = next ? rivals.findIndex(({ id }) => id === next.opponent.baseId) : rivals.indexOf(rival());
     isAhead = false;
-    choice.opponent = RIVALS[(at + by + RIVALS.length) % RIVALS.length].id;
+    choice.opponent = rivals[(at + by + rivals.length) % rivals.length].id;
     label();
     app.preview(choice.opponent);
   };

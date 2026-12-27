@@ -11,8 +11,9 @@ const jersey = ({ career }: Holder, mine: boolean): Pawn | null => {
   return pawn?.kind === 'trikot' && pawn.mine === mine ? pawn : null;
 };
 
-/** Bei diesen Figuren sieht man die Weste, bei allen anderen das Hemd. */
-const slotOf = (baseId: string): 'vest' | 'shirt' => (baseId === 'heinz' || baseId === 'kalle' || baseId === 'rex' ? 'vest' : 'shirt');
+/** Bei diesen Figuren sieht man Weste, Pullunder oder Strickjacke, bei allen anderen das Hemd. */
+const IN_VEST: readonly string[] = ['heinz', 'kalle', 'rex', 'paul', 'gerda'];
+const slotOf = (baseId: string): 'vest' | 'shirt' => (IN_VEST.includes(baseId) ? 'vest' : 'shirt');
 
 /** Wer das Trikot verspielt hat, tritt in deiner Farbe an. */
 export const inPawn = <T extends Pick<Opponent, 'id' | 'baseId' | 'palette'>>(save: Holder, opponent: T): T =>

@@ -158,8 +158,8 @@ class More:
         """Offenes Karohemd mit hochgekrempelten Ärmeln über hellem Shirt."""
         self.trousers(under=0.825, tris=970)
         self.shoes()
-        self.shirt("vest", 0.0075, 0.5, 0.855, neck=0.006, tris=330, tucked=True)
-        self.collar("vest", 0.0085, rib=True)
+        self.shirt("vest", 0.0115, 0.5, 0.83, neck=0.006, tris=380, tucked=True)
+        self.collar("vest", 0.0115, rib=True)
         grow = 0.0185
         shell = self.jacket("shirt", 0.822, 1.48, grow=grow, gap=0.042, flare=0.1, kind="cotton", tris=1350, crease=1.4, tint=self.plaid())
         self.pointed_collar("shirt", 0.056, 0.034, 0.014, 0.0285)

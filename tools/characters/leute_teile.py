@@ -34,7 +34,7 @@ class People:
             y = ry * (0.93 - 3.6 * x * x / ry)
             end = -0.215 - 0.02 * (i % 2)
             tail += self._through([c + (x * 0.92, y * 0.94, -0.02), c + (x * 1.04, y + 0.014, -0.09), c + (x * 1.02, y + 0.02, -0.155), c + (x * 1.1, y + 0.036 + 0.004 * (i % 2), end)], (0.022, 0.0225, 0.019, 0.005), 0.007)
-        self.add("mullet", "hair", Field(tail), 0.0042, 620, kind="hair", fine=lambda p: 0.0019 * (np.abs(np.sin(p[..., 0] * 560 + 2.4 * np.sin(p[..., 2] * 42))) - 0.5))
+        self.add("mullet", "hair", Field(tail), 0.0042, 560, kind="hair", fine=lambda p: 0.0019 * (np.abs(np.sin(p[..., 0] * 560 + 2.4 * np.sin(p[..., 2] * 42))) - 0.5))
 
     def hair_dauerwelle(self):
         """Runde Dauerwelle aus vielen kleinen Rollen in Reihen."""
@@ -127,9 +127,9 @@ class People:
         chin = c + (0, -ry * 0.74, -0.148 + self.s["head"].get("jawZ", 0))
         prims = [ball(chin, (0.034, 0.036, 0.034), "head", 0.012), ball(chin + (0, -0.012, -0.032), (0.02, 0.022, 0.026), "head", 0.014)]
         for sx in (-1, 1):
-            prims.append(cone(m + (sx * 0.004, 0.002, 0.0165), m + (sx * w * 0.54, 0.014, 0.009), 0.0088, 0.0062, "head", 0.006))
-            prims.append(cone(m + (sx * w * 0.58, 0.016, 0.004), chin + (sx * 0.03, 0.004, 0.012), 0.0062, 0.0085, "head", 0.008))
-        prims.append(ball(m + (0, -0.02, -0.001), (w * 0.5, 0.05, 0.0105), "head", 0.004, "cut"))
+            prims.append(cone(m + (sx * 0.004, -0.008, 0.0165), m + (sx * w * 0.54, 0.002, 0.008), 0.0105, 0.0078, "head", 0.006))
+            prims.append(cone(m + (sx * w * 0.58, 0.004, 0.004), chin + (sx * 0.028, -0.008, 0.012), 0.0078, 0.0105, "head", 0.008))
+        prims.append(ball(m + (0, -0.02, -0.003), (w * 0.5, 0.05, 0.0115), "head", 0.004, "cut"))
         self.add("beard", "hair", Field(prims), 0.003, 420, kind="hair", fine=self.beard_fine(), density=1.4)
 
     def face_seemann(self):
