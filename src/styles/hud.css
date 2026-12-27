@@ -18,7 +18,7 @@
   position: relative;
   height: 100%;
   display: grid;
-  grid-template: 'bar' var(--bar-h) 'strip' var(--strip-h) 'stage' minmax(0, 1fr) 'foot' var(--foot-h) / minmax(0, 1fr);
+  grid-template: 'bar' minmax(var(--bar-h), auto) 'strip' var(--strip-h) 'stage' minmax(0, 1fr) 'foot' var(--foot-h) / minmax(0, 1fr);
   padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
   pointer-events: none;
 }
@@ -582,7 +582,7 @@
 
 .hud--coach,
 .hud--tally {
-  grid-template: 'bar' var(--bar-h) 'strip' var(--strip-h) 'tally' auto 'stage' minmax(0, 1fr) 'foot' var(--foot-h) / minmax(0, 1fr);
+  grid-template: 'bar' minmax(var(--bar-h), auto) 'strip' var(--strip-h) 'tally' auto 'stage' minmax(0, 1fr) 'foot' var(--foot-h) / minmax(0, 1fr);
 }
 
 .stage {
@@ -1418,12 +1418,12 @@
 /* Großer Bildschirm: Verlauf links, Aktionen bleiben unten. */
 @media (min-width: 1100px) and (min-height: 561px) {
   .hud {
-    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
+    grid-template: 'bar bar' minmax(var(--bar-h), auto) 'side strip' var(--strip-h) 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
   }
 
   .hud--coach,
   .hud--tally {
-    grid-template: 'bar bar' var(--bar-h) 'side strip' var(--strip-h) 'side tally' auto 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
+    grid-template: 'bar bar' minmax(var(--bar-h), auto) 'side strip' var(--strip-h) 'side tally' auto 'side stage' minmax(0, 1fr) 'foot foot' var(--foot-h) / 290px minmax(0, 1fr);
   }
 
   .tally {
