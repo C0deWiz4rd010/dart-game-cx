@@ -85,5 +85,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const at = join(ROOT, 'public/assets', folder);
     for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
   }
-  if (targets.includes('dart')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
+  if (targets.includes('dart') && !flags.includes('--leiste')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
 }

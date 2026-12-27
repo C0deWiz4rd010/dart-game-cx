@@ -1,3 +1,4 @@
+import { assetUrl } from '../../game/three/assets';
 import { guardTaps } from '../tapGuard';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { SparkButton } from './sparkButton';
@@ -65,6 +66,9 @@ const SKIP_AFTER_MS = 600;
 /** Nach der eigenen Aufnahme liegt der letzte Einschlag schon zurück. */
 const QUIET_SKIP_AFTER_MS = 150;
 
+/** Ein Platz in der Wurfleiste: der Dart, der noch kommt, danach das getroffene Feld. */
+const slot = '<span class="slot"><img alt="" width="56" height="24"><b></b></span>';
+
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
   <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
@@ -96,7 +100,8 @@ export class Hud {
   private readonly sides: SideView[];
   private readonly title: HTMLElement;
   private readonly info: HTMLElement;
-  private readonly slots: HTMLElement[];
+  private readonly slots: { root: HTMLElement; dart: HTMLImageElement; field: HTMLElement }[];
+  private dartId = '';
   private readonly sum: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly spoken: HTMLElement;
@@ -136,7 +141,7 @@ export class Hud {
     root.innerHTML = `
       <div class="bar">${side()}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${side(' side-card--right')}${side()}${side()}</div>
       <div class="strip">
-        <span class="slot"></span><span class="slot"></span><span class="slot"></span>
+        ${slot.repeat(3)}
         <span class="sr-only">${de.hud.sum}</span><span class="strip__sum"></span>
         <span class="strip__tip" aria-hidden="true"></span>
       </div>
@@ -174,7 +179,7 @@ export class Hud {
     }));
     this.title = find('.bar__title');
     this.info = find('.bar__info');
-    this.slots = [...root.querySelectorAll<HTMLElement>('.slot')];
+    this.slots = [...root.querySelectorAll<HTMLElement>('.slot')].map((el) => ({ root: el, dart: el.querySelector('img') as HTMLImageElement, field: el.querySelector('b') as HTMLElement }));
     this.sum = find('.strip__sum');
     this.tip = find('.strip__tip');
     this.spoken = find('.spoken');
@@ -246,9 +251,11 @@ export class Hud {
     put(this.title, model.title);
     put(this.info, model.info);
     this.slots.forEach((slot, i) => {
-      slot.hidden = i >= model.slots;
-      put(slot, model.darts[i] ?? '');
-      slot.classList.toggle('slot--next', i === model.darts.length);
+      const field = model.darts[i];
+      slot.root.hidden = i >= model.slots;
+      put(slot.field, field ?? '');
+      slot.root.classList.toggle('slot--thrown', field !== undefined);
+      slot.root.classList.toggle('slot--next', i === model.darts.length);
     });
     put(this.sum, model.sum);
     put(this.tip, model.tip);
@@ -348,6 +355,13 @@ export class Hud {
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
+  }
+
+  /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
+  setDart(id: string): void {
+    if (id === this.dartId) return;
+    this.dartId = id;
+    for (const { dart } of this.slots) dart.src = assetUrl(`dart/${id}-leiste.webp`);
   }
 
   /** Laufende Aufträge und das Tagesziel. */

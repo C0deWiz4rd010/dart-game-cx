@@ -2460,6 +2460,7 @@ export class GameApp {
   private syncHud(): void {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
+    this.ui.hud.setDart(this.dartOf(this.match.seats[this.match.seat].kind === 'bot').id);
     this.ui.hud.setQuests(questsOf(this.save, this.counting));
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);

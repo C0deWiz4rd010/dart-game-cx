@@ -17,7 +17,7 @@ sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 import motifs  # noqa: E402
 
-opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}))
+opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}), ("--leiste", {"action": "store_true"}))
 data = json.load(open(opt.json, encoding="utf-8"))["dart"]
 AROUND = math.tau * data["BARREL_RADIUS"]
 FLIGHT_MM = (44.0, 20.0)
@@ -286,8 +286,13 @@ def profile(s, d):
     return (2 * t**3 - 3 * t**2 + 1) * r[i] + (t**3 - 2 * t**2 + t) * h * m[i] + (3 * t**2 - 2 * t**3) * r[i + 1] + (t**3 - t**2) * h * m[i + 1]
 
 
-def portrait(s):
-    """Das ausgearbeitete Modell mit echtem Relief, durchsichtiger Hintergrund."""
+#: In der Wurfleiste ist ein Dart nur gut 20 Bildpunkte hoch. Dicker gebaut bleibt er dort erkennbar.
+STRIP_THICK = 1.75
+STRIP_TILT = 7
+
+
+def portrait(s, strip=False):
+    """Das ausgearbeitete Modell mit echtem Relief, durchsichtiger Hintergrund. `strip`: fast waagerecht für die Wurfleiste."""
     scene = c.reset()
     c.use_gpu(scene, opt.gpu)
     d = np.linspace(0, s["form"]["stops"][3], 2400)
@@ -328,11 +333,17 @@ def portrait(s):
         parts.append(blade)
     from mathutils import Matrix
     roll = Matrix.Rotation(math.radians(27), 4, "Z")
-    lean = Matrix.Rotation(math.radians(-32), 4, "Y") @ Matrix.Rotation(math.radians(-90), 4, "Y")
+    lean = Matrix.Rotation(math.radians(-STRIP_TILT if strip else -32), 4, "Y") @ Matrix.Rotation(math.radians(-90), 4, "Y")
+    if strip:
+        roll = Matrix.Diagonal((STRIP_THICK, STRIP_THICK, 1, 1)) @ Matrix.Rotation(math.radians(20), 4, "Z")
     middle = Matrix.Translation((0, 0, s["form"]["length"] / 2))
     for part in parts:
         part.matrix_world = lean @ middle @ roll @ part.matrix_basis
-    c.studio(scene, size=0.2, strength=1.1)
+    c.studio(scene, size=0.2, strength=1.7 if strip else 1.1)
+    if strip:
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.46, 0.4, 1)
+        c.camera(scene, (0, -0.6, 0.107), (0, 0, 0.007), ortho=s["form"]["length"] * 1.04)
+        return c.beauty(scene, os.path.join(assets, f"{s['id']}-leiste.webp"), 224, 96, 96, alpha=True)
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.16, 0.17, 0.19, 1)
     c.camera(scene, (0.05, -0.62, 0.124), (0, 0, 0.004), lens=127)
     c.beauty(scene, os.path.join(assets, f"{s['id']}-bild.webp"), 480, 320, 64, alpha=True)
@@ -357,6 +368,10 @@ else:
     for entry in data["sets"]:
         if wanted and entry["id"] not in wanted:
             continue
+        if opt.leiste:
+            portrait(entry, strip=True)
+            continue
         bake_body(entry)
         bake_flight(entry)
         portrait(entry)
+        portrait(entry, strip=True)

@@ -191,41 +191,74 @@
   background: rgba(10, 28, 21, 0.86);
 }
 
+/* Drei Mulden mit Filz, darin liegen die Darts des Werfers. Auf Filz sind alle Sets zu erkennen, auf Kork und Leder nicht. */
 .slot {
-  min-width: 2.9rem;
-  padding: 0.1rem 0.4rem;
-  border: 2px solid transparent;
-  border-radius: 7px;
-  background: var(--cream);
-  color: var(--on-cream);
-  font-family: var(--font-display);
-  font-stretch: 75%;
-  font-weight: 600;
-  text-align: center;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(255, 240, 200, 0.08) 65%), var(--flaeche-filz, none) 50% / 160px, #1d5a3c;
+  box-shadow: inset 0 2px 5px rgba(20, 8, 0, 0.75), inset 0 0 0 1px rgba(40, 20, 6, 0.6), 0 1px rgba(255, 226, 170, 0.35);
 }
 
 .slot[hidden] {
   display: none;
 }
 
-.slot:empty {
-  background: rgba(255, 246, 226, 0.12);
+.slot > * {
+  grid-area: 1 / 1;
 }
 
-/* Noch in der Hand: ein kleiner Dart */
-.slot:empty::before {
-  content: '';
-  display: inline-block;
-  width: 1.7rem;
-  height: 0.6rem;
-  vertical-align: middle;
-  background: linear-gradient(#d9dde0, #d9dde0) 0 50% / 30% 1px no-repeat, linear-gradient(#ffdc8e, #b87a22) 30% 50% / 42% 50% no-repeat, linear-gradient(var(--red), var(--red)) 100% 50% / 30% 100% no-repeat;
-  opacity: 0.85;
+.slot img {
+  width: 56px;
+  height: 24px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px rgba(20, 8, 0, 0.55));
+  transition: transform 0.22s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.22s;
 }
 
+.slot img:not([src]) {
+  visibility: hidden;
+}
+
+/* Als Nächstes dran: Messingrand, und der Dart liegt griffbereit etwas höher. */
 .slot--next {
-  border-color: var(--brass);
-  box-shadow: 0 0 8px rgba(240, 187, 85, 0.55);
+  box-shadow: inset 0 2px 5px rgba(20, 8, 0, 0.6), 0 0 0 2px var(--brass), 0 0 10px rgba(240, 187, 85, 0.6);
+}
+
+.slot--next img {
+  transform: translateY(-1px) scale(1.06);
+}
+
+/* Geworfen: Der Dart ist weg, an seinem Platz steckt das Schild mit dem Feld, im Stil der Punktetafel. */
+.slot--thrown {
+  background: linear-gradient(#14201a 49%, #000 49% 51%, #1c2b23 51%);
+  box-shadow: inset 0 1px 3px #000, 0 1px rgba(255, 220, 160, 0.4);
+}
+
+.slot--thrown img {
+  opacity: 0;
+  transform: translateX(-46px);
+}
+
+.slot b {
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-stretch: 75%;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.slot--thrown b {
+  animation: slot-field 0.28s 0.1s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes slot-field {
+  from { opacity: 0; transform: rotateX(80deg); }
 }
 
 .strip__sum {
@@ -1181,8 +1214,12 @@
   }
 
   .slot {
-    min-width: 1.9rem;
-    padding: 0.1rem 0.15rem;
+    width: 45px;
+    height: 28px;
+  }
+
+  .slot img {
+    width: 43px;
   }
 
   .strip__sum {
@@ -1289,7 +1326,31 @@
   }
 
   .strip {
+    gap: 0.6rem;
     background: none;
+  }
+
+  /* Hier ist Platz: Die Darts dürfen größer sein. */
+  .hud {
+    --strip-h: 60px;
+  }
+
+  .slot {
+    width: 92px;
+    height: 46px;
+  }
+
+  .slot img {
+    width: 84px;
+    height: 36px;
+  }
+
+  .slot b {
+    font-size: 1.6rem;
+  }
+
+  .strip__sum {
+    font-size: 1.7rem;
   }
 
   /* Ohne Balken dahinter braucht der Hinweis seinen eigenen Grund. */
