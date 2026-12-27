@@ -12,7 +12,7 @@ export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}
 /** Für CSS-Variablen. Dort gälte ein relativer Pfad ab der CSS-Datei, im fertigen Spiel also ab dem falschen Ordner. */
 export const pictureCss = (name: string, page = document.baseURI): string => `url("${new URL(pictureUrl(name), page).href}")`;
 
-const SURFACES = ['schild-rot', 'schild-blau', 'schild-holz', 'flaeche-kork', 'flaeche-nussholz', 'flaeche-filz', 'flaeche-teppich', 'flaeche-leder', 'flaeche-papier', 'flaeche-samt', 'preisschild', 'zwecke'];
+const SURFACES = ['schild-rot', 'schild-blau', 'schild-holz', 'flaeche-kork', 'flaeche-nussholz', 'flaeche-filz', 'flaeche-teppich', 'flaeche-leder', 'flaeche-papier', 'flaeche-samt', 'preisschild', 'werkbank', 'zettel-gelb', 'zettel-mint', 'zettel-rosa', 'zettel-blau', 'zwecke'];
 /** Gerenderte Flächen als CSS-Variablen, siehe styles/things.css. Geladen wird jede erst, wenn sie zu sehen ist. */
 export const paintSurfaces = (): void => SURFACES.forEach((name) => document.documentElement.style.setProperty(`--${name}`, pictureCss(name)));
 

@@ -247,15 +247,15 @@ export const de = {
   dart: {
     title: 'Deine Darts',
     sets: 'Dart-Set',
-    worn: 'In deiner Hand',
+    worn: 'Spielst du gerade',
     locked: 'Gesperrt',
-    take: 'In die Hand nehmen',
+    take: 'Damit spielen',
     /** Gesperrt, und noch nicht zu kaufen. */
     later: (price: string | null) => `${price === null ? 'Dann bekommst du es geschenkt.' : `Dann kostet es ${price}.`}`,
     price: (price: string, own: string) => `Kostet ${price}, du hast ${own}.`,
     earn: 'Münzen gibt es für jedes Karriere-Match, jede 180 und jedes Finish ab 100.',
     values: 'Werte',
-    versus: (name: string) => `Verglichen mit ${name}, dem Set in deiner Hand`,
+    versus: (name: string) => `Verglichen mit ${name}, deinem jetzigen Set`,
     grams: (n: number) => `${n} g`,
     weight: 'Gewicht',
     weightText: 'Schwer liegt ruhiger, leicht fliegt schneller',
@@ -274,7 +274,7 @@ export const de = {
     flights: { kite: 'Drachen', slim: 'Schmal', delta: 'Delta', standard: 'Standard', pear: 'Birne', shield: 'Schild', swallow: 'Schwalbe', sail: 'Segel' },
     record: {
       title: 'Deine Würfe mit diesem Set',
-      empty: 'Noch kein Wurf. Nimm es in die Hand und spiel eine Runde.',
+      empty: 'Noch kein Wurf. Spiel eine Runde damit.',
       darts: 'Würfe',
       perDart: 'Schnitt pro Dart',
       trebles: 'Triple-Quote',

@@ -4,17 +4,14 @@ import { SHELF_IDS, goodOf, newGoods, seenShelf, shelf, type Good, type ShelfId 
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { winClip } from '../../game/characters/gestures';
 import { dartSetById } from '../../game/darts/catalogue';
-import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
-import { dressedSet, gearFor, statSources, totals, trialGear, withGear } from '../../game/rpg/gear';
+import { dressedSet, gearFor, statSources, totals, withGear } from '../../game/rpg/gear';
 import { PART_SHIFT, partById, type Part, type Parts } from '../../game/rpg/parts';
-import { STAT_IDS } from '../../game/rpg/state';
 import { banded } from '../../game/rpg/wear';
 import { AvatarStage } from '../../game/three/AvatarStage';
 import { DartStage } from '../../game/three/DartStage';
-import { assetUrl } from '../../game/three/assets';
 import { prefersReducedMotion } from '../a11y/motion';
 import { button, h, seal } from '../dom';
-import { coinChip, pictureUrl } from '../picture';
+import { coinChip } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { barDe } from '../texts/bar.de';
@@ -22,23 +19,10 @@ import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { shopDe as t } from '../texts/shop.de';
 import { createFrame, type FramedScreen } from './frame';
-
-const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
+import { imageOf, statChips, titleOf, tryThrow } from './goods';
 
 /** Wo der Laden aufgeht, z. B. am Regal mit den Teilen. */
 export const shopStart: { shelf: ShelfId | null } = { shelf: null };
-
-const imageOf = ({ shelf: at, key }: Good): string =>
-  ({
-    set: () => assetUrl(`dart/${key}-bild.webp`),
-    teil: () => assetUrl(`dart/teile/${key}.webp`),
-    flight: () => assetUrl(`dart/teile/${key}.webp`),
-    outfit: () => assetUrl(`portraits/teile/outfit-${key}.webp`),
-    geste: () => assetUrl(`portraits/${key}.webp`),
-    deko: () => pictureUrl(`deko-${key}`)
-  })[at]();
-
-const titleOf = ({ id, shelf: at, key }: Good): string => (at === 'set' ? dartSetById(key).name : (careerDe.unlockName(id) ?? key));
 
 /** Der Laden: Regale mit allem, was es gibt, davor die Bühne zum Ansehen. Gekauft wird wie überall mit `buy`. */
 export const createShop = (router: Router, app: AppPort): FramedScreen => {
@@ -124,14 +108,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       const after = totals(statSources(app.save, set, { ...gearFor(app.save, set.id), ...(part && { parts: partsWith(part) }) }));
       return [
         h('p', {}, part ? t.onSet(mine.name) : set === mine ? set.story : t.versus(mine.name)),
-        h(
-          'ul',
-          { class: 'shop__stats' },
-          ...STAT_IDS.map((id) => {
-            const change = after[id] - before[id];
-            return h('li', {}, h('span', {}, rpgDe.stats[id]), h('b', {}, String(after[id])), change !== 0 && h('small', { class: change > 0 ? 'up' : 'down' }, signed(change)));
-          })
-        )
+        statChips(after, before)
       ];
     }
     if (good.shelf === 'deko') {
@@ -168,7 +145,9 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
           good.state === 'ready'
             ? button(t.buy(price), () => {
                 app.change((save) => void (save.wallet = buy(save, good.id) ?? save.wallet));
-                app.tell(t.bought(name));
+                const isWorn = app.save.wearBought === true && good.shelf !== 'deko';
+                if (isWorn) take(good);
+                app.tell(isWorn ? t.boughtAndUsed(name) : t.bought(name));
                 again();
               }, 'primary')
             : good.state === 'owned'
@@ -186,12 +165,26 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
         const test = good.shelf === 'set' || part ? button(t.test, () => {
           const set = part ? worn().id : good.key;
           const parts = part ? partsWith(part) : gearFor(app.save, set).parts;
-          app.play({ format: TEST_FORMAT, seats: [{ ...humanSeat(app.save.owner.name, 'owner'), gear: trialGear(app.save, set, parts), trial: parts }] });
+          tryThrow(app, set, parts);
         }, 'ghost') : null;
+        // Der Haken bleibt gesetzt, bis man ihn wieder wegnimmt.
+        const atOnce = good.state === 'ready' && good.shelf !== 'deko' && h(
+          'label',
+          { class: 'shop__once' },
+          h('input', { type: 'checkbox', checked: app.save.wearBought === true, onchange: (event: Event) => {
+            const { checked } = event.target as HTMLInputElement;
+            app.change((save) => {
+              if (checked) save.wearBought = true;
+              else delete save.wearBought;
+            });
+          } }),
+          h('span', {}, t.atOnce[good.shelf])
+        );
         foot.replaceChildren(
           h('h2', {}, name, part && h('small', {}, rpgDe.bench.shift(rpgDe.stats[part.up], rpgDe.stats[part.down], PART_SHIFT))),
           ...effect(good).filter((node) => node !== null),
           ...(status ? [h('p', { class: `shop__status shop__status--${good.state}` }, status)] : []),
+          ...(atOnce ? [atOnce] : []),
           h('div', { class: 'shop__buttons' }, main, test)
         );
       };

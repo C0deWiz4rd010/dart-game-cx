@@ -51,13 +51,16 @@ Beim Spielen auf dem Handy kamen viele Punkte zusammen: mehr Orte, Gegner, Perso
 
 ## Block 2: Darts und Werte
 
-### D. Werkbank zum Zusammenbauen
+### ✅ D. Werkbank zum Zusammenbauen
 1. Der Dart schwebt zerlegt über der Bank: Spitze, Barrel, Schaft, Flight einzeln. Antippen wählt das Teil, darunter liegen die passenden als Bilder.
 2. Beim Einsetzen schraubt sich das Teil sichtbar und hörbar fest, dann eine kurze Drehung im Licht.
 3. Jedes Teil bekommt ein gerendertes Bild statt Text. Eigenes Kommando in `tools/blender/dart.py`, wie bei der Wurfleiste.
 4. Klarere Worte: „In die Hand nehmen“ wird „Damit spielen“, direkt auf der Set-Karte und mit Marke „Spielst du gerade“.
 5. Vorher und nachher nebeneinander, Probewurf mit einem Fingertipp.
 6. Dateien: `workshop.ts` und `bench.ts` aufteilen, `DartStage.ts`, `dartFactory.ts`, `src/game/rpg/parts.ts`.
+
+### D2. Spielhilfe (Wunsch von John)
+Die Hilfe im Match erklärt zuerst das laufende Spiel: Ziel, Zählweise, Schluss, Tipps, was auf der Anzeige steht, und die Bronze-, Silber- und Goldsterne. Alle übrigen Spiele zum Nachschlagen darunter.
 
 ### E. Mehr Teile und eigene Flights
 1. Je zwei neue Spitzen, Schäfte und Flightformen. Regel bleibt: ein Wert rauf, einer runter (`PART_SHIFT` 3). Die Stärke steigt also nicht.
@@ -188,7 +191,11 @@ Deine Wahl bestimmt, wer in deiner Ecke steht. Die Person darf dich im Match ein
 Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschichte mit drei kurzen Szenen und einem Match. Lohn: Andenken im Album, Deko, Geste. Baut auf Aufträgen (`extras/errands.ts`) und Gesprächen in der Bar auf.
 
 ### V. Lebendigere Welt
-1. Tageszeit und Wetter: Abendrot, Nacht, Regen und Schnee vor dem Fenster.
+1. **Das Fenster lebt** (Wunsch von John, statt des flachen Bilds): Draußen liegt eine kleine Straße mit echter Tiefe, in Blender in mehreren Ebenen gerendert. Geht man am Fenster vorbei, verschieben sich Häuser, Laternen und Dächer gegeneinander.
+   - Tageszeit und Wetter: Abendrot, blaue Stunde, Nacht, Nebel, Regen und Schnee. Tropfen laufen an der Scheibe herunter, bei Schnee sammelt er sich am Fensterbrett, innen beschlägt das Glas.
+   - Leben: Die Straßenbahn fährt vorbei und wirft Licht in den Raum, Leute mit Schirm und Hund, Fenster gegenüber gehen an und aus, eine Katze läuft übers Dach.
+   - Überraschungen: Ein Gegner drückt sich vor dem Match die Nase platt, nach einem Turniersieg gibt es Feuerwerk, an der Litfaßsäule hängt das Plakat zum nächsten Turnier, bei Vollmond passiert etwas Seltenes.
+   - Jeder Ort bekommt später seinen eigenen Blick, im Hafen zum Beispiel Schiffe und Leuchtturm. Grenzen: höchstens zwei Zeichenaufrufe je Fenster, „Weniger Bewegung“ hält alles an.
 2. Gäste reden miteinander, prosten, streiten, gratulieren und kommentieren dein letztes Match.
 3. Ein Kneipenkater namens Bulli streift herum, schläft auf dem Tresen, lässt sich streicheln.
 4. Besondere Abende: Stromausfall mit Kerzen, Geburtstag, Quizabend, Fernsehen beim Palastturnier.

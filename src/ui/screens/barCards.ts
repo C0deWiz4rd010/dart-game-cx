@@ -35,10 +35,9 @@ import { quips } from '../texts/quips.de';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
-import { errandList, errandOffer } from './errandCard';
+import { errandOffer, noteBoard } from './errandCard';
 import { latestGhost } from './ghostList';
 import { namesOf, requestOf, type SetupChoice } from './setup';
-import { dailyCard } from './stats';
 import { bestLeg } from './statsView';
 
 export interface BarCard {
@@ -113,7 +112,7 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
       text: errand.text,
-      extra: [coinChip(save.wallet.coins), dailyCard(app, again), errandList(app, again)],
+      extra: [coinChip(save.wallet.coins), noteBoard(app, again)],
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,

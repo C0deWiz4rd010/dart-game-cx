@@ -20,6 +20,9 @@ export const shopDe = {
   versus: (name: string) => `Verglichen mit ${name}`,
   onSet: (name: string) => `Angebaut an ${name}`,
   use: { set: 'Damit spielen', teil: 'Anbauen', flight: 'Anbauen', outfit: 'Anziehen', geste: 'So jubeln', deko: 'In der Bar ansehen' } as Record<ShelfId, string>,
+  /** Haken neben dem Kaufknopf. */
+  atOnce: { set: 'Gleich damit spielen', teil: 'Gleich anbauen', flight: 'Gleich anbauen', outfit: 'Gleich anziehen', geste: 'Gleich so jubeln', deko: '' } as Record<ShelfId, string>,
+  boughtAndUsed: (name: string) => `${name} gekauft und angelegt`,
   inUse: { set: 'Damit spielst du gerade', teil: 'Steckt an deinem Dart', flight: 'Steckt an deinem Dart', outfit: 'Trägst du gerade', geste: 'So jubelst du', deko: 'Steht in der Bar' } as Record<ShelfId, string>,
   bench: 'Zur Werkbank',
   outfit: 'Farben und Logo wählst du bei deiner Figur.',

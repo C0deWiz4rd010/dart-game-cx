@@ -1,0 +1,177 @@
+/* Berühren und Lesen: keine Kästen des Browsers, und jeder Text bleibt in seinem Knopf. Steht als Letztes. */
+
+/* Der Browser legt beim Tippen sonst einen blauen Kasten über Knöpfe und markiert ihren Text. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input:is([type='text'], [type='search'], [type='number'], :not([type])),
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/* Der helle Rahmen zeigt, wo man mit der Tastatur ist. Wer tippt oder klickt, sieht das am Knopf selbst. */
+:root[data-input='pointer'] :focus-visible,
+:root[data-input='pointer'] :focus-visible + * {
+  outline: none;
+}
+
+/* Startkacheln: Ist die Reihe schmal, steht der Name unter dem Bild. */
+.picks {
+  container-type: inline-size;
+}
+
+@container (max-width: 430px) {
+  .pick {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    padding: 0.25rem 0.2rem 0.5rem;
+    text-align: center;
+  }
+
+  .pick .picture {
+    width: 38px;
+  }
+
+  .pick strong {
+    font-size: clamp(0.8rem, 4.2cqi, 1.05rem);
+  }
+}
+
+/* Reiter: Sechs und mehr passen nur nebeneinander, wenn die Schrift mitgeht. */
+.tabs {
+  container-type: inline-size;
+}
+
+.shop__tabs span {
+  padding-inline: 0;
+  font-size: clamp(0.66rem, 3.75cqi, 1rem);
+}
+
+.shop__foot,
+.modes,
+.places,
+.sticker {
+  container-type: inline-size;
+}
+
+.tabs--end {
+  container-type: normal;
+}
+
+.screen--avatar .parts {
+  container-type: inline-size;
+}
+
+@container (max-width: 400px) {
+  .screen--avatar .parts span {
+    padding-inline: 0;
+    font-size: clamp(0.6rem, 3.1cqi, 0.72rem);
+  }
+}
+
+.sticker {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sticker strong {
+  font-size: clamp(0.72rem, 14cqi, 0.93rem);
+  text-align: center;
+  hyphens: auto;
+}
+
+.sets__card strong {
+  max-width: 100%;
+  font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.lens__cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 360px) {
+  .places label > span {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .places label > span {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .places .piece {
+    display: none;
+  }
+
+  .places small {
+    max-width: 100%;
+  }
+}
+
+@container (max-width: 400px) {
+  .modes .modes__card,
+  .modes input:not(:checked) + .modes__card {
+    padding: 0.6rem 0.3rem 0.7rem 58px;
+  }
+
+  .modes .modes__card .picture,
+  .modes input:not(:checked) + .modes__card .picture {
+    left: 0.35rem;
+    width: 48px;
+    height: 48px;
+  }
+
+  .modes__card strong {
+    font-size: clamp(0.85rem, 4.7cqi, 1.2rem);
+  }
+}
+
+/* Köpfe der eigenen Figuren: kleine Reiter, die sich den Platz teilen */
+.screen--avatar .word {
+  font-style: normal;
+  white-space: pre;
+}
+
+@media (max-width: 1099px) {
+  .screen--avatar .tabs--end {
+    max-width: 62%;
+  }
+
+  .screen--avatar .tabs--end span {
+    min-width: 2.4rem;
+    padding: 0 0.55rem;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+
+  .screen--avatar .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Unter dem Namen der Stufe steht oben links genug, der Name darf schrumpfen, aber nicht verschwinden. */
+.me span {
+  font-size: clamp(0.85rem, 3.6vw, 1rem);
+}

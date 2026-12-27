@@ -27,10 +27,10 @@ import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
 import { createFrame, type FramedScreen } from './frame';
-import { errandList } from './errandCard';
+import { noteBoard } from './errandCard';
 import { installTile } from './install';
 import { namesOf, requestOf, type SetupChoice } from './setup';
-import { dailyCard, showStats } from './stats';
+import { showStats } from './stats';
 import { tip } from './tip';
 import { newGoods } from '../../game/career/shop';
 import { shopDe } from '../texts/shop.de';
@@ -184,8 +184,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))
           ),
-          dailyCard(app, refresh),
-          errandList(app, refresh)
+          noteBoard(app, refresh)
         )
       ];
     },

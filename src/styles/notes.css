@@ -1,0 +1,168 @@
+/* Zettelwand: Tagesziel und Aufträge als Klebezettel. Die Zettel kommen aus Blender (tools/blender/flaechen.py). */
+.notes h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.notes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6rem), 1fr));
+  gap: 0.75rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.postit {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 8.6rem;
+  padding: 0.6rem 0.65rem 0.75rem 0.75rem;
+  background: var(--zettel-gelb) center / 100% 100% no-repeat;
+  color: #2b2113;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.5));
+  rotate: -1.2deg;
+}
+
+.postit--mint { background-image: var(--zettel-mint); }
+.postit--rosa { background-image: var(--zettel-rosa); }
+.postit--blau { background-image: var(--zettel-blau); }
+
+/* Jeder klebt ein bisschen anders. */
+.postit:nth-child(2) { rotate: 1.4deg; }
+.postit:nth-child(3) { rotate: 0.6deg; }
+.postit:nth-child(4) { rotate: -1.6deg; }
+.postit:nth-child(5) { rotate: 1deg; }
+
+.postit__from {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 30px;
+}
+
+/* Platz für den Knopf in der Ecke */
+.postit:has(.postit__actions) .postit__from {
+  padding-right: 1.7rem;
+}
+
+.postit .face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.postit .face img {
+  width: 100%;
+  height: 100%;
+}
+
+.postit small {
+  color: #40331f;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.postit strong {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  line-height: 1.18;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.postit__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+}
+
+.postit__count small {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kleine Schiefertafel mit Kreidestrichen */
+.strokes {
+  flex: none;
+  box-sizing: border-box;
+  height: 30px;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 2px solid #8a5a2c;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #34423c, #202b26);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.strokes__done { stroke: #fbf9f0; }
+.strokes__open { stroke: rgba(251, 249, 240, 0.2); }
+
+.postit__actions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.postit__button {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: #40331f;
+  pointer-events: auto;
+}
+
+.postit__button:not(:last-child) {
+  top: auto;
+  right: -2px;
+  bottom: 2px;
+}
+
+.postit__button .icon {
+  width: 19px;
+  height: 19px;
+}
+
+@media (hover: hover) {
+  .postit__button:hover {
+    background: rgba(43, 33, 19, 0.12);
+  }
+}
+
+.postit__button:active {
+  background: rgba(43, 33, 19, 0.2);
+  scale: 0.92;
+}
+
+/* Erledigt: Haken quer über dem Zettel */
+.postit--done::after {
+  content: '✓';
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.5rem;
+  color: #a01f1a;
+  font: 700 2.4rem/1 var(--font-display);
+  rotate: -8deg;
+}

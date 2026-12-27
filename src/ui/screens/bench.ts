@@ -1,17 +1,14 @@
-import { isUnlocked } from '../../game/career/career';
 import type { DartSet } from '../../game/darts/catalogue';
 import { gearFor, statSources, totals, validPolish, withGear } from '../../game/rpg/gear';
-import { NO_PARTS, PARTS, PART_KINDS, PART_SHIFT, partById, partKey, type PartKind, type Parts } from '../../game/rpg/parts';
+import type { PieceId } from '../../game/darts/assembly';
+import type { PartKind, Parts } from '../../game/rpg/parts';
 import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, TRAIT_UP_LEVEL, polishPoints, setLevel } from '../../game/rpg/setLevel';
 import { FINISH_IDS, STAT_IDS, TRAIT_IDS, type SetGear } from '../../game/rpg/state';
 import { idleStats } from '../../game/throw/dartEffects';
-import { button, h } from '../dom';
+import { h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { rpgDe } from '../texts/rpg.de';
-import { lockBox } from './lock';
-import { shopStart } from './shop';
-import { shopDe } from '../texts/shop.de';
 import { traitCard } from './traitCard';
 
 const t = rpgDe.bench;
@@ -22,13 +19,18 @@ export interface Bench {
   set: DartSet;
   /** Angesehene Teile, vielleicht noch nicht gekauft. */
   draft: Parts | null;
-  /** Zeigt eine Zusammenstellung am Modell, ohne sie anzubauen. */
-  tryOn(parts: Parts | null): void;
+  /** Welches Teil gerade gewählt ist. */
+  piece: PieceId;
+  setPiece(piece: PieceId): void;
+  /** Zeigt eine Zusammenstellung am Modell, ohne sie anzubauen. Mit `fitted` schraubt sich dieses Teil sichtbar fest. */
+  tryOn(parts: Parts | null, fitted: PartKind | null): void;
   /** Baut Anzeige und Modell neu auf. */
   again(): void;
+  /** Fünf Probewürfe mit diesen Teilen. */
+  test(parts: Parts): void;
 }
 
-const change = ({ app, set }: Bench, patch: Partial<SetGear>): void => app.change((save) => void (save.rpg = withGear(save, set.id, patch)));
+export const change = ({ app, set }: Bench, patch: Partial<SetGear>): void => app.change((save) => void (save.rpg = withGear(save, set.id, patch)));
 
 /** Karten mit echten Radiofeldern: Name, darunter was es bewirkt. */
 const options = (name: string, label: string, entries: readonly { id: string; title: string; text: string; far?: boolean }[], value: string, onPick: (id: string) => void): HTMLElement =>
@@ -47,70 +49,6 @@ const options = (name: string, label: string, entries: readonly { id: string; ti
   );
 
 const NONE = 'ohne';
-
-export const partsTab = (bench: Bench): (Node | null)[] => {
-  const { app, router, set, draft } = bench;
-  const gear = gearFor(app.save, set.id);
-  const shown = draft ?? gear.parts;
-  const owned = (id: string | null): boolean => id === null || isUnlocked(app.save.wallet, partKey(id));
-  const pick = (kind: PartKind, id: string): void => {
-    const next = { ...shown, [kind]: id === NONE ? null : id };
-    const usable = PART_KINDS.every((other) => owned(next[other]));
-    if (usable) change(bench, { parts: next });
-    bench.tryOn(usable ? null : next);
-  };
-  const missing = PART_KINDS.map((kind) => shown[kind]).find((id) => !owned(id));
-  const lock = missing
-    ? lockBox(router, app, partKey(missing), () => {
-        if (PART_KINDS.every((kind) => owned(shown[kind]))) {
-          change(bench, { parts: shown });
-          bench.tryOn(null);
-        } else bench.again();
-      })
-    : null;
-  const names = (parts: Parts): string => PART_KINDS.flatMap((kind) => (parts[kind] ? [t.parts[parts[kind]]] : [])).join(', ') || t.original;
-  const slots = ([0, 1] as const).map((i) => {
-    const saved = gear.saved[i];
-    const keep = button(t.save, () => {
-      change(bench, { saved: i === 0 ? [gear.parts, gear.saved[1]] : [gear.saved[0], gear.parts] });
-      bench.again();
-    }, 'ghost');
-    const load = button(t.load, () => {
-      if (saved) change(bench, { parts: saved });
-      bench.tryOn(null);
-    }, 'ghost');
-    [keep, load].forEach((node, k) => node.setAttribute('aria-label', `${t.slot(i + 1)}: ${[t.save, t.load][k]}`));
-    load.disabled = saved === null;
-    return h('li', {}, h('span', {}, h('strong', {}, t.slot(i + 1)), h('small', {}, saved ? names(saved) : t.empty)), keep, load);
-  });
-  return [
-    lock && h('p', { class: 'note' }, t.tryOn(t.parts[missing as string])),
-    lock,
-    ...PART_KINDS.map((kind) =>
-      options(
-        `teil-${kind}`,
-        t.kinds[kind],
-        [
-          { id: NONE, title: t.original, text: t.originalText },
-          ...PARTS.filter((part) => part.kind === kind).map(({ id, up, down }) => ({ id, title: t.parts[id], text: t.shift(rpgDe.stats[up], rpgDe.stats[down], PART_SHIFT), far: !owned(id) }))
-        ],
-        partById(shown[kind])?.id ?? NONE,
-        (id) => pick(kind, id)
-      )
-    ),
-    button(shopDe.open, () => {
-      shopStart.shelf = 'teil';
-      router.go('shop');
-    }, 'ghost'),
-    h('p', { class: 'note' }, t.softTip),
-    h('h3', {}, t.saved),
-    h('ul', { class: 'slots' }, ...slots),
-    Object.values(shown).some(Boolean) ? button(t.strip, () => {
-      change(bench, { parts: { ...NO_PARTS } });
-      bench.tryOn(null);
-    }, 'ghost') : null
-  ];
-};
 
 export const polishTab = (bench: Bench): (Node | null)[] => {
   const { app, set } = bench;

@@ -71,4 +71,9 @@ describe('Laden', () => {
   it('hat ein Bild für jedes Teil', () => {
     for (const { id } of PARTS) expect(existsSync(`public/assets/dart/teile/${id}.webp`), id).toBe(true);
   });
+
+  it('merkt sich den Haken „Gleich anlegen“ und nimmt nichts anderes dafür', () => {
+    expect(parseSave({ ...defaultSave(), wearBought: true })?.wearBought).toBe(true);
+    expect(parseSave({ ...defaultSave(), wearBought: 'ja' })?.wearBought).toBeUndefined();
+  });
 });

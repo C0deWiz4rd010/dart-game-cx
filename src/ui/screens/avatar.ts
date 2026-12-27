@@ -282,6 +282,11 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           fill();
         });
         people.classList.add('tabs', 'tabs--end');
+        // Auf dem Handy reicht für „Gast 2“ die Ziffer, vorgelesen wird der ganze Name.
+        for (const label of people.querySelectorAll('span')) {
+          const [, word, digit] = /^(.+ )(\d)$/.exec(label.textContent ?? '') ?? [];
+          if (digit) label.replaceChildren(h('i', { class: 'word' }, word), digit);
+        }
         return people;
       },
       onEnter: () => {

@@ -83,6 +83,22 @@ export const buildDartGeometry = (set: DartSet, soft = false): DartGeometry => {
   return { body: bodyGeometry(form, set, soft), flight };
 };
 
+/** Der Körper in drei Stücken. Sie teilen sich die Punkte mit `body` und zeigen nur je einen Abschnitt davon. */
+export const splitBody = (body: THREE.BufferGeometry, { body: rings, stops }: DartForm): Record<'tip' | 'barrel' | 'shaft', THREE.BufferGeometry> => {
+  const all = body.getIndex()?.array ?? [];
+  const perRow = RADIAL * 6;
+  const cut = (from: number, to: number): THREE.BufferGeometry => {
+    const piece = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(body.attributes)) piece.setAttribute(name, attribute);
+    piece.setIndex(rings.slice(1).flatMap(({ d }, row) => {
+      const middle = (d + rings[row].d) / 2;
+      return middle > from && middle <= to ? [...all.slice(row * perRow, (row + 1) * perRow)] : [];
+    }));
+    return piece;
+  };
+  return { tip: cut(-1, stops[1]), barrel: cut(stops[1], stops[2]), shaft: cut(stops[2], Infinity) };
+};
+
 export interface DartView {
   readonly root: THREE.Group;
   readonly grip: THREE.Object3D;

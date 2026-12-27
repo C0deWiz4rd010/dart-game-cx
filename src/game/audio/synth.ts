@@ -40,7 +40,8 @@ export type SoundId =
   | 'tin'
   | 'pop'
   | 'splash'
-  | 'tick';
+  | 'tick'
+  | 'screw';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -697,6 +698,22 @@ const tin = (rng: Rng, sr: number): Track => {
   return finish(track, 0.5, { fadeOut: 0.04 });
 };
 
+/** Gewinde: Metall reibt in drei schneller werdenden Zügen, zum Schluss sitzt das Teil mit einem satten Klack. */
+const screw = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.95);
+  const thread: readonly Partial[] = [[2900, 0.5, 0.012], [4700, 0.4, 0.009], [7300, 0.2, 0.006]];
+  let at = 0.01;
+  for (let turn = 0; turn < 3; turn += 1) {
+    const length = 0.2 - turn * 0.02;
+    addNoise(track, at, 0.22 + turn * 0.05, { attack: 0.03, tau: 0.09, length, hz: 2300 + turn * 420, q: 2.4, shape: grains(rng, length, 16, 0.004) });
+    for (let i = 0; i < 6; i += 1) addMetal(track, at + (i / 6) * length + rng.next() * 0.006, 0.1 + turn * 0.03, thread, 1 + turn * 0.09);
+    at += length + 0.012;
+  }
+  addPlastic(track, at, 0.55);
+  addMetal(track, at, 0.9, [[1850, 0.7, 0.035], [3150, 0.5, 0.03], [5400, 0.25, 0.016]]);
+  return finish(track, 0.22, { fadeOut: 0.05 });
+};
+
 /** Platzender Ballon: sehr kurzer Druckstoß, danach flattert das Gummi. */
 const pop = (rng: Rng, sr: number): Track => {
   const track = createTrack(rng, sr, 0.24);
@@ -770,6 +787,8 @@ export interface SoundSpec {
   drill?: true;
   /** Erst wenn es etwas zu feiern geben kann. */
   feast?: true;
+  /** Nur an der Werkbank zu hören. */
+  bench?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -813,7 +832,8 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   pop: { rate: SOFT_RATE, variants: 3, room: true, drill: true, create: pop },
   splash: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: splash },
   tick: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: tick },
-  errand: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: errand }
+  errand: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: errand },
+  screw: { rate: IMPACT_RATE, variants: 2, room: false, bench: true, create: screw }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

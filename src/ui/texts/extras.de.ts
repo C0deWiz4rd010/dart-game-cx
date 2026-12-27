@@ -45,6 +45,8 @@ const weekly: Record<string, string> = {
 export const extrasDe = {
   errands: {
     title: 'Aufträge',
+    /** Über der Zettelwand, wenn auch das Tagesziel dort klebt. */
+    board: 'Tagesziel und Aufträge',
     done: 'Auftrag erledigt!',
     /** Beschriftung des Zettels im Match. */
     slip: (n: number): string => (n === 1 ? 'Dein Auftrag, antippen zum Lesen' : `Deine ${n} Aufträge, antippen zum Lesen`),

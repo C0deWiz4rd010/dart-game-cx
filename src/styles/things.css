@@ -565,10 +565,6 @@
   border-bottom-color: rgba(240, 205, 150, 0.28);
 }
 
-.screen--stats .daily {
-  background: rgba(20, 8, 2, 0.55);
-}
-
 /* Im Querformat am Handy stehen alle drei nebeneinander. */
 @media (max-height: 480px) {
   .gauges {
@@ -638,7 +634,9 @@
 }
 
 .liga__up td:first-child {
-  box-shadow: inset 4px 0 0 #3f9d6b;
+  background: radial-gradient(circle, #2f7d4f 0 0.72rem, transparent 0.76rem);
+  color: #fff;
+  font-weight: 700;
 }
 
 .liga .liga__you {

@@ -332,6 +332,7 @@ export class GameApp {
       },
       playWeekly: () => void this.unlessOpen(() => this.playWeekly(), false),
       playGhost: (key) => void this.unlessOpen(() => this.playGhost(key), false),
+      sound: (id) => this.audio.play(id),
       beep: (key) => this.audio.play('arcadeTurn', { gain: 0.5, rate: 0.7 + key * 0.2 }),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
@@ -906,6 +907,7 @@ export class GameApp {
     if (id === 'home') this.site = 'kneipe';
     if (id === 'bar') this.enterBar();
     if (id === 'training') this.scene.drill.prepare();
+    if (id === 'workshop') this.audio.prepareBench();
     this.setMood();
   }
 
@@ -2060,7 +2062,7 @@ export class GameApp {
             this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? { label: shopDe.back, run: () => this.ui.router.backTo('shop') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
+        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? this.toShelf() : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     };
     const again = this.againAction(state);
@@ -2132,6 +2134,12 @@ export class GameApp {
   }
 
   /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */
+  /** Nach einem Probewurf mit Ware: dorthin, wo man sie in der Hand hatte. */
+  private toShelf(): CardAction {
+    const from = this.ui.router.latest('shop', 'workshop');
+    return { label: from === 'shop' ? shopDe.back : rpgDe.bench.back, run: () => this.ui.router.backTo(from) };
+  }
+
   private againAction({ matchId, seats, format }: MatchState): CardAction | null {
     if (isWeeklyId(matchId)) return { label: extrasDe.weekly.again, primary: true, run: () => this.playWeekly() };
     const key = seats.some(({ ghost }) => ghost) ? ghostKey(format) : null;

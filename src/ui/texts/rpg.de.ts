@@ -1,4 +1,5 @@
 import type { LevelProgress } from '../../game/rpg/setLevel';
+import type { PieceId } from '../../game/darts/assembly';
 import type { PartKind } from '../../game/rpg/parts';
 import type { BranchId, TalentId } from '../../game/rpg/talents';
 import type { FinishId, SkillId, StatId, TraitId } from '../../game/rpg/state';
@@ -36,6 +37,15 @@ export const rpgDe = {
     sources: { set: 'Set', polish: 'Schliff', parts: 'Teile', training: 'Training' },
     original: 'Original',
     originalText: 'Das Teil, mit dem das Set kam',
+    stock: 'So kam das Set',
+    pickPiece: 'Welches Teil möchtest du wechseln?',
+    pieces: { tip: 'Spitze', barrel: 'Barrel', shaft: 'Schaft', flight: 'Flight' } as Record<PieceId, string>,
+    fitting: (kind: string) => `Passend für: ${kind}`,
+    isFitted: 'Angebaut',
+    own: 'Gehört dir',
+    versus: (name: string) => `Verglichen mit: ${name}`,
+    barrelText: (grip: string, weight: string) => `Das Barrel gehört zum Set. Griff: ${grip}, ${weight}`,
+    details: 'Werte im Einzelnen',
     kinds: { tip: 'Spitze', shaft: 'Schaft', flight: 'Flight' } as Record<PartKind, string>,
     parts: {
       nadelspitze: 'Nadelspitze', griffspitze: 'Griffspitze', kegelspitze: 'Kegelspitze',

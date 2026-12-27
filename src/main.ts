@@ -5,10 +5,14 @@ import './styles/screens.css';
 import './styles/things.css';
 import './styles/wide.css';
 import './styles/shop.css';
+import './styles/bench.css';
+import './styles/notes.css';
+import './styles/touch.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';
 import { isMeasuring } from './game/save/SaveStore';
 import { watchLoading } from './ui/loading';
+import { watchInput } from './ui/a11y/inputKind';
 import { paintSurfaces } from './ui/picture';
 import { de } from './ui/strings.de';
 
@@ -33,6 +37,7 @@ const start = (host: HTMLElement): GameApp | null => {
 
 watchLoading();
 paintSurfaces();
+watchInput();
 
 if (new URLSearchParams(window.location.search).has('vitrine')) {
   void import('./ui/debug/showcase').then(({ openShowcase }) => openShowcase(root));

@@ -1,10 +1,5 @@
 import { hasMedal, MEDALS } from '../../game/album/medals';
-import { localDay } from '../../game/systems/day';
 import { allFields } from '../../game/career/fieldStats';
-import { canSwapGoal, swapGoal } from '../../game/career/dailyGoal';
-import { rpgOf } from '../../game/rpg/player';
-import { hasTalent } from '../../game/rpg/talents';
-import { dailyCoins } from '../../game/career/career';
 import type { LegLog } from '../../game/save/schema';
 import { button, facts, h } from '../dom';
 import { medalPicture } from '../medalPicture';
@@ -14,7 +9,7 @@ import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
 import { medalDe } from '../texts/medals.de';
 import { albumStart } from './album';
-import { errandList } from './errandCard';
+import { noteBoard } from './errandCard';
 import { ghostList } from './ghostList';
 import { groupCard } from './groupPicture';
 import { chronicleView } from './chronicle';
@@ -22,7 +17,7 @@ import { hitMap } from './hitMap';
 import { createFrame, type FramedScreen } from './frame';
 import { bars, counters, gauges } from './gauges';
 import { paperChart } from './paperChart';
-import { bestRows, counterRows, dailyView, gaugesOf, modeBars, ringBars, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
+import { bestRows, counterRows, gaugesOf, modeBars, ringBars, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
 
 const t = careerDe.stats;
 
@@ -55,25 +50,6 @@ const trend = (log: readonly LegLog[]): HTMLElement | null => {
       ...starts.map((start, i) => h('label', {}, h('input', { type: 'radio', name: 'trend', value: String(start), checked: i === 0, onchange: () => box.replaceChildren(chart(trendOf(log, start), start)) }), h('span', {}, String(start))))
     ),
     box
-  );
-};
-
-/** Das Ziel des Tages mit Fortschritt. Auch auf der Startseite zu sehen. */
-export const dailyCard = (app: AppPort, refresh: () => void): HTMLElement | null => {
-  const daily = dailyView(app.save);
-  if (!daily) return null;
-  const { text, progress, target, done } = daily;
-  return h(
-    'section',
-    { class: done ? 'daily daily--done' : 'daily' },
-    h('h2', {}, careerDe.daily.title),
-    h('p', {}, done ? careerDe.daily.done : text),
-    h('span', { class: 'daily__value' }, done ? `+${careerDe.coins(dailyCoins(rpgOf(app.save)))}` : careerDe.daily.progress(progress, target)),
-    h('progress', { max: target, value: progress, 'aria-label': careerDe.daily.title }),
-    hasTalent(rpgOf(app.save), 'nachschlag') && canSwapGoal(app.save.daily, localDay()) && button(careerDe.daily.swap, () => {
-      app.change((save) => void (save.daily = save.daily && swapGoal(save.daily)));
-      refresh();
-    }, 'ghost')
   );
 };
 
@@ -127,8 +103,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
           { class: 'stack' },
           tabs,
           ...numbers,
-          dailyCard(app, refresh),
-          errandList(app, refresh),
+          noteBoard(app, refresh),
           ...block(t.bests, bestRows(save)),
           ghostList(app),
           ...(modes.length > 0 ? [h('h2', {}, t.modes), bars(modes, modes.some(({ part }) => part) ? t.modesText : undefined)] : []),

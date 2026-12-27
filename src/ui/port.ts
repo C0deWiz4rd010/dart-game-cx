@@ -1,4 +1,5 @@
 import type { AppInstall } from '../appInstall';
+import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
@@ -36,6 +37,8 @@ export interface AppPort {
   playGhost(key: string): void;
   /** Piepser einer Spielertaste am Automaten. */
   beep(key: number): void;
+  /** Ein einzelner Klang zu etwas, das man im Menü tut. */
+  sound(id: SoundId): void;
   /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */
   openMatches(): MatchState[];
   resume(matchId: string): void;

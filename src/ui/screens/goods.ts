@@ -1,0 +1,46 @@
+import type { Good } from '../../game/career/shop';
+import { dartSetById } from '../../game/darts/catalogue';
+import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
+import { trialGear } from '../../game/rpg/gear';
+import type { Parts } from '../../game/rpg/parts';
+import { STAT_IDS, type StatId } from '../../game/rpg/state';
+import { assetUrl } from '../../game/three/assets';
+import { h } from '../dom';
+import { pictureUrl } from '../picture';
+import type { AppPort } from '../port';
+import { careerDe } from '../texts/career.de';
+import { rpgDe } from '../texts/rpg.de';
+
+// Was Laden und Werkbank gemeinsam haben.
+
+const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
+
+export const partImage = (id: string): string => assetUrl(`dart/teile/${id}.webp`);
+export const setImage = (id: string): string => assetUrl(`dart/${id}-bild.webp`);
+
+export const imageOf = ({ shelf, key }: Good): string =>
+  ({
+    set: () => setImage(key),
+    teil: () => partImage(key),
+    flight: () => partImage(key),
+    outfit: () => assetUrl(`portraits/teile/outfit-${key}.webp`),
+    geste: () => assetUrl(`portraits/${key}.webp`),
+    deko: () => pictureUrl(`deko-${key}`)
+  })[shelf]();
+
+export const titleOf = ({ id, shelf, key }: Good): string => (shelf === 'set' ? dartSetById(key).name : (careerDe.unlockName(id) ?? key));
+
+/** Alle vier Werte, daneben was sich gegenüber vorher ändert. */
+export const statChips = (now: Record<StatId, number>, before: Record<StatId, number>): HTMLElement =>
+  h(
+    'ul',
+    { class: 'shop__stats' },
+    ...STAT_IDS.map((id) => {
+      const change = now[id] - before[id];
+      return h('li', {}, h('span', {}, rpgDe.stats[id]), h('b', {}, String(now[id])), change !== 0 && h('small', { class: change > 0 ? 'up' : 'down' }, signed(change)));
+    })
+  );
+
+/** Fünf Probewürfe mit genau diesen Darts, auch wenn sie noch nicht gekauft sind. */
+export const tryThrow = (app: AppPort, setId: string, parts: Parts): void =>
+  app.play({ format: TEST_FORMAT, seats: [{ ...humanSeat(app.save.owner.name, 'owner'), gear: trialGear(app.save, setId, parts), trial: parts }] });

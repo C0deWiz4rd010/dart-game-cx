@@ -307,12 +307,54 @@ def pin(path):
     beauty(scene, path, 72, 72, 64, alpha=True)
 
 
+#: Klebezettel für Aufträge und Tagesziel
+NOTES = {"zettel-gelb": "#ffc400", "zettel-mint": "#4fd98a", "zettel-rosa": "#ff5f86", "zettel-blau": "#4aa9f5"}
+
+
+def note(path, color):
+    """Klebezettel von vorn: oben klebt er, unten stehen die Ecken ab. Den Schatten wirft erst die Seite."""
+    scene = reset()
+    MATS.clear()
+    n = 40
+    spots, faces = [], []
+    for j in range(n + 1):
+        for i in range(n + 1):
+            u, v = i / n, j / n
+            lift = 0.2 * max(0.0, 0.55 - v) ** 2 * (1 + 1.6 * abs(u - 0.4) ** 2)
+            corner = max(0.0, u - 0.72 + 0.5 * (0.32 - v)) if v < 0.32 else 0.0
+            lift += 1.5 * corner ** 2
+            spots.append((u - 0.5, -lift, v - 0.5 + 0.55 * corner ** 2))
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            faces.append((a, a + 1, a + n + 2, a + n + 1))
+    look = Look("zettel", 0.85)
+    look.skin.inputs["Base Color"].default_value = (*srgb(color), 1)
+    grain = look.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 90, 3
+    bump = look.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.12, 0.01
+    look.links.new(grain.outputs[0], bump.inputs["Height"])
+    look.links.new(bump.outputs[0], look.skin.inputs["Normal"])
+    me = bpy.data.meshes.new("zettel")
+    me.from_pydata(spots, [], faces)
+    for face in me.polygons:
+        face.use_smooth = True
+    sheet = bpy.data.objects.new("zettel", me)
+    sheet.data.materials.append(look.mat)
+    scene.collection.objects.link(sheet)
+    world(scene, (0.9, 0.86, 0.8), 0.75)
+    sun(scene, 2.4, (math.radians(42), math.radians(-24), 0))
+    camera(scene, (0, -4, 0), (0, 0, 0), ortho=1.03)
+    beauty(scene, path, 320, 320, 64, alpha=True)
+
+
 TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "teppich": (carpet, 320), "leder": (leather, 384), "papier": (paper, 384), "samt": (velvet, 320)}
 
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, "zwecke", "instrument", "preisschild"]:
+    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, *NOTES, "zwecke", "instrument", "preisschild"]:
         path = os.path.join(a.root, "public/assets/ui", f"flaeche-{name}.webp" if name in TILES else f"{name}.webp")
         if name == "zwecke":
             pin(path)
@@ -320,6 +362,8 @@ def main():
             gauge(path)
         elif name == "preisschild":
             label(path)
+        elif name in NOTES:
+            note(path, NOTES[name])
         elif name in TILES:
             tile(path, *TILES[name])
         else:

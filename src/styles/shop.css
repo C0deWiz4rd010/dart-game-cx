@@ -338,7 +338,17 @@
   }
 
   .shop__foot > * {
-    grid-column: 1;
+    grid-column: 1 / -1;
+  }
+
+  /* Name und Haken teilen sich die erste Zeile. */
+  .shop__foot > h2 {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+
+  .shop__foot > .shop__once {
+    grid-area: 1 / 2;
   }
 
   .shop__foot h2 {
@@ -362,16 +372,11 @@
   }
 
   .shop__foot .shop__buttons {
-    grid-area: 1 / 2 / span 4;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.3rem;
-    max-width: 9.5rem;
-    margin: 0;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
   }
 
   .shop__buttons button {
-    flex: 0 0 auto;
     min-height: 44px;
     padding: 0.2rem 0.6rem;
     font-size: 0.9rem;
@@ -393,5 +398,32 @@
   .shop__buttons button {
     padding-inline: 0.5rem;
     font-size: 1.05rem;
+  }
+}
+
+/* Haken „Gleich anlegen“ */
+.shop__once {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  margin-bottom: -0.35rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop__once input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: #1e6b49;
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .shop__once {
+    min-height: 36px;
+    margin: 0;
+    font-size: 0.88rem;
   }
 }

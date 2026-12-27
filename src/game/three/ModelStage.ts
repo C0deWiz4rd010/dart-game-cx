@@ -12,6 +12,8 @@ export interface StageView {
 }
 
 const VIEW_MS = 180;
+/** So weit darf ein Finger beim Tippen wandern. */
+const TAP_PX = 10;
 
 export type StageLight = 'studio' | 'warm' | 'streif' | 'portrait';
 
@@ -43,6 +45,9 @@ export class ModelStage {
   /** Umdrehungen pro Sekunde, wenn niemand zieht. */
   spin = 0.06;
   onFrame: ((dtMs: number) => void) | null = null;
+  /** Kurzer Tipp ohne Ziehen, mit dem Strahl von der Kamera durch diesen Punkt. */
+  onTap: ((ray: THREE.Raycaster) => void) | null = null;
+  private travelled = 0;
 
   constructor(private readonly host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -87,6 +92,12 @@ export class ModelStage {
     holder.add(object);
     this.pivot.add(holder);
     this.zoom = 1;
+  }
+
+  /** Verschiebt Mitte und Größe des Ausschnitts, solange sich ein Modell auseinanderzieht. */
+  frame(centre: THREE.Vector3, half: THREE.Vector3): void {
+    this.pivot.children[0]?.position.copy(centre).negate();
+    this.half.copy(half);
   }
 
   look(yaw: number, pitch: number): void {
@@ -181,19 +192,27 @@ export class ModelStage {
     this.dragging = event.pointerId;
     this.pointerX = event.clientX;
     this.pointerY = event.clientY;
+    this.travelled = 0;
     this.renderer.domElement.setPointerCapture(event.pointerId);
   };
 
   private readonly onMove = (event: PointerEvent): void => {
     if (this.dragging !== event.pointerId) return;
+    this.travelled += Math.abs(event.clientX - this.pointerX) + Math.abs(event.clientY - this.pointerY);
     this.yaw -= (event.clientX - this.pointerX) * 0.01;
     this.pitch = THREE.MathUtils.clamp(this.pitch + (event.clientY - this.pointerY) * 0.008, -1.3, 1.3);
     this.pointerX = event.clientX;
     this.pointerY = event.clientY;
   };
 
-  private readonly onUp = (): void => {
+  private readonly onUp = (event: PointerEvent): void => {
+    const isTap = event.type === 'pointerup' && this.dragging === event.pointerId && this.travelled < TAP_PX;
     this.dragging = null;
+    if (!isTap || !this.onTap) return;
+    const box = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), this.camera);
+    this.onTap(ray);
   };
 
   private readonly onWheel = (event: WheelEvent): void => {

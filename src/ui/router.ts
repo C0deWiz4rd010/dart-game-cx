@@ -172,6 +172,12 @@ export class Router {
     this.show({ id, depth });
   }
 
+  /** Bei welchem dieser Bildschirme man zuletzt war, sonst beim ersten. */
+  latest(...ids: [ScreenId, ...ScreenId[]]): ScreenId {
+    for (let depth = this.entry.depth - 1; depth >= 0; depth -= 1) if (ids.includes(this.trail[depth])) return this.trail[depth];
+    return ids[0];
+  }
+
   /** Baut den sichtbaren Bildschirm neu auf. */
   refresh(): void {
     const screen = this.screens.get(this.entry.id);
