@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LEATHER_COINS, cardCoins } from '../src/game/career/career';
 import { PLAYER_LEVELS, playerLevel, rpgOf } from '../src/game/rpg/player';
+import { BET_BAND } from '../src/game/rpg/wear';
 import { GIFTS, ROAD, WEAR_IDS, WEAR_KINDS, parseWear } from '../src/game/rpg/road';
 import { FAME_RANKS } from '../src/game/rpg/fame';
 import { emptyRpg, parseRpg } from '../src/game/rpg/state';
@@ -29,7 +30,7 @@ describe('Weg durch die Stufen', () => {
   });
 
   it('alles zum Tragen ist genau auf einem Weg zu haben', () => {
-    const paths = [...[...ROAD.values()].flatMap((reward) => ('id' in reward ? [`${reward.kind}:${reward.id}`] : [])), ...Object.keys(GIFTS).map((id) => `band:${id}`), ...FAME_RANKS.flatMap(({ glow }) => (glow ? [`glow:${glow}`] : []))];
+    const paths = [...[...ROAD.values()].flatMap((reward) => ('id' in reward ? [`${reward.kind}:${reward.id}`] : [])), ...Object.keys(GIFTS).map((id) => `band:${id}`), `band:${BET_BAND}`, ...FAME_RANKS.flatMap(({ glow }) => (glow ? [`glow:${glow}`] : []))];
     expect(paths.sort()).toEqual(WEAR_KINDS.flatMap((kind) => WEAR_IDS[kind].map((id) => `${kind}:${id}`)).sort());
   });
 

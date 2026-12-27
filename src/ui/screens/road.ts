@@ -1,6 +1,9 @@
 import { recordOf } from '../../game/album/rivals';
 import { rivalById } from '../../game/ai/roster';
 import { playerLevel, rpgOf } from '../../game/rpg/player';
+import { BET_BAND_WINS, betsOf } from '../../game/extras/bet';
+import { BET_BAND } from '../../game/rpg/wear';
+import { betDe } from '../texts/bet.de';
 import { GIFTS, GLOW_COLOUR, ROAD, type BandId, type Reward } from '../../game/rpg/road';
 import { SKILL_IDS, type Handed } from '../../game/rpg/state';
 import type { Rise } from '../../game/rpg/wear';
@@ -46,6 +49,8 @@ export const comingUp = ({ save }: AppPort): HTMLElement | null => {
     const have = gift ? recordOf(save, gift.from).won : 0;
     return gift && have > 0 && have < gift.wins ? [t.gift(t.names.band[id][0], rivalById(gift.from).name, have, gift.wins)] : [];
   });
+  const bets = betsOf(save).won;
+  if (bets > 0 && bets < BET_BAND_WINS) gifts.push(betDe.bandComing(t.names.band[BET_BAND][0], bets, BET_BAND_WINS));
   const notes = [...(coming ? [t.next(t.rewardOf(coming[1])[1], t.rewardOf(coming[1])[0], coming[0])] : []), ...gifts];
   return notes.length === 0 ? null : h('div', {}, ...notes.map((text) => h('p', { class: 'note' }, text)));
 };

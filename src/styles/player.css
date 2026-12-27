@@ -383,3 +383,157 @@
     text-align: center;
   }
 }
+
+/* --- Wette am Tresen ---------------------------------------------------------- */
+.dialog--bet {
+  width: min(400px, 92vw);
+  max-height: 94dvh;
+  padding: 1.1rem 1.1rem 1.2rem;
+  overflow-y: auto;
+  text-align: center;
+  animation: bet-in 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes bet-in {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(-3deg) scale(0.9);
+  }
+}
+
+.dialog--bet > h2 {
+  margin: 0 0 0.7rem;
+  color: #ffd576;
+}
+
+.dialog--bet p {
+  margin: 0;
+}
+
+.bet__who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  text-align: left;
+}
+
+.bet__who .face {
+  width: 74px;
+  height: 74px;
+  margin: 0;
+}
+
+.bet__say {
+  position: relative;
+  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  background: #fbf0d8;
+  color: #38210d;
+}
+
+.bet__say::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  translate: 0 -50%;
+  border: solid transparent;
+  border-width: 8px 10px 8px 0;
+  border-right-color: #fbf0d8;
+}
+
+.bet__say b {
+  display: block;
+  color: #8e2019;
+}
+
+.dialog--bet .bet__task {
+  margin: 1rem 0 0.8rem;
+  font: 600 1.35rem/1.2 var(--font-display);
+  text-wrap: balance;
+}
+
+.bet__prize {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: radial-gradient(circle at 30% 50%, rgba(255, 213, 118, 0.42), transparent 60%), rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 2px var(--brass);
+  text-align: left;
+}
+
+.bet__prize .picture {
+  width: 76px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.bet__prize small {
+  display: block;
+  color: #d9c8a8;
+}
+
+.bet__prize strong {
+  font: 600 1.25rem/1.15 var(--font-display);
+}
+
+.dialog--bet .bet__free {
+  margin: 0.6rem 0 1rem;
+  color: #d9c8a8;
+  font-size: 0.92rem;
+}
+
+.dialog--bet .dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 359px) {
+  .dialog--bet .dialog__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog--bet .dialog__actions .primary {
+    order: -1;
+  }
+}
+
+.deed__coins > img:only-child {
+  width: 72px;
+  height: 58px;
+  object-fit: contain;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .dialog--bet {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    width: min(680px, 92vw);
+    padding: 0.7rem 1rem;
+  }
+
+  .dialog--bet > h2,
+  .dialog--bet .bet__free,
+  .dialog--bet .dialog__actions {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .dialog--bet .bet__task {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .dialog--bet .bet__who,
+  .dialog--bet .bet__prize {
+    grid-row: 2;
+  }
+}

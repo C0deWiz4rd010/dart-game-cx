@@ -10,18 +10,21 @@ export class FinishGlow {
   readonly group = new THREE.Group();
   private readonly later = this.layer('#ffc861', 0.6);
   private readonly also = this.layer('#6fe3c0', 0.34);
+  /** Das Doppel einer laufenden Wette. */
+  private readonly bet = this.layer('#fff3b0', 0.85);
   private key = '';
 
   constructor() {
     this.group.position.set(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z + 0.0022);
   }
 
-  set(marks: FinishMarks | null): void {
-    const key = marks ? `${marks.later.join()}|${marks.also.join()}` : '';
+  set(marks: FinishMarks | null, bet: FieldId | null = null): void {
+    const key = marks ? `${marks.later.join()}|${marks.also.join()}|${bet}` : (bet ?? '');
     if (key === this.key) return;
     this.key = key;
     this.fill(this.later, marks?.later ?? []);
     this.fill(this.also, marks?.also ?? []);
+    this.fill(this.bet, bet ? [bet] : []);
   }
 
   private layer(color: string, opacity: number): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {

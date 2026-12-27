@@ -4,6 +4,8 @@ import { GLOW_COLOUR, WEAR_IDS, type GlowId, type WearKind } from '../../game/rp
 import { hasMedal, honourOf, MAX_PINS, MEDALS, withPin, type Honour } from '../../game/album/medals';
 import { isOwned, unlockOf, withWear, wornOf } from '../../game/rpg/wear';
 import { assetUrl } from '../../game/three/assets';
+import { betsOf } from '../../game/extras/bet';
+import { betDe } from '../texts/bet.de';
 import { h } from '../dom';
 import { icon } from '../icons';
 import { medalPicture } from '../medalPicture';
@@ -48,7 +50,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
   const wornId = (kind: WearKind): string | null => wornOf(app.save)[kind] ?? null;
   const how = (kind: WearKind, id: string): string => {
     const need = unlockOf(kind, id);
-    return 'level' in need ? t.fromLevel(need.level) : 'fame' in need ? t.fromFame(need.fame) : t.fromGift(rivalById(need.from).name, recordOf(app.save, need.from).won, need.wins);
+    return 'level' in need ? t.fromLevel(need.level) : 'fame' in need ? t.fromFame(need.fame) : 'bets' in need ? betDe.band(betsOf(app.save).won, need.bets) : t.fromGift(rivalById(need.from).name, recordOf(app.save, need.from).won, need.wins);
   };
   const line = (kind: WearKind, id: string | null): (Node | string)[] =>
     id === null ? [h('strong', {}, t.none[kind]), ` ${t.noneText[kind]}`] : [h('strong', {}, names(kind)[id][0]), ` ${isOwned(app.save, kind, id) ? names(kind)[id][1] : t.locked(how(kind, id))}`];

@@ -1,5 +1,5 @@
 /** Was man ab einer Stufe tragen oder zeigen darf. Alles nur fürs Auge und fürs Ohr. */
-export const BAND_IDS = ['leder', 'schweiss', 'mia', 'uhr', 'bruno', 'rex'] as const;
+export const BAND_IDS = ['leder', 'schweiss', 'mia', 'uhr', 'bruno', 'rex', 'wette'] as const;
 export type BandId = (typeof BAND_IDS)[number];
 /** Zeichen der eigenen Hand nach einem großen Wurf. */
 export const SIGN_IDS = ['daumen', 'victory', 'eins', 'rock'] as const;

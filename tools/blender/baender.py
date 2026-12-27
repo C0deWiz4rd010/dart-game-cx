@@ -1,4 +1,4 @@
-"""Sechs Armbänder fürs Handgelenk der eigenen Figur. Nur Eckfarben, kein Bild.
+"""Sieben Armbänder fürs Handgelenk der eigenen Figur. Nur Eckfarben, kein Bild.
 
 Z zeigt zur Hand, X zur Seite des Daumens, Y zum Handrücken. Der Ursprung liegt in der Mitte des Handgelenks.
 """
@@ -207,7 +207,30 @@ def rex():
     return b
 
 
-KINDS = {"leder": leder, "schweiss": schweiss, "mia": mia, "uhr": uhr, "bruno": bruno, "rex": rex}
+def wette():
+    """Geflochtene Kordel in Rot und Gold mit einer Glücksmünze."""
+    b = Build("wette")
+    n = 32
+    for j, color in enumerate(("#c4271f", "#f2b93a", "#c4271f")):
+        path = []
+        for k in range(n):
+            t = 2 * math.pi * k / n
+            turn = 9 * t + j * 2 * math.pi / 3
+            r = 0.0026 + 0.0018 * math.cos(turn)
+            path.append(Vector(((A + r) * math.cos(t), (B + r) * math.sin(t), 0.0042 * math.sin(turn))))
+        b.strand(path, 0.0026, color)
+    b.disc(FRONT, 0, 0.0052, 0.0118, "#ffcf4a", 18, 0.0026, True, "#c98d25")
+    b.disc(FRONT, 0, 0.0081, 0.0088, "#e0a02c", 18, metal=True)
+    # Ein kleiner Pfeil als Prägung.
+    p, _, u, w = b.spot(FRONT, 0, 0.0085)
+    d, side = (u + w).normalized(), (u - w).normalized()
+    b.face([p - d * 0.006 - side * 0.0006, p - d * 0.006 + side * 0.0006, p + d * 0.0064], "#fff0b8", True)
+    for s in (-1, 1):
+        b.face([p - d * 0.0064, p - d * 0.0026, p - d * 0.0044 + side * s * 0.003], "#c4271f")
+    return b
+
+
+KINDS = {"wette": wette, "leder": leder, "schweiss": schweiss, "mia": mia, "uhr": uhr, "bruno": bruno, "rex": rex}
 
 
 def main():

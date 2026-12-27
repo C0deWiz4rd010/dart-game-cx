@@ -1,16 +1,21 @@
 import { honourOf } from '../album/medals';
 import { recordOf } from '../album/rivals';
+import { BET_BAND_WINS, betsOf } from '../extras/bet';
 import type { SaveV2 } from '../save/schema';
 import { fameOf, glowFame } from './fame';
 import { playerLevel, rpgOf, skillLevels } from './player';
 import { GIFTS, ROAD, WEAR_KINDS, type BandId, type Reward, type Wear, type WearKind } from './road';
 import { SKILL_IDS, type Handed } from './state';
 
-type Holder = Pick<SaveV2, 'rpg' | 'stats' | 'album' | 'career'>;
+type Holder = Pick<SaveV2, 'rpg' | 'stats' | 'album' | 'career' | 'bets'>;
+
+/** Gibt es nur für gewonnene Wetten. */
+export const BET_BAND: BandId = 'wette';
 
 const levelOf = (kind: WearKind, id: string): number | null => [...ROAD].find(([, reward]) => reward.kind === kind && 'id' in reward && reward.id === id)?.[0] ?? null;
 
 export const isOwned = (save: Holder, kind: WearKind, id: string): boolean => {
+  if (id === BET_BAND) return betsOf(save).won >= BET_BAND_WINS;
   const gift = kind === 'band' ? GIFTS[id as BandId] : undefined;
   if (gift) return recordOf(save, gift.from).won >= gift.wins;
   const fame = kind === 'glow' ? glowFame(id) : null;
@@ -19,7 +24,8 @@ export const isOwned = (save: Holder, kind: WearKind, id: string): boolean => {
   return level !== null && playerLevel(rpgOf(save)).level >= level;
 };
 /** Wie man es bekommt: ab einer Stufe, mit genug Ruhm oder als Geschenk. */
-export const unlockOf = (kind: WearKind, id: string): { level: number } | { fame: number } | { from: string; wins: number } => {
+export const unlockOf = (kind: WearKind, id: string): { level: number } | { fame: number } | { from: string; wins: number } | { bets: number } => {
+  if (id === BET_BAND) return { bets: BET_BAND_WINS };
   const gift = kind === 'band' ? GIFTS[id as BandId] : undefined;
   if (gift) return gift;
   const fame = kind === 'glow' ? glowFame(id) : null;

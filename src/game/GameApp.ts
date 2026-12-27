@@ -54,6 +54,9 @@ import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
 import { duelCard } from '../ui/hud/duelCard';
 import { playerCard } from '../ui/hud/playerCard';
+import { askBet, betDeed, betQuest } from '../ui/hud/betCard';
+import { betDe } from '../ui/texts/bet.de';
+import { answerBet, judgeBet, offerBet, openBet, settleBet, type BetPrize } from './extras/bet';
 import { playerCardDe } from '../ui/texts/playerCard.de';
 import { feudDe } from '../ui/texts/feud.de';
 import { feudOf, eveningOf, type FeudResult } from './career/feud';
@@ -189,6 +192,9 @@ const CARD_SHIFT = 0.32;
 const STEP_GAIN = 0.55;
 /** So lange nach dem Sieg stoßen die Gäste an. */
 const TOAST_MS = 700;
+/** So lange sieht man erst seinen Rest, dann kommt die Wette. */
+const BET_MS = 650;
+const PARTY_MS = 2600;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
 /** In Werkstatt und Editor steht die Kneipe still, dort zählt das Modell im Vordergrund. */
@@ -1833,6 +1839,7 @@ export class GameApp {
         this.news.push(...extrasDe.news(news));
         this.ui.hud.showDeed(deedOf(news.done));
       }));
+      safely(() => this.followBet(effect, state));
       if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards, this.noteMatch, this.adviseAssist]) safely(() => book.call(this, state));
     });
     const now = this.clock.nowMs;
@@ -1968,7 +1975,10 @@ export class GameApp {
         break;
       }
       case 'aiming':
-        if (state.dartInVisit === 0) this.tuneQuality();
+        if (state.dartInVisit === 0) {
+          this.tuneQuality();
+          this.callBet();
+        }
         this.applyThrower();
         this.show.watch();
         this.scene.beginAim(this.dartOf(false));
@@ -2702,7 +2712,8 @@ export class GameApp {
     this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
     this.nerves.hint(true);
     this.ui.hud.setDart(this.scene.stripPicture(this.dartOf(this.match.seats[this.match.seat].kind === 'bot'), () => this.syncHud()));
-    this.ui.hud.setQuests(questsOf(this.save, this.counting));
+    const bet = openBet(this.save, this.match.matchId);
+    this.ui.hud.setQuests([...(bet ? [betQuest(this.save, bet)] : []), ...questsOf(this.save, this.counting)]);
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);
@@ -2714,7 +2725,38 @@ export class GameApp {
   private showTarget(match: MatchState): void {
     const target = targetOf(match);
     if (target) this.scene.setTarget(target);
-    else this.scene.setFinish(finishMarks(match, this.save.settings.finish ?? 'all'));
+    else this.scene.setFinish(finishMarks(match, this.save.settings.finish ?? 'all'), ownerThrows(match) && ['aiming', 'flight', 'landed'].includes(match.phase) ? (openBet(this.save, match.matchId)?.field ?? null) : null);
+  }
+
+  /** Vielleicht kommt vor dieser Aufnahme jemand mit einer Wette. Das Match steht, bis man geantwortet hat. */
+  private callBet(): void {
+    this.clock.after(BET_MS, () => {
+      const { match } = this;
+      if (!match || match.holding || this.clock.paused || !this.extras.counts) return;
+      const bet = offerBet(this.save, match, localDay());
+      if (!bet) return;
+      this.input.cancel();
+      this.clock.pause('card');
+      this.audio.play('errand', { gain: 0.7 });
+      void askBet(this.save, bet).then((isTaken) => {
+        this.store.update((save) => void (save.bets = answerBet(save, bet, localDay(), isTaken)));
+        this.clock.resume('card');
+        this.syncHud();
+      });
+    });
+  }
+
+  private followBet(effect: FlowEffect, state: MatchState): void {
+    const bet = openBet(this.save, state.matchId);
+    const verdict = bet && judgeBet(bet, effect, state);
+    if (!bet || !verdict) return;
+    let prize: BetPrize | null = null;
+    this.store.update((save) => void (prize = settleBet(save, verdict)));
+    if (prize) {
+      this.ui.hud.showDeed(betDeed(this.save, bet, prize));
+      this.scene.setConfetti(true);
+      this.clock.after(PARTY_MS, () => this.match?.phase !== 'result' && this.scene.setConfetti(false));
+    } else this.messages.push({ kind: 'strain', text: betDe.lost(rivalById(bet.from).name) }, this.clock.nowMs);
   }
 }
 

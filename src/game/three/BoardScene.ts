@@ -728,14 +728,14 @@ export class BoardScene {
   }
 
   /** Weg auf null: Das Feld für diesen Dart pulsiert, der Rest des Wegs und andere Möglichkeiten glimmen. */
-  setFinish(marks: FinishMarks | null): void {
+  setFinish(marks: FinishMarks | null, bet: FieldId | null = null): void {
     this.setTarget(marks && { id: marks.now, whole: false });
-    if (!marks) return;
-    if (this.boardId !== 'soft') return this.finishGlow.set(marks);
+    if (!marks && !bet) return;
+    if (this.boardId !== 'soft') return this.finishGlow.set(marks, bet);
     if (!this.led) return;
     const { desk } = this.led;
     const paint = (ids: readonly FieldId[], colour: Rgb): [number, Rgb][] => ids.flatMap((id) => lampsOf(id).map((lamp): [number, Rgb] => [lamp, colour]));
-    desk.input = { ...desk.input, painted: new Map([...paint(marks.also, desk.alsoColour), ...paint(marks.later, desk.laterColour)]) };
+    desk.input = { ...desk.input, painted: new Map([...paint(marks?.also ?? [], desk.alsoColour), ...paint([...(marks?.later ?? []), ...(bet ? [bet] : [])], desk.laterColour)]) };
   }
 
   /** Lampen eines Spielmodus am Automaten. */

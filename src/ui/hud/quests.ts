@@ -112,7 +112,11 @@ export interface Deed {
   who?: string;
   heading: string;
   title: string;
+  /** Kleine Zeile, sonst der Auftraggeber. */
+  from?: string;
   coins: number;
+  /** Gewonnene Ware statt Münzen. */
+  art?: HTMLElement;
 }
 
 export const deedOf = ({ errand, coins }: Finished): Deed => ({ who: errand.from, heading: t.done, title: t.textOf(errand.id), coins });
@@ -156,12 +160,12 @@ export class DeedSlip {
     this.el.classList.remove('is-leaving');
     this.el.hidden = deed === undefined;
     if (!deed) return;
-    const { who, heading, title, coins } = deed;
+    const { who, heading, title, from, coins, art } = deed;
     this.el.replaceChildren(
       h('div', { class: 'deed__paper' },
         who ? face(who, rivalById(who).name) : h('span', { class: 'deed__day' }, icon('tagwerk')),
-        h('div', {}, h('strong', {}, heading), h('span', {}, title), h('small', {}, who ? t.from(rivalById(who).name) : careerDe.daily.title)),
-        h('b', { class: 'deed__coins' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${coins}`), h('span', { class: 'sr-only' }, careerDe.coins(coins))),
+        h('div', {}, h('strong', {}, heading), h('span', {}, title), h('small', {}, from ?? (who ? t.from(rivalById(who).name) : careerDe.daily.title))),
+        art ? h('b', { class: 'deed__coins' }, art) : h('b', { class: 'deed__coins' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${coins}`), h('span', { class: 'sr-only' }, careerDe.coins(coins))),
         h('i', { class: 'deed__stamp', 'aria-hidden': 'true' }, '✓'))
     );
     this.since = performance.now();

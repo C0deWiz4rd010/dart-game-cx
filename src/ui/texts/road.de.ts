@@ -9,7 +9,8 @@ const names: Names = {
     mia: ['Freundschaftsband', 'Von Mia geknüpft, das Glöckchen bimmelt bei jedem Wurf'],
     uhr: ['Taschenuhr am Band', 'Von Heinz, sie tickt hörbar, wenn du ausmachen kannst'],
     bruno: ['Nietenband', 'Aus Brunos Werkstatt, die Nieten klirren beim Jubeln'],
-    rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern']
+    rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern'],
+    wette: ['Wettband', 'Rot und Gold geflochten, für gewonnene Wetten am Tresen']
   },
   sign: {
     daumen: ['Daumen hoch', 'Schlicht und herzlich'],
