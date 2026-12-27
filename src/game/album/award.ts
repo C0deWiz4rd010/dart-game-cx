@@ -1,17 +1,27 @@
+import type { SeasonEnd } from '../career/season';
 import type { SaveV2 } from '../save/schema';
 import { COASTER_ROWS, COASTERS, coasterById, coastersOf, hasCoaster } from './coasters';
+import { fameOf, fameRank } from '../rpg/fame';
 import { medalById, newMedals } from './medals';
 import { recordOf } from './rivals';
 
 /** Was feierlich überreicht wird. */
-export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Award['rows'][number] };
+export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Award['rows'][number] } | { kind: 'season'; end: SeasonEnd } | { kind: 'fame'; rank: number };
+
+const parseEnd = (value: unknown): Honoured[] => {
+  const { division, place, up, coins, fame } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+  return (division === 0 || division === 1 || division === 2) && isCount(place) && place >= 1 && place <= 8 && isCount(coins) && isCount(fame) ? [{ kind: 'season', end: { division, place, up: up === true, coins, fame } }] : [];
+};
 
 /** Noch nicht überreichte Ehrungen aus dem Spielstand. */
 export const parseUnseen = (value: unknown): Honoured[] =>
   (Array.isArray(value) ? value : []).flatMap((entry): Honoured[] => {
-    const { kind, id, row } = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    const { kind, id, row, end, rank } = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     if (kind === 'medal' && medalById(String(id))) return [{ kind, id: String(id) }];
     if (kind === 'coaster' && coasterById(String(id))) return [{ kind, id: String(id) }];
+    if (kind === 'fame' && typeof rank === 'number' && rank > 0 && Number.isInteger(rank)) return [{ kind, rank }];
+    if (kind === 'season') return parseEnd(end);
     const { id: rowId, unlock, coins } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>;
     if (kind !== 'row' || !COASTER_ROWS.some((known) => known.id === rowId)) return [];
     return [{ kind, row: { id: String(rowId), unlock: typeof unlock === 'string' ? unlock : null, coins: typeof coins === 'number' && Number.isFinite(coins) ? coins : 0 } }];
@@ -24,6 +34,8 @@ export interface Award {
   coasters: string[];
   /** Voll gewordene Reihen mit dem, was es dafür wirklich gab. */
   rows: { id: string; unlock: string | null; coins: number }[];
+  /** Neuer Rang im Ruhm. */
+  fame: number | null;
 }
 
 const isEarned = (save: SaveV2, { source }: (typeof COASTERS)[number]): boolean => {
@@ -57,5 +69,8 @@ export const settle = (save: SaveV2, day: string): Award | null => {
   }
   const medals = newMedals(next);
   if (medals.length > 0) next = { ...next, achievements: { ...next.achievements, ...Object.fromEntries(medals.map((id) => [id, day])) } };
-  return next === save ? null : { save: next, medals, coasters, rows };
+  const rank = fameRank(fameOf(next));
+  const fame = rank > (save.famed ?? 0) ? rank : null;
+  if (fame !== null) next = { ...next, famed: fame };
+  return next === save ? null : { save: next, medals, coasters, rows, fame };
 };

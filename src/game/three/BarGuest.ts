@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Spot } from '../bar/floor';
 import { POSES, type Place } from '../bar/guests';
 import type { FigureId } from '../characters/figures';
+import { UPRIGHT } from '../characters/posture';
 import { glassHold } from '../characters/reach';
 import type { CharacterView } from '../characters/types';
 
@@ -158,6 +159,7 @@ export class Guest {
     this.away = false;
     this.handling = null;
     this.view.reach(null);
+    this.view.lean(UPRIGHT);
     this.view.play(POSES[this.place.pose].rest);
     const { glass, hand } = this;
     if (glass && glass.parent !== hand) {

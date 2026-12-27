@@ -1,4 +1,5 @@
 import { isCupId } from '../career/career';
+import { isSeasonId } from '../career/season';
 import { engineFor } from '../flow/matchSetup';
 import { MAX_SEATS, type MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
@@ -8,6 +9,7 @@ import { asRecord } from './schema';
 
 export const MATCH_KEY = 'dart-strike-match';
 export const CUP_KEY = 'dart-strike-turnier';
+export const SEASON_KEY = 'dart-strike-liga';
 
 const PHASES = ['intro', 'handover', 'aiming', 'botAiming', 'flight', 'landed', 'visitEnd', 'unitEnd'];
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
@@ -74,14 +76,16 @@ export class MatchSnapshot {
   }
 }
 
-/** Alle offenen Matches. Das Turnier hat einen eigenen Platz, damit kein anderes Spiel es verdrängt. */
+/** Alle offenen Matches. Turnier und Liga haben je einen eigenen Platz, damit kein anderes Spiel sie verdrängt. */
 export class OpenMatches {
   private readonly free: MatchSnapshot;
   private readonly cup: MatchSnapshot;
+  private readonly season: MatchSnapshot;
 
   constructor(storage: KeyValue | null) {
     this.free = new MatchSnapshot(storage);
     this.cup = new MatchSnapshot(storage, CUP_KEY);
+    this.season = new MatchSnapshot(storage, SEASON_KEY);
     // Früher lag beides auf demselben Platz.
     const old = this.free.load();
     if (old && isCupId(old.matchId)) {
@@ -90,9 +94,13 @@ export class OpenMatches {
     }
   }
 
-  /** Das Turnier steht vorn. */
+  private slot(matchId: string): MatchSnapshot {
+    return isCupId(matchId) ? this.cup : isSeasonId(matchId) ? this.season : this.free;
+  }
+
+  /** Das Turnier steht vorn, dann die Liga. */
   list(): MatchState[] {
-    return [this.cup.load(), this.free.load()].filter((state) => state !== null);
+    return [this.cup.load(), this.season.load(), this.free.load()].filter((state) => state !== null);
   }
 
   find(matchId: string): MatchState | null {
@@ -101,12 +109,12 @@ export class OpenMatches {
 
   /** `null` räumt den Platz, auf dem dieses Match liegt. */
   save(matchId: string, state: MatchState | null): void {
-    (isCupId(matchId) ? this.cup : this.free).save(state);
+    this.slot(matchId).save(state);
   }
 
   /** Beim Verlassen. Hat inzwischen ein anderer Tab weitergespielt, aufgehört oder neu begonnen, gilt dessen Stand. */
   keep(matchId: string, state: MatchState): void {
-    const there = (isCupId(matchId) ? this.cup : this.free).load();
+    const there = this.slot(matchId).load();
     if (there && there.seed === state.seed && there.run === state.run && there.matchId === state.matchId && there.throwId <= state.throwId) this.save(matchId, state);
   }
 
@@ -122,5 +130,6 @@ export class OpenMatches {
   clear(): void {
     this.free.save(null);
     this.cup.save(null);
+    this.season.save(null);
   }
 }

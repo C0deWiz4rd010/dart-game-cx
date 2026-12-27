@@ -25,7 +25,7 @@ export const isNewcomer = ({ stats, tutorialVersion }: Pick<SaveV2, 'stats' | 't
 const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | null => {
   const open = openMatches(career);
   if (site === 'halle') return open.find(({ kind, opponent }) => kind === 'cup' && opponent.baseId === id) ?? null;
-  return site === 'kneipe' ? (open.find(({ kind, opponent }) => kind === 'ladder' && opponent.id === id && !career.beaten[id]) ?? null) : null;
+  return site === 'kneipe' ? (open.find(({ kind, opponent }) => opponent.id === id && (kind === 'season' || (kind === 'ladder' && !career.beaten[id]))) ?? null) : null;
 };
 
 /** `null`, wenn dort nichts Neues wartet. */

@@ -12,6 +12,9 @@ import { coasterDe } from './texts/coasters.de';
 import { careerDe } from './texts/career.de';
 import { medalDe } from './texts/medals.de';
 import { roadDe } from './texts/road.de';
+import { seasonDe } from './texts/season.de';
+import { FAME_RANKS } from '../game/rpg/fame';
+import { pennant } from './pennant';
 import { face } from './screens/face';
 import { riseBody } from './screens/road';
 
@@ -50,6 +53,21 @@ const pagesOf = (items: readonly Honoured[]): Page[] => {
         return crowd ? [] : [{ kicker: `${t.medal} · ${medalDe.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
       }
       if (item.kind === 'coaster') return [{ kicker: coasterDe.found, title: coasterDe.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
+      if (item.kind === 'season') {
+        const { division, place, up, coins, fame } = item.end;
+        const e = seasonDe.end;
+        return [{
+          kicker: `${seasonDe.title} · ${e.kicker}`,
+          title: e.title(item.end),
+          lines: [up ? e.up((division + 1) as 1 | 2) : division < 2 ? e.stay(division) : '', place === 1 ? e.pennant : '', [e.fame(fame), coins > 0 ? e.coins(careerDe.coins(coins)) : ''].filter(Boolean).join(' · ')].filter(Boolean),
+          picture: h('div', { class: 'ceremony__pennant' }, pennant(division, place)),
+          medal: null
+        }];
+      }
+      if (item.kind === 'fame') {
+        const reward = FAME_RANKS[item.rank - 1];
+        return [{ kicker: seasonDe.fame.kicker, title: seasonDe.fame.name(item.rank), lines: [reward ? seasonDe.fame.reward(reward, (id) => roadDe.names.glow[id as keyof typeof roadDe.names.glow][0]) : seasonDe.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward?.rim ?? 'neon' }, '★'), medal: null }];
+      }
       const { id, unlock, coins } = item.row;
       return [{ kicker: coasterDe.row, title: coasterDe.rows[id], lines: [coasterDe.prize(unlock ? coasterDe.prizes[unlock] : careerDe.coins(coins))], picture: h('div', { class: 'ceremony__crowd' }, ...picturesOf(id)), medal: null }];
     })

@@ -384,3 +384,10 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5W | Kacheln laufen durch einen Kreis im vierdimensionalen Rauschen | Nur so passt jede Kante nahtlos | `Look.ring` in `flaechen.py` | – |
 | 5W | Münzen fliegen nur, wenn der Stand seit der letzten Anzeige gewachsen ist | Beim Bezahlen wäre es falsch herum | `coinChip` in `ui/picture.ts` | Match gewinnen, zurück zur Startseite |
 | 5W | Alle Bildschirme fahren in 200 ms herein, bei „Weniger Bewegung“ stehen sie sofort | Der Plan erlaubt höchstens 250 ms | `panel-in` in `styles/things.css` | – |
+| 5X | Die Kneipenliga öffnet nach dem ersten zu Ende gespielten Turnier, gewonnen oder verloren, spätestens mit Stufe 15. Im Plan stand „ab dem ersten Pokal“ | Schwächere Spieler gewinnen in der Simulation in 60 Sitzungen fast nie einen Pokal und hätten die Liga nie gesehen | `isSeasonOpen` in `career/season.ts` | Ob das zu früh kommt |
+| 5X | Fremde Ergebnisse werden aus der Startzahl gerechnet und nicht gespeichert | Kleiner Spielstand, und die Tabelle ist nach dem Laden dieselbe | `dayResults` | – |
+| 5X | Der Stärkste kommt am letzten Spieltag | So bleibt es bis zum Schluss offen | `fixtures` | – |
+| 5X | Ligasiege machen niemanden in der Leiter stärker | Sonst würde die Leiter nebenbei schwerer | `bookSeason` | – |
+| 5X | Bis sieben Wimpel hängen an der Schnur, die Zahl aller Titel steht im Spielerbogen | Mehr passen nicht über das Regal | `BarTrophies` | Kneipe, rechts neben dem Neon |
+| 5X | Ruhm gibt Ränder, drei Leuchtfarben und Sterne, nie Wurfwerte | Der Rahmen von 10 % ist ausgeschöpft | `rpg/fame.ts` | – |
+| 5X | Vier Befunde der Prüfung von Phase 4 behoben: Haltung der Gäste in der Kneipe, schräge Figur nach abgebrochenem Weg, unsichtbarer Fokusrahmen auf Papier, ausgestreckter Arm beim Ansprechen | – | `figures.ts`, `BarGuest.ts`, `things.css`, `BarGame.ts` | Heinz in der Kneipe gehen lassen |

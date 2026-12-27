@@ -29,6 +29,7 @@ const track = (figure: CharacterActor, clip: ClipId, bone: string, ms = 2000): T
 
 describe('Haltung', () => {
   it('jede Figur hat eine, auch die Turniergäste', () => {
+    for (const [id, spec] of Object.entries(FIGURES)) expect(spec.posture, id).toBe(dressed({ baseId: id, palette: {} })?.posture);
     for (const id of Object.keys(FIGURES)) expect(dressed({ baseId: id, palette: {} })?.posture, id).toBeDefined();
     expect(dressed({ id: 'gerda', baseId: 'selma', palette: {} })?.posture).toBe('flink');
     expect(dressed({ id: 'uwe', baseId: 'kalle', palette: {} })?.posture).toBe('gemuetlich');

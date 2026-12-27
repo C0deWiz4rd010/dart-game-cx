@@ -262,3 +262,15 @@ Gekaufte Stücke, Stufen und Orden bleiben gleich. Der Mehrverdienst landet in L
 | Download der drei Räume, Modelle und Bilder | 2.335 KB | 2.758 KB |
 | Neue Bilder auf der Grafikkarte | – | keine |
 | Neue Shader beim ersten Match | – | 0 |
+
+### Kneipenliga (Teil 3, Schritt X, 27.12.2026)
+
+`node tools/balance/career.mjs 6 120`, je sechs Musterspieler über 120 Sitzungen. „Neu“ ist alles, was dazukommt: Kauf, Stufe, Orden, Bierdeckel, Karte, Pokal, Saison, Rang.
+
+| Spieler | Sitzungen ohne Neues, vorher | nachher | Längste Durststrecke, vorher | nachher |
+|---|---|---|---|---|
+| schwach | 51 % | 36 % | 27 | 4 |
+| mittel | 58 % | 43 % | 52 | 4 |
+| stark | 62 % | 46 % | 38 | 4 |
+
+Nach 120 Sitzungen: 24 bis 28 Saisons gespielt, Ruhmrang 9 (schwach), 12 (mittel) und 16 (stark). Alle starken und fast alle mittleren Spieler stehen dann in der Oberliga, die schwachen meist in der Bezirksliga.

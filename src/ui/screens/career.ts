@@ -8,6 +8,9 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
+import { DAYS, canStartSeason, pointsAt, twistAt } from '../../game/career/season';
+import { seasonDe } from '../texts/season.de';
+import { seasonPart } from './season';
 import { face } from './face';
 import { coinChip } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
@@ -102,27 +105,39 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
         face(portrait, name),
         done && h('span', { class: 'rivals__done', 'aria-hidden': 'true' }, '✓'),
         h('strong', {}, name),
-        h('small', {}, match.kind === 'cup' ? t.matchKind.cup : t.strength(strength)),
+        h('small', {}, match.kind === 'ladder' ? t.strength(strength) : t.matchKind[match.kind]),
         done && h('span', { class: 'sr-only' }, t.beaten(times))
       )
     );
   };
 
   const playText = ({ id, kind, opponent }: CareerMatch): string =>
-    (kind === 'cup' && app.openMatches().some(({ matchId }) => matchId === id) ? t.goOn : t.play)(opponent.name);
+    (kind !== 'ladder' && app.openMatches().some(({ matchId }) => matchId === id) ? t.goOn : t.play)(opponent.name);
 
   const details = (match: CareerMatch): Node[] => {
     const { kind, opponent, format } = match;
     const { career } = app.save;
     const round = career.cup?.round ?? 0;
+    const day = career.season?.results.length ?? 0;
+    const title = { cup: `${t.cup.rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, ladder: opponent.name, card: opponent.name }[kind];
     const lines = [
       t.opponents[opponent.id],
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
-      t.rules(format.start ?? 0, de.hud.out[format.out ?? 'double'], format.legsToWin),
+      kind === 'season' && career.season ? seasonDe.twists[twistAt(career.season.no)][0] : '',
+      t.rules(format.start ?? 0, `${format.in ? `${de.hud.in}, ` : ''}${de.hud.out[format.out ?? 'double']}`, format.legsToWin),
+      kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonDe.finalDay : '',
       t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
       kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(cupCoins(rpgOf(app.save))) : ''
     ];
-    return [h('strong', {}, kind === 'cup' ? `${t.cup.rounds[round]}: ${opponent.name}` : opponent.name), ...lines.filter(Boolean).map((line) => h('p', {}, line))];
+    return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line))];
+  };
+
+  /** Etwas Neues hat begonnen: Der erste Gegner davon steht gleich auf der Bühne. */
+  const begun = (refresh: () => void): void => {
+    refresh();
+    centreChecked(strip());
+    app.preview(shown.opponent, shown);
+    screen.el.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
   };
 
   const cupPart = (refresh: () => void): HTMLElement | null => {
@@ -132,10 +147,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     const over = cup && champion(career, cup);
     const start = button(cup ? t.cup.again : t.cup.start, () => {
       app.change((save) => void (save.career = startCup(save.career)));
-      refresh();
-      centreChecked(strip());
-      app.preview(shown.opponent, shown);
-      screen.el.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
+      begun(refresh);
     }, 'primary');
     return h(
       'section',
@@ -158,6 +170,9 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       const box = h('div', { class: 'bio' }, ...details(shown));
       const play = button(playText(shown), () => app.playCareer(shown.id), 'primary');
       play.classList.add('sticky');
+      const league = seasonPart(app, () => begun(refresh));
+      // Steht gerade nichts anderes an, wartet die neue Saison ganz oben.
+      const seasonFirst = canStartSeason(app.save) && !canStartCup(career) && shown.kind !== 'cup';
       const pick = (match: CareerMatch): void => {
         shown = match;
         box.replaceChildren(...details(match));
@@ -167,8 +182,10 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       return [
         steps(career),
         canStartCup(career) ? cupPart(refresh) : null,
+        seasonFirst ? league : null,
         h('fieldset', { class: 'rivals' }, h('legend', { class: 'sr-only' }, t.opponent), ...openMatches(career).map((match) => card(match, pick))),
         box,
+        seasonFirst ? null : league,
         canStartCup(career) ? null : cupPart(refresh),
         h('div', { class: 'purse' }, h('p', { class: 'note' }, t.tiers[career.tier].text), button(t.spend, () => router.go('workshop'), 'ghost')),
         play

@@ -199,6 +199,8 @@ export class BarGame {
     this.asked = asked;
     if (asked) {
       asked.attend(player);
+      // Auch wer gerade nach einem Dart greift, lässt ihn erst einmal stecken.
+      asked.guest.view.reach(null);
       asked.guest.view.play('idle');
     } else if (this.phase === 'aim') {
       // Erst wieder zur Scheibe drehen, dann anlegen.

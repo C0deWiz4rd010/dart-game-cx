@@ -5,6 +5,8 @@ import { MEDALS } from '../../src/game/album/medals';
 import { CARD_IDS, STAGES, cardMatch, recordOf, rivalShare } from '../../src/game/album/rivals';
 import { bookById, bookRecord, buy, canStartCup, careerConfig, openMatches, payFactor, payRound, priceOf, pubRound, startCup, UNLOCKS, withDaily, type CareerMatch } from '../../src/game/career/career';
 import { leagueConfig, nextStep } from '../../src/game/career/league';
+import { canStartSeason, isOver, startSeason } from '../../src/game/career/season';
+import { fameOf, fameRank } from '../../src/game/rpg/fame';
 import { emptied, isDue, record, startRecorder } from '../../src/game/career/stats';
 import { dartSetById } from '../../src/game/darts/catalogue';
 import { accept, isFull } from '../../src/game/extras/errands';
@@ -31,9 +33,9 @@ const MATCHES = 3;
 const DRILLS = 2;
 /** Die Bombe entschärfen nur Menschen gemeinsam. */
 const MODES = ARCADE_MODE_IDS.filter((id) => id !== 'bomb');
-const MARKS = [1, 2, 3, 5, 10, 20, 30, 45, 60];
+const MARKS = [1, 2, 3, 5, 10, 20, 30, 45, 60, 90, 120];
 
-interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; cards: number; tier: string; cups: number; news: number }
+interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; cards: number; tier: string; cups: number; seasons: number; fame: number; division: string; news: number }
 
 const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sessions: number): Row[] => {
   const store = { data: save, update: (edit: (save: SaveV2) => void) => edit(store.data) };
@@ -63,9 +65,12 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     }
     if (career) store.data = bookById(store.data, state.matchId, [state.unitsWon[0], state.unitsWon[1]], day)?.save ?? store.data;
   };
-  const summary = (): Omit<Row, 'coins' | 'earned' | 'news' | 'tier' | 'cups'> => {
+  const summary = (): Omit<Row, 'coins' | 'earned' | 'news' | 'tier' | 'cups' | 'division'> => {
     const { data } = store;
+    const { season } = data.career;
     return {
+      seasons: season ? season.no + (isOver(season) ? 1 : 0) : 0,
+      fame: fameRank(fameOf(data)),
       level: playerLevel(rpgOf(data)).level,
       dart: setLevel(data.setStats?.[dartSetById(data.owner.dart.barrelId).id]).level,
       skills: Object.values(skillLevels(rpgOf(data))).reduce((sum, n) => sum + n, 0),
@@ -84,8 +89,12 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     for (const who of ['heinz', 'kalle', 'bruno', 'mia', 'lotte', 'selma', 'rex']) if (!isFull(store.data)) store.data.errands = accept(store.data, who);
     for (let n = 0; n < MATCHES; n += 1) {
       if (canStartCup(store.data.career)) store.data = { ...store.data, career: startCup(store.data.career) };
-      const list: CareerMatch[] = openMatches(store.data.career);
-      const ladder = list[0].kind === 'cup' ? list[0] : list[count % list.length];
+      if (canStartSeason(store.data)) store.data = { ...store.data, career: startSeason(store.data.career) };
+      const all: CareerMatch[] = openMatches(store.data.career);
+      const [cup, season] = (['cup', 'season'] as const).map((kind) => all.find((entry) => entry.kind === kind));
+      const list = all.filter(({ kind }) => kind === 'ladder');
+      // Wer beides hat, wechselt ab. Sonst nimmt die Liga zwei von drei Matches.
+      const ladder = (cup && season ? (count % 2 ? cup : season) : cup) ?? (season && count % 3 !== 0 ? season : list[count % list.length]);
       // Zahlt die Leiter weniger, lockt die nächste Stufe im Album, dort gibt es für den ersten Sieg das Doppelte.
       const cards = payFactor(store.data.career, ladder) < 1 ? CARD_IDS.flatMap((id) => STAGES.flatMap((stage) => (recordOf(store.data, id).stages[stage - 1] === 0 ? (cardMatch(store.data, id, stage) ?? []) : []))) : [];
       const match = cards.sort((a, b) => a.opponent.strength - b.opponent.strength)[0] ?? ladder;
@@ -118,7 +127,7 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     for (let n = 0; n < 3 && store.data.wallet.coins >= pubRound(store.data, day).price; n += 1) store.data = payRound(store.data, day);
     const after = summary();
     const news = (Object.keys(before) as (keyof typeof before)[]).filter((key) => after[key] > before[key]).length;
-    rows.push({ ...after, coins: store.data.wallet.coins, earned, news, tier: store.data.career.tier, cups: store.data.career.cupsWon });
+    rows.push({ ...after, coins: store.data.wallet.coins, earned, news, tier: store.data.career.tier, cups: store.data.career.cupsWon, division: String((store.data.career.season?.division ?? -1) + 1) });
   }
   return rows;
 };
@@ -129,10 +138,10 @@ const LUCRATIVE: readonly string[] = ['rabatt', 'tagwerk', 'anschreiben', 'auswa
 
 export const report = (count: number, sessions = 60) => PLAYERS.map((player) => {
   const all = Array.from({ length: count }, (_, i) => play({ ...defaultSave(), tutorialVersion: 2 }, player, 101 + 977 * i, sessions));
-  const mean = (at: number, key: Exclude<keyof Row, 'tier'>): number => all.reduce((sum, rows) => sum + rows[at][key], 0) / count;
+  const mean = (at: number, key: Exclude<keyof Row, 'tier' | 'division'>): number => all.reduce((sum, rows) => sum + rows[at][key], 0) / count;
   return {
     name: player.name,
-    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cards', 'cups'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cards' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join('') })),
+    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cards', 'cups', 'seasons', 'fame'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'seasons' | 'fame' | 'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cards' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join(''), klasse: all.map((rows) => rows[n - 1].division).join('') })),
     /** Anteil der Sitzungen, in denen gar nichts Neues dazukam. */
     empty: all.flat().filter(({ news }) => news === 0).length / (count * sessions),
     /** Längste Strecke ohne Neues. */

@@ -43,6 +43,8 @@ import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
+import { seasonDe } from '../ui/texts/season.de';
+import { leagueSlate } from '../ui/leagueSlate';
 import { coasterDe } from '../ui/texts/coasters.de';
 import { medalDe } from '../ui/texts/medals.de';
 import { showCeremony } from '../ui/ceremony';
@@ -65,7 +67,7 @@ import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -310,7 +312,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
-        void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isCupId(matchId));
+        void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId));
       },
       playLeague: (stepId) => {
         const step = LEAGUE.find(({ id }) => id === stepId);
@@ -957,7 +959,7 @@ export class GameApp {
       talks,
       ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
-      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts) },
+      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career.season) },
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
@@ -1029,15 +1031,23 @@ export class GameApp {
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
   private openMatches(): MatchState[] {
     const { career } = this.save;
-    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !isCupId(matchId) || matchById(career, matchId) !== null));
+    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !isRankedId(matchId) || matchById(career, matchId) !== null));
   }
 
-  /** Nur hier kostet ein offenes Turniermatch die Runde. Die Oberfläche fragt vorher nach. */
+  /** Nur hier kostet ein offenes Match in Turnier oder Liga den Sieg. Die Oberfläche fragt vorher nach. */
   private discard(matchId: string): void {
     const state = this.saved.find(matchId);
     if (!state) return;
-    this.store.update((save) => void Object.assign(save, forfeitCup(save, matchId, state.unitsWon[0])));
+    this.store.update((save) => {
+      const lost = forfeit(save, matchId, state.unitsWon[0]);
+      if (!lost) return;
+      Object.assign(save, lost.save);
+      if (lost.end) this.honours.push({ kind: 'season', end: lost.end });
+    });
     this.saved.save(matchId, null);
+    this.keepHonours();
+    this.settleAwards();
+    this.honour();
   }
 
   private resume(matchId: string): void {
@@ -1057,7 +1067,7 @@ export class GameApp {
 
   /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
   private async unlessOpen(start: () => void, apart: boolean): Promise<void> {
-    const open = this.saved.list().find(({ matchId }) => !isCupId(matchId));
+    const open = this.saved.list().find(({ matchId }) => !isRankedId(matchId));
     if (apart || !open) return start();
     const { title, text, resume, fresh, cancel } = de.overwrite;
     const choice = await openDialog<'resume' | 'fresh' | null>({
@@ -1139,8 +1149,8 @@ export class GameApp {
 
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
-    // Sonst ließe sich ein verlorenes Turniermatch durch neues Antreten ungeschehen machen.
-    if (match.kind === 'cup' && this.saved.find(match.id)) return this.resume(match.id);
+    // Sonst ließe sich ein fast verlorenes Match durch neues Antreten ungeschehen machen.
+    if (isRankedId(match.id) && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)), match);
   }
@@ -1362,7 +1372,7 @@ export class GameApp {
   }
 
   private honourAward(award: Award): void {
-    const rows = award.rows.map((row) => ({ kind: 'row' as const, row }));
+    const rows: Honoured[] = [...award.rows.map((row) => ({ kind: 'row' as const, row })), ...(award.fame === null ? [] : [{ kind: 'fame' as const, rank: award.fame }])];
     if (this.runner) {
       this.announce(award.medals, 0, award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []);
       this.honours.push(...rows);
@@ -1429,6 +1439,7 @@ export class GameApp {
       if (!this.booking) return;
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
+      if (this.booking.season?.end) this.honours.push({ kind: 'season', end: this.booking.season.end });
       this.noteVisit(save);
     });
     this.keepHonours();
@@ -2107,7 +2118,7 @@ export class GameApp {
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
     const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
     if (!next) return [{ ...back, primary: true }];
-    if (next.kind === 'cup') return [{ label: careerDe.cup.next(this.save.career.cup?.round ?? 0), primary: true, run: () => this.playCareer(next) }, back];
+    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(this.save.career.cup?.round ?? 0), primary: true, run: () => this.playCareer(next) }, back];
     // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
     const ahead = booking?.won ? nextUp(this.save.career) : null;
     const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, run: () => this.playCareer(next) };

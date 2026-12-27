@@ -4,6 +4,7 @@ import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
 import { parseChronicle, type Chronicle } from '../career/chronicle';
+import { parseSeason } from '../career/season';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
 import { parseGrouping, type Grouping } from '../career/grouping';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
@@ -101,6 +102,22 @@ export interface CupState {
   status: 'running' | 'won' | 'lost';
 }
 
+/** Eine Saison der Kneipenliga, siehe `career/season.ts`. Alles andere folgt aus diesen Zahlen. */
+export interface SeasonState {
+  seed: number;
+  /** Die wievielte Saison, ab 0. Danach richtet sich ihre Besonderheit. */
+  no: number;
+  /** Kreisliga, Bezirksliga, Oberliga. */
+  division: 0 | 1 | 2;
+  /** So viel stärker sind alle durch die eigenen Titel, festgelegt am Saisonstart. */
+  grown: number;
+  /** Eigene Legs und die des Gegners je Spieltag. */
+  results: [number, number][];
+  /** Meistertitel je Klasse. */
+  titles: [number, number, number];
+  fame: number;
+}
+
 export interface CareerState {
   tier: 'kneipe' | 'verein' | 'stadt';
   beaten: Record<string, number>;
@@ -112,6 +129,8 @@ export interface CareerState {
   seedCounter: number;
   /** Siege in der Arcade-Liga je Schritt aus `career/league.ts`. Fehlt in älteren Ständen. */
   league?: Record<string, number>;
+  /** Kneipenliga. Fehlt, bis die erste Saison beginnt. */
+  season?: SeasonState;
 }
 
 export interface LegLog {
@@ -164,6 +183,8 @@ export interface SaveV2 {
   coasters?: CoasterState;
   /** Verdient, aber noch nicht feierlich überreicht. */
   unseen?: Honoured[];
+  /** Zuletzt gefeierter Rang im Ruhm. */
+  famed?: number;
   /** Einführungen, die schon weggetippt sind. */
   tips?: TipId[];
   /** Woran die Ergebniskarte merkt, dass eine andere Wurfhilfe besser passt. Fehlt in älteren Ständen. */
@@ -355,6 +376,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const career = asRecord(raw.career);
   const wallet = asRecord(raw.wallet);
   const daily = asRecord(raw.daily);
+  const season = parseSeason(career.season, asCount);
   const weekly = parseWeekly(raw.weekly);
   const bestThrow = parseBestThrow(raw.bestThrow);
   const grouping = parseGrouping(raw.grouping);
@@ -400,6 +422,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.album === undefined ? {} : { album: parseAlbum(raw.album) }),
     ...(raw.honour === undefined ? {} : { honour: parseHonour(raw.honour) }),
     ...(raw.coasters === undefined ? {} : { coasters: parseCoasters(raw.coasters) }),
+    ...(raw.famed !== undefined && { famed: asCount(raw.famed) }),
     ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
     ...(raw.setup !== undefined && { setup: parseChoice(raw.setup) }),
     ...(Array.isArray(raw.tips) && { tips: TIP_IDS.filter((id) => (raw.tips as unknown[]).includes(id)) }),
@@ -420,7 +443,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       cup: parseCup(career.cup),
       cupsWon: asCount(career.cupsWon),
       seedCounter: asCount(career.seedCounter),
-      ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) })
+      ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) }),
+      ...(season && { season })
     },
     wallet: { coins: asCount(wallet.coins), unlocked: [...new Set(texts(wallet.unlocked))] },
     daily:

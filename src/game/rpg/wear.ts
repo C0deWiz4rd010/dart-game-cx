@@ -1,5 +1,6 @@
 import { recordOf } from '../album/rivals';
 import type { SaveV2 } from '../save/schema';
+import { fameOf, glowFame } from './fame';
 import { playerLevel, rpgOf, skillLevels } from './player';
 import { GIFTS, ROAD, WEAR_IDS, WEAR_KINDS, type BandId, type Reward, type Wear, type WearKind } from './road';
 import { SKILL_IDS, type Handed } from './state';
@@ -11,6 +12,8 @@ const levelOf = (kind: WearKind, id: string): number | null => [...ROAD].find(([
 export const isOwned = (save: Holder, kind: WearKind, id: string): boolean => {
   const gift = kind === 'band' ? GIFTS[id as BandId] : undefined;
   if (gift) return recordOf(save, gift.from).won >= gift.wins;
+  const fame = kind === 'glow' ? glowFame(id) : null;
+  if (fame !== null) return fameOf(save) >= fame;
   const level = levelOf(kind, id);
   return level !== null && playerLevel(rpgOf(save)).level >= level;
 };

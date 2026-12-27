@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../src/game/ai/roster';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, matchById, nextMatch, openMatches, seatsToday, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeit, matchById, nextMatch, openMatches, seatsToday, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
 import { LEAGUE, leagueConfig, stepOf } from '../src/game/career/league';
 import { CUP_GUESTS, opponentAt, opponentOf, tierProgress } from '../src/game/career/ladder';
 import { emptied, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
@@ -124,16 +124,16 @@ describe('Karriere-Match im Ablauf', () => {
     const round = openMatches(save.career)[0];
     const [rival] = [round.opponent.id];
     for (const own of [0, 1, 2]) {
-      const after = forfeitCup(save, round.id, own)!;
+      const after = forfeit(save, round.id, own)!.save;
       expect(after.career.cup).toMatchObject({ status: 'lost' });
       expect(after.career.met[rival]).toBe((save.career.met[rival] ?? 0) + 1);
       expect(after.career.beaten).toEqual(save.career.beaten);
       expect(after.wallet).toEqual(save.wallet);
       expect(matchById(after.career, round.id)).toBeNull();
-      expect(forfeitCup(after, round.id, own)).toBeNull();
+      expect(forfeit(after, round.id, own)).toBeNull();
     }
-    expect(forfeitCup(save, 'ladder:heinz:1', 0)).toBeNull();
-    expect(forfeitCup(save, 'k3j9x', 0)).toBeNull();
+    expect(forfeit(save, 'ladder:heinz:1', 0)).toBeNull();
+    expect(forfeit(save, 'k3j9x', 0)).toBeNull();
   });
 
   it('führt weiter zur Revanche oder zur nächsten Runde', () => {

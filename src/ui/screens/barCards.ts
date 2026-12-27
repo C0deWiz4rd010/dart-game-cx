@@ -17,6 +17,9 @@ import { coinChip, pictureUrl } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { canStartSeason, seasonMatch, startSeason, type SeasonMatch } from '../../game/career/season';
+import { comingLine, seasonLines, seasonTable } from './season';
+import { seasonDe } from '../texts/season.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
@@ -69,6 +72,10 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 /** Beiname und Bilanz unter dem Namen. */
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
+const seasonAction = (app: AppPort, { id, opponent }: SeasonMatch): BarCard['actions'][number] => ({
+  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: `${seasonDe.title}, ${barDe.guest.level(opponent.strength)}`, run: () => app.playCareer(id)
+});
+
 const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = namesOf(app.save);
@@ -76,13 +83,14 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
     choice.opponent = id;
     app.play(requestOf(choice, names));
   };
-  const career = openMatches(app.save.career).find(({ opponent }) => opponent.id === id);
+  const career = openMatches(app.save.career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === id);
+  const league = seasonMatch(app.save.career);
   const { name, strength } = rivalById(id);
   // In der Karriere wird er mit jeder Niederlage stärker, im Freundschaftsspiel gilt die eigene Einstellung.
   const level = t.level(strength + choice.strength);
-  const fights = career
+  const fights = [...(league?.opponent.id === id ? [seasonAction(app, league)] : []), ...(career
     ? [{ label: t.career, text: t.level(career.opponent.strength), run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, run: friendly }]
-    : [{ label: t.challenge, text: level, run: friendly }];
+    : [{ label: t.challenge, text: level, run: friendly }])];
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
   const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
@@ -197,10 +205,18 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
       } }]
     };
   },
-  tafel: ({ app, router }) => {
+  tafel: ({ app, router, again }) => {
     const best = bestLeg(app.save);
     const t = barDe.stats;
-    return { title: barDe.places.tafel, text: best ? t.best(best.start, best.darts) : t.none, actions: [{ label: t.go, run: () => router.go('stats') }] };
+    const { save } = app;
+    const { season } = save.career;
+    const next = seasonMatch(save.career);
+    return { title: season ? `${seasonDe.title}: ${seasonDe.divisions[season.division]}` : barDe.places.tafel, note: season && seasonLines(season).join(' · '), text: best ? t.best(best.start, best.darts) : t.none, extra: season ? [seasonTable(season)] : [], actions: [
+      ...(next ? [seasonAction(app, next)] : canStartSeason(save) ? [{ label: `${seasonDe.title}: ${season ? seasonDe.again : seasonDe.start}`, text: comingLine(season), run: () => {
+        app.change((now) => void (now.career = startSeason(now.career)));
+        again();
+      } }] : []),
+      { label: t.go, run: () => router.go('stats') }] };
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
   spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),

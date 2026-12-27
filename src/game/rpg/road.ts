@@ -8,10 +8,14 @@ export type SignId = (typeof SIGN_IDS)[number];
 export const ENTRANCE_IDS = ['gruss', 'spot', 'neon', 'verbeugung', 'konfetti'] as const;
 export type EntranceId = (typeof ENTRANCE_IDS)[number];
 /** Farbe, in der die eigenen Treffer und die Hand aufleuchten. */
-export const GLOW_IDS = ['minze', 'rosa', 'eis', 'violett', 'feuer', 'regenbogen'] as const;
+export const GLOW_IDS = ['minze', 'rosa', 'eis', 'violett', 'feuer', 'regenbogen', 'bernstein', 'polarlicht', 'mitternacht'] as const;
 export type GlowId = (typeof GLOW_IDS)[number];
 
-export const GLOW_COLOUR: Record<GlowId, string> = { minze: '#54ffc2', rosa: '#ff7ac3', eis: '#8fd6ff', violett: '#b18cff', feuer: '#ff7a2e', regenbogen: '#ffd257' };
+export const GLOW_COLOUR: Record<GlowId, string> = { minze: '#54ffc2', rosa: '#ff7ac3', eis: '#8fd6ff', violett: '#b18cff', feuer: '#ff7a2e', regenbogen: '#ffd257', bernstein: '#ffb02e', polarlicht: '#4dffd0', mitternacht: '#6f8dff' };
+
+/** Farben eines Treffers: Regenbogen und Polarlicht mischen mehrere. */
+export const glowColours = (glow: GlowId): readonly string[] =>
+  (glow === 'regenbogen' ? (['minze', 'rosa', 'eis', 'violett', 'feuer'] as const) : glow === 'polarlicht' ? (['polarlicht', 'violett', 'eis'] as const) : [glow]).map((id) => GLOW_COLOUR[id]);
 
 export interface Wear {
   band?: BandId;

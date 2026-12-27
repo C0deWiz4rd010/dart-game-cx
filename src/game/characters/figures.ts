@@ -8,8 +8,9 @@ import selma from './figures/selma.json';
 import { postureFor } from './posture';
 import type { FigureSpec } from './types';
 
-/** Dieselben Dateien liest Blender beim Bauen der Modelle. */
-export const FIGURES = { kalle, mia, bruno, heinz, selma, rex, lotte } as unknown as Record<'kalle' | 'mia' | 'bruno' | 'heinz' | 'selma' | 'rex' | 'lotte', FigureSpec>;
+type Id = 'kalle' | 'mia' | 'bruno' | 'heinz' | 'selma' | 'rex' | 'lotte';
+/** Dieselben Dateien liest Blender beim Bauen der Modelle. Jede Figur steht und geht auf ihre Art, auch in der Kneipe. */
+export const FIGURES = Object.fromEntries(Object.entries({ kalle, mia, bruno, heinz, selma, rex, lotte }).map(([id, spec]) => [id, { ...spec, posture: postureFor(id, id) }])) as unknown as Record<Id, FigureSpec>;
 export type FigureId = keyof typeof FIGURES;
 
 /** Wer dort steht: eine Figur, auf Wunsch umgefärbt. Turniergäste und Rückkehrer sind solche Varianten. */

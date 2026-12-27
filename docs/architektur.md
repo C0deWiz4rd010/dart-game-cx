@@ -147,6 +147,14 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - Turniergäste und Rückkehrer sind Figuren in anderen Farben (`Guise` mit `baseId` und `palette`). `dressed` mischt sie mit den Grundfarben. Im Match steht als `rivalId` die Grundfigur, Name und Stärke stehen am Platz.
 - Nach Änderungen an `outfits` in `ladder.ts` die Porträts neu aufnehmen: Dev-Server starten, dann `node tools/characters/portraits.mjs`.
 
+### Kneipenliga und Ruhm
+
+- Regeln in `career/season.ts`, ohne Bildschirm und ohne Three. Gespeichert werden nur Startzahl, Klasse, eigene Ergebnisse, Titel und Ruhm (`career.season`). Spielplan, fremde Ergebnisse und Tabelle rechnet `tableOf` immer neu aus der Startzahl.
+- Ein Ligaspiel heißt `saison:<Startzahl>:<Tag>`. Es läuft durch dieselben Wege wie Leiter und Turnier (`openMatches`, `matchById`, `bookById`, `forfeit`) und hat einen eigenen Platz in `OpenMatches`.
+- Neue Besonderheiten kommen in `TWISTS` und `seasonFormat`, der Text nach `season.de.ts`. Hinten anfügen, sonst ändert sich eine laufende Saison.
+- Ruhm (`rpg/fame.ts`) wird nie gespeichert, sondern gerechnet: Ruhm der Liga plus Erfahrung über Stufe 30. Gespeichert ist nur, welcher Rang schon gefeiert wurde (`famed`).
+- In der Kneipe zeichnet `BarTrophies` Tabelle und Wimpel, die Daten liefert `leagueSlate`.
+
 ## Avatar
 
 - Eine Beschreibung für Blender und Spiel: `src/game/characters/avatar.json`. Reihenfolge der Listen = Nummern im Spielstand, also nur hinten anfügen und die Grenzen in `schema.ts` (`parseAvatar`) mitziehen.

@@ -14,7 +14,7 @@ const EDGE_PER_POINT = 0.09;
 /** Eigene Legs, Legs des Gegners. */
 export type Legs = readonly [number, number];
 
-const shuffled = <T>(items: readonly T[], rng: Rng): T[] => {
+export const shuffled = <T>(items: readonly T[], rng: Rng): T[] => {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng.next() * (i + 1));
@@ -46,7 +46,7 @@ export const nextPlayerMatch = (cup: CupState): { opponent: string; round: numbe
 };
 
 /** Würfelt ganze Legs statt einzelner Darts, das kostet nichts und trifft die Stärken gut genug. */
-const simulateLegs = (a: number, b: number, legsToWin: number, rng: Rng): [number, number] => {
+export const simulateLegs = (a: number, b: number, legsToWin: number, rng: Rng): [number, number] => {
   const chance = 1 / (1 + Math.exp(-EDGE_PER_POINT * (a - b)));
   const legs: [number, number] = [0, 0];
   while (Math.max(...legs) < legsToWin) legs[rng.next() < chance ? 0 : 1] += 1;

@@ -3,9 +3,11 @@ import { freePolish } from '../../game/rpg/gear';
 import { playerLevel, rpgOf } from '../../game/rpg/player';
 import { freePoints } from '../../game/rpg/talents';
 import { RIVALS } from '../../game/ai/roster';
-import { cupCoins, isCupId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
+import { cupCoins, isRankedId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
 import { isNewcomer, pubNews } from '../../game/career/calls';
 import { CUP_ROUNDS } from '../../game/career/cup';
+import { DAYS, isSeasonId } from '../../game/career/season';
+import { fameOf, fameRank, rimOf, starsOf } from '../../game/rpg/fame';
 import type { MatchState } from '../../game/flow/matchFlow';
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile, seal } from '../dom';
@@ -17,6 +19,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
+import { seasonDe } from '../texts/season.de';
 import { albumDe } from '../texts/album.de';
 import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
@@ -39,12 +42,13 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   /** Auf der Bühne steht erst der nächste Karrieregegner, mit den Pfeilen dann, wen man frei wählt. */
   let isAhead = true;
   const onStage = (): CareerMatch | null => (isAhead && app.save.tutorialVersion > 0 ? ahead() : null);
+  const career = () => app.save.career;
   /** Schreibt den Gegner auf Schild und Startknopf. */
   let label = (): void => undefined;
 
   const discard = async ({ matchId }: MatchState): Promise<boolean> => {
-    const { title, text, confirm, cancel } = careerDe.cup.discard;
-    const sure = !isCupId(matchId) || (await openDialog({
+    const { title, text, confirm, cancel } = isSeasonId(matchId) ? seasonDe.discard : careerDe.cup.discard;
+    const sure = !isRankedId(matchId) || (await openDialog({
       title,
       text,
       actions: [{ label: cancel, value: false }, { label: confirm, value: true, kind: 'danger' }],
@@ -78,6 +82,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   const stage = (): Node[] => {
     const own = playerLevel(rpgOf(app.save)).level;
     const talents = freePoints(rpgOf(app.save));
+    const fame = fameOf(app.save);
+    const stars = starsOf(fameRank(fame));
     const round = (id: IconId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': text, title: text, onclick: run }, icon(id));
     const name = h('strong');
     const motto = h('span');
@@ -87,7 +93,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const next = onStage();
       const { id, name: who, strength } = next?.opponent ?? rival();
       name.textContent = who;
-      motto.textContent = next ? (next.kind === 'cup' ? t.nextCup : t.nextCareer) : de.rivals[id].title;
+      motto.textContent = next ? (next.kind === 'cup' ? t.nextCup : next.kind === 'season' ? seasonDe.dayOf(career().season?.results.length ?? 0, DAYS) : t.nextCareer) : de.rivals[id].title;
       // In der Karriere gilt die eigene Einstellung nicht.
       level.textContent = t.level(strength + (next ? 0 : choice.strength));
       paint();
@@ -96,7 +102,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       h(
         'nav',
         { class: 'topbar', 'aria-label': t.more },
-        h('button', { type: 'button', class: 'me', title: rpgDe.sheet.title, 'aria-label': `${rpgDe.sheet.title}: ${app.save.owner.name}, ${rpgDe.level(own)}${talents > 0 ? `, ${rpgDe.points.talent(talents)}` : ''}`, onclick: go('profile') }, icon('head'), h('span', {}, app.save.owner.name), h('b', { 'aria-hidden': 'true' }, String(own)), talents > 0 && seal(rpgDe.points.talent(talents))),
+        h('button', { type: 'button', class: 'me', title: rpgDe.sheet.title, 'aria-label': `${rpgDe.sheet.title}: ${app.save.owner.name}, ${rpgDe.level(own)}${talents > 0 ? `, ${rpgDe.points.talent(talents)}` : ''}`, onclick: go('profile') }, icon('head'), h('span', {}, app.save.owner.name), h('b', { 'aria-hidden': 'true', 'data-rim': rimOf(fame) ?? undefined }, String(own)), stars > 0 && h('i', { class: 'me__stars', 'aria-hidden': 'true' }, stars > 3 ? `★${stars}` : '★'.repeat(stars)), talents > 0 && seal(rpgDe.points.talent(talents))),
         coinChip(app.save.wallet.coins),
         round('gear', de.nav.settings, go('settings')),
         round('help', de.nav.help, go('help'))
@@ -114,7 +120,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const { career } = app.save;
       const waiting = (state: MatchState, first: boolean): HTMLElement => {
         const match = matchOf(app.save, state.matchId);
-        const against = match && { cup: careerDe.cup.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
+        const against = match && { cup: careerDe.cup.against, season: seasonDe.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
         return h(
           'div',
           { class: 'split' },
@@ -144,7 +150,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           installTile(app, refresh),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
-          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
+          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
           h('div', { class: `split split--play${next ? ' split--second' : ''}` }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           tile(barDe.enter, barDe.calls.news(news.match?.opponent.name ?? null, news.errands) || barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
           h(

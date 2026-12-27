@@ -30,7 +30,10 @@ const names: Names = {
     eis: ['Eis', 'Treffer leuchten eisblau'],
     violett: ['Violett', 'Treffer leuchten violett'],
     feuer: ['Feuer', 'Treffer leuchten orange'],
-    regenbogen: ['Regenbogen', 'Treffer leuchten in allen Farben']
+    regenbogen: ['Regenbogen', 'Treffer leuchten in allen Farben'],
+    bernstein: ['Bernstein', 'Treffer leuchten warm wie Malzbier'],
+    polarlicht: ['Polarlicht', 'Treffer leuchten wie der Himmel im Norden'],
+    mitternacht: ['Mitternacht', 'Treffer leuchten tiefblau']
   }
 };
 

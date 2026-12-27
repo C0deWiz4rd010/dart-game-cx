@@ -33,7 +33,7 @@ import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { TargetMark } from './TargetMark';
 import type { ArmLook } from '../characters/FirstPersonArm';
-import { GLOW_COLOUR, GLOW_IDS, type GlowId } from '../rpg/road';
+import { glowColours, type GlowId } from '../rpg/road';
 import { setRimColour } from '../characters/materials';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -722,10 +722,9 @@ export class BoardScene {
     this.kickMs = this.options.reducedMotion ? 0 : KICK_MS;
     this.kick = strength * 0.012;
     const count = hit ? strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6) : 0;
-    const color = glow ? GLOW_COLOUR[glow] : ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
+    const colours = glow ? glowColours(glow) : [['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1]];
     const at = boardToWorld(point, this.position);
-    if (glow === 'regenbogen') GLOW_IDS.slice(0, -1).forEach((id) => this.particles.burst(at, Math.ceil(count / 4), GLOW_COLOUR[id]));
-    else this.particles.burst(at, count, color);
+    for (const color of colours) this.particles.burst(at, Math.ceil(count / colours.length), color);
     this.splinter(at, point, field, kind);
   }
 

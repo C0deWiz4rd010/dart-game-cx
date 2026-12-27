@@ -20,6 +20,7 @@ import { roadDe } from '../texts/road.de';
 import { roadStrip, wearPicker } from './road';
 import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
+import { fameCard } from './season';
 import { levelBar } from './levelBar';
 import { createTalentWall } from './talentWall';
 
@@ -56,6 +57,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
           'div',
           { class: 'stack profile' },
           h('div', { class: 'bio' }, h('h2', {}, save.owner.name), levelBar(playerLevel(rpg))),
+          fameCard(save),
           h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)),
           wearPicker(app, refresh),
           h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL)))), h('p', { class: 'profile__style' }, h('strong', {}, styleDe.title), `: ${style ? `${styleDe.list[style].name}, ${styleDe.list[style].trick}` : styleDe.none}`), button(trainingDe.title, () => router.go('training'))),
