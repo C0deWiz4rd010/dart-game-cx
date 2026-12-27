@@ -1,5 +1,8 @@
 // Haltung des eigenen Arms als reine Rechnung. Längen in Metern im Raum der Armkamera, Zeiten in ms.
 
+import type { StyleId } from '../rpg/style';
+import type { ThrowClip } from './types';
+
 /** Vom Abheben des Fingers bis der Dart die Hand verlässt. Das Ergebnis steht da längst fest. */
 export const ARM_RELEASE_MS = 1000 / 15;
 
@@ -33,8 +36,30 @@ const LOW: ArmPose = { depth: 0.44, right: 0.12, up: -0.55, pitch: -0.5, pinch: 
 const CHEER: ArmPose = { depth: 0.5, right: 0.02, up: -0.15, pitch: 1.2, pinch: 0, open: 0, fist: 1 };
 const FRUST: ArmPose = { depth: 0.5, right: 0.03, up: -0.17, pitch: 0.5, pinch: 0, open: 1, fist: 0 };
 
+/** Haltung der Wurfhand. Der Punkt des Loslassens ist für alle gleich, sonst flöge der Dart bei jedem Stil anders los. */
+export interface ArmManner {
+  ready: ArmPose;
+  drawn: ArmPose;
+  follow: ArmPose;
+  followMs: number;
+}
+export const PLAIN_MANNER: ArmManner = { ready: READY, drawn: DRAWN, follow: FOLLOW, followMs: 210 };
+
+export const MANNERS: Record<StyleId, ArmManner> = {
+  /** Eng am Körper, wenig Ausholen, die Hand sinkt langsam nach. */
+  ruhepol: { ready: { ...READY, depth: 0.45, pitch: 0.03 }, drawn: { ...DRAWN, depth: 0.39, pitch: 0.08 }, follow: { ...FOLLOW, depth: 0.55, up: -0.15, pitch: -0.45 }, followMs: 320 },
+  /** Weit nach hinten und mit Schwung durch. */
+  kracher: { ready: { ...READY, depth: 0.48, right: 0.05, pitch: 0.1 }, drawn: { ...DRAWN, depth: 0.33, right: 0.06, pitch: 0.24 }, follow: { ...FOLLOW, depth: 0.65, up: -0.2, pitch: -1.05 }, followMs: 150 },
+  /** Hoher Bogen, die Spitze zeigt nach oben. */
+  rechner: { ready: { ...READY, pitch: 0.2, up: -0.135 }, drawn: { ...DRAWN, depth: 0.38, pitch: 0.36, up: -0.128 }, follow: { ...FOLLOW, depth: 0.55, up: -0.12, pitch: -0.2 }, followMs: 260 },
+  /** Locker seitlich, danach bleibt die offene Hand kurz stehen, als gäbe es schon Applaus. */
+  showman: { ready: { ...READY, right: 0.066, pitch: 0.12 }, drawn: { ...DRAWN, right: 0.072, pitch: 0.2 }, follow: { ...FOLLOW, depth: 0.54, right: 0.07, up: -0.12, pitch: 0.3 }, followMs: 230 }
+};
+
+/** Derselbe Stil von außen, wenn die eigene Figur in der Wiederholung wirft. */
+export const STYLE_CLIP: Record<StyleId, ThrowClip> = { ruhepol: 'throwCalm', kracher: 'throwHard', rechner: 'throwLob', showman: 'throwLob' };
+
 export const PICK_MS = 340;
-const FOLLOW_MS = 210;
 const LOWER_MS = 420;
 const GESTURE_MS: Record<ArmGesture, number> = { cheer: 1100, frust: 900 };
 
@@ -50,7 +75,7 @@ export const mixPose = (a: ArmPose, b: ArmPose, t: number): ArmPose => {
   return { depth: mix('depth'), right: mix('right'), up: mix('up'), pitch: mix('pitch'), pinch: mix('pinch'), open: mix('open'), fist: mix('fist') };
 };
 
-const drawn = (draw: number): ArmPose => mixPose(READY, DRAWN, smooth(draw));
+const drawn = ({ ready, drawn: back }: ArmManner, draw: number): ArmPose => mixPose(ready, back, smooth(draw));
 
 const wave = (from: ArmPose, top: ArmPose, ms: number, total: number, shake: number): ArmPose => {
   const rise = easeOut(ms / (total * 0.22));
@@ -61,23 +86,23 @@ const wave = (from: ArmPose, top: ArmPose, ms: number, total: number, shake: num
 };
 
 /** Lage der Hand zu jedem Zeitpunkt. Am Ende einer Bewegung bleibt sie stehen. */
-export const armPose = (state: ArmState): ArmPose => {
+export const armPose = (state: ArmState, manner: ArmManner = PLAIN_MANNER): ArmPose => {
   switch (state.kind) {
     case 'hidden':
       return LOW;
     case 'pick':
-      return mixPose(LOW, READY, easeOut(state.ms / PICK_MS));
+      return mixPose(LOW, manner.ready, easeOut(state.ms / PICK_MS));
     case 'ready':
-      return drawn(state.draw);
+      return drawn(manner, state.draw);
     case 'throw': {
-      const from = drawn(state.draw);
+      const from = drawn(manner, state.draw);
       // Der Arm beschleunigt bis zum Loslassen, sonst wirkt der Wurf geschoben.
       if (state.ms <= ARM_RELEASE_MS) return mixPose(from, RELEASE, clamp01(state.ms / ARM_RELEASE_MS) ** 1.7);
       const after = state.ms - ARM_RELEASE_MS;
-      const follow = mixPose(RELEASE, FOLLOW, easeOut(after / FOLLOW_MS));
+      const follow = mixPose(RELEASE, manner.follow, easeOut(after / manner.followMs));
       // Die Finger gehen schneller auf, als die Hand ausschwingt.
       const opened = easeOut(after / 45);
-      return mixPose({ ...follow, pinch: 1 - opened, open: opened }, LOW, smooth((after - FOLLOW_MS - 60) / LOWER_MS));
+      return mixPose({ ...follow, pinch: 1 - opened, open: opened }, LOW, smooth((after - manner.followMs - 60) / LOWER_MS));
     }
     case 'cheer':
       return wave(LOW, CHEER, state.ms, GESTURE_MS.cheer, 0.016);

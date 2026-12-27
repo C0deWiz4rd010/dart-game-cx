@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { releaseMs } from '../characters/timing';
-import type { ClipId } from '../characters/types';
+import type { ClipId, ThrowClip } from '../characters/types';
 import type { GameClock } from '../flow/GameClock';
 import type { PointMm } from '../rules/board';
 import type { DressedSet } from '../rpg/gear';
@@ -49,6 +49,8 @@ export interface Replayed {
   /** Darts, die vorher schon steckten. Danach stecken alle wieder. */
   others: readonly PointMm[];
   pace: ReplayPace;
+  /** Wurf nach dem Spielstil, sonst der eigene der Figur. */
+  clip?: ThrowClip;
   /** Womit die Figur am Ende jubelt. */
   cheer: ClipId;
   calm: boolean;
@@ -83,7 +85,7 @@ export class ThrowReplay {
       part: 'windup'
     };
     if (seesThrower && self.view) {
-      const { throwClip } = self.view.spec;
+      const throwClip = shown.clip ?? self.view.spec.throwClip;
       this.scene.selfDart(shown.set);
       self.view.setExpression('focus');
       self.view.play(throwClip, { fadeMs: 0, timeScale: releaseMs(throwClip) / pace.windupMs });

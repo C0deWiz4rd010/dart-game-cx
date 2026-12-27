@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FirstPersonArm } from '../src/game/characters/FirstPersonArm';
 import grips from '../src/game/characters/grips.json';
-import { ARM_RELEASE_MS, PICK_MS, armPose, holdsDart } from '../src/game/characters/armPose';
+import { STYLE_IDS } from '../src/game/rpg/style';
+import { ARM_RELEASE_MS, MANNERS, PICK_MS, armPose, holdsDart } from '../src/game/characters/armPose';
 import { DEFAULT_AVATAR, armSpec } from '../src/game/characters/avatar';
 import { createFigureMaterials } from '../src/game/characters/materials';
 import { aimPoint } from '../src/game/rules/board';
@@ -62,6 +63,8 @@ describe('Eigener Arm', () => {
     let where = '';
     for (const hand of ['right', 'left'] as const) {
       arm.setLayout(w, h, scale, hand);
+      for (const style of [null, ...STYLE_IDS]) {
+      arm.setManner(style, true);
       ready();
       for (const id of FIELDS) {
         const ndc = boardToWorld(aimPoint(id), new THREE.Vector3()).project(camera);
@@ -78,12 +81,14 @@ describe('Eigener Arm', () => {
             const d = Math.hypot(((p.x - ndc.x) * w) / 2, ((p.y - ndc.y) * h) / 2) / scale;
             if (d < closest) {
               closest = d;
-              where = `${id} ${hand} ${draw}`;
+              where = `${id} ${hand} ${draw} ${style}`;
             }
           }
         }
       }
+      }
     }
+    arm.setManner(null, true);
     expect(closest, where).toBeGreaterThan(0.1);
   });
 
@@ -151,11 +156,17 @@ describe('Eigener Arm', () => {
     expect(holdsDart({ kind: 'throw', ms: ARM_RELEASE_MS, draw: 1 })).toBe(false);
   });
 
-  it('die Bewegung hat keine Sprünge', () => {
-    let last = armPose({ kind: 'throw', ms: 0, draw: 1 });
-    expect(last).toEqual(armPose({ kind: 'ready', draw: 1 }));
+  it('jeder Stil lässt an derselben Stelle los', () => {
+    const at = (style?: (typeof STYLE_IDS)[number]) => armPose({ kind: 'throw', ms: ARM_RELEASE_MS, draw: 1 }, style && MANNERS[style]);
+    for (const style of STYLE_IDS) for (const [key, value] of Object.entries(at(style))) expect(value, key).toBeCloseTo(at()[key as 'depth'], 9);
+  });
+
+  it.each([undefined, ...STYLE_IDS])('die Bewegung hat keine Sprünge: %s', (style) => {
+    const manner = style && MANNERS[style];
+    let last = armPose({ kind: 'throw', ms: 0, draw: 1 }, manner);
+    expect(last).toEqual(armPose({ kind: 'ready', draw: 1 }, manner));
     for (let ms = 4; ms < 900; ms += 4) {
-      const pose = armPose({ kind: 'throw', ms, draw: 1 });
+      const pose = armPose({ kind: 'throw', ms, draw: 1 }, manner);
       expect(Math.hypot(pose.depth - last.depth, pose.right - last.right, pose.up - last.up), `${ms}`).toBeLessThan(0.02);
       last = pose;
     }

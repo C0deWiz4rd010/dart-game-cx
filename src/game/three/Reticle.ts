@@ -22,6 +22,8 @@ export interface ReticleState {
   ring: number | null;
   inWindow: boolean;
   dimmed: boolean;
+  /** Wie stark die Hand gerade schwankt, 0 bis 1. */
+  shake?: number;
 }
 
 /** Fadenkreuz mit Timing-Ring. Der dunkle Rand hält es auf hellen und dunklen Feldern sichtbar. */

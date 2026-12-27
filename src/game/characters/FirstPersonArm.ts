@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import type { StyleId } from '../rpg/style';
 import type { Handedness } from '../save/schema';
 import { haloMaterial, soft } from '../three/RoomGlow';
 import type { DartView } from '../three/dartFactory';
 import { GRIP_Z } from '../three/dartShape';
 import type { RoomLight } from '../three/room';
-import { ARM_RELEASE_MS, PICK_MS, armPose, gestureDone, holdsDart, type ArmGesture, type ArmPose, type ArmState } from './armPose';
+import { ARM_RELEASE_MS, PICK_MS, MANNERS, PLAIN_MANNER, armPose, gestureDone, holdsDart, type ArmGesture, type ArmManner, type ArmPose, type ArmState } from './armPose';
 import grips from './grips.json';
 import type { FigureMaterials } from './materials';
 import type { FigureSpec } from './types';
@@ -35,6 +36,7 @@ export interface ReleasePose {
 }
 
 const GLOW_MS = 180;
+const BREATH_MS = 3800;
 
 /**
  * Eigener Arm mit eigener Kamera. So bleibt die Hand beim Heranzoomen gleich groß.
@@ -60,6 +62,12 @@ export class FirstPersonArm {
   private dart: DartView | null = null;
   /** Lichtfleck am Dart. Entsteht erst, wenn er zum ersten Mal gebraucht wird. */
   private glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  private manner: ArmManner = PLAIN_MANNER;
+  /** Atem und lockere Finger, aus bei „Weniger Bewegung“. */
+  private lively = true;
+  private breathMs = 0;
+  /** Wie stark die Hand gerade schwankt, 0 bis 1. */
+  private shake = 0;
   private glowOn = false;
   private power = 0;
 
@@ -141,9 +149,16 @@ export class FirstPersonArm {
     return this.dart !== null;
   }
 
-  /** Zielpunkt in Bildkoordinaten −1..1, `draw` 0..1 = wie weit ausgeholt ist. */
-  setAim(ndc: { x: number; y: number }, draw: number): void {
+  /** Haltung nach dem Spielstil. */
+  setManner(style: StyleId | null, lively: boolean): void {
+    this.manner = style ? MANNERS[style] : PLAIN_MANNER;
+    this.lively = lively;
+  }
+
+  /** Zielpunkt in Bildkoordinaten −1..1, `draw` 0..1 = wie weit ausgeholt ist, `shake` 0..1 = wie stark die Hand schwankt. */
+  setAim(ndc: { x: number; y: number }, draw: number, shake = 0): void {
     this.aim.set(ndc.x, ndc.y);
+    this.shake = shake;
     if (this.state.kind === 'ready') this.state = { kind: 'ready', draw };
   }
 
@@ -171,6 +186,7 @@ export class FirstPersonArm {
       this.dart.release();
       this.dart = null;
     }
+    this.breathMs = (this.breathMs + dtMs) % BREATH_MS;
     if (this.state.kind !== 'hidden') this.solve();
     this.power = THREE.MathUtils.clamp(this.power + (this.glowOn && this.dart ? dtMs : -dtMs) / GLOW_MS, 0, 1);
     if (!this.glow) return;
@@ -184,7 +200,7 @@ export class FirstPersonArm {
   /** Wo der Dart die Hand verlässt, umgerechnet in die Hauptszene: gleicher Bildpunkt, gleiche Größe. */
   releasePose(main: THREE.PerspectiveCamera): ReleasePose {
     const draw = this.state.kind === 'throw' ? this.state.draw : this.state.kind === 'ready' ? this.state.draw : 0;
-    const { grip, turn } = this.dartFrame(armPose({ kind: 'throw', ms: ARM_RELEASE_MS, draw }));
+    const { grip, turn } = this.dartFrame(armPose({ kind: 'throw', ms: ARM_RELEASE_MS, draw }, this.manner));
     const tip = new THREE.Vector3(0, 0, -GRIP_Z).applyQuaternion(turn).add(grip);
     tip.x *= this.sign;
     const depth = (-tip.z * main.projectionMatrix.elements[5]) / this.camera.projectionMatrix.elements[5];
@@ -236,8 +252,18 @@ export class FirstPersonArm {
     return { grip, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, forward)) };
   }
 
+  /** In Ruhe atmet die Hand. Beim Ausholen lockern sich nur die Finger, und zwar so stark, wie sie wirklich schwankt. */
+  private livePose(): ArmPose {
+    const pose = armPose(this.state, this.manner);
+    if (this.state.kind !== 'ready' || !this.lively) return pose;
+    const { draw } = this.state;
+    const breath = Math.sin((2 * Math.PI * this.breathMs) / BREATH_MS) * Math.max(0, 1 - 4 * draw);
+    const loose = 0.1 * this.shake;
+    return { ...pose, up: pose.up + 0.0022 * breath, pitch: pose.pitch + 0.012 * breath, pinch: pose.pinch - loose, open: pose.open + loose };
+  }
+
   private solve(): void {
-    const pose = armPose(this.state);
+    const pose = this.livePose();
     const { grip, turn } = this.dartFrame(pose);
     const hand = turn.multiply(this.socketTurn);
     const wrist = grip.sub(this.socketOffset.clone().applyQuaternion(hand));

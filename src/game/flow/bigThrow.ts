@@ -1,4 +1,4 @@
-import type { ClipId } from '../characters/types';
+import type { ClipId, ThrowClip } from '../characters/types';
 import { boardOf, type Field, type PointMm } from '../rules/board';
 import type { DressedSet } from '../rpg/gear';
 import { REPLAY, replayMs, type ThrowReplay } from '../three/ThrowReplay';
@@ -24,6 +24,8 @@ export const bigKind = (state: MatchState): BigKind | null => {
 
 interface Stage {
   set(): DressedSet;
+  /** Wurf nach dem eigenen Spielstil. */
+  clip(): ThrowClip | undefined;
   /** Beide Figuren stehen da und Bewegung ist erwünscht. */
   ready(): boolean;
   started(): void;
@@ -67,6 +69,7 @@ export class BigThrow {
       set: this.stage.set(),
       others: stuck.slice(0, -1),
       pace,
+      clip: this.stage.clip(),
       cheer,
       calm: false,
       onLand: () => this.stage.landed(point, boardOf(format).fieldAt(point)),

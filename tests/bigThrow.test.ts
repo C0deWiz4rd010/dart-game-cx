@@ -26,7 +26,7 @@ describe('Wiederholung von außen', () => {
 
   it('kommt höchstens zweimal je Match, der Matchdart hat immer Platz', () => {
     const play = vi.fn();
-    const show = new BigThrow({ play, cancel: vi.fn(), isOn: true }, { set: () => ({}) as never, ready: () => true, started: vi.fn(), landed: vi.fn() });
+    const show = new BigThrow({ play, cancel: vi.fn(), isOn: true }, { set: () => ({}) as never, ready: () => true, clip: () => undefined, started: vi.fn(), landed: vi.fn() });
     expect(show.show(visit([60, 60, 60]))).toBe(replayMs(REPLAY.moment));
     expect(show.show(visit([60, 60, 60]))).toBe(0);
     expect(show.show(visit([40], { phase: 'result', winner: 0 }))).toBe(replayMs(REPLAY.match));

@@ -351,3 +351,5 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5N | Die Ladung liegt im Stand des Matches, zu Beginn halb voll | Fortsetzen darf nicht nachladen, und in kurzen Legs käme der erste Kniff sonst nie | `flow/matchFlow.ts` | – |
 | 5O | Auf „Ruhig“ beruhigt Vollgas die Hand, statt das Zeitfenster zu weiten | Dort zählt die Zeit nicht, der Kniff wäre leer | `boostOf` | – |
 | 5O | Nerven wirken nur noch halb so stark wie vor Schritt M. Schliffpunkte bleiben unangetastet | Mit Kniff wären gute Spieler sonst über 10 % gekommen | `NERVE` in `rpg/gear.ts` | – |
+| 5P | Jeder Stil hat eine eigene Haltung der Wurfhand, losgelassen wird bei allen an derselben Stelle | Sonst flöge der Dart je nach Stil anders los, und Aussehen darf nichts am Wurf ändern | `MANNERS` in `characters/armPose.ts` | Gefallen dir die vier Haltungen? |
+| 5P | Der Atem bewegt die Hand nur in Ruhe, beim Ausholen lockern sich die Finger so stark, wie die Hand wirklich schwankt | Eine Bewegung, die nicht zum Fadenkreuz passt, führt in die Irre | `FirstPersonArm.livePose` | – |

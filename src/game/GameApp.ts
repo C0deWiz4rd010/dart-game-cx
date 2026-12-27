@@ -10,7 +10,7 @@ import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
-import { freePoints, hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
+import { freePoints, hasTalent, playerLevel, practise, rpgOf, styleOf } from './rpg/player';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
 import { createSlip } from '../ui/hud/slip';
@@ -90,7 +90,8 @@ import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
 import { armSpec, avatarOf, avatarSpec, ghostSpec } from './characters/avatar';
 import { winClip } from './characters/gestures';
-import type { ClipId, FigureSpec } from './characters/types';
+import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
+import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
 import { ExtrasKeeper } from './extras/keeper';
@@ -453,6 +454,7 @@ export class GameApp {
     this.replay = new ThrowReplay(this.scene, this.clock);
     this.bigThrow = new BigThrow(this.replay, {
       set: () => this.ownDart() as DressedSet,
+      clip: () => this.throwClip,
       ready: () => this.show.isThere && !this.isCalm,
       landed: (point, field) => {
         this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
@@ -783,7 +785,8 @@ export class GameApp {
         aim: { x: machine.aim.x + this.swayShown.x, y: machine.aim.y + this.swayShown.y },
         ring: holding && assist.showRing ? ringProgress(holdMs) : null,
         inWindow,
-        dimmed: !this.canHold
+        dimmed: !this.canHold,
+        shake: swayMm > 0 ? Math.min(Math.hypot(this.swayShown.x, this.swayShown.y) / swayMm, 1) : 0
       },
       holding ? Math.min(holdMs / 1000, 1) : 0
     );
@@ -1946,6 +1949,12 @@ export class GameApp {
   }
 
   /** Lohn, eigene Treffer und freie Punkte. `undefined`, wenn es davon nichts gibt. */
+  /** So wirft die eigene Figur von außen gesehen. */
+  private get throwClip(): ThrowClip | undefined {
+    const style = styleOf(rpgOf(this.save));
+    return style ? STYLE_CLIP[style] : undefined;
+  }
+
   private get knackName(): string | null {
     const trait = this.match?.seats.find(({ profile }) => profile === 'owner')?.gear?.trait;
     return trait ? rpgDe.bench.traits[trait][0] : null;
@@ -2005,7 +2014,7 @@ export class GameApp {
         const point = { x: bestThrow.x, y: bestThrow.y };
         const set = dressedSet(this.save, bestThrow.set || this.save.owner.dart.barrelId);
         const stuck = this.match?.stuck ?? [];
-        this.replay.play({ point, set, others: [], pace: REPLAY.best, cheer: 'good', calm: this.isCalm, onLand: () => {
+        this.replay.play({ point, set, others: [], pace: REPLAY.best, clip: this.throwClip, cheer: 'good', calm: this.isCalm, onLand: () => {
           const field = fieldById(bestThrow.field);
           this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
           this.audio.play('good', { rate: 0.8 });
@@ -2283,6 +2292,7 @@ export class GameApp {
     });
     // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
     if (this.scene.bar.isOpen) return;
+    this.scene.setManner(this.throwerId === 'owner' ? styleOf(rpgOf(this.save)) : null, !prefersReducedMotion(settings.reducedMotion));
     this.scene.wearArm(this.armOf(this.throwerId));
   }
 

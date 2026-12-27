@@ -32,6 +32,7 @@ import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './sh
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { TargetMark } from './TargetMark';
+import type { StyleId } from '../rpg/style';
 import { setRimColour } from '../characters/materials';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -369,11 +370,14 @@ export class BoardScene {
     void this.rack.load(spec);
   }
 
+  private manner: { style: StyleId | null; lively: boolean } = { style: null, lively: true };
+
   private changeArm(next: FirstPersonArm, before: FirstPersonArm | null): void {
     before?.hide();
     next.scene.environment = this.scene.environment;
     next.scene.environmentIntensity = 0.6;
     next.setLight(ROOM_LIGHT[this.shownRoom ?? 'kneipe']);
+    next.setManner(this.manner.style, this.manner.lively);
     this.layout();
     this.renderer.compile(next.scene, next.camera);
     if (this.held) next.pick(this.darts.acquire(this.held, 'hand'));
@@ -641,7 +645,13 @@ export class BoardScene {
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
   setAim(state: ReticleState, pull: number): void {
     this.reticle.set(state);
-    this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull);
+    this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull, state.shake);
+  }
+
+  /** Haltung der Wurfhand nach dem Spielstil. */
+  setManner(style: StyleId | null, lively: boolean): void {
+    this.manner = { style, lively };
+    this.arm?.setManner(style, lively);
   }
 
   showFlight(id: number, set: DartSet): void {
