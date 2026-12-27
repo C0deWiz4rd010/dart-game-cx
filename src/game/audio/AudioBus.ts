@@ -65,7 +65,7 @@ export class AudioBus {
   private enabled = true;
   private readonly queued = new Set<SoundId>();
   /** Welche Klänge nur auf Wunsch geladen werden und schon verlangt sind. */
-  private readonly wanted = { arcade: false, drill: false, feast: false, bench: false };
+  private readonly wanted = { arcade: false, drill: false, feast: false, bench: false, guitar: false };
   private held = false;
   /** Zuletzt wurde Anhalten verlangt. `ctx.state` meldet das erst verspätet. */
   private asleep = false;
@@ -108,12 +108,17 @@ export class AudioBus {
     this.wake();
   }
 
-  play(id: SoundId, o: PlayOptions = {}): void {
+  /** Liefert einen Griff, der diesen Klang wieder ausblendet. */
+  play(id: SoundId, o: PlayOptions = {}): () => void {
+    let own: Voice | null = null;
+    const hush = (): void => {
+      if (own && this.voices.includes(own)) this.release(own, 0.03);
+    };
     const { graph } = this;
-    if (!graph || !this.enabled || this.held) return;
+    if (!graph || !this.enabled || this.held) return hush;
     const { ctx } = graph;
     // Bei angehaltenem Ton würden sich Klänge stauen und später alle zugleich losbrechen.
-    if (ctx.state !== 'running' && this.nowMs() - this.wokenAt > WAKE_MS) return;
+    if (ctx.state !== 'running' && this.nowMs() - this.wokenAt > WAKE_MS) return hush;
     this.safely(() => {
       const buffer = this.pick(id);
       if (!buffer) return;
@@ -139,7 +144,9 @@ export class AudioBus {
       };
       source.start();
       this.voices.push(voice);
+      own = voice;
     });
+    return hush;
   }
 
   setEnabled(enabled: boolean): void {
@@ -231,11 +238,16 @@ export class AudioBus {
     this.prepare('feast');
   }
 
+  /** Sobald jemand zur Luftgitarre greift. */
+  prepareGuitar(): void {
+    this.prepare('guitar');
+  }
+
   prepareBench(): void {
     this.prepare('bench');
   }
 
-  private prepare(group: 'arcade' | 'drill' | 'feast' | 'bench'): void {
+  private prepare(group: 'arcade' | 'drill' | 'feast' | 'bench' | 'guitar'): void {
     if (this.wanted[group]) return;
     this.wanted[group] = true;
     if (this.graph) this.enqueueAll();
@@ -243,7 +255,7 @@ export class AudioBus {
 
   private enqueueAll(): void {
     for (const id of SOUND_IDS) {
-      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.wanted.arcade) || (SOUNDS[id].drill && !this.wanted.drill) || (SOUNDS[id].feast && !this.wanted.feast) || (SOUNDS[id].bench && !this.wanted.bench)) continue;
+      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.wanted.arcade) || (SOUNDS[id].drill && !this.wanted.drill) || (SOUNDS[id].feast && !this.wanted.feast) || (SOUNDS[id].bench && !this.wanted.bench) || (SOUNDS[id].guitar && !this.wanted.guitar)) continue;
       this.queued.add(id);
       this.enqueue(id);
     }
@@ -338,12 +350,12 @@ export class AudioBus {
   }
 
   /** Kurz ausblenden statt abschneiden, sonst knackt es. */
-  private release(voice: Voice): void {
+  private release(voice: Voice, tau = 0.004): void {
     this.voices = this.voices.filter((other) => other !== voice);
     this.safely(() => {
       const now = this.graph?.ctx.currentTime ?? 0;
-      voice.gain.gain.setTargetAtTime(0, now, 0.004);
-      voice.source.stop(now + 0.03);
+      voice.gain.gain.setTargetAtTime(0, now, tau);
+      voice.source.stop(now + tau * 7.5);
     });
   }
 

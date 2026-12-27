@@ -116,6 +116,7 @@ import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
 import { armSpec, avatarOf, avatarSpec, ghostSpec } from './characters/avatar';
 import { winClip } from './characters/gestures';
+import { guitar } from './characters/guitar';
 import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
@@ -506,6 +507,14 @@ export class GameApp {
         weightG: set.stats.weightG
       });
       this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
+    };
+    let ringing = (): void => undefined;
+    guitar.tune = () => this.audio.prepareGuitar();
+    guitar.mute = () => ringing();
+    guitar.play = ({ sound, tone }) => {
+      // Der nächste Anschlag beendet den vorigen, wie auf echten Saiten.
+      ringing();
+      ringing = this.audio.play(sound, { rate: 2 ** (tone / 12) });
     };
     this.scene.bar.finds.onFind = (id) => this.pocket(id);
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
