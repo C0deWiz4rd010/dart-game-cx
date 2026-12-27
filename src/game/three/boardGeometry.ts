@@ -71,11 +71,38 @@ const colourOf = (field: Field, index: number, palette: BoardPalette): string =>
 /** Eigene Farbe für ein Feld, `null` lässt die gewohnte. */
 export type FieldPaint = (field: Field) => string | null;
 
-/** Eisen für Zahlen ohne Stufe, dann Bronze, Silber und Gold. */
-export const NUMBER_METALS = ['#b8bec6', '#ff9a5c', '#ffffff', '#ffc428'] as const;
+/** Alle Ziffern sind aus demselben hellen Eisen. */
+export const NUMBER_IRON = '#b8bec6';
+/** Farbe der Meistersterne: Bronze, Silber und Gold. */
+export const STAR_METALS = ['#c9763f', '#f4f7ff', '#ffbf2e'] as const;
 const WIRE = '#c3c7cc';
 /** Ab hier liegt der Drahtring, der die Ziffern trägt. */
 const NUMBER_RING = 0.2115;
+
+/** Mitte der Sterne, im freien Rand zwischen Doppelring und Ziffern, und ihr Abstand voneinander. */
+const STARS_R = 179.5;
+const STAR_GAP = 10.4;
+/** Ihre schrägen Flächen spiegeln weniger als die flachen Ziffern. */
+export const STAR_SHINE = 1.7;
+
+/** Meistersterne neben den Zahlen: einer für Bronze, zwei für Silber, drei für Gold. `star` ist ein einzelner Stern im Ursprung, `null` heißt: keiner verdient. */
+export const buildStars = (star: THREE.BufferGeometry, ranks: readonly number[]): THREE.BufferGeometry | null => {
+  // Das Bull am Ende der Liste hat keine Ziffer.
+  const parts = ranks.slice(0, SEGMENTS.length).flatMap((rank, i) =>
+    Array.from({ length: Math.min(rank, STAR_METALS.length) }, (_, k) => {
+      const angle = segmentAngle(i) - ((k - (rank - 1) / 2) * STAR_GAP) / STARS_R;
+      const part = star.clone().rotateZ(angle - Math.PI / 2).translate(Math.cos(angle) * STARS_R * MM, Math.sin(angle) * STARS_R * MM, 0);
+      const tone = new THREE.Color(STAR_METALS[rank - 1]).multiplyScalar(STAR_SHINE);
+      const count = part.getAttribute('position').count;
+      part.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => tone.toArray()).flat(), 3));
+      return part;
+    })
+  );
+  if (parts.length === 0) return null;
+  const all = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  return all;
+};
 
 /** Färbt ein Netz einheitlich, oder jede Ziffer nach ihrem Winkel um die Mitte. `tones` zählt ab der 20 im Uhrzeigersinn. */
 export const tintMetal = (geometry: THREE.BufferGeometry, tones: readonly string[] = [WIRE]): void => {

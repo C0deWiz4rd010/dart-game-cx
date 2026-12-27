@@ -1731,7 +1731,8 @@
   gap: 0.25rem;
   min-width: 48px;
   min-height: 48px;
-  margin: 0.5rem 0 0 0.5rem;
+  /* Am Automaten hängt der Zettel unter der Punktanzeige. */
+  margin: calc(0.5rem + var(--led-below, 0px)) 0 0 0.5rem;
   padding: 0 0.55rem;
   border: 0;
   border-radius: 6px 6px 14px 6px;
@@ -1802,8 +1803,8 @@
 .quests__panel {
   z-index: 2;
   width: min(330px, calc(100% - 1rem));
-  max-height: calc(100% - 5rem);
-  margin: 4rem 0 0 0.5rem;
+  max-height: calc(100% - 5rem - var(--led-below, 0px));
+  margin: calc(4rem + var(--led-below, 0px)) 0 0 0.5rem;
   padding: 0.8rem;
   overflow: auto;
   border-radius: 4px;

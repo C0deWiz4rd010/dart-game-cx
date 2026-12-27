@@ -78,10 +78,12 @@ export const dailyCard = (app: AppPort, refresh: () => void): HTMLElement | null
 };
 
 type Tab = keyof typeof t.tabs;
+let tab: Tab = 'overview';
+/** Welcher Reiter beim nächsten Öffnen vorn liegt. */
+export const showStats = (next: Tab): void => void (tab = next);
 
 /** Alles, was man bisher geschafft hat. */
 export const createStats = (router: Router, app: AppPort): FramedScreen => {
-  let tab: Tab = 'overview';
   return createFrame(
     router,
     'stats',

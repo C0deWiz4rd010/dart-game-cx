@@ -54,6 +54,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
             ]
           : []),
         selectField(t.palette, t.palettes, settings.palette, set('palette')),
+        toggleField(t.stars, settings.stars !== false, (value) => app.change((save) => void (value ? delete save.settings.stars : (save.settings.stars = false)))),
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),
         ...installPart(app, refresh),

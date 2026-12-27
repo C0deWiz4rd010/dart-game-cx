@@ -1394,9 +1394,9 @@ export class GameApp {
     this.recorder = emptied(rec);
   }
 
-  /** Bronze, Silber und Gold an den Zahlen der Scheibe. */
+  /** Meistersterne neben den Zahlen der Scheibe. */
   private showRanks(): void {
-    this.scene.setRanks(ranksOf(allFields(this.save.fields)));
+    this.scene.setRanks(this.save.settings.stars === false ? [] : ranksOf(allFields(this.save.fields)));
   }
 
   /** Ein versteckter Bierdeckel ist gefunden. */

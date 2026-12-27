@@ -30,7 +30,10 @@ import { createFrame, type FramedScreen } from './frame';
 import { errandList } from './errandCard';
 import { installTile } from './install';
 import { namesOf, requestOf, type SetupChoice } from './setup';
-import { dailyCard } from './stats';
+import { dailyCard, showStats } from './stats';
+import { tip } from './tip';
+import { tipsDe } from '../texts/tips.de';
+import { allFields, ranksOf } from '../../game/career/fieldStats';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = de.home;
@@ -154,6 +157,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           { class: 'stack' },
           app.update && tile(t.update, t.updateText, app.update),
           installTile(app, refresh),
+          app.save.settings.stars !== false && ranksOf(allFields(app.save.fields)).some((rank) => rank > 0) && tip(app, 'sterne', refresh, button(tipsDe.map, () => { showStats('throws'); router.go('stats'); }, 'ghost')),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
           next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : next.kind === 'feud' ? evening() : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),

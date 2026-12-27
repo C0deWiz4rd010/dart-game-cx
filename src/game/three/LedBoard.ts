@@ -10,7 +10,7 @@ import { BULL_WORLD, MM } from './units';
 
 const TIMEOUT_MS = 10000;
 /** Glasfläche der Anzeige aus tools/blender/edart.py, knapp davor. */
-const SCREEN = { x: 0.235, low: 2.076, high: 2.184, z: 0.0538, lean: 0.1 };
+export const SCREEN = { x: 0.235, low: 2.076, high: 2.184, z: 0.0538, lean: 0.1 };
 
 /** Lampe je Ecke. Die Fläche ist Ring für Ring und Segment für Segment aufgebaut. */
 export const lampsOfFace = (count: number): Float32Array => {

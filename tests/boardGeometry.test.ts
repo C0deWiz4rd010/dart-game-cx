@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BOARD_MM, fieldAt, wireDistance } from '../src/game/rules/board';
-import { PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry, tintMetal } from '../src/game/three/boardGeometry';
+import { PALETTES, buildFaceGeometry, buildNumberGeometry, STAR_METALS, STAR_SHINE, buildStars, buildWireGeometry, tintMetal } from '../src/game/three/boardGeometry';
 import { mulberry } from './helpers';
 
 describe('Gezeichnete Scheibe', () => {
@@ -77,5 +77,29 @@ describe('Metall der Ziffern', () => {
     tintMetal(geometry);
     expect(geometry.getAttribute('color')).toBe(again);
     expect(again.getX(0)).toBeCloseTo(again.getX(1));
+  });
+});
+
+describe('Meistersterne', () => {
+  const star = (): THREE.BufferGeometry => new THREE.CircleGeometry(0.003, 5).toNonIndexed();
+  const ranks = (at: Record<number, number>): number[] => Array.from({ length: 21 }, (_, i) => at[i] ?? 0);
+
+  it('setzt je Stufe einen Stern mehr in den freien Rand zwischen Doppelring und Ziffer', () => {
+    const one = star().getAttribute('position').count;
+    const stars = buildStars(star(), ranks({ 0: 3, 5: 1 }))!;
+    const position = stars.getAttribute('position');
+    expect(position.count).toBe(4 * one);
+    for (let i = 0; i < position.count; i += 1) {
+      const mm = Math.hypot(position.getX(i), position.getY(i)) * 1000;
+      expect(mm).toBeGreaterThan(BOARD_MM.doubleOuter);
+      expect(mm).toBeLessThan(BOARD_MM.numbers - 9.5);
+    }
+    const bronze = new THREE.Color(STAR_METALS[0]);
+    expect(stars.getAttribute('color').getX(3 * one)).toBeCloseTo(bronze.r * STAR_SHINE);
+  });
+
+  it('zeigt nichts ohne Stufe, und das Bull hat keine Ziffer', () => {
+    expect(buildStars(star(), ranks({}))).toBeNull();
+    expect(buildStars(star(), ranks({ 20: 3 }))).toBeNull();
   });
 });

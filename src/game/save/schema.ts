@@ -76,6 +76,8 @@ export interface SettingsV2 {
   flipX?: boolean;
   flipY?: boolean;
   lookSpeed?: number;
+  /** Meistersterne neben den Zahlen der Scheibe. Fehlt, solange sie an sind. */
+  stars?: false;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
   pixels?: boolean;
 }
@@ -151,7 +153,7 @@ export const GUEST_IDS = ['guest', 'guest2', 'guest3'] as const;
 export type ProfileId = 'owner' | (typeof GUEST_IDS)[number];
 
 /** Orte mit einer kurzen Einführung beim ersten Besuch. */
-export const TIP_IDS = ['automat', 'werkbank', 'training'] as const;
+export const TIP_IDS = ['automat', 'werkbank', 'training', 'sterne'] as const;
 export type TipId = (typeof TIP_IDS)[number];
 
 export interface SaveV2 {
@@ -400,6 +402,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...(settings.flipX === true && { flipX: true }),
       ...(settings.flipY === true && { flipY: true }),
       ...(settings.lookSpeed !== undefined && { lookSpeed: asNumber(settings.lookSpeed, 0.5, 2, 1) }),
+      ...(settings.stars === false && { stars: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,

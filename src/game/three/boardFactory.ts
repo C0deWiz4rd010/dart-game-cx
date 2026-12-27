@@ -6,7 +6,8 @@ import {
   buildNumberGeometry,
   buildWireGeometry,
   createNumberTexture,
-  NUMBER_METALS,
+  NUMBER_IRON,
+  buildStars,
   tintMetal,
   type BoardPalette,
   type FieldPaint
@@ -23,21 +24,23 @@ export interface BoardView {
   setPalette(palette: BoardPalette): void;
   /** Malt die Felder an, zum Beispiel als Trefferkarte. `undefined` zeigt wieder die Scheibe. */
   setPaint(paint?: FieldPaint): void;
-  /** Stufe je Zahl, ab der 20 im Uhrzeigersinn. Danach richtet sich das Metall der Ziffern. */
+  /** Stufe je Zahl, ab der 20 im Uhrzeigersinn. So viele Meistersterne stehen neben der Ziffer. */
   setRanks(ranks: readonly number[]): void;
   /** Spiegelbild für Drähte und Zahlen. Die Felder bleiben matt und unverändert. */
   setReflection(map: THREE.Texture): void;
   dispose(): void;
 }
 
-/** Scheibe in höchstens vier Zeichenaufrufen: Fläche, Drähte, Zahlen. Details kommen aus Blender, die Felder aus den Regeln. */
+/** Scheibe in höchstens vier Zeichenaufrufen: Fläche, Drähte, Zahlen, Meistersterne. Details kommen aus Blender, die Felder aus den Regeln. */
 export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView => {
   const group = new THREE.Group();
   group.position.set(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
   let disposed = false;
   let current = palette;
   let paint: FieldPaint | undefined;
-  let metals: string[] = Array.from({ length: 20 }, () => NUMBER_METALS[0]);
+  let ranks: readonly number[] = [];
+  /** Ein einzelner Stern aus Blender. */
+  let star: THREE.BufferGeometry | null = null;
 
   const faceMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   const face = new THREE.Mesh(buildFaceGeometry(palette).geometry, faceMaterial);
@@ -46,7 +49,17 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
   tintMetal(wires.geometry);
   const numberMaterial = new THREE.MeshBasicMaterial({ map: createNumberTexture(), transparent: true });
   const numbers = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(buildNumberGeometry(), numberMaterial);
-  group.add(face, wires, numbers);
+  const stars = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BufferGeometry(), wireMaterial);
+  stars.visible = false;
+  group.add(face, wires, numbers, stars);
+
+  const pinStars = (): void => {
+    const next = star && buildStars(star, ranks);
+    stars.visible = next !== null;
+    if (!next) return;
+    stars.geometry.dispose();
+    stars.geometry = next;
+  };
 
   const upgrade = async (attempt = 0): Promise<void> => {
     const [detail, normal, model] = await Promise.all([
@@ -82,11 +95,17 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
     if (numberSource?.isMesh) {
       numbers.geometry.dispose();
       numbers.geometry = numberSource.geometry;
-      tintMetal(numbers.geometry, metals);
+      tintMetal(numbers.geometry, Array.from({ length: 20 }, () => NUMBER_IRON));
       numberMaterial.map?.dispose();
       numberMaterial.dispose();
       (numberSource.material as THREE.Material).dispose();
       numbers.material = wireMaterial;
+    }
+    const starSource = model?.scene.getObjectByName('geo_star') as THREE.Mesh | undefined;
+    if (starSource?.isMesh) {
+      star = starSource.geometry;
+      (starSource.material as THREE.Material).dispose();
+      pinStars();
     }
   };
 
@@ -111,16 +130,15 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
       paint = next;
       repaint();
     },
-    setRanks(ranks) {
-      const next = metals.map((_, i) => NUMBER_METALS[ranks[i] ?? 0]);
-      if (next.every((metal, i) => metal === metals[i])) return;
-      metals = next;
-      // Die Ersatzzahlen aus Code haben ein Bild statt Metall.
-      if (numbers.material === wireMaterial) tintMetal(numbers.geometry, metals);
+    setRanks(next) {
+      if (next.length === ranks.length && next.every((rank, i) => rank === ranks[i])) return;
+      ranks = next;
+      pinStars();
     },
     dispose() {
       disposed = true;
-      for (const mesh of [face, wires, numbers]) {
+      star?.dispose();
+      for (const mesh of [face, wires, numbers, stars]) {
         mesh.geometry.dispose();
       }
       for (const material of [faceMaterial, wireMaterial, numberMaterial]) {

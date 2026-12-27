@@ -30,7 +30,7 @@ import { StageLight } from './stageLight';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, RIVAL_Z, isPair, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
-import { LedBoard } from './LedBoard';
+import { LedBoard, SCREEN } from './LedBoard';
 import { TargetMark } from './TargetMark';
 import type { ArmLook } from '../characters/FirstPersonArm';
 import { glowColours, type GlowId } from '../rpg/road';
@@ -56,6 +56,8 @@ const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
 /** So weit reicht die Anzeige des Automaten über die Scheibe hinaus, gemessen an deren Durchmesser. */
 const SCREEN_ABOVE = 0.55;
+/** Rahmen unter der Punktanzeige. */
+const LED_FRAME_M = 0.008;
 const KICK_MS = 260;
 /** So nah am Draht sprühen Funken. */
 const WIRE_SPARK_MM = 1.2;
@@ -428,6 +430,7 @@ export class BoardScene {
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
     if (this.zoomAnchor) this.zoomAnchorPx = this.pixel(this.zoomAnchor, this.baseFit);
+    this.freeArea.parentElement?.style.setProperty('--led-below', `${this.belowScreen(inner.top - outer.top)}px`);
     const boardPxPerM = height / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFit.fovDeg) / 2) * AIM_EYE.z);
     this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
@@ -441,6 +444,15 @@ export class BoardScene {
     const spare = (free.h - size) / 2;
     const shift = Math.max(size * SCREEN_ABOVE - spare, 0);
     return shift > spare ? free : { ...free, y: free.y + 2 * shift, h: free.h - 2 * shift };
+  }
+
+  /** So weit reicht die Punktanzeige des Automaten von oben in den freien Bereich. 0, wenn sie nicht im Bild ist. */
+  private belowScreen(top: number): number {
+    if (this.boardId !== 'soft') return 0;
+    this.placeCamera();
+    this.useFit(this.baseFit);
+    const y = new THREE.Vector3(0, SCREEN.low - LED_FRAME_M, SCREEN.z).project(this.camera).y;
+    return Math.max(Math.round(((1 - y) / 2) * this.renderer.getSize(new THREE.Vector2()).y - top), 0);
   }
 
   private currentFit(): FitResult {

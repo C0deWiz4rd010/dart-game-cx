@@ -15,7 +15,7 @@ import numpy as np
 sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 
-opt = c.args()
+opt = c.args(("--nets", {"action": "store_true"}))
 spec = json.load(open(opt.json))
 MM = 0.001
 mm, rings, segments = spec["mm"], spec["rings"], spec["segments"]
@@ -191,8 +191,28 @@ weld.merge_threshold = 0.05 * MM
 slim = numbers.modifiers.new("slim", "DECIMATE")
 slim.decimate_type, slim.angle_limit = "DISSOLVE", math.radians(4)
 
+# --- Meisterstern: ein geprägter Metallstern, das Spiel setzt ihn neben die Ziffern --------
+STAR_R, STAR_IN, STAR_H = 5.2 * MM, 2.4 * MM, 1.35 * MM
+star_v, star_f = [], []
+for lift, grow in ((0.0, 1.0), (0.45 * MM, 1.0), (0.7 * MM, 0.9)):
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5
+        r = (STAR_R if k % 2 == 0 else STAR_IN) * grow
+        star_v.append((math.cos(a) * r, -lift, math.sin(a) * r))
+star_v.append((0, -STAR_H, 0))
+for row in (0, 10):
+    star_f += [(row + k, row + (k + 1) % 10, row + 10 + (k + 1) % 10, row + 10 + k) for k in range(10)]
+star_f += [(20 + k, 20 + (k + 1) % 10, 30) for k in range(10)]
+star = c.mesh_object("geo_star", star_v, star_f, steel)
+for face in star.data.polygons:
+    face.use_smooth = False
+# Er sitzt flach auf dem Rand der Scheibe.
+star.hide_render = True
+
 assets = os.path.join(opt.root, "public/assets/board")
-c.export_glb(os.path.join(assets, "board.glb"), [wires, numbers])
+c.export_glb(os.path.join(assets, "board.glb"), [wires, numbers, star])
+if opt.nets:
+    sys.exit(0)
 
 # --- Texturen: senkrechter Blick, daher entspricht die Aufnahme genau der UV-Fläche ---
 RES = 1024

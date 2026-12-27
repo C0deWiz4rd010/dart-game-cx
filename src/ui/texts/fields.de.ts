@@ -27,8 +27,8 @@ export const fieldsDe = {
   hide: 'Scheibe wieder normal zeigen',
 
   master: 'Scheibenmeister',
-  masterText: (gold: number, all: number) => `${gold} von ${all} auf Gold. Jede Stufe bringt Münzen und Erfahrung, und die Zahl an deiner Scheibe bekommt ihr Metall.`,
-  rank: (rank: number) => metalNames[rank] || 'Noch ohne Metall',
+  masterText: (gold: number, all: number) => `${gold} von ${all} auf Gold. Jede Stufe bringt Münzen und Erfahrung, und neben der Zahl an deiner Scheibe stehen ihre Sterne: einer für Bronze, zwei für Silber, drei für Gold.`,
+  rank: (rank: number) => metalNames[rank] || 'Noch ohne Stern',
   next: ({ rank, next }: Mastery): string => {
     if (!next) return 'Mehr geht nicht: Gold!';
     const what = {
@@ -42,6 +42,6 @@ export const fieldsDe = {
   /** Meldung nach einer Aufnahme. Mehrere auf einmal werden zusammengefasst. */
   up: (ups: readonly RankUp[]): string => {
     const [{ number, rank }] = ups;
-    return ups.length === 1 ? `${numberName(number)} an deiner Scheibe glänzt jetzt in ${metals[rank]}!` : `${ups.length} neue Stufen an deiner Scheibe`;
+    return ups.length === 1 ? `${numberName(number)} hat jetzt ${metals[rank]}, so oft triffst du sie!` : `${ups.length} neue Meistersterne an deiner Scheibe`;
   }
 };
