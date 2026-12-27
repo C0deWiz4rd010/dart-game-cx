@@ -12,6 +12,8 @@
   gap: 0.2rem 0.4rem;
   min-width: 0;
   max-width: 100%;
+  /* Unten bleibt die Messingkante frei. Wird das Schild höher, wächst die Leiste mit, statt dass es über die Pfeile ragt. */
+  margin: 2px 0 6px;
   padding: 0.3rem 0.6rem 0.28rem;
   border: 2px solid #c8892f;
   border-radius: 10px;
@@ -243,6 +245,14 @@
 
   .plaque--many :is(.plaque__legs, .plaque__legs > span) {
     gap: 2px;
+  }
+
+  /* Zehn Lichter füllen das Schild, das Wort dazwischen passt nicht mehr. */
+  .plaque--many .plaque__legs em {
+    width: 5px;
+    margin: 0;
+    overflow: hidden;
+    color: transparent;
   }
 
   .plaque {

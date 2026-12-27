@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { FullView, type FullHost } from '../src/fullscreen';
 import { defaultSave, parseSave } from '../src/game/save/schema';
 
-const setup = (over: Partial<FullHost> = {}, choice?: boolean) => {
+const setup = (over: Partial<FullHost> = {}, choice: boolean | undefined = true) => {
   let full = false;
   const host = {
     supported: true,
@@ -18,7 +18,7 @@ const setup = (over: Partial<FullHost> = {}, choice?: boolean) => {
 };
 
 describe('Vollbild', () => {
-  it('kommt am Handy mit dem ersten Tipp und nach dem Verlassen wieder', async () => {
+  it('kommt am Handy auf Wunsch mit dem ersten Tipp und nach dem Verlassen wieder', async () => {
     const { host, view, lose } = setup();
     view.tapped();
     view.tapped();
@@ -29,11 +29,18 @@ describe('Vollbild', () => {
   });
 
   it('lässt Rechner, offene Dialoge und alle in Ruhe, die es nicht wollen', () => {
-    for (const { host, view } of [setup({ touch: false }), setup({ touch: false }, true), setup({ isBusy: () => true }), setup({}, false), setup({ supported: false })]) {
+    for (const { host, view } of [setup({ touch: false }), setup({ isBusy: () => true }), setup({}, false), setup({ supported: false })]) {
       view.tapped();
       expect(host.enter).not.toHaveBeenCalled();
     }
-    expect([setup({ touch: false }).view.wanted, setup({ touch: false }, true).view.wanted, setup().view.wanted]).toEqual([false, true, true]);
+  });
+
+  it('lässt die Leisten des Handys von Haus aus stehen', () => {
+    const { host } = setup();
+    const view = new FullView(host, () => undefined);
+    view.tapped();
+    expect(host.enter).not.toHaveBeenCalled();
+    expect([view.wanted, setup().view.wanted, setup({}, false).view.wanted]).toEqual([false, true, false]);
   });
 
   it('drängelt nicht, wenn der Browser ablehnt', async () => {
@@ -62,8 +69,8 @@ describe('Vollbild', () => {
     expect([read(true), read(false), read(undefined), read('ja')]).toEqual([true, false, undefined, undefined]);
   });
 
-  it('die abgelegte App startet ohne Leisten', () => {
+  it('die abgelegte App startet mit den Leisten des Handys', () => {
     const manifest = JSON.parse(new TextDecoder().decode(readFileSync('public/manifest.webmanifest'))) as Record<string, unknown>;
-    expect([manifest.display, manifest.display_override]).toEqual(['fullscreen', ['fullscreen', 'standalone']]);
+    expect([manifest.display, manifest.display_override]).toEqual(['standalone', undefined]);
   });
 });

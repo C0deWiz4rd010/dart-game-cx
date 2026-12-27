@@ -15,7 +15,7 @@ export interface FullHost {
 const PATIENCE = 3;
 
 /**
- * Blendet die Leisten des Handys aus. Der Browser erlaubt das nur direkt nach einem Tipp, deshalb holt der nächste Tipp das Vollbild zurück, wenn es verloren ging.
+ * Blendet auf Wunsch die Leisten des Handys aus, der Browser kann das nur mit beiden zugleich. Er erlaubt es nur direkt nach einem Tipp, deshalb holt der nächste Tipp das Vollbild zurück, wenn es verloren ging.
  * Am Rechner geschieht es nur über den Schalter, sonst käme man mit Escape nie heraus.
  */
 export class FullView {
@@ -27,9 +27,9 @@ export class FullView {
     return this.host.supported;
   }
 
-  /** Ohne eigene Wahl ist es am Handy an und am Rechner aus. */
+  /** Ohne eigene Wahl bleiben Uhr und Knöpfe des Handys stehen. */
   get wanted(): boolean {
-    return this.offered && (this.choice() ?? this.host.touch);
+    return this.offered && this.choice() === true;
   }
 
   /** Bei jedem Tipp auf die Oberfläche. */
