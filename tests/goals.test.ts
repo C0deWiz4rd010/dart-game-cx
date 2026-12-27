@@ -3,6 +3,8 @@ import { GOAL_PAY, SMALL_GOALS, WEEK_ROWS, bookGoals, countGoals, goalOf, goalsF
 import { createMatch, type FlowEffect, type MatchState } from '../src/game/flow/matchFlow';
 import { CRICKET_FORMAT, botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
+import { DAILY_GOALS } from '../src/game/career/dailyGoal';
+import { hasDoodle } from '../src/ui/chalk';
 import { fieldById } from '../src/game/rules/board';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { goalsDe } from '../src/ui/texts/goals.de';
@@ -120,5 +122,26 @@ describe('Tagestafel und Stempelkarte', () => {
     expect(parseGoals({ ...goals, today: [{ id: 'quatsch', n: 1 }], card: 'x', full: 3 })).toMatchObject({ full: 3, day: '2026-12-28', week: '2026-W53' });
     expect(parseGoals({ day: 'gestern' })).toBeUndefined();
     expect(isReached({ id: 'gibtsnicht', n: 1e9 })).toBe(false);
+  });
+});
+
+describe('Kalles Tafel', () => {
+  it('jedes Ziel hat eine Zeichnung, einen Namen und eine Aufgabe', () => {
+    const ids = [...DAILY_GOALS, ...SMALL_GOALS].map(({ id }) => id);
+    for (const id of [...ids, ...WEEK_ROWS.flat().map((goal) => goal.id)]) expect(hasDoodle(id), id).toBe(true);
+    const nicks = ids.map((id) => goalsDe.nick(id));
+    expect(new Set(nicks).size).toBe(ids.length);
+    for (const { id } of SMALL_GOALS) {
+      expect(goalsDe.nick(id).length, id).toBeLessThanOrEqual(24);
+      expect(goalsDe.task(id), id).not.toContain(goalsDe.nick(id));
+      expect(goalsDe.task(id)[0], id).toBe(goalsDe.task(id)[0].toUpperCase());
+    }
+  });
+
+  it('Kalle sagt am selben Tag dasselbe und lobt erst, wenn alles steht', () => {
+    expect(goalsDe.say('2026-12-27', 0, 3)).toBe(goalsDe.say('2026-12-27', 0, 3));
+    const said = (done: number) => new Set(Array.from({ length: 28 }, (_, i) => goalsDe.say(`2027-02-${String(i + 1).padStart(2, '0')}`, done, 3)));
+    expect(said(0).size).toBeGreaterThan(4);
+    expect([...said(3)].some((text) => said(0).has(text) || said(1).has(text))).toBe(false);
   });
 });

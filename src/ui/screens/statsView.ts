@@ -113,7 +113,7 @@ export const modeBars = ({ stats }: SaveV2): Bar[] =>
     .sort(([, a], [, b]) => b.played - a.played)
     .map(([mode, { played, won }]) => ({ label: de.modeNames[mode as keyof typeof de.modeNames], value: played, part: won, text: careerDe.stats.played(played, won) }));
 
-export const dailyView = ({ daily }: SaveV2): { text: string; progress: number; target: number; done: boolean } | null => {
+export const dailyView = ({ daily }: SaveV2): { id: string; text: string; progress: number; target: number; done: boolean } | null => {
   const goal = daily && goalById(daily.goalId);
-  return goal ? { text: careerDe.daily.goals[goal.id], progress: daily.progress, target: goal.target, done: daily.done } : null;
+  return goal ? { id: goal.id, text: careerDe.daily.goals[goal.id], progress: daily.progress, target: goal.target, done: daily.done } : null;
 };

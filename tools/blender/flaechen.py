@@ -1,4 +1,4 @@
-"""Flächen der Menüs: lackierte Holzschilder für die Hauptknöpfe und nahtlose Kacheln aus Kork, Nussholz, Filz, Teppich, Leder und Papier, dazu Reißzwecke und Messinginstrument.
+"""Flächen der Menüs: lackierte Holzschilder für die Hauptknöpfe und nahtlose Kacheln aus Kork, Nussholz, Filz, Teppich, Leder und Papier, dazu Reißzwecke, Messinginstrument und Kalles Tafel.
 
 Aufruf: node tools/blender/build.mjs flaechen [--only=kork,schild-rot]
 """
@@ -349,17 +349,106 @@ def note(path, color):
     beauty(scene, path, 320, 320, 64, alpha=True)
 
 
+def tavern_board(path):
+    """Kalles Tafel, 700 zu 520: Schiefer im gedrechselten Rahmen mit Messingecken, unten eine Ablage mit Kreide und Schwamm. Das Menü dehnt nur die Mitte, siehe goals.css."""
+    scene = reset()
+    MATS.clear()
+    wide, high = 7.0, 5.2
+    slate = put(box((wide - 0.3, 0.1, high - 0.3), "ink", 0.01), "ink", at=(0, 0.12, 0))
+    k = Look("schiefer", 0.92)
+    place = k.nodes.new("ShaderNodeTexCoord")
+    zero = k.math("ADD", 0.0, 0.0)
+    wipe = k.nodes.new("ShaderNodeMapping")
+    wipe.inputs["Rotation"].default_value, wipe.inputs["Scale"].default_value = (0, 0.5, 0), (0.35, 1, 1.9)
+    k.links.new(place.outputs["Object"], wipe.inputs[0])
+    dust = k.noise((wipe.outputs[0], zero), 1.5, 9, 0.68)
+    slate.data.materials[0] = k.colour(k.ramp(dust, (0.36, "#1c2a26"), (0.56, "#2b3d37"), (0.76, "#53645c")))
+
+    w = Look("rahmen", 0.4)
+    w.skin.inputs["Coat Weight"].default_value, w.skin.inputs["Coat Roughness"].default_value = 0.5, 0.2
+    spot = w.nodes.new("ShaderNodeTexCoord")
+    pull = w.nodes.new("ShaderNodeMapping")
+    pull.inputs["Scale"].default_value = (0.5, 6, 6)
+    w.links.new(spot.outputs["Object"], pull.inputs[0])
+    grain = w.noise((pull.outputs[0], w.math("ADD", 0.0, 0.0)), 1.7, 7, 0.6)
+    w.bump(grain, 0.3, 0.02)
+    timber = w.colour(w.ramp(grain, (0.3, "#4a2410"), (0.5, "#84481f"), (0.72, "#b8742f")))
+
+    def rail(length, at, turn):
+        # Zwei Wülste und eine Kehle, außen runder als innen
+        across = [(-0.26, 0.0), (-0.25, 0.16), (-0.18, 0.24), (-0.09, 0.22), (-0.06, 0.15), (0.04, 0.13), (0.08, 0.2), (0.16, 0.21), (0.23, 0.12), (0.26, 0.0)]
+        cut = length / 2
+        verts, faces = [], []
+        for end in (-1, 1):
+            for y, lift in across:
+                # Auf Gehrung geschnitten
+                verts.append((end * (cut + y), -lift, y))
+        n = len(across)
+        faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]
+        me = bpy.data.meshes.new("leiste")
+        me.from_pydata(verts, [], faces)
+        ob = bpy.data.objects.new("leiste", me)
+        me.materials.append(timber)
+        for face in me.polygons:
+            face.use_smooth = True
+        ob.location, ob.rotation_euler = at, (0, math.radians(turn), 0)
+        scene.collection.objects.link(ob)
+
+    ex, ez = wide / 2 - 0.3, high / 2 - 0.3
+    rail(ex * 2, (0, 0, ez), 0)
+    rail(ex * 2, (0, 0, -ez), 180)
+    rail(ez * 2, (ex, 0, 0), 90)
+    rail(ez * 2, (-ex, 0, 0), -90)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            # Messingbeschlag über jeder Ecke mit drei Nägeln
+            shape = [(0, 0), (0.95, 0), (0.86, 0.2), (0.62, 0.3), (0.42, 0.42), (0.3, 0.62), (0.2, 0.86), (0, 0.95)]
+            points = [(sx * (ex + 0.27 - x), sz * (ez + 0.27 - z)) for x, z in shape]
+            plate = slab(points if sx * sz > 0 else points[::-1], 0.05, "brass", 0.015)
+            plate.location = (0, -0.27, 0)
+            for x, z in ((0.2, 0.2), (0.7, 0.13), (0.13, 0.7)):
+                lathe([(0, 0.045), (0.04, 0.035), (0.055, 0.0)], "darkwood", 20, at=(sx * (ex + 0.27 - x), -0.3, sz * (ez + 0.27 - z)), turn=(90, 0, 0))
+    # Ablage: Kreide links, Schwamm rechts, dazwischen nur Holz, denn dort dehnt sich das Bild
+    shelf = put(box((wide - 1.0, 0.5, 0.13), "wood", 0.03), "wood", at=(0, -0.4, -ez + 0.2))
+    shelf.data.materials[0] = timber
+    lip = put(box((wide - 1.0, 0.07, 0.2), "wood", 0.03), "wood", at=(0, -0.64, -ez + 0.23))
+    lip.data.materials[0] = timber
+    for i, (x, length, tint, lean) in enumerate(((-2.62, 0.62, "#fbf6e8", 4), (-2.02, 0.42, "#ffd95e", -7), (-1.62, 0.3, "#ff8a70", 9))):
+        stick = Look(f"kreide{i}", 0.95)
+        stick.skin.inputs["Base Color"].default_value = (*srgb(tint), 1)
+        ob = lathe([(0, 0), (0.07, 0.0), (0.078, 0.02), (0.078, length - 0.02), (0.066, length), (0, length)], "ink", 24, at=(x - length / 2, -0.5, -ez + 0.42), turn=(0, 90 + lean * 0.4, lean))
+        ob.data.materials[0] = stick.mat
+    sponge = Look("schwamm", 0.95)
+    sponge.skin.inputs["Base Color"].default_value = (*srgb("#e8b23a"), 1)
+    at = sponge.nodes.new("ShaderNodeTexCoord")
+    holes = sponge.cells((at.outputs["Object"], sponge.math("ADD", 0.0, 0.0)), 11)
+    sponge.colour(sponge.ramp(holes, (0.05, "#8a5a12"), (0.3, "#dd9f2c"), (0.7, "#f6cb5e")))
+    sponge.bump(holes, 0.9, 0.05)
+    lump = put(box((0.86, 0.4, 0.36), "ink", 0.09), "ink", at=(2.42, -0.42, -ez + 0.45), turn=(0, -3, 5))
+    lump.data.materials[0] = sponge.mat
+    world(scene, (0.6, 0.5, 0.4), 0.6)
+    data = bpy.data.lights.new("oben", "AREA")
+    data.energy, data.size, data.color = 620, 4, (1.0, 0.9, 0.74)
+    light = bpy.data.objects.new("oben", data)
+    light.location, light.rotation_euler = (-0.8, -4.4, 5.4), (math.radians(40), 0, math.radians(-8))
+    scene.collection.objects.link(light)
+    camera(scene, (0, -9, 0), (0, 0, 0), ortho=wide)
+    beauty(scene, path, 700, 520, 96, alpha=True)
+
+
 TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "teppich": (carpet, 320), "leder": (leather, 384), "papier": (paper, 384), "samt": (velvet, 320)}
 
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, *NOTES, "zwecke", "instrument", "preisschild"]:
+    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, *NOTES, "zwecke", "instrument", "preisschild", "kalletafel"]:
         path = os.path.join(a.root, "public/assets/ui", f"flaeche-{name}.webp" if name in TILES else f"{name}.webp")
         if name == "zwecke":
             pin(path)
         elif name == "instrument":
             gauge(path)
+        elif name == "kalletafel":
+            tavern_board(path)
         elif name == "preisschild":
             label(path)
         elif name in NOTES:

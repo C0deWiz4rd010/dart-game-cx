@@ -13,116 +13,253 @@
   list-style: none;
 }
 
-/* Schiefer mit Kreide */
+/* Kalles Tafel. Den Rahmen mit Ablage, Kreide und Schwamm liefert tools/blender/flaechen.py, gedehnt wird nur die Mitte. */
 .slate {
-  padding: 0.75rem 0.85rem 0.8rem;
-  border: 9px solid #7a4a22;
-  border-image: linear-gradient(135deg, #a4662f, #5c3414 40%, #8a5427) 1;
-  background:
-    radial-gradient(120% 60% at 20% 10%, rgba(255, 255, 255, 0.09), transparent 60%),
-    radial-gradient(90% 50% at 85% 80%, rgba(255, 255, 255, 0.06), transparent 65%),
-    linear-gradient(160deg, #33423b, #1d2824);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 7px rgba(0, 0, 0, 0.7);
-  color: #f7f3e6;
+  --chalk: #f8f3e4;
+  --yellow: #ffe07a;
+  --coral: #ff9c86;
+  --mint-chalk: #9df0c0;
+
+  position: relative;
+  padding: 2.15rem 2.1rem 3.2rem;
+  border-image: var(--kalletafel) 96 160 100 216 fill / 48px 80px 50px 108px;
+  color: var(--chalk);
+  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.5));
+}
+
+.slate__grit {
+  position: absolute;
+}
+
+/* Linien, Schrift und Striche sind angeraut wie Kreide. */
+.slate h2,
+.slate :is(.doodle, .tallymarks, .bigtick) {
+  filter: url('#kreide');
 }
 
 .slate header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: end;
   justify-content: space-between;
-  gap: 0 0.8rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 2px solid rgba(247, 243, 230, 0.55);
+  gap: 0.1rem 0.8rem;
+  margin-bottom: 0.45rem;
 }
 
 .slate h2 {
-  color: #ffe39a;
-  font: 600 1.3rem var(--font-display);
+  color: var(--yellow);
+  font: 700 1.75rem/0.95 var(--font-display);
+  letter-spacing: 0.02em;
 }
 
-.slate small {
-  color: #cfd8cf;
-  font-size: 0.84rem;
+.slate h2 small {
+  display: block;
+  margin-left: 0.15rem;
+  color: var(--chalk);
+  font-size: 0.95rem;
+  font-weight: 600;
+  rotate: -3deg;
+  transform-origin: left bottom;
 }
 
-.slate li {
+.slate__day {
+  display: grid;
+  color: var(--chalk);
+  font: 600 1.05rem/1.1 var(--font-display);
+  text-align: right;
+}
+
+.slate__day small {
+  color: #d5ddd2;
+  font: 500 0.82rem/1.2 var(--font-text);
+}
+
+.slate__row {
   position: relative;
   display: grid;
-  grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 0.6rem;
-  padding: 0.5rem 0 0.55rem;
+  gap: 0 0.7rem;
+  padding: 0.5rem 0;
 }
 
-.slate li + li {
-  border-top: 1px dashed rgba(247, 243, 230, 0.2);
+/* Das große Ziel hat Kalle eingekringelt. */
+.slate__row--main {
+  grid-template-columns: 66px minmax(0, 1fr) auto;
+  margin: 0 -0.5rem 0.2rem;
+  padding: 0.55rem 0.5rem;
 }
 
-/* Der Fortschritt ist ein Kreidestrich unter der Zeile. */
-.slate li::after {
+.slate__row--main::before {
   content: '';
   position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 3px;
-  border-radius: 3px;
-  background: #ffe39a;
-  opacity: 0.85;
-  transform: scaleX(var(--done));
-  transform-origin: left;
+  inset: 0;
+  border: 2.5px solid var(--yellow);
+  border-radius: 22px 14px 26px 12px / 14px 24px 12px 22px;
+  filter: url('#kreide');
+  opacity: 0.8;
+  pointer-events: none;
 }
 
-.slate__box {
-  grid-row: span 2;
+.slate__art {
+  position: relative;
   display: grid;
-  place-items: center;
-  width: 1.55rem;
-  height: 1.55rem;
-  border: 2px solid rgba(247, 243, 230, 0.8);
-  border-radius: 5px 3px 6px 4px;
-  color: #8ff0b6;
-  font: 700 1.5rem/1 var(--font-display);
-  rotate: -2deg;
 }
 
-.slate__text {
-  font-weight: 600;
-  line-height: 1.2;
+.slate__art > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
 }
 
-.slate li small {
-  grid-column: 2;
+.doodle .ink,
+.doodle [class^='ink-']:not(.ink-fill, .ink-word) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.slate__pay {
-  display: flex;
-  grid-area: 1 / 3 / span 2;
-  align-items: center;
-  gap: 0.25rem;
-  font: 600 1.1rem var(--font-display);
-}
-
-.slate__pay .picture {
-  width: 26px;
-  height: 26px;
-}
-
-.slate .is-done .slate__text {
-  text-decoration: line-through;
-  text-decoration-color: rgba(143, 240, 182, 0.85);
-  text-decoration-thickness: 2px;
+.doodle .ink-thin {
+  stroke-width: 0.9;
   opacity: 0.75;
 }
 
-.slate .is-done .slate__pay {
-  opacity: 0.5;
+.doodle .ink-a.ink-a { stroke: var(--yellow); }
+.doodle .ink-b.ink-b { stroke: var(--coral); }
+.doodle .ink-c.ink-c { stroke: var(--mint-chalk); }
+.doodle .ink-wide.ink-wide { stroke-width: 4; }
+
+.doodle .ink-fill {
+  fill: var(--yellow);
+  opacity: 0.75;
+}
+
+.doodle .ink-fill-b { fill: var(--coral); opacity: 0.9; }
+.doodle .ink-fill-c { fill: var(--mint-chalk); }
+
+.doodle .ink-word {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: #22312c;
+  stroke-width: 3;
+}
+
+.doodle .ink-word-a { fill: var(--yellow); }
+
+.slate__words {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.slate__words strong {
+  font: 700 1.16rem/1.1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.slate__row--main strong {
+  color: var(--yellow);
+  font-size: 1.3rem;
+}
+
+.slate__words > span {
+  color: #e4e7da;
+  font-size: 0.88rem;
+  line-height: 1.22;
+}
+
+.slate__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.45rem;
+  color: #d5ddd2;
+  font-size: 0.82rem;
+}
+
+.tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.24;
+}
+
+.tick--on {
+  stroke: var(--yellow);
+  opacity: 1;
+}
+
+.slate__pay {
+  display: grid;
+  justify-items: center;
+  font: 700 1.15rem/1 var(--font-display);
+}
+
+.slate__pay .picture {
+  width: 30px;
+  height: 30px;
+}
+
+.slate__row--main .slate__pay .picture {
+  width: 38px;
+  height: 38px;
+}
+
+/* Geschafft: einmal mit dem feuchten Schwamm darüber, die Schrift schimmert noch durch. */
+.slate__row.is-done > :is(.slate__words, .slate__pay),
+.slate__row.is-done .doodle {
+  opacity: 0.6;
+}
+
+.slate__row.is-done::after {
+  content: '';
+  position: absolute;
+  inset: 8% -2% 4% 9%;
+  background:
+    radial-gradient(60% 26% at 42% 30%, rgba(236, 240, 226, 0.3), transparent 75%),
+    radial-gradient(48% 22% at 66% 55%, rgba(236, 240, 226, 0.26), transparent 75%),
+    radial-gradient(52% 24% at 30% 76%, rgba(236, 240, 226, 0.24), transparent 75%);
+  rotate: -2.5deg;
+  pointer-events: none;
+}
+
+.bigtick path {
+  fill: none;
+  stroke: var(--mint-chalk);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Kalle schaut über die Ablage und gibt seinen Senf dazu. */
+.slate__say {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+.slate__say .face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.slate__say q {
+  quotes: '„' '“';
+  color: var(--chalk);
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.2;
 }
 
 .slate__swap {
   display: grid;
-  grid-area: 1 / 4 / span 2;
   place-items: center;
   width: 44px;
   min-width: 0;
@@ -132,11 +269,12 @@
   border: 0;
   background: none;
   box-shadow: none;
-  color: #ffe39a;
+  color: var(--yellow);
 }
 
-.slate li:has(.slate__swap) {
-  grid-template-columns: 1.7rem minmax(0, 1fr) auto auto;
+.slate__row:has(.slate__swap) {
+  grid-template-columns: 58px minmax(0, 1fr) auto auto;
+  column-gap: 0.45rem;
 }
 
 /* Pappkarte mit gelochtem Rand */
@@ -179,23 +317,17 @@
 
 .stamps ul {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem 0.5rem;
   margin: 0.6rem 0 0.7rem;
 }
 
-/* Drei oben, zwei unten in der Mitte */
 .stamps li {
   display: grid;
-  grid-column: span 2;
   justify-items: center;
   align-content: start;
   gap: 0.15rem;
   text-align: center;
-}
-
-.stamps li:nth-child(4) {
-  grid-column: 2 / span 2;
 }
 
 .stamps__ring {
@@ -219,26 +351,62 @@
   opacity: 0.32;
 }
 
-/* Der Abdruck */
-.stamps__ring i {
+/* Kalles Abdruck. Kein Stempel färbt überall gleich. */
+.stamps__ring .print {
   position: absolute;
-  inset: -5px;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  border: 4px double #b3261d;
-  border-radius: 50%;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
   color: #b3261d;
-  font: 700 0.8rem/1 var(--font-display);
-  letter-spacing: 0.08em;
   mix-blend-mode: multiply;
-  opacity: 0.88;
+  opacity: 0.9;
   rotate: var(--tilt);
+  mask: radial-gradient(circle at 30% 72%, rgba(0, 0, 0, 0.45), #000 45%);
 }
 
-.stamps__ring i b {
-  font-size: 1.9rem;
-  line-height: 0.9;
+.print__rim {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+.print__rim--thin {
+  stroke-width: 1.2;
+}
+
+.print__way {
+  fill: none;
+}
+
+.print__beard {
+  fill: currentColor;
+}
+
+.print__words {
+  fill: currentColor;
+  font: 700 10px var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.print__words--low {
+  font-size: 12px;
+}
+
+/* Das sechste Feld: Hier wartet das Geschenk. */
+.stamps__gift .stamps__ring {
+  background: radial-gradient(closest-side, #ffeeb8 84%, transparent 85%), repeating-conic-gradient(#d99a2b 0 9deg, #f8d271 9deg 18deg);
+}
+
+.stamps__gift .stamps__ring .picture {
+  width: 58px;
+  height: 58px;
+  filter: none;
+  opacity: 1;
+}
+
+.stamps__gift--big .stamps__ring .picture {
+  width: 70px;
+  height: 70px;
 }
 
 .stamps__text {
@@ -249,24 +417,12 @@
 }
 
 .stamps footer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.45rem;
+  padding-top: 0.4rem;
   border-top: 2px dashed rgba(110, 60, 20, 0.4);
+  color: #6a4a26;
+  font-size: 0.86rem;
   font-weight: 600;
-  line-height: 1.2;
-}
-
-.stamps footer .picture {
-  flex: none;
-  width: 38px;
-  height: 38px;
-}
-
-.stamps footer small {
-  margin-left: auto;
-  text-align: right;
+  text-align: center;
 }
 
 /* Breit genug: Tafel und Karte nebeneinander, alle fünf Felder in einer Reihe */
@@ -280,6 +436,24 @@
 
   .stamps {
     float: right;
+  }
+}
+
+@container (max-width: 330px) {
+  .slate__day {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .slate {
+    padding: 1.9rem 1.45rem 3.3rem;
+  }
+
+  .slate__row,
+  .slate__row--main {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
   }
 }
 
