@@ -50,7 +50,9 @@ export type SoundId =
   | 'chug'
   | 'strumEnd'
   | 'horn'
-  | 'creak';
+  | 'creak'
+  | 'tusch'
+  | 'pfiffe';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -931,6 +933,65 @@ const creak = (rng: Rng, sr: number): Track => {
   return finish(track, 0.2, { fadeOut: 0.1 });
 };
 
+// --- Festzelt ------------------------------------------------------------------
+
+/** Tusch der Blaskapelle: drei kurze Akkorde, dann ein langer, dazu Becken und große Trommel. */
+const tusch = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.75);
+  const { out, jobs } = track;
+  const chord = [116.54, 233.08, 293.66, 349.23, 466.16];
+  for (const [at, length, loud] of [[0.02, 0.1, 0.75], [0.17, 0.1, 0.75], [0.32, 0.1, 0.8], [0.48, 1, 1]]) {
+    for (const hz of chord) {
+      jobs.push(() => {
+        const start = Math.round(at * sr);
+        const off = rng.next() * TAU;
+        const late = rng.next() * 0.008;
+        for (let i = 0; i < (length + 0.09) * sr && start + i < out.length; i += 1) {
+          const t = i / sr - late;
+          if (t < 0) continue;
+          // Blech wird mit dem Anblasen erst nach und nach hell.
+          const blow = Math.min(1, t / 0.028) * Math.min(1, Math.max(0, length + 0.08 - t) / 0.08) * (0.82 + 0.18 * Math.exp(-t * 9));
+          const phase = off + TAU * hz * (t - 0.012 * Math.exp(-t * 30)) + 0.05 * Math.sin(TAU * 5.4 * t) * Math.min(1, t * 2);
+          let v = 0;
+          for (let k = 1; k <= 9; k += 1) v += (Math.sin(phase * k) / k ** 0.75) * Math.min(1, blow * (10 - k) * 0.22);
+          out[start + i] += v * blow * loud * (hz < 150 ? 1.2 : 0.7);
+        }
+      });
+    }
+  }
+  jobs.push(() => {
+    let last = 0;
+    for (let i = Math.round(0.48 * sr); i < out.length; i += 1) {
+      const t = i / sr - 0.48;
+      const hiss = rng.next() * 2 - 1;
+      out[i] += (hiss - last) * 0.8 * Math.exp(-t * 4.5) + 2.4 * Math.sin(TAU * (52 * t + 1.6 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 11);
+      last = hiss;
+    }
+  });
+  return finish(track, 0.42, { fadeOut: 0.12 });
+};
+
+/** Pfiffe aus der Menge: vier Leute, jeder zieht den Ton auf seine Art. */
+const pfiffe = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.5);
+  const { out, jobs } = track;
+  for (let who = 0; who < 4; who += 1) {
+    jobs.push(() => {
+      const [from, length, base, bend, loud] = [0.02 + who * 0.17 + 0.12 * rng.next(), 0.45 + 0.35 * rng.next(), 1650 + 900 * rng.next(), 0.75 + 0.5 * rng.next(), 0.5 + 0.5 * rng.next()];
+      const start = Math.round(from * sr);
+      let [phase, air] = [0, 0];
+      for (let i = 0; i < length * sr && start + i < out.length; i += 1) {
+        const u = i / (length * sr);
+        const hz = base * (1 + 0.28 * Math.sin(Math.min(u * 1.6, 1) * Math.PI) * bend - 0.22 * u);
+        phase += (TAU * hz * (1 + 0.006 * Math.sin(TAU * 27 * (i / sr)))) / sr;
+        air += 0.45 * (rng.next() * 2 - 1 - air);
+        out[start + i] += loud * Math.sin(Math.PI * u) ** 0.6 * (Math.sin(phase) * (1 + 0.5 * air) + 0.12 * Math.sin(phase * 2));
+      }
+    });
+  }
+  return finish(track, 0.22, { fadeOut: 0.1 });
+};
+
 /** Nachhallzeit in Sekunden und Anteil des Halls. */
 export const SPACES = { pub: { rt60: 0.45, wet: 0.4 }, arena: { rt60: 1.6, wet: 0.32 } } as const;
 
@@ -952,6 +1013,8 @@ export interface SoundSpec {
   guitar?: true;
   /** Nur in der Hafenkneipe. */
   harbour?: true;
+  /** Nur im Festzelt. */
+  tent?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -1003,7 +1066,9 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   chug: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: chug },
   strumEnd: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strumEnd },
   horn: { rate: SOFT_RATE, variants: 1, room: true, harbour: true, create: horn },
-  creak: { rate: SOFT_RATE, variants: 2, room: true, harbour: true, create: creak }
+  creak: { rate: SOFT_RATE, variants: 2, room: true, harbour: true, create: creak },
+  tusch: { rate: SOFT_RATE, variants: 1, room: true, tent: true, create: tusch },
+  pfiffe: { rate: SOFT_RATE, variants: 2, room: true, tent: true, create: pfiffe }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

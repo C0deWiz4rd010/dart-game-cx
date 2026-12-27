@@ -6,6 +6,8 @@ import { BENCH_Y, KALLE, PLACES, type Host, type Place } from './guests';
 import { PALACE, PALACE_PLACES, PALACE_SEATS, PALACE_VIEW } from './palace';
 import { BAR_PLACES, HALL_PLACES, type BarPlace } from './places';
 
+/** Alle Orte, an denen gespielt wird. Durchs Festzelt läuft man nicht, dort wird nur geworfen. */
+export type VenueId = SiteId | 'zelt';
 export type SiteId = 'kneipe' | 'halle' | 'spielhalle' | 'palast' | 'hafen';
 
 /** Ein Ort, durch den man gehen kann. */

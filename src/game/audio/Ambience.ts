@@ -1,16 +1,17 @@
+import type { VenueId } from '../bar/sites';
 import type { Outlets } from './AudioBus';
 import clips from './clips.json';
 
 /** Schleifen, die durchlaufen, und einzelne Aufnahmen. Alles andere berechnet `synth.ts`. */
-export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten' | 'shanty' | 'meer';
+export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten' | 'shanty' | 'meer' | 'blasmusik';
 export type ShotId = 'jubel' | 'glas';
 type ClipId = LoopId | ShotId;
 
-export type Venue = 'kneipe' | 'halle' | 'spielhalle' | 'palast' | 'hafen';
+export type Venue = VenueId;
 /** `menu` außerhalb des Matches, `show` bei Auftritt und Ergebnis, `play`, solange geworfen wird. */
 export type Mood = 'menu' | 'show' | 'play';
 
-export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'neon', 'stimmen', 'automaten', 'shanty', 'meer'];
+export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'neon', 'stimmen', 'automaten', 'shanty', 'meer', 'blasmusik'];
 /** Klänge des Orts selbst. Sie bleiben, wenn die Musik aus ist. */
 const PLACE_IDS: readonly LoopId[] = ['stimmen', 'automaten', 'meer'];
 const SHOT_IDS: readonly ShotId[] = ['jubel', 'glas'];
@@ -21,7 +22,8 @@ const LEVELS: Record<Venue, Record<Mood, Partial<Record<LoopId, number>>>> = {
   halle: { menu: { finale: 0.35, stimmen: 0.18 }, show: { finale: 0.45, stimmen: 0.4 }, play: { finale: 0.09, stimmen: 0.28 } },
   spielhalle: { menu: { neon: 0.36, stimmen: 0.08, automaten: 0.42 }, show: { neon: 0.4, stimmen: 0.2, automaten: 0.36 }, play: { neon: 0.13, stimmen: 0.08, automaten: 0.24 } },
   palast: { menu: { finale: 0.35, stimmen: 0.26 }, show: { finale: 0.5, stimmen: 0.5 }, play: { finale: 0.08, stimmen: 0.34 } },
-  hafen: { menu: { shanty: 0.34, stimmen: 0.1, meer: 0.4 }, show: { shanty: 0.34, stimmen: 0.28, meer: 0.3 }, play: { shanty: 0.1, stimmen: 0.12, meer: 0.32 } }
+  hafen: { menu: { shanty: 0.34, stimmen: 0.1, meer: 0.4 }, show: { shanty: 0.34, stimmen: 0.28, meer: 0.3 }, play: { shanty: 0.1, stimmen: 0.12, meer: 0.32 } },
+  zelt: { menu: { blasmusik: 0.36, stimmen: 0.4 }, show: { blasmusik: 0.4, stimmen: 0.5 }, play: { blasmusik: 0.12, stimmen: 0.4 } }
 };
 
 /** Welche Schleife wie laut laufen soll. */

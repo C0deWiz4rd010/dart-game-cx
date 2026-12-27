@@ -10,7 +10,7 @@ import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
-import type { SiteId } from '../bar/sites';
+import type { SiteId, VenueId } from '../bar/sites';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
 import type { FigureSpec } from '../characters/types';
@@ -76,7 +76,7 @@ const PORTRAIT_PX = 56;
 const PORTRAIT_LEAST = 136;
 /** Kantenlänge des Fotos, das bei großen Momenten herausspringt. */
 const PHOTO_PX = 120;
-const siteOf = (id: RoomId): SiteId => id.replace('-bar', '') as SiteId;
+const siteOf = (id: RoomId): VenueId => id.replace('-bar', '') as VenueId;
 
 /** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
 const KEY_POWER = 2.6;
@@ -381,6 +381,9 @@ export class BoardScene {
     else if (!this.options.reducedMotion) this.confetti.start(resolveQuality(this.options.quality) === 'low' ? 0.45 : 1);
   }
 
+  /** Wie das Festzelt gerade zum Werfer steht: von −1, sie pfeifen, bis 1, alle klatschen mit. */
+  spirit = 0;
+
   /** Der Boden wiegt sich, solange `swell` gesetzt ist. */
   swell = false;
   private heaveMs = 0;
@@ -406,8 +409,8 @@ export class BoardScene {
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
     const crowd = this.room?.crowd;
     crowd?.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
-    crowd?.set('clap', this.cheerMs > 300 ? 0.9 : 0);
-    crowd?.set('slump', this.sighMs > 0 ? 1 : 0);
+    crowd?.set('clap', this.cheerMs > 300 ? 0.9 : Math.max(this.spirit, 0) * 0.75);
+    crowd?.set('slump', this.sighMs > 0 ? 1 : this.cheerMs > 0 ? 0 : Math.max(-this.spirit, 0) * 0.55);
     crowd?.set('hush', this.sighMs > 0 ? 0 : this.stage.gloom);
     crowd?.update(dtMs, reducedMotion);
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);

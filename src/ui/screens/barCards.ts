@@ -18,7 +18,7 @@ import { coinChip, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
-import { canStartSeason, isAway, seasonMatch, startSeason, type SeasonMatch } from '../../game/career/season';
+import { awayAt, canStartSeason, seasonMatch, startSeason, type Away, type SeasonMatch } from '../../game/career/season';
 import { comingLine, seasonLines, seasonTable } from './season';
 import { seasonDe } from '../texts/season.de';
 import { eveningOf, feudMatch, feudOf } from '../../game/career/feud';
@@ -28,6 +28,8 @@ import { newGoods } from '../../game/career/shop';
 import { shopDe } from '../texts/shop.de';
 import { barDe } from '../texts/bar.de';
 import { harbourDe } from '../texts/harbour.de';
+import { tentDe } from '../texts/tent.de';
+import type { PlanContext } from './planCard';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { medalDe } from '../texts/medals.de';
@@ -96,9 +98,27 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 /** Beiname und Bilanz unter dem Namen. */
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
+/** Steht dabei, wenn der Spieltag woanders stattfindet als hier. */
+const awayText = (app: AppPort, away: Away | null): string | false => (away === 'zelt' ? tentDe.away : away !== null && app.bar.site !== away && harbourDe.away);
 const seasonAction = (app: AppPort, match: SeasonMatch, { id, opponent } = match): BarCard['actions'][number] => ({
-  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: [seasonDe.title, isAway(match) && app.bar.site !== 'hafen' && harbourDe.away, barDe.guest.level(opponent.strength)].filter(Boolean).join(', '), kind: 'match', picture: 'podest', run: () => app.playCareer(id)
+  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: [seasonDe.title, awayText(app, awayAt(match)), barDe.guest.level(opponent.strength)].filter(Boolean).join(', '), kind: 'match', picture: 'podest', run: () => app.playCareer(id)
 });
+
+/** Was man vom Stadtplan aus im Festzelt spielen kann. */
+export const tentPlay = ({ app, choice, close }: Pick<CardContext, 'app' | 'choice'> & { close(): void }): PlanContext['tent'] => {
+  const match = seasonMatch(app.save.career);
+  const run = (start: () => void) => (): void => {
+    close();
+    start();
+  };
+  return {
+    today: match && awayAt(match) === 'zelt' ? { label: seasonDe.next(app.save.career.season?.results.length ?? 0, match.opponent.name), play: run(() => app.playCareer(match.id)) } : null,
+    friendly: (id) => run(() => {
+      const { format, seats } = requestOf({ ...choice, opponent: id, board: 'steel' }, namesOf(app.save));
+      app.play({ format: { ...format, tent: true }, seats });
+    })()
+  };
+};
 
 const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: CardContext): BarCard => {
   const t = barDe.guest;

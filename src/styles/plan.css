@@ -455,3 +455,8 @@
     font-size: 0.74rem;
   }
 }
+
+/* Im Festzelt: das Ligaspiel über die ganze Breite, die beiden freien Matches daneben */
+.plan__go--tent > button:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}

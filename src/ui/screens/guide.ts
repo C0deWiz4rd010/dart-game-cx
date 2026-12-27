@@ -8,6 +8,7 @@ import { pressureDe } from '../texts/pressure.de';
 import { fieldsDe } from '../texts/fields.de';
 import { guideDe } from '../texts/guide.de';
 import { harbourDe } from '../texts/harbour.de';
+import { tentDe } from '../texts/tent.de';
 import { trainingDe } from '../texts/training.de';
 
 export const MODE_PICTURES: Record<ModeId, PictureId> = {
@@ -81,6 +82,11 @@ export const nerveGuide = (): HTMLElement => {
 export const swellGuide = (): HTMLElement => {
   const { title, text, tip } = harbourDe.guide;
   return h('details', { class: 'guide' }, h('summary', {}, picture('steuerrad'), h('strong', {}, title)), h('div', { class: 'guide__body' }, h('p', {}, text), h('p', {}, tip)));
+};
+
+export const tentGuide = (): HTMLElement => {
+  const { title, text, tip } = tentDe.guide;
+  return h('details', { class: 'guide' }, h('summary', {}, picture('publikum'), h('strong', {}, title)), h('div', { class: 'guide__body' }, h('p', {}, text), h('p', {}, tip)));
 };
 
 export const boardGuide = (): HTMLElement =>

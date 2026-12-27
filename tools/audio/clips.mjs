@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { runBlender } from '../blender/build.mjs';
 import { MEER_S, SHANTY_S, composeHarbour } from './hafen.mjs';
 import { AUTOMATEN_S, NEON_S, composeArcade } from './spielhalle.mjs';
+import { BLASMUSIK_S, composeTent } from './zelt.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const FROM = join(ROOT, 'assets-src/klang');
@@ -29,7 +30,9 @@ const ALL = {
   automaten: { own: true, from: 0, loop: AUTOMATEN_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 },
   // Ebenso, siehe hafen.mjs
   shanty: { own: true, from: 0, loop: SHANTY_S, blend: 0.02, rate: 24000, channels: 2, kbit: 48, db: -19 },
-  meer: { own: true, from: 0, loop: MEER_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 }
+  meer: { own: true, from: 0, loop: MEER_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 },
+  // Und zelt.mjs
+  blasmusik: { own: true, from: 0, loop: BLASMUSIK_S, blend: 0.02, rate: 24000, channels: 2, kbit: 48, db: -19 }
 };
 const names = process.argv.slice(2);
 const CLIPS = Object.fromEntries(Object.entries(ALL).filter(([id]) => names.length === 0 || names.includes(id)));
@@ -37,6 +40,7 @@ const CLIPS = Object.fromEntries(Object.entries(ALL).filter(([id]) => names.leng
 mkdirSync(FROM, { recursive: true });
 if (CLIPS.neon || CLIPS.automaten) composeArcade(FROM);
 if (CLIPS.shanty || CLIPS.meer) composeHarbour(FROM);
+if (CLIPS.blasmusik) composeTent(FROM);
 for (const [id, { url, sha, own }] of Object.entries(CLIPS)) {
   if (own) continue;
   const file = join(FROM, `${id}.mp3`);

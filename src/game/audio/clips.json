@@ -39,5 +39,10 @@
     "lead": 0.15,
     "period": 32,
     "rate": 22050
+  },
+  "blasmusik": {
+    "lead": 0.15,
+    "period": 50.232583,
+    "rate": 24000
   }
 }

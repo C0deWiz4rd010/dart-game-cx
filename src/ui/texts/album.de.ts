@@ -30,6 +30,7 @@ export const albumDe = {
       turnier: 'Spielt bei der Stadtmeisterschaft und in der Kneipenliga mit.',
       auswaerts: 'Kommt von auswärts und spielt in der Kneipenliga mit.',
       hafen: 'Ist am Hafen im „Klabauter“ zu Hause und spielt in der Kneipenliga mit.',
+      zelt: 'Ist im Festzelt zu Hause und spielt in der Kneipenliga mit.',
       krone: 'Spielt nur um die Krone. Davon redet bisher kaum jemand.',
       spielhalle: 'Führt die Spielhalle und wartet dort am Automaten.',
       liga: 'Steht am Ende der Arcade-Liga.'

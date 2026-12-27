@@ -25,9 +25,9 @@ const roundOf = (match: CareerMatch, career: CareerState): RoundId | undefined =
 };
 
 /** Wie viel an diesem Match hängt. Freies Spiel in der Kneipe wiegt nichts, trotzdem kann ein Matchdart nervös machen. */
-export const pressureFor = ({ career, settings }: Pick<SaveV2, 'career' | 'settings'>, match: CareerMatch | null, { mode }: Pick<MatchFormat, 'mode'>, seats: readonly SeatConfig[]): MatchFormat['pressure'] => {
+export const pressureFor = ({ career, settings }: Pick<SaveV2, 'career' | 'settings'>, match: CareerMatch | null, { mode, tent }: Pick<MatchFormat, 'mode' | 'tent'>, seats: readonly SeatConfig[]): MatchFormat['pressure'] => {
   if (settings.pressure === false || seats.length < 2 || isTraining(mode) || !SERIOUS.includes(mode) || seats.some(({ trial, ghost }) => trial || ghost)) return undefined;
-  if (!match) return { stage: STAGE.kneipe };
+  if (!match) return { stage: tent ? STAGE.zelt : STAGE.kneipe };
   const venue = venueOf(match);
   const stage = venue !== 'kneipe' ? STAGE[venue] : match.kind === 'season' || match.kind === 'feud' || (match.kind === 'ladder' && career.tier !== 'kneipe') ? STAGE.verein : STAGE.kneipe;
   const round = roundOf(match, career);

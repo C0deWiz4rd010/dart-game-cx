@@ -49,6 +49,8 @@ export interface MatchFormat {
   pressure?: { stage: number; round?: RoundId };
   /** In der Hafenkneipe wiegt sich der Boden, siehe `swell.ts`. */
   swell?: true;
+  /** Im Festzelt redet das Publikum mit, siehe `tent.ts`. */
+  tent?: true;
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

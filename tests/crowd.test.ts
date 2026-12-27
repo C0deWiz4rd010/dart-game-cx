@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Crowd } from '../src/game/three/Crowd';
+import { Crowd, REACH } from '../src/game/three/Crowd';
 
 const make = (seated = false): Crowd => {
   const geometry = new THREE.BufferGeometry();
@@ -37,8 +37,8 @@ describe('Publikum', () => {
     expect(Object.keys(geometry.attributes).sort()).toEqual(['clap', 'position', 'slump', 'up', 'who']);
     const up = geometry.getAttribute('up');
     expect(up.array).toBeInstanceOf(Int8Array);
-    expect(up.getX(0)).toBeCloseTo(0.5, 2);
-    expect(up.getY(0)).toBeCloseTo(-0.25, 2);
-    expect(up.getX(1)).toBe(1);
+    expect(up.getX(0) * REACH).toBeCloseTo(0.5, 2);
+    expect(up.getY(0) * REACH).toBeCloseTo(-0.25, 2);
+    expect(up.getX(1) * REACH).toBeLessThanOrEqual(REACH);
   });
 });

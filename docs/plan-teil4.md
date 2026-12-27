@@ -171,8 +171,20 @@ Große Bühne im Geist der berühmten WM-Hallen, mit eigenem Namen.
 ### ✅ P. Hafenkneipe „Zum Klabauter“
 Regen am Fenster, schwankende Lampen, Netze, Bullaugen, Nebelhorn. Begehbar, Heimat von Enno, Auswärtsspiele der Kneipenliga. Besonderheit: Alle paar Aufnahmen wiegt der Boden sanft.
 
-### Q. Festzelt
+### ✅ Q. Festzelt
 Lichterketten, Bierbänke, Blaskapelle, Lebkuchenherzen. Nur als Spielort, nicht begehbar. Lautes Publikum, das Druck macht oder trägt, je nach deinen letzten Würfen.
+
+**Stand:** fertig. Entscheidungen 7Z bis 8C. Ins Zelt führt der Stadtplan (Ligaspiel oder freies Match), dazu Heimspiele von Opa Willi und Violetta und der sechste Spieltag der Liga.
+
+### Q1. STRIKE-O-MAT-Karte (Wunsch von John)
+Die vier bunten Zahlen auf der Karte waren nur ein verstecktes Osterei, niemand konnte wissen, was sie tun. Daraus werden echte Spielertasten: 1 bis 4 Leute, mit Beschriftung und Gesichtern. Die Karte wird als Automat gestaltet, mit Leuchtanzeige, großem Startknopf und Kacheln mit Bildern. Das Osterei bleibt in den Tasten versteckt.
+
+### Q1b. Echte Fankurve (Wunsch von John, eigene Phase)
+Die Menge bei den Turnieren sieht gleichförmig aus und nicht wie echte Fans.
+1. Neue Zuschauer aus Blender: verschiedene Körper, Gesichter, Frisuren, Alter, Kleidung mit Mustern, Fanschals, Trikots, Kostüme in Gruppen, Schilder, Schaumfinger, Fahnen, Becher.
+2. Dichte wie auf einer echten Tribüne: ungleiche Abstände, Gruppen, Leute, die sich zueinander drehen, stehen, sitzen, filmen. Vorn fein gebaut, hinten als dichte Masse.
+3. Bewegung: Wellen, Gesänge mit Schunkeln, Aufspringen reihenweise statt gleichzeitig, Blitzlichter, Handylichter, hochgehaltene Schilder bei 180.
+4. Stadthalle, Kronenpalast und Festzelt. Grenzen bleiben: unter 48.000 Dreiecke je Raum, Bilder unter 600 KB, 90 Zeichenaufrufe.
 
 ### Q2. Die Spielhalle spielt mit (Wunsch von John, eigene große Phase)
 Heute stehen die Geräte in der „Strike Zone“ nur herum. Danach lässt sich jedes benutzen: hingehen, Münze rein, spielen. Jedes Gerät ist ein eigener Zwischenstand mit Commit und Push.

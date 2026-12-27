@@ -27,7 +27,9 @@ const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | 
   const open = openMatches(career);
   if (isStage(site)) return open.find(({ cup, opponent }) => cup === cupAt(site) && opponent.baseId === id) ?? null;
   if (site === 'hafen') return open.find((match) => match.opponent.id === id && venueOf(match) === 'hafen') ?? null;
-  return site === 'kneipe' ? (open.find(({ kind, opponent }) => opponent.id === id && (kind === 'season' || kind === 'feud' || (kind === 'ladder' && !career.beaten[id]))) ?? null) : null;
+  // Wer am Hafen wartet, sitzt nicht zugleich in der Kneipe. Ins Festzelt geht man von dort gemeinsam los.
+  const atHarbour = new Set(open.filter((match) => venueOf(match) === 'hafen').map(({ opponent }) => opponent.id as TargetId));
+  return site === 'kneipe' ? (open.find(({ kind, opponent }) => opponent.id === id && !(kind === 'season' && atHarbour.has(id)) && (kind === 'season' || kind === 'feud' || (kind === 'ladder' && !career.beaten[id]))) ?? null) : null;
 };
 
 /** `null`, wenn dort nichts Neues wartet. */

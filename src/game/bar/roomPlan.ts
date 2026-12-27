@@ -1,4 +1,4 @@
-import type { SiteId } from './sites';
+import type { SiteId, VenueId } from './sites';
 
 /** Ausschnitt eines Lageplans in Metern. `tools/blender/plan.py` rendert genau diesen. */
 export interface PlanView {
@@ -29,8 +29,8 @@ export const onPlan = (site: SiteId, at: { x: number; y?: number; z: number }): 
   return { u: 0.5 + (at.x - cx) / wide, v: 0.5 + ((at.z - cz) * DOWN - (at.y ?? 0) * UP) / (wide / ratio) };
 };
 
-/** Häuser auf dem Stadtplan. Das Festzelt sieht man schon, bevor man hineinkann. */
-export type TownId = SiteId | 'zelt';
+/** Häuser auf dem Stadtplan. */
+export type TownId = VenueId;
 
 /** Der Stadtplan in eigenen Einheiten, `tools/blender/stadt.py` stellt die Häuser genau dorthin. */
 export const TOWN = { wide: 12, ratio: 1.28, tilt: 48 };

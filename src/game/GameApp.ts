@@ -92,7 +92,7 @@ import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { decorKey, ownedDecor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
-import type { SiteId } from './bar/sites';
+import type { SiteId, VenueId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
 import { allFields, ranksOf } from './career/fieldStats';
 import { TWO_THIRDS, offTarget, withOffset } from './career/grouping';
@@ -166,7 +166,9 @@ import { pressureFor } from './career/stage';
 import { PulseShow } from './pulseShow';
 import { pressureDe } from '../ui/texts/pressure.de';
 import { harbourDe } from '../ui/texts/harbour.de';
+import { tentDe } from '../ui/texts/tent.de';
 import { isSwell, onSwell, swellBegins } from './flow/swell';
+import { tentMood, type TentMood } from './flow/tent';
 import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
@@ -191,7 +193,7 @@ const CARD_MS = 2200;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
-const FORCE_VENUE = (['halle', 'palast', 'hafen'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
+const FORCE_VENUE = (['halle', 'palast', 'hafen', 'zelt'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
 const STEP_GAIN = 0.55;
@@ -296,7 +298,9 @@ export class GameApp {
   /** Was noch feierlich überreicht wird, sobald kein Pfeil mehr fliegt. */
   private honours: Honoured[] = [...(this.store.data.unseen ?? [])];
   private isHonouring = false;
-  private venue: SiteId = 'kneipe';
+  private venue: VenueId = 'kneipe';
+  /** Je Platz die Stimmung, die im Festzelt zuletzt angesagt wurde. */
+  private toldTent: TentMood[] = [];
   /** Wo man herumgeht. Von der Startseite aus beginnt es immer in der Kneipe. */
   private site: SiteId = 'kneipe';
   private newVersion: (() => void) | null = null;
@@ -354,7 +358,7 @@ export class GameApp {
       },
       change: (edit) => this.change(edit),
       playing: () => this.match?.format ?? null,
-      play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
+      play: (request) => void this.unlessOpen(() => this.withRival(request.format.tent ? null : request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
@@ -639,10 +643,10 @@ export class GameApp {
       ...(hasTalent(rpg, 'nachgluehen') && { glow: true as const }),
       ...(hasTalent(rpg, 'zweiteChance') && { second: true as const })
     };
-    const { perks: _old, pressure: _was, swell: _sea, ...bare } = format;
+    const { perks: _old, pressure: _was, swell: _sea, tent: _noise, ...bare } = format;
     const pressure = pressureFor(this.save, matchOf(this.save, cfg.matchId), format, seats);
-    // Der Ort steht schon fest, wenn das Match beginnt. Danach bleibt der Seegang Teil des Matches, auch nach dem Fortsetzen.
-    const plain: MatchFormat = { ...bare, ...(pressure && { pressure }), ...(this.venue === 'hafen' && !isTraining(format.mode) && { swell: true as const }) };
+    // Der Ort steht schon fest, wenn das Match beginnt. Danach bleiben Seegang und Zeltstimmung Teil des Matches, auch nach dem Fortsetzen.
+    const plain: MatchFormat = { ...bare, ...(pressure && { pressure }), ...(this.venue === 'hafen' && !isTraining(format.mode) && { swell: true as const }), ...(this.venue === 'zelt' && !isTraining(format.mode) && { tent: true as const }) };
     const alone = seats.filter(({ profile }) => profile !== null).length === 1;
     return { ...cfg, seats, format: alone && !format.fair && Object.keys(perks).length > 0 ? { ...plain, perks } : plain };
   }
@@ -1453,6 +1457,7 @@ export class GameApp {
     this.scene.smoothBoard();
     this.scene.stage.reset();
     this.legOver = false;
+    this.toldTent = [];
     this.scene.drill.set(null);
   }
 
@@ -1463,7 +1468,7 @@ export class GameApp {
     this.scene.releaseHidden(format.mode === 'drill');
     const matchId = career?.id ?? '';
     this.career = career;
-    this.setVenue(career, boardOf(format).id);
+    this.setVenue(career, boardOf(format).id, format);
     if (format.mode === 'drill') this.audio.prepareDrill();
     this.runner = new MatchRunner(
       { engine: engineFor(format.mode), planBotDart, botBanks },
@@ -1951,7 +1956,7 @@ export class GameApp {
   private applaud(state: MatchState): void {
     const result = this.visitResult(state);
     const rpg = rpgOf(this.save);
-    const level = applauseFor(result.score, ownerThrows(state), this.isArena, rpg);
+    const level = applauseFor(result.score, ownerThrows(state), this.isArena || this.venue === 'zelt', rpg);
     if (level > 0) this.crowd(level);
     else if (!isTraining(state.format.mode) && sighsAt(result, this.scene.stage.tension, ownerThrows(state), rpg)) this.scene.sigh();
   }
@@ -1961,6 +1966,10 @@ export class GameApp {
     if (!id) return;
     this.audio.play(this.arcade ? ({ bust: 'arcadeBust', oneEighty: 'arcadeMax', win: 'arcadeWin' } as const)[id] : id);
     if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.isArena)) this.crowd(own ? 1 : 0.6);
+    if (this.venue === 'zelt' && kind !== 'bust') {
+      if (kind === 'legWin') this.crowd(own ? 0.9 : 0.5);
+      this.clock.after(500, () => this.audio.play('tusch', { gain: own ? 0.8 : 0.5 }));
+    }
     if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
     if (kind === 'matchWin' && own && (this.isArena || (this.match && ownerThrows(this.match) && hasTalent(rpgOf(this.save), 'konfetti')))) this.scene.setConfetti(true);
     if (!own) return;
@@ -1991,6 +2000,22 @@ export class GameApp {
     this.clock.after(2300, () => this.scene.swell && this.audio.play('creak', { gain: 0.5, rate: 0.82, pan: -0.5 }));
   }
 
+  /** Schlägt die Stimmung im Festzelt um, hört man es, und es steht auch da. `false` heißt, es gibt nichts zu sagen. */
+  private tellTent(state: MatchState): boolean {
+    const { seat, seats } = state;
+    const mood = tentMood(state, seat);
+    const was = this.toldTent[seat] ?? 0;
+    this.toldTent[seat] = mood;
+    const carries = mood === 2 && was < 2;
+    if (!carries && !(mood < 0 && was >= 0)) return false;
+    // Allein vor dem Gerät heißt es „du“, sonst steht der Name dabei.
+    const name = seats[seat].kind === 'human' && seats.filter(({ kind }) => kind === 'human').length === 1 ? null : seats[seat].name;
+    this.messages.push({ kind: 'strain', text: carries ? tentDe.carries(name) : tentDe.boos(name), sub: name ? undefined : carries ? tentDe.carriesSub : tentDe.boosSub }, this.clock.nowMs);
+    if (carries) this.audio.play('applause', { gain: 0.5, rate: 0.9 });
+    else this.audio.play('pfiffe', { gain: name ? 0.35 : 0.6 });
+    return true;
+  }
+
   private onPhase(state: MatchState, bot: boolean): void {
     const { hud } = this.ui;
     this.pace(null);
@@ -1998,7 +2023,8 @@ export class GameApp {
     this.setMood();
     if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
     if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase) && swellBegins(state)) this.tellSwell();
-    if (state.dartInVisit === 0 && state.phase === 'aiming' && !bot) this.tellPulse(state);
+    const tent = state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase) && this.tellTent(state);
+    if (state.dartInVisit === 0 && state.phase === 'aiming' && !bot && !tent) this.tellPulse(state);
     if (state.phase === 'unitEnd' || state.phase === 'result') this.scene.stage.glow();
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
     // Während der eigene Dart fliegt, darf man schon weiterzielen.
@@ -2683,12 +2709,12 @@ export class GameApp {
     this.ui.setHand(this.save.owner.handedness);
   }
 
-  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle`, `?palast` und `?hafen` zeigen diese Orte immer. */
-  private setVenue(match: CareerMatch | null, board: BoardId): void {
+  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle`, `?palast`, `?hafen` und `?zelt` zeigen diese Orte immer. */
+  private setVenue(match: CareerMatch | null, board: BoardId, format?: MatchFormat): void {
     const { current } = this.ui.router;
     // Ein freies Spiel findet dort statt, wo man gerade ist.
     const here = current === 'bar' ? this.site : current === 'match' ? this.venue : 'kneipe';
-    this.venue = FORCE_VENUE ?? (board === 'soft' ? 'spielhalle' : match ? venueOf(match) : here === 'spielhalle' ? 'kneipe' : here);
+    this.venue = FORCE_VENUE ?? (board === 'soft' ? 'spielhalle' : match ? venueOf(match) : format?.tent ? 'zelt' : format?.swell ? 'hafen' : here === 'zelt' ? this.site : here === 'spielhalle' ? 'kneipe' : here);
     void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();
@@ -2700,6 +2726,8 @@ export class GameApp {
     const mood = this.ui.router.current !== 'match' ? 'menu' : phase && ['intro', 'unitEnd', 'result'].includes(phase) ? 'show' : 'play';
     this.ambience.set(this.venue, mood, this.save.settings.music);
     if (this.venue === 'hafen') this.audio.prepareHarbour();
+    if (this.venue === 'zelt') this.audio.prepareTent();
+    this.scene.spirit = mood === 'play' && this.match ? tentMood(this.match, this.match.seat) / 2 : 0;
     // Nur solange gespielt wird: Beim Ergebnis steht der Boden wieder still.
     this.scene.swell = mood === 'play' && this.match !== null && isSwell(this.match);
   }
@@ -2735,7 +2763,7 @@ export class GameApp {
       this.clock.after(650, () => this.audio.play('arcadeTurn', { gain: 0.35 * level, rate: 0.8, pan: -0.8 }));
       this.clock.after(1150, () => this.audio.play('arcadeTurn', { gain: 0.3 * level, rate: 1.25, pan: 0.8 }));
     }
-    if (this.venue === 'kneipe' || this.venue === 'hafen') this.scene.cheer(level);
+    if (this.venue === 'kneipe' || this.venue === 'hafen' || this.venue === 'zelt') this.scene.cheer(level);
     if (!this.isArena) return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));

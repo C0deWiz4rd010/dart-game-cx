@@ -1,5 +1,6 @@
 import type { PlaceId } from '../../game/bar/places';
 import type { TownId } from '../../game/bar/roomPlan';
+import { tentDe } from './tent.de';
 
 const places: Record<PlaceId, string> = {
   scheibe: 'Hier wird geworfen: einwerfen, frei spielen oder zum Match.',
@@ -33,7 +34,7 @@ const town: Record<TownId, readonly [string, string]> = {
   halle: ['Stadthalle', 'Hier wird um die Stadtmeisterschaft gespielt.'],
   palast: ['Kronenpalast', 'Die größte Bühne von allen, unter einer Kuppel aus Glas.'],
   hafen: ['Zum Klabauter', 'Eine schiefe Hütte am Steg. Es riecht bis hierher nach Teer.'],
-  zelt: ['Festzelt', 'Blasmusik weht herüber. Irgendwer lacht sehr laut.']
+  zelt: ['Festzelt', 'Blasmusik, Lebkuchen und ein Publikum, das nie die Klappe hält.']
 };
 
 export const planDe = {
@@ -50,7 +51,7 @@ export const planDe = {
   places,
   town,
   /** Warum es dort noch nicht hingeht. */
-  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', hafen: 'Den Weg über die Stege zeigen dir erst die Leute aus dem Verein. Gewinn dich dorthin.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
+  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', hafen: 'Den Weg über die Stege zeigen dir erst die Leute aus dem Verein. Gewinn dich dorthin.', zelt: tentDe.locked },
   map: (name: string) => `Lageplan: ${name}`,
   townMap: 'Stadtplan'
 } as const;

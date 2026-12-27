@@ -23,6 +23,8 @@ HAIR = [paint(f"haar{i}", h, 0.75) for i, h in enumerate(("#1b1512", "#4a2d1a", 
 #: In der Kneipe ist man näher dran und das Licht warm, da stören grelle Farben.
 PLAID = [paint(f"kneipe{i}", h, 0.85) for i, h in enumerate(("#7d3a32", "#3f5a4a", "#40506e", "#b9a27c", "#6b4a63"))]
 BELT = paint("guertel", "#2a1a10", 0.5)
+LIPS = paint("mund", "#7e2a24", 0.6)
+LEDER = paint("lederhose", "#5b3a20", 0.7)
 
 #: Verkleidungen im Kronenpalast: Name, Farbe des Hemds und die Farben am Kopf
 DRESS = {
@@ -36,7 +38,15 @@ DRESS = {
     "koch": ("#eeeae0", "#f4f1e8", "#d8d2c4"),
     "banane": ("#e9cc32", "#f0d53c", "#5a3d1a"),
 }
-DRESS_PAINT = {name: tuple(paint(f"kostuem-{name}-{i}", colour, 0.75) for i, colour in enumerate(colours)) for name, colours in DRESS.items()}
+#: Festzelt: Trachtenhut in drei Farben und Blumenkranz
+TENT = {
+    "hut_gruen": ("#efe6d4", "#2f5a35", "#c4302a"),
+    "hut_grau": ("#b5342b", "#6f6a60", "#e9e1d6"),
+    "hut_blau": ("#e9e1d6", "#27406e", "#e0a92e"),
+    "kranz_rosa": ("#9c2f55", "#e2648f", "#f3d34a"),
+    "kranz_weiss": ("#2f6e4e", "#f4efe2", "#e2648f"),
+}
+DRESS_PAINT = {name: tuple(paint(f"kostuem-{name}-{i}", colour, 0.75) for i, colour in enumerate(colours)) for name, colours in {**DRESS, **TENT}.items()}
 
 
 def costume(s, kind, head, size, steps):
@@ -77,6 +87,15 @@ def costume(s, kind, head, size, steps):
     elif kind == "kueken":
         s.ball((x, y + 0.02 * size, z + 0.02), (0.112 * size, 0.135 * size, 0.115 * size), one, round_, lambda depth: 0.045 * size if depth < -0.04 * size else -0.12 * size)
         cone((x, y + 0.07 * size, z - 0.09 * size), 0.035 * size, (x, y + 0.055 * size, z - 0.18 * size), two)
+    elif kind.startswith("hut"):
+        s.add([ring(0.165, 0.052), ring(0.17, 0.062), ring(0.108, 0.075)], one)
+        s.add([ring(0.11, 0.07), ring(0.107, 0.1)], two, caps=False)
+        s.add([ring(0.105, 0.098), ring(0.088, 0.18), ring(0.05, 0.2)], one)
+        cone((x + 0.1 * size, y + 0.09 * size, z + 0.01), 0.022 * size, (x + 0.15 * size, y + 0.29 * size, z + 0.05 * size), two, 3)
+    elif kind.startswith("kranz"):
+        for i in range(5 if plain else 9):
+            t = (i + 0.5) / (5 if plain else 9) * math.tau
+            s.ball((x + 0.1 * size * math.cos(t), y + 0.085 * size, z + 0.01 + 0.105 * size * math.sin(t)), ((0.04 if plain else 0.03) * size,) * 3, (one, two)[i % 2], dot)
     elif kind == "tuete":
         s.add([ring(0.085, 0.09), ring(0.004, 0.33)], one)
         s.ball((x, y + 0.34 * size, z + 0.01), (0.032 * size,) * 3, two, dot)
@@ -182,8 +201,8 @@ FINE, NEAR, FAR = (16, (9, 6), 9, 9, (7, 5)), (12, (8, 5), 7, 8, (6, 4)), (8, (5
 NEAR_BAR, FAR_BAR = (9, (5, 3), 5, 5, (5, 3)), (6, (4, 3), 4, 4, (5, 3))
 
 
-def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=None, drink=None, colour=None, cap=False, dress=None):
-    """Zuschauer aus runden Formen, er schaut nach -z. `seated` sitzt am Tresen, `drink` ist (Bier, Schaum), `sign` ein Schild in den Händen."""
+def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=None, drink=None, colour=None, cap=False, dress=None, table=1.12, legged=False, skull=None, eyes=False):
+    """Zuschauer aus runden Formen, er schaut nach -z. `seated` sitzt am Tresen, `drink` ist (Bier, Schaum), `sign` ein Schild in den Händen, `table` die Höhe, auf der das Glas steht. `legged` gibt Beine, wo man unter die Hüfte schaut, `eyes` Augen und Brauen für die vorderste Reihe."""
     round_, small, face, tube, tiny = shape
 
     def pick(items):
@@ -197,7 +216,7 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
     if dress:
         shirt = DRESS_PAINT[dress][0]
     # Die Stammgäste haben große Köpfe wie alle Figuren des Spiels.
-    skull = 1.42 if seated else 1.0
+    skull = skull or (1.42 if seated else 1.0)
     # Hinten reicht das Haar tiefer als über der Stirn.
     length = float(rng.choice([-0.03, -0.03, -0.1]))
     long_sleeve = rng.random() < 0.55
@@ -233,6 +252,12 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
             s.ball((hx, hy - 0.01, hz - 0.09 * skull), big(0.016, 0.02, 0.02), skin, tiny)
         for side in (-1, 1) if near else ():
             s.ball((hx + side * 0.08 * skull, hy - 0.005, hz + 0.01), big(0.014, 0.026, 0.018), skin, tiny)
+        for side in (-1, 1) if eyes else ():
+            s.ball((hx + side * 0.03 * skull, hy + 0.012 * skull, hz - 0.083 * skull), big(0.015, 0.022, 0.01), HAIR[0], (6, 4))
+            s.box((hx + side * 0.031 * skull, hy + (0.046 if slump else 0.06) * skull, hz - 0.08 * skull), big(0.034, 0.008, 0.02), hair)
+        if eyes:
+            # Lachender Mund, enttäuscht nur ein Strich
+            s.ball((hx, hy - 0.05 * skull, hz - 0.076 * skull), big(0.028, 0.004 if slump else 0.013, 0.012), LIPS, (7, 4))
         if not bald:
             s.ball((hx, hy + 0.015, hz + 0.013), big(0.093, 0.122, 0.106), hair, (round_, face), lambda depth: 0.03 * skull if depth < -0.045 * skull else length * skull)
         if cap:
@@ -269,10 +294,22 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
             s.ball(hand, (0.045, 0.055, 0.045) if seated else (0.034, 0.046, 0.03), skin, small)
             if drink and side == 1:
                 # Das Glas geht mit der Hand nach oben. Beim Klatschen bleibt es stehen.
-                stay = Vector((0.27, 1.12 - y, -0.42))
+                stay = Vector((0.27, table - y, -0.42))
                 foot = hand + Vector((0, 0.02, -0.03)) if pose == "auf" else stay
                 for profile, mat in (([(0.03, 0), (0.04, 0.12)], drink[0]), ([(0.04, 0.12), (0.043, 0.145), (0.02, 0.16)], drink[1])):
                     s.add([[(foot.x + r * math.cos(t), foot.y + h, foot.z + r * math.sin(t)) for t in (k / 10 * math.tau for k in range(10))] for r, h in profile], mat)
+        if legged and dress and dress.startswith("kranz"):
+            # Dirndl: weiter Rock mit Schürze
+            s.turned(lambda h: (0, 0), [(0.05, 0.34), (0.27, 0.34), (0.25, 0.5), (0.158 * wide, low + 0.06), (0.15 * wide, low + 0.07)], DRESS_PAINT[dress][0], round_, 0.8)
+            s.add([[(x, h, -z) for x, h, z in ((-w, h0, d), (w, h0, d), (w, h0, d - 0.02), (-w, h0, d - 0.02))] for h0, w, d in ((0.38, 0.13, 0.215), (low + 0.06, 0.08, 0.122))], DRESS_PAINT["kranz_weiss"][1])
+        elif legged and dress:
+            for side in (-1, 1):
+                s.limb([Vector((side * a * wide, h, -d)) for a, h, d in ((0.07, low + 0.02, 0.1), (0.075, neck - 0.2, 0.122), (0.085, neck - 0.07, 0.108))], (0.012, 0.012, 0.012), (LEDER, LEDER), 4)
+        if legged:
+            for side in (-1, 1):
+                hip, foot = Vector((side * 0.075 * wide, low + 0.05, 0)), Vector((side * 0.1, 0.05, 0.01))
+                s.limb((hip, hip.lerp(foot, 0.5), foot), (0.085 * wide, 0.066, 0.052), ((LEDER, skin) if dress and dress.startswith("hut") else (legs, legs)) if not (dress and dress.startswith("kranz")) else (skin, skin), tube)
+                s.ball((foot.x, 0.045, -0.05), (0.05, 0.045, 0.11), HAIR[0], small)
         if seated:
             for side in (-1, 1):
                 knee, foot = Vector((side * 0.13, 0.86, -0.32)), Vector((side * 0.12, 0.3, -0.2))

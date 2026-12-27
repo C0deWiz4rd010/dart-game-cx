@@ -4,17 +4,18 @@ import type { DartVerdict } from '../rules/x01';
 import type { ModeVerdict } from './modeEngine';
 import type { MatchConfig, MatchState, Seat } from './matchFlow';
 import { restOf } from './rest';
+import { tentLoad } from './tent';
 
 // Druck: Wie laut es im Kopf ist, wenn es um etwas geht. Reine Rechnung aus dem Match, Fortsetzen und Vorspulen ändern nichts.
 
 /** Grundlast eines Orts. */
-export const STAGE = { kneipe: 0, verein: 5, hafen: 5, halle: 15, palast: 30 } as const;
+export const STAGE = { kneipe: 0, verein: 5, hafen: 5, zelt: 10, halle: 15, palast: 30 } as const;
 /** Kommt in den letzten Runden eines Turniers oder am entscheidenden Abend dazu. */
 export const ROUND = { semi: 8, final: 15 } as const;
 export type RoundId = keyof typeof ROUND;
 
 /** Was gerade auf die Nerven geht oder hilft. Reihenfolge ohne Bedeutung. */
-export type Why = 'stage' | 'semi' | 'final' | 'ball' | 'danger' | 'big' | 'max' | 'finish' | 'bust' | 'missed';
+export type Why = 'stage' | 'semi' | 'final' | 'ball' | 'danger' | 'big' | 'max' | 'finish' | 'bust' | 'missed' | 'jeer';
 
 const PUSH = { ball: 20, big: 8, max: 20, finish: 20, bust: 10, missed: 8 } as const;
 /** Eigene starke Aufnahmen machen ruhig, ein gewonnenes Leg auch. */
@@ -92,7 +93,7 @@ export const loadOf = (state: MatchState, seat: Seat): Load | null => {
   if (!pulse || format.pressure === undefined) return null;
   const { stage, round } = format.pressure;
   const ball = matchBall(state, seat);
-  const parts: [number, Why | null][] = [[stage, 'stage'], [round ? ROUND[round] : 0, round ?? null], [ball ? PUSH.ball : 0, ball], [pulse.swing[seat], pulse.why[seat]]];
+  const parts: [number, Why | null][] = [[stage, 'stage'], [round ? ROUND[round] : 0, round ?? null], [ball ? PUSH.ball : 0, ball], [pulse.swing[seat], pulse.why[seat]], [tentLoad(state, seat), 'jeer']];
   return { raw: clamp(parts.reduce((sum, [n]) => sum + n, 0), 0, 100), why: parts.filter(([n, why]) => n > 0 && why !== null).sort(([a], [b]) => b - a).map(([, why]) => why as Why) };
 };
 

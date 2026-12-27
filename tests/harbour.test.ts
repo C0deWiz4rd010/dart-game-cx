@@ -4,7 +4,7 @@ import { footprint } from '../src/game/bar/guests';
 import { SITES } from '../src/game/bar/sites';
 import { callOf, harbourGuests, pubGuests } from '../src/game/career/calls';
 import { venueOf } from '../src/game/career/career';
-import { DAYS, isAway, seasonMatch, startSeason, twistAt } from '../src/game/career/season';
+import { DAYS, awayAt, seasonMatch, startSeason, twistAt } from '../src/game/career/season';
 import { siteOpen } from '../src/game/career/venues';
 import { isSwell, onSwell, swellBegins, swellSpread } from '../src/game/flow/swell';
 import { x01Format } from '../src/game/flow/matchSetup';
@@ -39,33 +39,38 @@ describe('Hafenkneipe', () => {
   });
 
   it('die Liga führt an manchen Spieltagen hinaus, und dort wartet der Gegner dann auch', () => {
-    const seen = { home: 0, away: 0 };
+    const seen = { home: 0, away: 0, tent: 0 };
     for (let day = 0; day < DAYS; day += 1) {
       const save = withSeason(day);
       expect(twistAt(save.career.season?.no ?? -1)).toBe('finale');
       const match = seasonMatch(save.career);
       if (!match) throw new Error('kein Spieltag');
       const { id, baseId } = match.opponent;
+      if (awayAt(match) === 'zelt') seen.tent += 1;
       if (baseId === 'rex') continue;
       const away = venueOf(match) === 'hafen';
-      expect(away).toBe(isAway(match));
-      seen[away ? 'away' : 'home'] += 1;
+      expect(venueOf(match)).toBe(awayAt(match) ?? 'kneipe');
+      const tent = awayAt(match) === 'zelt';
+      if (!tent) seen[away ? 'away' : 'home'] += 1;
+      expect(tent || (baseId !== 'willi' && baseId !== 'violetta')).toBe(true);
       if (baseId === 'enno' || baseId === 'pia') expect(away).toBe(true);
       const [there, here] = away ? (['hafen', 'kneipe'] as const) : (['kneipe', 'hafen'] as const);
       if (id === 'enno') continue;
       expect(away ? harbourGuests(save) : ['kalle', ...pubGuests(save)]).toContain(id);
       expect(callOf(save, there, id as 'mia')?.match?.id).toBe(match.id);
+      // Ins Festzelt läuft man nicht, darum bricht man in der Kneipe gemeinsam auf.
       if (away) expect(pubGuests(save)).not.toContain(id);
       else expect(callOf(save, here, id as 'mia')?.match ?? null).toBeNull();
     }
     expect(seen.home).toBeGreaterThan(0);
     expect(seen.away).toBeGreaterThan(1);
+    expect(seen.tent).toBeGreaterThan(0);
   });
 
   it('am Automaten bleibt die Liga in der Spielhalle', () => {
     const match = seasonMatch(withSeason(1).career);
     if (!match) throw new Error('kein Spieltag');
-    expect(isAway({ ...match, format: { ...match.format, board: 'soft' } })).toBe(false);
+    expect(awayAt({ ...match, format: { ...match.format, board: 'soft' } })).toBeNull();
   });
 });
 

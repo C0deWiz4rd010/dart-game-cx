@@ -9,6 +9,8 @@ import { picture, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import { barDe } from '../texts/bar.de';
 import { planDe } from '../texts/plan.de';
+import { tentDe } from '../texts/tent.de';
+import { rivalById } from '../../game/ai/roster';
 import { nameOf, portraitOf, titleOf } from './barCards';
 import { callsAt, marksOf, wishesOf } from './callMarks';
 import { face } from './face';
@@ -18,8 +20,8 @@ const PICTURES: Record<PlaceId, PictureId> = {
   turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter',
   steuerrad: 'steuerrad', nebelhorn: 'nebelhorn', fernrohr: 'fernrohr', klabauter: 'klabauter'
 };
-/** Häuser, die es schon gibt. */
-const BUILT: readonly TownId[] = ['kneipe', 'spielhalle', 'halle', 'palast', 'hafen'];
+/** Wer im Festzelt immer für ein Match zu haben ist. */
+const TENT_FOLK = ['willi', 'violetta'] as const;
 /** Köpfe sitzen über dem Punkt am Boden. */
 const HEAD_M = 1;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -35,10 +37,12 @@ export interface PlanContext {
   /** Zu Fuß oder ohne Weg. */
   go(id: TargetId, now: boolean): void;
   travel(site: SiteId): void;
+  /** Ins Festzelt geht man nur zum Werfen: das heutige Ligaspiel oder ein freies Match. */
+  tent: { today: { label: string; play(): void } | null; friendly(id: (typeof TENT_FOLK)[number]): void };
 }
 
 /** „Wohin?“ als Lageplan: der Raum von oben mit Nadeln und Gesichtern, dazu der Stadtplan. */
-export const planCard = ({ app, calls, go, travel }: PlanContext): HTMLElement => {
+export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLElement => {
   const { site } = app.bar;
   const spots = app.bar.whereabouts();
   const root = h('div', { class: 'plan' });
@@ -149,28 +153,31 @@ export const planCard = ({ app, calls, go, travel }: PlanContext): HTMLElement =
 
   const drawTown = (): void => {
     backdrop('plan-stadt', TOWN.ratio, planDe.townMap);
-    const isOpen = (id: TownId): boolean => BUILT.includes(id) && siteOpen(app.save.career, id as SiteId);
+    const isOpen = (id: TownId): boolean => siteOpen(app.save.career, id);
     const houses = new Map<TownId, HTMLElement>();
     const choose = (id: TownId, event: MouseEvent): void => {
       houses.forEach((house, key) => house.setAttribute('aria-pressed', String(key === id)));
       const [name, text] = planDe.town[id];
       const here = id === site;
-      const start = here ? button(planDe.back, 'ghost', () => turn('raum')) : isOpen(id) ? button(planDe.go, 'primary', () => travel(id as SiteId)) : null;
-      const wishes = isOpen(id) && !here ? [...callsAt(app, id as SiteId)] : [];
+      const inTent = id === 'zelt' && isOpen(id);
+      const plays = inTent ? [...(tent.today ? [button(tent.today.label, 'primary', tent.today.play)] : []), ...TENT_FOLK.map((who, i) => button(tentDe.friendly(rivalById(who).name), i === 0 && !tent.today ? 'primary' : 'ghost', () => tent.friendly(who)))] : [];
+      const start = inTent ? plays[0] : here ? button(planDe.back, 'ghost', () => turn('raum')) : isOpen(id) ? button(planDe.go, 'primary', () => travel(id as SiteId)) : null;
+      const wishes = isOpen(id) && !here && !inTent ? [...callsAt(app, id as SiteId)] : [];
       fill(
         h('h3', { class: 'plan__name' }, name),
         h('p', {}, text),
         here && h('p', { class: 'plan__wish' }, planDe.here),
-        !isOpen(id) && h('p', { class: 'plan__wish' }, id === 'halle' || id === 'palast' || id === 'hafen' ? planDe.locked[id] : planDe.locked.fog),
+        !isOpen(id) && h('p', { class: 'plan__wish' }, planDe.locked[id as keyof typeof planDe.locked]),
         ...wishes.slice(0, 2).map(([who, call]) => h('p', { class: 'plan__wish' }, `${nameOf(app, who)}: ${wishesOf(call)[0]}`)),
-        start && h('div', { class: 'plan__go' }, start)
+        inTent && h('p', { class: 'plan__wish' }, tentDe.hint),
+        start && h('div', { class: inTent ? 'plan__go plan__go--tent' : 'plan__go' }, ...(inTent ? plays : [start]))
       );
       if (event.detail === 0) start?.focus({ preventScroll: true });
     };
     const items = (Object.keys(TOWN_SPOTS) as TownId[]).map((id) => {
       const { u, v } = onTown(id);
       const open = isOpen(id);
-      const waits = open && id !== site && callsAt(app, id as SiteId).size > 0;
+      const waits = open && (id === 'zelt' ? tent.today !== null : id !== site && callsAt(app, id).size > 0);
       const house = h('button', { type: 'button', class: id === site ? 'plan__house is-here' : 'plan__house', 'aria-pressed': 'false', onclick: (event: MouseEvent) => choose(id, event) },
         id === site && h('small', {}, planDe.here), planDe.town[id][0], waits && h('span', { class: 'call call--errand' }, '!'));
       houses.set(id, house);

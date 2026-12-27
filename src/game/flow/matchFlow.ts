@@ -11,6 +11,7 @@ import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
 import { firstPulse, pulseAfterDart, pulseAfterVisit, withBreath, type Pulse } from './pressure';
+import { cheerOf, firstTent, logVisit, type TentLog } from './tent';
 import { firstSpark, sparkStep, styleAt } from './spark';
 
 /** Platz ab 0, höchstens `MAX_SEATS`. */
@@ -117,6 +118,8 @@ export interface MatchState<S = unknown> {
   spark?: Spark;
   /** Druck je Platz, siehe `pressure.ts`. */
   pulse?: Pulse;
+  /** Nur im Festzelt: was das Publikum von den letzten Aufnahmen hielt. */
+  tent?: TentLog;
 }
 
 /**
@@ -248,7 +251,8 @@ export const createMatch = (cfg: MatchConfig, deps: FlowDeps): MatchState => ({
   stats: cfg.seats.map(() => ({ darts: 0, points: 0, busts: 0, bounces: 0, visits: 0 })),
   winner: null,
   ...(firstSpark(cfg) && { spark: firstSpark(cfg) }),
-  ...(firstPulse(cfg) && { pulse: firstPulse(cfg) })
+  ...(firstPulse(cfg) && { pulse: firstPulse(cfg) }),
+  ...(cfg.format.tent && { tent: firstTent(cfg.seats.length) })
 });
 
 const enter = (state: MatchState, phase: Phase, effects: FlowEffect[]): FlowStep => ({
@@ -406,7 +410,9 @@ const follow = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowS
   const score = bust ? 0 : (outcome.visitPoints ?? sum(visitDarts));
   // Punkte anderer Modi sagen nichts über eine starke Aufnahme.
   const pulse = state.pulse && pulseAfterVisit(state.pulse, seat, state.format.mode === 'x01' ? score : 0, unitWonBy === seat);
-  const closed: MatchState = thrown ? { ...state, stats: addStats(state, { visits: 1 }), ...(pulse && { pulse }) } : state;
+  const won = unitWonBy === seat;
+  const tent = state.tent && logVisit(state.tent, seat, state.format.mode === 'x01' ? cheerOf(score, bust, won) : won ? 2 : 0);
+  const closed: MatchState = thrown ? { ...state, stats: addStats(state, { visits: 1 }), ...(pulse && { pulse }), ...(tent && { tent }) } : state;
   const all: FlowEffect[] = thrown ? [...effects, { t: 'visitClosed', seat, score, bust }] : effects;
   if (sessionOver && tied && tied.length > 1) return startPlayoff(closed, tied, all);
   return ends ? endUnit(closed, unitWonBy, sessionOver, all) : enter(closed, 'visitEnd', all);

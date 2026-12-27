@@ -16,7 +16,7 @@ import { coinChip, picture } from '../picture';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { callAt, marksOf } from './callMarks';
-import { cardOf, nameOf, shopItems, type BarAction } from './barCards';
+import { cardOf, nameOf, shopItems, tentPlay, type BarAction } from './barCards';
 import { planCard } from './planCard';
 import { planDe } from '../texts/plan.de';
 import { backOnce, type FramedScreen } from './frame';
@@ -252,7 +252,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       close();
       if (now) app.bar.visit(id);
       else app.bar.approach(id);
-    }, travel: (site) => leaveFor(() => app.bar.travel(site)) })]);
+    }, travel: (site) => leaveFor(() => app.bar.travel(site)), tent: tentPlay({ app, choice, close }) })]);
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {

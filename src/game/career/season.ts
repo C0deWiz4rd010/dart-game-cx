@@ -141,10 +141,15 @@ export const seasonMatch = ({ season }: Pick<CareerState, 'season'>): SeasonMatc
   return { id: `${PREFIX}${season.seed}:${day}`, kind: 'season', opponent: seasonOpponent(season, fixtures(season)[day]), format: seasonFormat(season) };
 };
 
-/** Wer am Hafen zu Hause ist, empfängt dort. Sonst geht es an jedem zweiten Spieltag hinaus in die Hafenkneipe, am Automaten natürlich nicht. */
-const HARBOUR_FOLK: readonly string[] = ['enno', 'pia'];
-export const isAway = ({ id, opponent, format }: Pick<SeasonMatch, 'id' | 'opponent' | 'format'>): boolean =>
-  format.board !== 'soft' && (HARBOUR_FOLK.includes(opponent.baseId) || Number(id.split(':')[2]) % 2 === 1);
+export type Away = 'hafen' | 'zelt';
+/** Wer draußen zu Hause ist, empfängt auch dort. */
+const HOMES: Readonly<Record<string, Away>> = { enno: 'hafen', pia: 'hafen', willi: 'zelt', violetta: 'zelt' };
+/** Gegen alle anderen geht es an diesen Spieltagen hinaus. */
+const TRIPS: Readonly<Record<number, Away>> = { 1: 'hafen', 3: 'hafen', 5: 'zelt' };
+
+/** Wo ein Spieltag auswärts stattfindet, `null` zu Hause. Am Automaten bleibt die Liga in der Spielhalle. */
+export const awayAt = ({ id, opponent, format }: Pick<SeasonMatch, 'id' | 'opponent' | 'format'>): Away | null =>
+  format.board === 'soft' ? null : (HOMES[opponent.baseId] ?? TRIPS[Number(id.split(':')[2])] ?? null);
 
 /** Nach dem ersten gespielten Turnier oder ab Stufe 15. Wer schon eine Saison hat, behält die Liga. */
 export const isSeasonOpen = (save: Pick<SaveV2, 'career' | 'rpg' | 'stats'>): boolean => {

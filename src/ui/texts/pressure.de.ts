@@ -19,7 +19,8 @@ export const pressureDe = {
     max: (other) => (other ? `180 von ${other}` : '180'),
     finish: (other) => (other ? `Hohes Finish von ${other}` : 'Hohes Finish'),
     bust: () => 'Überworfen',
-    missed: () => 'Doppel verpasst'
+    missed: () => 'Doppel verpasst',
+    jeer: () => 'Das Zelt pfeift'
   } satisfies Record<Why, (other: string | null) => string> as Record<Why, (other: string | null) => string>,
   nerves: {
     label: 'Nerven',

@@ -6,7 +6,7 @@ import { de } from '../strings.de';
 import { guideDe } from '../texts/guide.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { createFrame, type FramedScreen } from './frame';
-import { boardGuide, currentGuide, guide, MODE_ORDER, modeName, nerveGuide, starGuide, swellGuide } from './guide';
+import { boardGuide, currentGuide, guide, MODE_ORDER, modeName, nerveGuide, starGuide, swellGuide, tentGuide } from './guide';
 
 /** Im Match steht oben, was man für dieses Spiel wissen muss. Alles andere bleibt zum Nachschlagen darunter. */
 export const createHelp = (router: Router, app: AppPort): FramedScreen => {
@@ -24,6 +24,7 @@ export const createHelp = (router: Router, app: AppPort): FramedScreen => {
         starGuide(app.save),
         nerveGuide(),
         siteOpen(app.save.career, 'hafen') && swellGuide(),
+        siteOpen(app.save.career, 'zelt') && tentGuide(),
         boardGuide(),
         chips('hand', de.settings.handedness, [['right', hands.right], ['left', hands.left]] as const, app.save[app.turn].handedness, (hand) => {
           const who = app.turn;

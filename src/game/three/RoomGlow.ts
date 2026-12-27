@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import type { SiteId } from '../bar/sites';
+import type { VenueId } from '../bar/sites';
 
 /** Lichthof einer Lampe: Mitte, Breite, Höhe, Farbe. */
 type Halo = readonly [x: number, y: number, z: number, w: number, h: number, colour: string];
 
-const HALOS: Record<SiteId, readonly Halo[]> = {
+const HALOS: Record<VenueId, readonly Halo[]> = {
   kneipe: [
     ...[-2.7, -0.9, 0.9, 2.7].map((x): Halo => [x, 2.12, 4.8, 1.1, 1, '#a8652a']),
     [1.75, 2.63, 6.2, 2.5, 1.1, '#8a2712'],
@@ -29,6 +29,13 @@ const HALOS: Record<SiteId, readonly Halo[]> = {
   hafen: [
     ...[[-1.1, 4.1], [1.1, 4.1], [-2.7, 2.75], [2, 3]].map(([x, z]): Halo => [x, 2.23, z, 0.95, 0.95, '#a8682a']),
     [0, 2.44, 5.5, 3, 0.9, '#7a4a18']
+  ],
+  zelt: [
+    // Die Schrift über der Bühne, die beiden Hopfenkränze und die vordere Lichterkette
+    [0, 3.62, 12.3, 6.4, 1.9, '#8a4a1c'],
+    [0, 3.3, 6.85, 2.5, 1, '#8a5a22'],
+    [0, 3.25, 4.3, 2.4, 0.9, '#8a5a22'],
+    ...[-3.4, -2.1, -0.7, 0.7, 2.1, 3.4].map((x): Halo => [x, 2.95 - 0.38 * (1 - (x / 4.2) ** 2), 3.8, 0.8, 0.5, '#6a4418'])
   ]
 };
 
@@ -86,7 +93,7 @@ export class RoomGlow {
   }
 
   /** `null` räumt alles weg. In der begehbaren Bar läuft man an den Lampen vorbei, dort gäben flache Lichthöfe kein gutes Bild. */
-  setSite(site: SiteId | null): void {
+  setSite(site: VenueId | null): void {
     this.group.visible = site !== null;
     if (!site) return;
     const position: number[] = [];

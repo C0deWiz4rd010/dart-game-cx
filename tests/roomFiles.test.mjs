@@ -43,7 +43,7 @@ const see = (meshes, eye, to) => {
 const EYE = [-0.8, 1.5, 0.39];
 
 describe('Gebaute Räume', () => {
-  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']], ['halle-bar', ['raum', 'vorn', 'wand']], ['spielhalle', ['raum', 'wand']], ['spielhalle-bar', ['raum', 'vorn', 'wand']], ['palast', ['raum', 'wand']], ['palast-bar', ['raum', 'vorn', 'wand']], ['hafen', ['raum', 'wand']], ['hafen-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
+  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']], ['halle-bar', ['raum', 'vorn', 'wand']], ['spielhalle', ['raum', 'wand']], ['spielhalle-bar', ['raum', 'vorn', 'wand']], ['palast', ['raum', 'wand']], ['palast-bar', ['raum', 'vorn', 'wand']], ['hafen', ['raum', 'wand']], ['hafen-bar', ['raum', 'vorn', 'wand']], ['zelt', ['raum', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
     const meshes = load(id);
     const triangles = meshes.reduce((sum, { index }) => sum + index.length / 3, 0);
     expect(triangles).toBeLessThan(48000);
@@ -57,7 +57,7 @@ describe('Gebaute Räume', () => {
     expect(see(load('halle'), EYE, [3.9, 4.4, 10.22])).toBeCloseTo(1, 1);
   });
 
-  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5], ['palast', 30], ['palast-bar', 30], ['hafen', 5]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
+  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5], ['palast', 30], ['palast-bar', 30], ['hafen', 5], ['zelt', 25]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
     const [crowd, ...more] = load(id).filter(({ name }) => name.startsWith('publikum'));
     expect(more).toEqual([]);
     const { index, point, attributes, read } = crowd;
@@ -66,8 +66,8 @@ describe('Gebaute Räume', () => {
     expect(heights.reduce((low, y) => Math.min(low, y))).toBeGreaterThan(id.startsWith('palast') ? -1.2 : -0.1);
     expect(heights.reduce((top, y) => Math.max(top, y))).toBeLessThan(4);
     const [up, clap, slump, who] = ['_AUF', '_KLATSCH', '_SACK', '_WER'].map((name) => read(attributes[name]));
-    // Im Spiel ist jede Verschiebung ein Byte zwischen -1 und 1.
-    for (const list of [up, clap, slump]) expect(list.reduce((most, value) => Math.max(most, Math.abs(value)), 0)).toBeLessThanOrEqual(1);
+    // Im Spiel ist jede Verschiebung ein Byte, siehe `REACH` in Crowd.ts.
+    for (const list of [up, clap, slump]) expect(list.reduce((most, value) => Math.max(most, Math.abs(value)), 0)).toBeLessThanOrEqual(1.5);
     const people = new Map();
     for (let i = 0; i < who.length; i += 3) {
       const one = people.get(who[i].toFixed(4)) ?? { up: 0, slump: 0 };

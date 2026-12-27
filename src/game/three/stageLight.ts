@@ -1,4 +1,4 @@
-import type { SiteId } from '../bar/sites';
+import type { VenueId } from '../bar/sites';
 
 // Lichtregie: Der Raum wird vor der Entscheidung dunkler und geht danach warm auf. Reine Rechnung, die Farben legt `room.ts` auf die Wände.
 
@@ -15,12 +15,13 @@ const PULSE_HZ = 1.6;
 const FADE_MS = 400;
 
 /** Zwei Farben je Ort, die sich beim Jubel abwechseln. In der Kneipe sind es die beiden Leuchtschriften. */
-const PULSE: Record<SiteId, readonly [Rgb, Rgb]> = {
+const PULSE: Record<VenueId, readonly [Rgb, Rgb]> = {
   kneipe: [[0.6, 0.24, 0.1], [0.14, 0.42, 0.3]],
   halle: [[0.42, 0.3, 0.75], [0.6, 0.44, 0.16]],
   spielhalle: [[0.75, 0.2, 0.6], [0.2, 0.6, 0.6]],
   palast: [[0.6, 0.42, 0.14], [0.55, 0.14, 0.34]],
-  hafen: [[0.6, 0.34, 0.1], [0.1, 0.36, 0.5]]
+  hafen: [[0.6, 0.34, 0.1], [0.1, 0.36, 0.5]],
+  zelt: [[0.62, 0.42, 0.12], [0.5, 0.16, 0.12]]
 };
 
 const ease = (k: number): number => k * k * (3 - 2 * k);
@@ -68,7 +69,7 @@ export class StageLight {
   }
 
   /** Farbe, mit der die Bilder der Wände malgenommen werden. Zwei weiche Wellen je Sekunde, nie ein Blitz. */
-  walls(site: SiteId): Rgb {
+  walls(site: VenueId): Rgb {
     const dark = ease(this.level);
     const warm = Math.sin(Math.PI * Math.sqrt(this.warmMs / WARM_MS)) ** 2;
     const wave = this.pulse * (0.5 - 0.5 * Math.cos(this.beat * PULSE_HZ * 2 * Math.PI));

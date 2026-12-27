@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SiteId } from '../bar/sites';
+import type { SiteId, VenueId } from '../bar/sites';
 import { ArcadeScreens } from './arcadeScreens';
 import { Crowd } from './Crowd';
 import { HarbourSea } from './HarbourSea';
@@ -10,10 +10,10 @@ import { OCHE_Z } from './units';
 
 const TIMEOUT_MS = 10000;
 /** Mit `-bar` heißen die begehbaren Fassungen. */
-export type RoomId = SiteId | `${SiteId}-bar`;
+export type RoomId = VenueId | `${SiteId}-bar`;
 
 /** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in den begehbaren Räumen dazu die ganze Scheibenseite. */
-const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'], palast: ['wand', 'raum'], 'palast-bar': ['wand', 'raum', 'vorn'], hafen: ['wand', 'raum'], 'hafen-bar': ['wand', 'raum', 'vorn'] };
+const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'], palast: ['wand', 'raum'], 'palast-bar': ['wand', 'raum', 'vorn'], hafen: ['wand', 'raum'], 'hafen-bar': ['wand', 'raum', 'vorn'], zelt: ['wand', 'raum'] };
 
 export interface RoomLight {
   key: string;
@@ -28,6 +28,7 @@ const PUB: RoomLight = { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7, sky: '#f
 const HALL: RoomLight = { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2, sky: '#efe6ff', ground: '#3d2f70' };
 const ARCADE: RoomLight = { key: '#ffe3f4', rim: '#38d6ff', rimPower: 2.2, sky: '#ffe0f2', ground: '#23407a' };
 const PALACE: RoomLight = { key: '#fff0d6', rim: '#ffab52', rimPower: 1.9, sky: '#ffeed8', ground: '#5a2634' };
+const TENT: RoomLight = { key: '#ffeccc', rim: '#ffb066', rimPower: 1.7, sky: '#fff0d6', ground: '#6a3326' };
 const HARBOUR: RoomLight = { key: '#ffe6c2', rim: '#6fb4ff', rimPower: 1.3, sky: '#ffeccf', ground: '#26404f' };
 
 /** Licht auf Figuren, Hand und Darts, passend zum gebackenen Licht des Raums. */
@@ -41,13 +42,14 @@ export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
   palast: PALACE,
   'palast-bar': { ...PALACE, rimPower: 1.4 },
   hafen: HARBOUR,
-  'hafen-bar': { ...HARBOUR, rimPower: 1 }
+  'hafen-bar': { ...HARBOUR, rimPower: 1 },
+  zelt: TENT
 };
 
 export interface Room {
   readonly group: THREE.Group;
   readonly isFallback: boolean;
-  /** Die Ränge der Halle, die Fans im Palast oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
+  /** Die Ränge der Halle, die Fans im Palast, das volle Festzelt oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
   readonly crowd: Crowd | null;
   /** Nur in der Hafenkneipe: Wetter und Seegang. */
   readonly sea: HarbourSea | null;
