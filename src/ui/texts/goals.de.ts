@@ -44,6 +44,11 @@ export const goalsDe = {
   from: { day: 'Tagesziel', week: 'Wochenziel', card: 'Geschenk von Kalle' },
   line: (news: GoalNews): string => (news.kind === 'card' ? goalsDe.fullCard : `${goalsDe.from[news.kind]} geschafft: +${news.coins} Münzen`),
   fullCard: 'Stempelkarte voll, Kalle schenkt dir was',
+  /** Bei mehr als acht wird die Liste zu lang. */
+  missing: (left: readonly string[]): string => {
+    if (left.length === 0 || left.length > 8) return '';
+    return `Es fehlt: ${left.map((one) => (one === 'steel' ? 'Scheibe' : one === 'soft' ? 'Automat' : one)).join(', ')}`;
+  },
   names: {
     bett: 'Drei im Bett: alle Darts einer Aufnahme in dieselbe Zahl',
     strasse: 'Kleine Straße: drei Zahlen in Folge, etwa 5, 6, 7',

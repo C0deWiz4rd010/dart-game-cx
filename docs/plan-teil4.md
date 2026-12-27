@@ -179,7 +179,7 @@ Lichterketten, Bierbänke, Blaskapelle, Lebkuchenherzen. Nur als Spielort, nicht
 ### ✅ Q1. STRIKE-O-MAT-Karte (Wunsch von John)
 Die vier bunten Zahlen auf der Karte waren nur ein verstecktes Osterei, niemand konnte wissen, was sie tun. Daraus werden echte Spielertasten: 1 bis 4 Leute, mit Beschriftung und Gesichtern. Die Karte wird als Automat gestaltet, mit Leuchtanzeige, großem Startknopf und Kacheln mit Bildern. Das Osterei bleibt in den Tasten versteckt.
 
-### Q1b. Echte Fankurve (Wunsch von John, eigene Phase)
+### ✅ Q1b. Echte Fankurve (Wunsch von John, eigene Phase)
 Die Menge bei den Turnieren sieht gleichförmig aus und nicht wie echte Fans.
 1. Neue Zuschauer aus Blender: verschiedene Körper, Gesichter, Frisuren, Alter, Kleidung mit Mustern, Fanschals, Trikots, Kostüme in Gruppen, Schilder, Schaumfinger, Fahnen, Becher.
 2. Dichte wie auf einer echten Tribüne: ungleiche Abstände, Gruppen, Leute, die sich zueinander drehen, stehen, sitzen, filmen. Vorn fein gebaut, hinten als dichte Masse.

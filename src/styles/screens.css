@@ -2610,34 +2610,6 @@
   margin: 0;
 }
 
-.league-tile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.8rem;
-  width: 100%;
-  margin-bottom: 0.8rem;
-  background: linear-gradient(100deg, #4a1d72, #23103d);
-  color: #fff4e0;
-  text-align: left;
-}
-
-.league-tile img {
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.league-tile strong,
-.league-tile small {
-  display: block;
-  color: inherit;
-}
-
-.league-tile small {
-  font-size: 0.82rem;
-}
-
 /* Werkbank und Spielerbogen */
 .level {
   display: grid;
@@ -4090,10 +4062,6 @@
 .ghosts h2,
 .ghosts .note {
   margin: 0;
-}
-
-.league-tile--week {
-  background: linear-gradient(100deg, #0f5a63, #0b2c3d);
 }
 
 .album__errand {

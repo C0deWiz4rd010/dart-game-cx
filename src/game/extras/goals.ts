@@ -111,6 +111,11 @@ export const WEEK_ROWS: readonly (readonly Goal[])[] = [
 const ALL = [...SMALL_GOALS, ...WEEK_ROWS.flat()];
 export const goalOf = (id: string): Goal | undefined => ALL.find((goal) => goal.id === id);
 export const isReached = ({ id, n }: GoalEntry): boolean => n >= (goalOf(id)?.target ?? Infinity);
+/** Was bei Zielen zum Sammeln noch fehlt: Zahlen der Scheibe, `steel` oder `soft`. */
+export const missingOf = ({ id, seen = [] }: GoalEntry): string[] => {
+  const all = id === 'w-runde' ? Array.from({ length: 20 }, (_, i) => String(i + 1)) : id === 'w-beide' ? ['steel', 'soft'] : [];
+  return all.filter((one) => !seen.includes(one));
+};
 export const stamps = ({ card }: GoalState): number => card.filter(isReached).length;
 
 const seedOf = (text: string): number => hashInts(...[...text].map((char) => char.charCodeAt(0)));

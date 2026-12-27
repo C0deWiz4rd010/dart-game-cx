@@ -202,23 +202,27 @@
 
 .strike__tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.strike__tiles .billboard {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 .strike__tile {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
   align-content: center;
-  align-items: center;
-  column-gap: 0.55rem;
+  justify-items: center;
+  min-width: 0;
   min-height: 64px;
-  padding: 0.45rem 0.55rem;
+  padding: 0.4rem 0.25rem 0.45rem;
   border-radius: 13px;
   background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%), linear-gradient(#3d2a63, #241640);
   box-shadow: inset 0 0 0 1px rgba(200, 170, 255, 0.35), 0 4px 0 #120a22, 0 6px 12px rgba(0, 0, 0, 0.35);
   color: #f7f0ff;
-  text-align: left;
+  text-align: center;
 }
 
 .strike__tile::before {
@@ -231,31 +235,38 @@
 }
 
 .strike__tile .picture {
-  grid-row: 1 / span 2;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.strike__tile :is(strong, small) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .strike__tile strong {
-  align-self: end;
-  min-width: 0;
-  font-size: 0.98rem;
-  line-height: 1.12;
-  overflow-wrap: break-word;
-  hyphens: auto;
+  font-size: 0.95rem;
+  line-height: 1.2;
 }
 
 .strike__tile small {
-  align-self: start;
-  min-width: 0;
   color: #d6c6ea;
   font-size: 0.8rem;
   line-height: 1.2;
 }
 
-.strike__tile:last-child:nth-child(odd),
 .strike__tile--open {
   grid-column: 1 / -1;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  justify-items: start;
+  padding-inline: 0.6rem;
+  text-align: left;
+}
+
+.strike__tile--open .picture {
+  grid-row: 1 / span 2;
 }
 
 .strike__tile--open {
@@ -299,8 +310,9 @@
   }
 
   .strike__screen {
+    width: auto;
     height: 50px;
-    object-fit: contain;
+    justify-self: center;
   }
 
   .strike__table .chips legend {
@@ -345,12 +357,12 @@
     grid-column: 1 / -1;
   }
 
-  .strike__tile {
-    grid-template-columns: minmax(0, 1fr);
+  .strike__tile strong {
+    font-size: 0.86rem;
   }
 
-  .strike__tile .picture {
-    display: none;
+  .strike__tile small {
+    font-size: 0.74rem;
   }
 }
 

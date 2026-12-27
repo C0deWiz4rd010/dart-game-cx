@@ -57,13 +57,13 @@ describe('Gebaute Räume', () => {
     expect(see(load('halle'), EYE, [3.9, 4.4, 10.22])).toBeCloseTo(1, 1);
   });
 
-  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5], ['palast', 30], ['palast-bar', 30], ['hafen', 5], ['zelt', 25]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
+  it.each([['kneipe', 5], ['hafen', 5], ['zelt', 5]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
     const [crowd, ...more] = load(id).filter(({ name }) => name.startsWith('publikum'));
     expect(more).toEqual([]);
     const { index, point, attributes, read } = crowd;
     const heights = index.map((i) => point(i)[1]);
-    // Unter dem Boden steht niemand, im Palast liegt der Saal tiefer als die Bühne.
-    expect(heights.reduce((low, y) => Math.min(low, y))).toBeGreaterThan(id.startsWith('palast') ? -1.2 : -0.1);
+    // Unter dem Boden steht niemand.
+    expect(heights.reduce((low, y) => Math.min(low, y))).toBeGreaterThan(-0.1);
     expect(heights.reduce((top, y) => Math.max(top, y))).toBeLessThan(4);
     const [up, clap, slump, who] = ['_AUF', '_KLATSCH', '_SACK', '_WER'].map((name) => read(attributes[name]));
     // Im Spiel ist jede Verschiebung ein Byte, siehe `REACH` in Crowd.ts.
@@ -82,7 +82,7 @@ describe('Gebaute Räume', () => {
     }
   });
 
-  it.each(['kneipe-bar', 'spielhalle', 'spielhalle-bar', 'hafen-bar'])('%s hat kein gebackenes Publikum', (id) => expect(load(id).some(({ name }) => name.startsWith('publikum'))).toBe(false));
+  it.each(['halle', 'halle-bar', 'palast', 'palast-bar', 'kneipe-bar', 'spielhalle', 'spielhalle-bar', 'hafen-bar'])('%s hat kein gebackenes Publikum', (id) => expect(load(id).some(({ name }) => name.startsWith('publikum'))).toBe(false));
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');

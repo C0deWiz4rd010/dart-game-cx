@@ -88,6 +88,8 @@ export interface SettingsV2 {
   finish?: Exclude<FinishLight, 'all'>;
   /** Druck bei großen Matches. Fehlt, solange er an ist. */
   pressure?: false;
+  /** Beim Zielen rückt die Kamera näher. Fehlt, solange sie das tut. */
+  holdZoom?: false;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
   pixels?: boolean;
 }
@@ -434,6 +436,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...((settings.finish === 'next' || settings.finish === 'off') && { finish: settings.finish }),
       ...(typeof settings.fullscreen === 'boolean' && { fullscreen: settings.fullscreen }),
       ...(settings.pressure === false && { pressure: false as const }),
+      ...(settings.holdZoom === false && { holdZoom: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,

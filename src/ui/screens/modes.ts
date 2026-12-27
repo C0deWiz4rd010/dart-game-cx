@@ -1,7 +1,6 @@
 import { knownRivals } from '../../game/album/rivals';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, COUNT_UP_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT, arcadeModeFormat } from '../../game/flow/matchSetup';
 import type { ArcadeModeId, MatchFormat, ModeId } from '../../game/flow/modeEngine';
-import { LEAGUE } from '../../game/career/league';
 import { ARCADE_NEEDS, isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { BoardId } from '../../game/rules/board';
 import { button, centreChecked, chips, h } from '../dom';
@@ -10,10 +9,9 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { leagueDe } from '../texts/league.de';
 import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
-import { leagueWon } from './league';
+import { leagueTile } from './league';
 import { guide, MODE_PICTURES } from './guide';
 import { fairField, opponentPicker } from './opponents';
 import { tip } from './tip';
@@ -141,7 +139,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
       fill();
       const start = button(t.play, play, 'primary');
       start.classList.add('sticky');
-      const league = isSoft() ? h('button', { type: 'button', class: 'tile league-tile', onclick: () => router.go('league') }, picture('pokal'), h('span', {}, h('strong', {}, leagueDe.title), h('small', {}, leagueDe.tile(leagueWon(app.save), LEAGUE.length)))) : null;
+      const league = isSoft() ? leagueTile(app, () => router.go('league')) : null;
       return [board, isSoft() ? tip(app, 'automat', refresh) : null, isSoft() ? weeklyTile(app) : null, league, cards, box, start];
     },
     { onEnter: stage }

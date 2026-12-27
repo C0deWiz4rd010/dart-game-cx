@@ -42,6 +42,7 @@ import { LedBoard, SCREEN } from './LedBoard';
 import type { ArmLook } from '../characters/FirstPersonArm';
 import { glowColours, type GlowId } from '../rpg/road';
 import { setRimColour } from '../characters/materials';
+import { ledPlace, type LedPlace } from './ledPlace';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 
@@ -51,6 +52,8 @@ interface BoardSceneOptions {
   handedness: Handedness;
   /** Grobe Pixel, nur am Automaten. */
   pixels?: boolean;
+  /** Beim Zielen näher heran, solange nichts anderes gewünscht ist. */
+  holdZoom?: boolean;
 }
 
 /** So viele Bildpunkte hat die kurze Seite im Pixel-Look. Weniger, und die Zahlen am Rand sind nicht mehr zu lesen. */
@@ -61,8 +64,6 @@ const FLIGHT_START: Vec3 = { x: 0.12, y: 1.55, z: 1.1 };
 const AIM_EYE: Vec3 = { x: 0, y: 1.7, z: 1.75 };
 const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
-/** So weit reicht die Anzeige des Automaten über die Scheibe hinaus, gemessen an deren Durchmesser. */
-const SCREEN_ABOVE = 0.55;
 /** Rahmen unter der Punktanzeige. */
 const LED_FRAME_M = 0.008;
 const KICK_MS = 260;
@@ -183,6 +184,8 @@ export class BoardScene {
   private zoomAnchor: PointMm | null = null;
   private zoomAnchorPx = { x: 0, y: 0 };
   private zoomPhase = 0;
+  /** Wo die Punktanzeige des Automaten steht. */
+  private ledAt: LedPlace | null = null;
   private baseFit: FitResult = { fovDeg: 36, zoom: 1, offsetX: 0, offsetY: 0, centreX: 0, centreY: 0 };
   private kick = 0;
   private kickMs = 0;
@@ -407,12 +410,13 @@ export class BoardScene {
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
     this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe')));
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
-    const crowd = this.room?.crowd;
-    crowd?.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
-    crowd?.set('clap', this.cheerMs > 300 ? 0.9 : Math.max(this.spirit, 0) * 0.75);
-    crowd?.set('slump', this.sighMs > 0 ? 1 : this.cheerMs > 0 ? 0 : Math.max(-this.spirit, 0) * 0.55);
-    crowd?.set('hush', this.sighMs > 0 ? 0 : this.stage.gloom);
-    crowd?.update(dtMs, reducedMotion);
+    for (const crowd of this.room?.crowds ?? []) {
+      crowd.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
+      crowd.set('clap', this.cheerMs > 300 ? 0.9 : Math.max(this.spirit, 0) * 0.75);
+      crowd.set('slump', this.sighMs > 0 ? 1 : this.cheerMs > 0 ? 0 : Math.max(-this.spirit, 0) * 0.55);
+      crowd.set('hush', this.sighMs > 0 ? 0 : this.stage.gloom);
+      crowd.update(dtMs, reducedMotion);
+    }
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
     this.sighMs = Math.max(this.sighMs - dtMs, 0);
   }
@@ -485,29 +489,29 @@ export class BoardScene {
     }
     const outer = this.host.getBoundingClientRect();
     const inner = this.freeArea.getBoundingClientRect();
-    const free = this.roomForScreen({ x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height });
+    const whole = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
+    this.ledAt = this.boardId === 'soft' ? ledPlace(whole, { w: width, h: height }, MARGIN_PX) : null;
+    const free = this.ledAt?.free ?? whole;
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
     if (this.zoomAnchor) this.zoomAnchorPx = this.pixel(this.zoomAnchor, this.baseFit);
-    this.freeArea.parentElement?.style.setProperty('--led-below', `${this.belowScreen(inner.top - outer.top)}px`);
+    if (this.led) this.led.glass.visible = this.ledAt?.kind !== 'tafel';
+    const hud = this.freeArea.parentElement;
+    if (hud) {
+      if (this.ledAt) hud.dataset.led = this.ledAt.kind;
+      else delete hud.dataset.led;
+      hud.style.setProperty('--led-w', `${this.ledAt?.width ?? 0}px`);
+      hud.style.setProperty('--led-below', `${this.belowScreen(inner.top - outer.top)}px`);
+    }
     const boardPxPerM = height / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFit.fovDeg) / 2) * AIM_EYE.z);
     this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
     if (resized && this.isRunning) this.render();
   }
 
-  /** Im Hochformat rückt die Lochscheibe etwas nach unten, damit die Punktanzeige darüber ins Bild passt. Klappt das nicht ganz, bleibt sie in der Mitte. */
-  private roomForScreen(free: FitInput['free']): FitInput['free'] {
-    if (this.boardId !== 'soft') return free;
-    const size = Math.min(free.w, free.h) - 2 * MARGIN_PX;
-    const spare = (free.h - size) / 2;
-    const shift = Math.max(size * SCREEN_ABOVE - spare, 0);
-    return shift > spare ? free : { ...free, y: free.y + 2 * shift, h: free.h - 2 * shift };
-  }
-
   /** So weit reicht die Punktanzeige des Automaten von oben in den freien Bereich. 0, wenn sie nicht im Bild ist. */
   private belowScreen(top: number): number {
-    if (this.boardId !== 'soft') return 0;
+    if (!this.ledAt || this.ledAt.kind !== 'raum') return this.ledAt?.below ?? 0;
     this.placeCamera();
     this.useFit(this.baseFit);
     const y = new THREE.Vector3(0, SCREEN.low - LED_FRAME_M, SCREEN.z).project(this.camera).y;
@@ -647,8 +651,8 @@ export class BoardScene {
   }
 
   updateOptions(options: BoardSceneOptions): void {
-    const { quality, reducedMotion, handedness, pixels = false } = this.options;
-    if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness && (options.pixels ?? false) === pixels) return;
+    const { quality, reducedMotion, handedness, pixels = false, holdZoom = true } = this.options;
+    if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness && (options.pixels ?? false) === pixels && (options.holdZoom ?? true) === holdZoom) return;
     this.options = options;
     this.layout();
   }
@@ -906,7 +910,7 @@ export class BoardScene {
     this.liveMs.self = Math.max(this.liveMs.self - dtMs, 0);
     this.liveMs.rival = Math.max(this.liveMs.rival - dtMs, 0);
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
-    const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
+    const target = this.zoomAnchor && this.options.holdZoom !== false && !this.options.reducedMotion ? 1 : 0;
     const step = dtMs / ZOOM_MS;
     this.zoomPhase = target > this.zoomPhase ? Math.min(this.zoomPhase + step, 1) : Math.max(this.zoomPhase - step, target);
   }

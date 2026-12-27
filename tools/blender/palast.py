@@ -8,7 +8,6 @@ import sys
 
 sys.path.append(os.path.dirname(__file__))
 from raumkit import *  # noqa: E402,F403
-import leute  # noqa: E402
 from bar_teile import circle, flat, mesh, rect, word  # noqa: E402
 
 if opt.bar:
@@ -333,27 +332,7 @@ for z in (7.2, 11.4):
         a = i / 4 * math.tau
         pipe((1.15 * math.cos(a), y, z + 1.15 * math.sin(a)), (0, y + 0.7, z), 0.012, "gild", 0.4, sides=3)
 
-# --- Biertische, Bänke und Fans -----------------------------------------------------------
-KINDS = list(leute.DRESS)
-
-
-# Hinter der ersten Tischreihe genügen fünfeckige Körper, sonst sprengt die Menge das Budget.
-FRONT, REAR = (8, (5, 3), 4, 4, (4, 2)), (5, (4, 2), 3, 3, (4, 2))
-
-
-def fan(x, y, z, front):
-    kind = KINDS[int(rng.integers(len(KINDS)))] if rng.random() < 0.42 else None
-    held = kind is None and rng.random() < 0.08
-    # Wer außen steht, dreht sich zur Bühne.
-    turn = math.atan2(x, z) * 0.7
-    ob = leute.person(rng, x, y, z, FRONT if front else REAR, 0.8 if front else 0.62, near=front, sign=held, turn=turn, dress=kind)
-    if held:
-        top = max(v.co.z for v in ob.data.vertices)
-        seed = ob.data.attributes["_WER"].data[0].vector[0]
-        for sign in (box(x, top + 0.06, z - 0.14, 0.46, 0.27, 0.02, "cream", detail=1.4), text("180", x, top - 0.01, z - 0.153, 0.2, "leather", detail=1.8)):
-            leute.offsets(sign, seed, 0.1, -0.24)
-
-
+# --- Biertische und Stufen. Die Fans kommen im Spiel dazu, siehe tools/crowd/fans.mjs -----------------------------------------------------------
 T0, T1 = 1.75, 6.9
 for row, z in enumerate((5.75, 7.55, 9.35)):
     for side in (-1, 1):
@@ -367,21 +346,12 @@ for row, z in enumerate((5.75, 7.55, 9.35)):
             at_x, at_z = side * x + rng.uniform(-0.08, 0.08), z + rng.uniform(-0.18, 0.18)
             lathe(at_x, top + 0.02, at_z, [(0.045, 0), (0.05, 0.14)], "beer", 5 if row == 0 else 4, detail=0.9)
             lathe(at_x, top + 0.16, at_z, [(0.052, 0), (0.05, 0.035), (0.0, 0.05)], "foam", 5 if row == 0 else 4, detail=0.8)
-        for dz, front in ((-0.55, row == 0), (0.58, False)):
-            x = T0 + (0.15 if dz < 0 else 0.4)
-            while x < T1:
-                fan(side * x, FLOOR_Y, z + dz + rng.uniform(-0.05, 0.05), front)
-                x += rng.uniform(0.78, 0.96)
 # Hinten steigen zwei Stufen an
 for row, (z, y) in enumerate(((11.15, -0.6), (12.35, 0.0))):
     for side in (-1, 1):
         mid, wide = side * (1.75 + SIDE_X) / 2, SIDE_X - 1.75
         box(mid, (y + FLOOR_Y) / 2, z + 0.1, wide, y - FLOOR_Y, 1.2, "tiles", detail=0.3)
         box(mid, y - 0.03, z - 0.51, wide, 0.02, 0.02, "gold" if row % 2 else "violet", detail=0.4)
-        x = 2.05 + 0.3 * (row % 2)
-        while x < 7.4:
-            fan(side * x, y, z + rng.uniform(-0.05, 0.05), False)
-            x += rng.uniform(0.8, 0.98)
 
 # --- Licht ----------------------------------------------------------------------------------
 lamp(0, 3.4, 1.3, 120, "#fff2dc", 0.12, "SPOT", (0, 1.7, 0), 62)

@@ -67,6 +67,8 @@ export class LedBoard {
   private readonly wires = new THREE.Mesh(buildWireGeometry(SOFT), this.wireMaterial);
   private readonly numbers: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private cabinet: THREE.Object3D;
+  /** Die Anzeige im Raum. Sie ruht, wenn sie flach vor der Scheibe hängt. */
+  readonly glass = this.createScreen();
   private palette: PaletteId = 'classic';
 
   constructor() {
@@ -76,7 +78,7 @@ export class LedBoard {
     this.numbers = new THREE.Mesh(digits, this.numberMaterial);
     for (const mesh of [this.face, this.wires, this.numbers]) mesh.position.set(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
     this.cabinet = this.createFallbackCabinet();
-    this.group.add(this.face, this.wires, this.numbers, this.cabinet, this.createScreen());
+    this.group.add(this.face, this.wires, this.numbers, this.cabinet, this.glass);
     this.lamps.needsUpdate = true;
     this.ready = this.upgrade();
   }

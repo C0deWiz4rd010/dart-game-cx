@@ -49,6 +49,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         selectField(t.handedness, t.hands, player.handedness, (value) => app.change((save) => void (save[who].handedness = value as typeof player.handedness))),
         rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
+        toggleField(t.holdZoom, settings.holdZoom !== false, (value) => app.change((save) => void (value ? delete save.settings.holdZoom : (save.settings.holdZoom = false)))),
         toggleField(pressureDe.option, settings.pressure !== false, (value) => app.change((save) => void (value ? delete save.settings.pressure : (save.settings.pressure = false)))),
         selectField(t.finish, t.finishes, settings.finish ?? 'all', (value) => app.change((save) => void (value === 'all' ? delete save.settings.finish : (save.settings.finish = value as 'next' | 'off')))),
         h('h2', {}, t.looking),

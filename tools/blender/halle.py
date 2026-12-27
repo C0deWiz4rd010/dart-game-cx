@@ -1,6 +1,6 @@
 """Die Stadthalle, Bühne der Stadtmeisterschaft. Aufbau und Backen wie bei der Kneipe, siehe raumkit.py.
 
-Das Publikum aus leute.py wird ein eigenes Netz, damit das Spiel es jubeln lassen kann.
+Das Publikum steht nicht im Modell. Es kommt als Bilder dazu, siehe tools/crowd/fans.mjs und src/game/three/fans.
 Mit --bar entsteht die begehbare Fassung: Auf der Bühne stehen dann Ausgang, Turnierplan, Spielerbank und Technik.
 """
 import os
@@ -8,13 +8,11 @@ import sys
 
 sys.path.append(os.path.dirname(__file__))
 from raumkit import *  # noqa: E402,F403
-import leute  # noqa: E402
 
 if opt.bar:
     # Zuerst, denn die Halle überschreibt danach einige Materialien der Kneipe.
     import halle_teile
 
-rng = np.random.default_rng(21)
 BACK_Z, SIDE_X, CEIL_Y = 10.4, 7.0, 5.2
 STAGE_Z = 4.0
 
@@ -132,23 +130,6 @@ for y, z in ((3.35, 4.7), (3.75, 7.2)):
     for i, x in enumerate(np.linspace(-4.4, 4.4, 9)):
         lathe(x, y - 0.3, z, [(0.0, 0.02), (0.075, 0.02), (0.085, 0.0), (0.1, 0.03), (0.09, 0.2), (0.05, 0.26), (0, 0.27)], "dark", 12, detail=1.0)
         lathe(x, y - 0.302, z, [(0.0, 0.0), (0.072, 0.0), (0.072, 0.015)], ("white", "cyan", "violet", "gold")[(i * 3 + int(z)) % 4], 12, detail=0.8)
-
-# --- Publikum ------------------------------------------------------------------------------
-# Begehbar kommen sechs Figuren dazu, da muss das Publikum sparen.
-NEAR_SHAPE, FAR_SHAPE = (leute.NEAR_BAR, leute.FAR_BAR) if opt.bar else (leute.NEAR, leute.FAR)
-for r, (z, y) in enumerate(ROWS):
-    x = -5.9 + 0.28 * (r % 2)
-    while x < 6.0:
-        at = (x + rng.uniform(-0.05, 0.05), y, z + rng.uniform(-0.06, 0.06))
-        held = rng.random() < 0.05
-        # Hinten reichen gröbere Bilder, das Licht kommt ohnehin von dort und die Gesichter liegen im Schatten.
-        ob = leute.person(rng, *at, NEAR_SHAPE if r == 0 else FAR_SHAPE, 0.85 if r == 0 else 0.65, near=r == 0, sign=held)
-        if held:
-            top = max(v.co.z for v in ob.data.vertices)
-            seed = ob.data.attributes["_WER"].data[0].vector[0]
-            for sign in (box(at[0], top + 0.06, at[2] - 0.14, 0.46, 0.27, 0.02, "cream", detail=1.4), text("180", at[0], top - 0.01, at[2] - 0.153, 0.2, "leather", detail=1.8)):
-                leute.offsets(sign, seed, 0.1, -0.24)
-        x += rng.uniform(0.54, 0.7)
 
 # --- Licht -------------------------------------------------------------------------------------
 lamp(0, 3.4, 1.3, 120, "#fff2dc", 0.12, "SPOT", (0, 1.7, 0), 62)

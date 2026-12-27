@@ -14,6 +14,8 @@ import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
 import { playerCardDe } from '../texts/playerCard.de';
 import { tutorialDe } from '../texts/tutorial.de';
+import type { DotScreen } from '../../game/flow/dotScreen';
+import { LedCanvas } from './ledCanvas';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
 
@@ -21,6 +23,10 @@ export interface CardAction {
   label: string;
   run: () => void;
   primary?: boolean;
+  /** Bild auf dem Knopf. */
+  art?: HTMLElement;
+  /** `way`: Wegweiser zurück. `again`: Revanche. `film`: der Wurf des Tages. `wide`: ein Angebot über die ganze Breite. */
+  look?: 'way' | 'again' | 'film' | 'wide';
 }
 
 const KNACK_MS = 1600;
@@ -30,6 +36,8 @@ const LINES_OPEN = 3;
 
 export interface CardContent {
   title: string;
+  /** Bühne über der Überschrift, siehe `finale.ts`. */
+  crest?: HTMLElement;
   lines?: string[];
   /** Zeilen mit Bezeichnung und je einem Wert pro Platz. */
   table?: { head: string[]; rows: string[][] };
@@ -140,6 +148,7 @@ export class Hud {
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
   private strain = 0;
+  private led: LedCanvas | null = null;
   /** Über wem der Dart gerade schwebt. */
   private dartAt = -1;
   readonly photo = new Photo();
@@ -152,6 +161,19 @@ export class Hud {
   private message: Message | null = null;
   private cardKey: string | null = null;
   private readonly onNewCard: () => void;
+
+  /** Flache Punktanzeige des Automaten, `null` ohne Automat. */
+  setLed(screen: DotScreen | null): void {
+    if (screen && this.led?.screen === screen) return;
+    this.led?.el.remove();
+    this.led = screen && new LedCanvas(screen, 'led');
+    if (this.led) this.stage.after(this.led.el);
+  }
+
+  /** Einmal je Bild. Steht die Anzeige im Raum, ist hier nichts zu tun. */
+  paintLed(): void {
+    if (this.led && this.root.dataset.led !== 'raum') this.led.paint();
+  }
 
   constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void, onPlayer: (seat: number) => void) {
     const { root } = this;
@@ -487,7 +509,8 @@ export class Hud {
     this.deeds.hurry();
     this.quests.toggle(false, false);
     this.card.classList.toggle('card--low', content.low === true);
-    this.card.classList.toggle('card--slip', content.slip !== undefined);
+    this.card.classList.toggle('card--slip', content.slip !== undefined || content.crest !== undefined);
+    this.card.classList.toggle('card--finale', content.crest !== undefined);
     const parts: HTMLElement[] = [];
     const add = (tag: string, text = '', parent?: HTMLElement): HTMLElement => {
       const el = document.createElement(tag);
@@ -496,7 +519,11 @@ export class Hud {
       else parts.push(el);
       return el;
     };
-    add('h2', content.title).id = 'card-title';
+    if (content.crest) {
+      content.crest.querySelector('h2')?.remove();
+      parts.push(content.crest);
+    }
+    add('h2', content.title, content.crest).id = 'card-title';
     const lines = content.lines ?? [];
     // Nach dem ersten Match kommt viel auf einmal. Der Zettel soll trotzdem mit Ergebnis und Lohn anfangen.
     const shown = content.slip && lines.length > LINES_OPEN + 1 ? LINES_OPEN : lines.length;
@@ -527,6 +554,8 @@ export class Hud {
       if (open < rows.length) {
         const more = add('details');
         add('summary', de.card.more, more);
+        // Am Schreibtisch ist Platz für alles.
+        if (content.crest) (more as HTMLDetailsElement).open = matchMedia('(min-width: 1100px) and (min-height: 700px)').matches;
         list(rows.slice(open), false, more);
         // Nach den Zahlen kommt der Lohn, das Aufklappen gehört darunter.
         if (content.slip) parts.splice(parts.indexOf(more), 0, content.slip);
@@ -534,11 +563,24 @@ export class Hud {
     }
     const actions = add('div');
     actions.className = 'card__actions';
+    if (content.crest) {
+      const side = Math.max(1, content.actions.filter(({ primary, look }) => !primary && look !== 'wide').length);
+      actions.dataset.side = String(side);
+      actions.style.setProperty('--side', String(side));
+    }
     for (const action of content.actions) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = action.label;
       if (action.primary) button.className = 'primary';
+      else if (content.crest) button.className = `goto goto--${action.look ?? 'way'}`;
+      if (content.crest) {
+        const label = document.createElement('span');
+        label.append(...button.childNodes);
+        const go = document.createElement('i');
+        go.className = 'goto__go';
+        button.replaceChildren(...(action.art ? [action.art] : []), label, ...(action.primary ? [go] : []));
+      }
       button.addEventListener('click', action.run);
       actions.append(button);
     }

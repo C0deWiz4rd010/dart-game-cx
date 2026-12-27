@@ -19,6 +19,7 @@ import { adorned, riseOf, withHanded, wornOf } from './rpg/wear';
 import { applauseFor, sighsAt } from './flow/applause';
 import { harbourGuests, pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
+import { highlightsOf } from './extras/highlights';
 import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
@@ -54,6 +55,8 @@ import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
 import { duelCard } from '../ui/hud/duelCard';
 import { playerCard } from '../ui/hud/playerCard';
+import { crest, filmFrame, goArt, mirror } from '../ui/hud/finale';
+import { face } from '../ui/screens/face';
 import { askBet, betDeed, wagerView } from '../ui/hud/betCard';
 import { betDe } from '../ui/texts/bet.de';
 import { goalsFor } from './extras/goals';
@@ -241,6 +244,8 @@ const stillOf = ({ rivalId }: SeatConfig): HTMLElement | null => {
   image.addEventListener('error', () => image.remove());
   return image;
 };
+
+const faceOf = ({ opponent }: CareerMatch): HTMLElement => face(opponent.portrait, opponent.name);
 
 const copyOf = (source: HTMLCanvasElement): HTMLCanvasElement => {
   const copy = document.createElement('canvas');
@@ -939,6 +944,7 @@ export class GameApp {
     }
     if (!isDue) return false;
     this.scene.render();
+    this.ui.hud.paintLed();
     this.debug?.end(now);
     return true;
   }
@@ -1516,6 +1522,7 @@ export class GameApp {
   /** Hängt die Scheibe auf. Am Automaten gehören Lampen und Anzeige dazu, ohne Spiel laufen sie im Leerlauf. */
   private showBoard(id: BoardId): void {
     const led = this.scene.setBoard(id);
+    this.ui.hud.setLed(led && led.screen);
     if (!led) this.arcade = null;
     else if (!this.arcade) {
       this.arcade = new ArcadeShow(led.desk, led.screen);
@@ -2327,7 +2334,14 @@ export class GameApp {
     const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
     const drill = format.mode === 'drill' ? (state.mode as DrillState) : null;
     const stars = drill ? starsFor(drill.drill, drill.score) : 0;
+    const champion = winner ?? (drill ? 0 : -1);
     const card: CardContent = {
+      crest: crest({
+        portrait: champion < 0 ? null : seats[champion].profile === 'owner' ? mirror(this.scene.selfPortrait) : stillOf(seats[champion]),
+        name: seats[Math.max(champion, 0)].name,
+        wreath: winner !== null || stars > 0,
+        mood: winner === null ? (stars > 0 ? 'sieg' : 'leise') : seats[winner].kind === 'bot' && seats.some(({ kind }) => kind === 'human') ? 'leise' : 'sieg'
+      }),
       title: drill
         ? trainingDe.result[stars]
         : winner === null
@@ -2360,12 +2374,13 @@ export class GameApp {
         {
           label: duel ? de.card.rematch : de.card.again,
           primary: true,
+          art: goArt(duel ? 'duell' : 'pfeile'),
           run: () => {
             this.ui.hud.hideCard();
             this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? this.toShelf() : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
+        drill ? { label: trainingDe.back, art: goArt('ziel'), run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? this.toShelf() : tried ? { label: rpgDe.bench.back, art: goArt('pfeile'), run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, art: goArt('scheibe'), run: () => this.ui.router.leave() }
       ]
     };
     const again = this.againAction(state);
@@ -2374,6 +2389,8 @@ export class GameApp {
       this.store.update((save) => void (save.assistRun = save.assistRun && offered(save.assistRun, advised)));
       const take: CardAction = {
         label: advice.take(advice.names[advised]),
+        look: 'wide',
+        art: goArt('ziel'),
         run: () => {
           this.store.update((save) => void (save.owner.assist = advised));
           this.applySave();
@@ -2425,6 +2442,7 @@ export class GameApp {
       sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
       xp: { from: Math.max(0, xp - grown), to: xp },
       hits,
+      highlights: (limit) => highlightsOf(this.ownHits ?? [], this.history.flatMap(({ seat, points }) => (seats[seat].profile === 'owner' && points !== null ? [points] : [])), format.board, limit),
       knack: this.knackName && this.knack.count > 0 ? rpgDe.knack.count(this.knackName, this.knack.count) : null,
       points: [
         ...(talents > 0 ? [{ label: rpgDe.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
@@ -2440,13 +2458,13 @@ export class GameApp {
   /** Nach einem Probewurf mit Ware: dorthin, wo man sie in der Hand hatte. */
   private toShelf(): CardAction {
     const from = this.ui.router.latest('shop', 'workshop');
-    return { label: from === 'shop' ? shopDe.back : rpgDe.bench.back, run: () => this.ui.router.backTo(from) };
+    return { label: from === 'shop' ? shopDe.back : rpgDe.bench.back, art: goArt(from === 'shop' ? 'laden' : 'pfeile'), run: () => this.ui.router.backTo(from) };
   }
 
   private againAction({ matchId, seats, format }: MatchState): CardAction | null {
-    if (isWeeklyId(matchId)) return { label: extrasDe.weekly.again, primary: true, run: () => this.playWeekly() };
+    if (isWeeklyId(matchId)) return { label: extrasDe.weekly.again, primary: true, art: goArt('strikeomat'), run: () => this.playWeekly() };
     const key = seats.some(({ ghost }) => ghost) ? ghostKey(format) : null;
-    return key ? { label: extrasDe.ghost.again, primary: true, run: () => this.playGhost(key) } : null;
+    return key ? { label: extrasDe.ghost.again, primary: true, art: goArt('spiegel'), run: () => this.playGhost(key) } : null;
   }
 
   /** Zeitlupe vom schönsten Wurf des Tages, sofern er auf dieser Scheibe steckte. */
@@ -2457,6 +2475,8 @@ export class GameApp {
     const { hud } = this.ui;
     return {
       label: extrasDe.best.button,
+      look: 'film',
+      art: filmFrame(bestThrow),
       run: () => {
         this.show.watch();
         this.scene.setConfetti(false);
@@ -2492,29 +2512,29 @@ export class GameApp {
     const old = Number(played.id.split(':')[2]) as Stage;
     const stage = this.booking?.won && old < 3 ? ((old + 1) as Stage) : old;
     const next = cardMatch(this.save, id, stage);
-    const back: CardAction = { label: albumDe.rival.back, run: () => this.ui.router.backTo('album') };
+    const back: CardAction = { label: albumDe.rival.back, art: goArt('album'), run: () => this.ui.router.backTo('album') };
     if (!next) return [{ ...back, primary: true }];
-    return [{ label: stage === old ? careerDe.rematch : albumDe.rival.goOn(stage), primary: true, run: () => this.playCareer(next) }, back];
+    return [{ label: stage === old ? careerDe.rematch : albumDe.rival.goOn(stage), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
   }
 
   private careerActions(played: CareerMatch): CardAction[] {
     if (played.kind === 'card') return this.cardActions(played);
     const { booking } = this;
-    const back: CardAction = { label: careerDe.toCareer, run: () => this.ui.router.backTo('career') };
+    const back: CardAction = { label: careerDe.toCareer, art: goArt('leiter'), run: () => this.ui.router.backTo('career') };
     // Die Herausforderung wartet in der Karriere.
     if (booking?.asks) return [{ ...back, label: feudDe.asks(opponentAt(booking.asks, 0).name), primary: true }];
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
     const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
     if (!next) return [{ ...back, primary: true }];
     const duel = next.kind === 'feud' ? feudOf(this.save.career).duel : null;
-    if (duel) return [{ label: feudDe.next(eveningOf(duel), next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
+    if (duel) return [{ label: feudDe.next(eveningOf(duel), next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
     // Nach einem Duellabend geht es in Liga oder Leiter weiter.
-    if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerDe.onTo(next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
-    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(careerDe.cups[next.cup ?? 'stadt'].rounds[this.save.career.cup?.round ?? 0]), primary: true, run: () => this.playCareer(next) }, back];
+    if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerDe.onTo(next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
+    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(careerDe.cups[next.cup ?? 'stadt'].rounds[this.save.career.cup?.round ?? 0]), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
     // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
     const ahead = booking?.won ? nextUp(this.save.career) : null;
-    const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, run: () => this.playCareer(next) };
-    return ahead ? [{ label: careerDe.onTo(ahead.opponent.name), primary: true, run: () => this.playCareer(ahead) }, rematch, back] : [rematch, back];
+    const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, look: 'again', art: ahead ? goArt('duell') : faceOf(next), run: () => this.playCareer(next) };
+    return ahead ? [{ label: careerDe.onTo(ahead.opponent.name), primary: true, art: faceOf(ahead), run: () => this.playCareer(ahead) }, rematch, back] : [rematch, back];
   }
 
   /** Nach einem Sieg geht es zum Nächsten, sonst gibt es Revanche. */
@@ -2523,9 +2543,9 @@ export class GameApp {
     const played = stepOf(matchId);
     const fresh = winner === 0 ? nextStep(career) : null;
     const step = fresh ?? played;
-    const back: CardAction = { label: leagueDe.back, run: () => this.ui.router.backTo('league') };
+    const back: CardAction = { label: leagueDe.back, art: goArt('lauflicht'), run: () => this.ui.router.backTo('league') };
     if (!step) return [{ ...back, primary: true }];
-    return [{ label: fresh ? leagueDe.goOn(stepName(fresh)) : leagueDe.again, primary: true, run: () => this.playLeague(step) }, back];
+    return [{ label: fresh ? leagueDe.goOn(stepName(fresh)) : leagueDe.again, primary: true, art: face(step.rivalId, stepName(step)), run: () => this.playLeague(step) }, back];
   }
 
   /** Platz, dessen Figur gerade an der Linie steht, -1 ohne Gegenüber. */
@@ -2776,7 +2796,8 @@ export class GameApp {
       quality: settings.quality,
       reducedMotion: prefersReducedMotion(settings.reducedMotion),
       handedness: this.thrower.handedness,
-      pixels: settings.pixels === true
+      pixels: settings.pixels === true,
+      holdZoom: settings.holdZoom !== false
     });
     // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
     if (this.scene.bar.isOpen) return;

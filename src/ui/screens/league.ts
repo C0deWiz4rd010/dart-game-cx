@@ -1,6 +1,7 @@
 import { leagueWinCoins } from '../../game/career/career';
 import { LEAGUE, LEAGUE_FINAL, isOpenStep, leagueStrength, leagueWins, nextStep, type LeagueStep } from '../../game/career/league';
 import { rivalById } from '../../game/ai/roster';
+import { billboard, lights } from './billboard';
 import { button, h } from '../dom';
 import { coinChip } from '../picture';
 import type { AppPort } from '../port';
@@ -89,4 +90,10 @@ export const createLeague = (router: Router, app: AppPort): FramedScreen => {
 };
 
 /** So viele Schritte sind geschafft. */
+/** Schild zur Liga, ein Lämpchen je Gegner. */
+export const leagueTile = (app: AppPort, run: () => void): HTMLElement => {
+  const won = leagueWon(app.save);
+  return billboard({ image: 'podest', title: t.title, badge: t.tile(won, LEAGUE.length), line: [lights(won, LEAGUE.length)], spoken: t.tile(won, LEAGUE.length), tone: 'league', run });
+};
+
 export const leagueWon = ({ career }: AppPort['save']): number => LEAGUE.filter(({ id }) => leagueWins(career, id) > 0).length;

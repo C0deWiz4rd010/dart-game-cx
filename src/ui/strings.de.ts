@@ -224,6 +224,7 @@ export const de = {
     fullscreenDesk: 'Vollbild',
     aimGain: 'Zielgeschwindigkeit',
     pressToThrow: 'Tippen statt Halten',
+    holdZoom: 'Beim Zielen heranzoomen',
     handedness: 'Wurfhand',
     hands: { right: 'Rechts', left: 'Links' },
     stars: 'Meistersterne an der Scheibe',
@@ -333,6 +334,14 @@ export const de = {
     more: 'Mehr Zahlen',
     moreNews: (n: number) => `Noch ${n} Neuigkeiten`,
     sources: { match: 'Match', feats: 'Besondere Würfe', other: 'Extra' },
+    /** Zahl und was sie bedeutet. */
+    highlights: {
+      visit: (n: number): [string, string] => [String(n), 'beste Aufnahme'],
+      triples: (n: number): [string, string] => [`${n}×`, 'Triple getroffen'],
+      doubles: (n: number): [string, string] => [`${n}×`, 'Doppel getroffen'],
+      bulls: (n: number): [string, string] => [`${n}×`, 'ins Bull'],
+      closest: (n: number): [string, string] => (n < 1 ? ['< 1 mm', 'engster Treffer'] : [`${n} mm`, 'engster Treffer'])
+    },
     rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen, mm' }
   },
   setup: {

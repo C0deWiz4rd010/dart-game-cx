@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DOT, DotScreen, SCREEN_H, SCREEN_W, type ScorePage } from '../src/game/flow/dotScreen';
+import { FILMS, IDLE_FILMS, SCENES, type SceneId, type Stage } from '../src/game/flow/dotScenes';
 import { glyphOf, textWidth } from '../src/game/flow/pixelFont';
 import { edartDe } from '../src/ui/texts/edart.de';
 
@@ -66,5 +67,60 @@ describe('Punktanzeige des Automaten', () => {
     const rows = new Set(lit(calm).map((i) => Math.floor(i / SCREEN_W)));
     expect([rows.has(4), rows.has(15), rows.has(12)]).toEqual([true, true, false]);
     expect(calm.update(500)).toBe(false);
+  });
+
+  it('jeder Film malt zu jeder Zeit etwas, auch ohne Zusatzangaben', () => {
+    let count = 0;
+    const stage: Stage = { dot: (x, y, colour) => void (count += Number.isInteger(x) && Number.isInteger(y) && colour.every(Number.isFinite) ? 1 : NaN), pit: () => undefined };
+    for (const id of Object.keys(SCENES) as SceneId[])
+      for (let age = 0; age <= 2400; age += 80) {
+        count = 0;
+        SCENES[id](stage, age, age / 2400, { text: 'Roswitha gewinnt!', colour: DOT.gold, ...(age % 160 === 0 && { extra: 'T20 T19 Bull', runners: [{ name: 'Mara', share: 0.4, colour: DOT.red }] }) });
+        expect(Number.isNaN(count), `${id} bei ${age} ms`).toBe(false);
+        if (age === 1200 && id !== 'rennen') expect(count, id).toBeGreaterThan(20);
+      }
+    for (const id of IDLE_FILMS)
+      for (let age = 0; age < 5200; age += 200) {
+        count = 0;
+        FILMS[id](stage, age);
+        expect(count, `${id} bei ${age} ms`).toBeGreaterThanOrEqual(0);
+      }
+  });
+
+  it('die Punktzahl rollt herunter, aber nicht beim Wechsel des Spielers', () => {
+    const screen = new DotScreen();
+    screen.show(PAGE);
+    screen.update(16);
+    const before = lit(screen);
+    screen.show({ ...PAGE, score: '441' });
+    screen.update(100);
+    const mid = lit(screen);
+    screen.update(600);
+    const after = lit(screen);
+    expect(mid).not.toEqual(before);
+    expect(mid).not.toEqual(after);
+    const fresh = new DotScreen();
+    fresh.show({ ...PAGE, score: '441' });
+    fresh.update(16);
+    expect(lit(fresh)).toEqual(after);
+  });
+
+  it('wer lange überlegt, bekommt einen Film. Ein Wurf holt die Punkte sofort zurück', () => {
+    const run = (calm: boolean): boolean => {
+      const screen = new DotScreen();
+      screen.calm = calm;
+      screen.show(PAGE);
+      screen.update(16);
+      const before = lit(screen).filter((i) => i % SCREEN_W > 30).join();
+      screen.update(14000);
+      const film = lit(screen).filter((i) => i % SCREEN_W > 30).join() !== before;
+      screen.show({ ...PAGE, darts: ['20'] });
+      screen.update(16);
+      const [row, column] = [10, 27];
+      expect(lit(screen).some((i) => Math.floor(i / SCREEN_W) === row && i % SCREEN_W >= column)).toBe(true);
+      return film;
+    };
+    expect(run(false)).toBe(true);
+    expect(run(true)).toBe(false);
   });
 });

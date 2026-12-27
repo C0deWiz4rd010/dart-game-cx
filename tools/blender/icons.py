@@ -23,7 +23,7 @@ def mat(name):
     looks = {
         "brass": ("#e3a93c", 0.24, 1.0), "gold": ("#ffc23d", 0.2, 1.0), "steel": ("#cfd3d8", 0.25, 1.0), "wood": ("#9a5a2b", 0.5, 0), "darkwood": ("#5a3019", 0.5, 0),
         "cream": (CREAM, 0.55, 0), "red": (RED, 0.38, 0), "green": (GREEN, 0.42, 0), "ink": (INK, 0.5, 0), "slate": ("#26352f", 0.8, 0), "chalk": ("#f7f2e4", 0.9, 0),
-        "beer": ("#f0a01c", 0.12, 0), "foam": ("#fff6e0", 0.8, 0), "flame": ("#ea1c10", 0.4, 0), "blue": ("#2f7fb8", 0.4, 0),
+        "beer": ("#f0a01c", 0.12, 0), "foam": ("#fff6e0", 0.8, 0), "flame": ("#ea1c10", 0.4, 0), "blue": ("#2f7fb8", 0.4, 0), "coin": ("#ffcb45", 0.34, 0.62), "enamel": ("#0b5a38", 0.2, 0),
     }
     if name not in MATS:
         color, rough, metal = looks[name]
@@ -203,9 +203,30 @@ def tafel():
 
 
 def muenze():
-    lathe([(0, -0.09), (0.82, -0.09), (0.9, -0.12), (0.96, -0.1), (0.98, 0), (0.96, 0.1), (0.9, 0.12), (0.82, 0.09), (0, 0.09)], "gold", 96, turn=(90, 0, 18))
-    slab(star(0.52), 0.1, "brass", 0.03, at=(-0.03, -0.1, 0), turn=(0, 0, 18), smooth=False)
-    return (0, 0, 0), 2.15
+    """Pfeil-Taler: gerändeltes Goldstück, rundum zwanzig Kerben wie die Felder der Scheibe, in der Mitte Emaille mit einem Pfeil. Er muss noch mit 20 Bildpunkten lesbar sein."""
+    n = 40
+    edge = [((1.0 if i % 4 < 2 else 0.95) * math.cos(math.pi * i / n), (1.0 if i % 4 < 2 else 0.95) * math.sin(math.pi * i / n)) for i in range(2 * n)]
+    slab(edge, 0.22, "coin", 0.02, smooth=False)
+    lathe([(0.7, 0), (0.71, 0.09), (0.76, 0.11), (0.88, 0.11), (0.93, 0.07), (0.94, 0)], "coin", 96, turn=(90, 0, 0), at=(0, -0.1, 0))
+    lathe([(0, 0), (0.71, 0), (0.71, 0.03), (0, 0.03)], "enamel", 96, turn=(90, 0, 0), at=(0, -0.105, 0))
+    lathe([(0.6, 0.0), (0.6, 0.05), (0.71, 0.05), (0.71, 0)], "red", 96, turn=(90, 0, 0), at=(0, -0.115, 0))
+    for i in range(20):
+        a = math.radians(9 + 18 * i)
+        lathe([(0, 0.05), (0.03, 0.04), (0.045, 0)], "coin", 16, turn=(90, 0, 0), at=(0.82 * math.cos(a), -0.2, 0.82 * math.sin(a)))
+    lean = Matrix.Translation((0, -0.2, 0)) @ Euler((0, math.radians(42), 0)).to_matrix().to_4x4()
+    # Der Pfeil ragt mit Spitze und Flight ein Stück über den roten Ring.
+    for shape in ([(-0.02, -0.68), (0.02, -0.68), (0.05, -0.28), (-0.05, -0.28)], [(-0.115, -0.32), (0.115, -0.32), (0.115, 0.1), (-0.115, 0.1)], [(-0.05, 0.08), (0.05, 0.08), (0.05, 0.24), (-0.05, 0.24)],
+                  [(0, 0.12), (0.29, 0.32), (0.29, 0.66), (0, 0.55), (-0.29, 0.66), (-0.29, 0.32)]):
+        ob = slab(shape, 0.12, "coin", 0.03)
+        ob.matrix_world = lean
+    for z in (-0.22, -0.11, 0.0):
+        ob = slab([(-0.12, z - 0.02), (0.12, z - 0.02), (0.12, z + 0.02), (-0.12, z + 0.02)], 0.13, "darkwood", 0.0)
+        ob.matrix_world = lean
+    turn = Euler((math.radians(4), 0, math.radians(2))).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    for ob in bpy.data.objects:
+        ob.matrix_world = turn @ ob.matrix_world
+    return (0, 0, 0), 2.08
 
 
 def uhr():
@@ -832,6 +853,32 @@ def klabauter():
     return (0, 0, -0.08), 2.0
 
 
+def lorbeer():
+    """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
+    ring = 1.0
+    for side in (-1, 1):
+        # Winkel ab unten, jede Seite steigt bis kurz vor den Scheitel.
+        angles = [math.radians(8 + 142 * i / 13) for i in range(14)]
+        spot = lambda a, r=ring: (side * r * math.sin(a), 0, -r * math.cos(a))
+        tube([spot(a) for a in angles], 0.026, "brass")
+        for i, a in enumerate(angles[1:]):
+            along = math.atan2(math.sin(a), side * math.cos(a))
+            grown = 0.34 - 0.1 * abs(i / 12 - 0.4)
+            for lean, deep in ((0.62, -0.05), (-0.5, 0.03)):
+                blade = [(0, 0), (0.1, 0.075), (0.3, 0.115), (0.55, 0.1), (0.8, 0.055), (1, 0), (0.8, -0.055), (0.55, -0.1), (0.3, -0.115), (0.1, -0.075)]
+                # Zwei Hälften, zur Mittelrippe gefaltet: So fängt jedes Blatt das Licht zweimal.
+                verts = [(x * grown, -0.05 * grown if y == 0 else 0.03 * grown, y * grown * 1.5) for x, y in blade]
+                half = [(0, 1, 2, 3, 4, 5), (0, 5, 6, 7, 8, 9)]
+                leaf = mesh(verts, half)
+                x, _, z = spot(a)
+                put(leaf, "gold", at=(x, deep, z), turn=(0, -math.degrees(along + lean), 0), smooth=False)
+                solid = leaf.modifiers.new("dicke", "SOLIDIFY")
+                solid.thickness = 0.014
+        for a in (0.55, 1.35, 2.0):
+            lathe([(0, -0.05), (0.036, -0.036), (0.05, 0), (0.036, 0.036), (0, 0.05)], "red", 20, at=(side * 0.86 * math.sin(a), -0.06, -0.86 * math.cos(a)))
+    return (0, 0, 0.02), 2.75
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -850,7 +897,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
@@ -868,8 +915,9 @@ def shot(root_path, name, motif, size, fill, ground):
     studio(scene, target, width * 0.62, 0.9)
     # Metall braucht etwas zum Spiegeln, deshalb ist der Raum warm und hell statt schwarz.
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.34, 0.26, 1)
-    side = -0.1 if wide or motif == "app" else -0.32
-    offset = Vector((side, -1, 0.12 if side == -0.1 else 0.3)).normalized() * 9
+    # Der Kranz rahmt ein Bild, deshalb genau von vorn.
+    side = 0.0 if motif == "lorbeer" else -0.1 if wide or motif == "app" else -0.32
+    offset = Vector((side, -1, 0.3 if side == -0.32 else 0.12 if side else 0.0)).normalized() * 9
     cam = camera(scene, Vector(target) + offset, target, ortho=width * 1.04 / fill)
     if ground:
         back = principled("grund", srgb(ground if isinstance(ground, str) else "#1f5540"), 0.9)
@@ -888,7 +936,7 @@ def main():
         elif name in DECOR:
             shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (480, 330), 1.0, "#2a1642")
         else:
-            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (224, 224), 1.0, False)
+            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (360, 360) if name == "lorbeer" else (224, 224), 1.0, False)
 
 
 if __name__ == "__main__":

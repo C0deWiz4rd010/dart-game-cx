@@ -1,7 +1,7 @@
 import { rivalById } from '../../game/ai/roster';
 import { goalById } from '../../game/career/dailyGoal';
 import { errandById, errandsOf, type Finished } from '../../game/extras/errands';
-import { goalOf, isReached, stamps, type GoalNews } from '../../game/extras/goals';
+import { goalOf, isReached, missingOf, stamps, type GoalEntry, type GoalNews } from '../../game/extras/goals';
 import type { SaveV2 } from '../../game/save/schema';
 import { h } from '../dom';
 import { icon } from '../icons';
@@ -22,7 +22,25 @@ export interface Quest {
   from: string;
   n: number;
   target: number;
+  /** Einzelne Felder der Stempelkarte, offene zuerst. */
+  parts?: readonly QuestPart[];
 }
+
+export interface QuestPart {
+  title: string;
+  n: number;
+  target: number;
+  /** Was genau noch fehlt, wenn es wenig ist. */
+  missing: string;
+}
+
+/** Zuerst, was am nächsten dran ist, Gestempeltes ans Ende. */
+const partsOf = (card: readonly GoalEntry[]): QuestPart[] => {
+  const rank = ({ n, target }: QuestPart): number => (n >= target ? -1 : n / target);
+  return card
+    .map((entry): QuestPart => ({ title: goalsDe.names[entry.id], n: entry.n, target: goalOf(entry.id)?.target ?? 1, missing: isReached(entry) ? '' : goalsDe.missing(missingOf(entry)) }))
+    .sort((a, b) => rank(b) - rank(a));
+};
 
 /** Was in diesem Match gerade zählt. Aufträge zuerst, das Tagesziel zum Schluss. */
 export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily' | 'goals'>, counts: { errands: boolean; daily: boolean }): Quest[] => {
@@ -33,8 +51,7 @@ export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily' | 'goals'>, coun
   const goal = counts.daily && save.daily && !save.daily.done ? goalById(save.daily.goalId) : undefined;
   const small = !counts.errands || !save.goals ? [] : [
     ...save.goals.today.flatMap((entry): Quest[] => (isReached(entry) ? [] : [{ id: entry.id, title: goalsDe.names[entry.id], from: goalsDe.from.day, n: entry.n, target: goalOf(entry.id)?.target ?? 1 }])),
-    // Fünf Wochenziele wären zu viel für den Zettel, hier zählt nur die Karte.
-    ...(save.goals.card.every(isReached) ? [] : [{ id: 'karte', title: goalsDe.card, from: goalsDe.from.week, n: stamps(save.goals), target: save.goals.card.length }])
+    ...(save.goals.card.every(isReached) ? [] : [{ id: 'karte', title: goalsDe.card, from: goalsDe.from.week, n: stamps(save.goals), target: save.goals.card.length, parts: partsOf(save.goals.card) }])
   ];
   if (!goal || !save.daily) return [...errands, ...small];
   return [...errands, { id: 'tag', title: careerDe.daily.goals[goal.id as keyof typeof careerDe.daily.goals], from: careerDe.daily.title, n: save.daily.progress, target: goal.target }, ...small];
@@ -44,14 +61,22 @@ export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily' | 'goals'>, coun
 export const movedOn = (before: readonly Quest[], now: readonly Quest[]): Quest | null =>
   now.find(({ id, n }) => before.some((old) => old.id === id && old.n < n)) ?? null;
 
-const row = ({ title, from, n, target }: Quest): HTMLElement => {
-  const line = h('li', {}, h('strong', {}, title), h('small', {}, from), h('span', { class: 'quest__count' }, t.progress(n, target)), h('i', { 'aria-hidden': 'true' }));
+const part = ({ title, n, target, missing }: QuestPart): HTMLElement => {
+  const isDone = n >= target;
+  const line = h('li', { class: isDone ? 'is-done' : undefined }, h('span', {}, title, missing && h('em', {}, missing)), h('b', {}, isDone ? h('span', { class: 'sr-only' }, goalsDe.done) : `${n}/${target}`));
+  line.style.setProperty('--done', String(n / target));
+  return line;
+};
+
+const row = ({ title, from, n, target, parts }: Quest): HTMLElement => {
+  const line = h('li', {}, h('strong', {}, title), h('small', {}, from), h('span', { class: 'quest__count' }, t.progress(n, target)), parts ? h('ul', { class: 'quest__parts' }, ...parts.map(part)) : h('i', { 'aria-hidden': 'true' }));
   line.style.setProperty('--done', String(n / target));
   return line;
 };
 
 const NEWS_MS = 2600;
-const OPEN_MS = 9000;
+/** Lange genug, um alle Felder der Stempelkarte zu lesen. */
+const OPEN_MS = 15000;
 
 /** Der Auftragszettel im Match: klein am Rand der Scheibe, ein Tipp klappt ihn auf. Auf breiten Bildschirmen steht alles auf der Tafel. */
 export class QuestSlip {
@@ -105,7 +130,7 @@ export class QuestSlip {
   /** Kurz steht neben dem Zettel, was gerade gezählt hat. */
   private tell({ id, title, n, target }: Quest): void {
     const at = this.quests.findIndex((quest) => quest.id === id);
-    this.board.querySelectorAll('li')[at]?.classList.add('is-news');
+    this.board.querySelectorAll(':scope > ul > li')[at]?.classList.add('is-news');
     if (!this.panel.hidden) return;
     const news = this.tab.querySelector('.quests__news');
     news?.replaceChildren(title, h('b', {}, t.progress(n, target)));

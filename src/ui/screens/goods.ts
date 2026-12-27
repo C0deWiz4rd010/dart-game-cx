@@ -42,7 +42,7 @@ export const prizeView = (save: SaveV2, prize: { coins: number } | { good: strin
 };
 
 /** Lange Wörter brechen dort um, wo sie zusammengesetzt sind, statt ins Nachbarfach zu ragen. */
-export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(flügel|spitze|schaft|muster|streifen|kasten|automat)(?=\s|$)/gu, '\u00ad$1');
+export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(flügel|spitze|schaft|muster|streifen|kasten|automat|herz|becken|fresser|kristall|watte|folger|läufer)(?=\s|$)/gu, '\u00ad$1');
 
 /** Alle vier Werte, daneben was sich gegenüber vorher ändert. */
 export const statChips = (now: Record<StatId, number>, before: Record<StatId, number>): HTMLElement =>

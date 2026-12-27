@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SiteId, VenueId } from '../bar/sites';
 import { ArcadeScreens } from './arcadeScreens';
 import { Crowd } from './Crowd';
+import { FanMaterial, isFanSite, loadFans } from './fans/FanCrowd';
 import { HarbourSea } from './HarbourSea';
 import { mapScale } from '../systems/responsive';
 import { loadGltf, loadTexture, shrink } from './assets';
@@ -46,11 +47,14 @@ export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
   zelt: TENT
 };
 
+/** Leute, die mit der Stimmung mitgehen. */
+export type Audience = Pick<Crowd, 'set' | 'update'>;
+
 export interface Room {
   readonly group: THREE.Group;
   readonly isFallback: boolean;
-  /** Die Ränge der Halle, die Fans im Palast, das volle Festzelt oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
-  readonly crowd: Crowd | null;
+  /** Die Fans in Halle, Palast und Festzelt, die Kapelle und die Stammgäste am Tresen. In der Bar und der Spielhalle ist die Liste leer. */
+  readonly crowds: readonly Audience[];
   /** Nur in der Hafenkneipe: Wetter und Seegang. */
   readonly sea: HarbourSea | null;
   /** In der Spielhalle flimmern die Bildschirme, `cheer` 0..1. */
@@ -82,7 +86,7 @@ const createFallbackRoom = (): Room => {
   const floor = panel(9, 6.6, '#1c120b', '#120c08');
   floor.position.set(0, 0, 3.2);
   floor.rotation.x = -Math.PI / 2;
-  return { group, isFallback: true, crowd: null, sea: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
+  return { group, isFallback: true, crowds: [], sea: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
 };
 
 /** Färbt alle Bilder einer Gruppe. Leuchtende Bildschirme und das Wetter bleiben, wie sie sind. */
@@ -97,6 +101,7 @@ const disposeGroup = (group: THREE.Group): void => {
     if (!(child instanceof THREE.Mesh)) return;
     const material = child.material as THREE.MeshBasicMaterial;
     material.map?.dispose();
+    if (child.material instanceof FanMaterial) child.material.release();
     material.dispose();
     (child.geometry as THREE.BufferGeometry).dispose();
   });
@@ -126,6 +131,8 @@ export const createFootShadow = (): THREE.Mesh => {
 
 /** Lädt einen Raum. Das Licht steckt schon in den Bildern, deshalb kostet er nur zwei oder drei Zeichenaufrufe, dazu einen fürs Publikum. */
 export const loadRoom = async (id: RoomId): Promise<Room> => {
+  const site = id.replace('-bar', '');
+  const coming = isFanSite(site) ? loadFans(site, TIMEOUT_MS) : null;
   const [gltf, ...maps] = await Promise.all([
     loadGltf(`room/${id}.glb`, TIMEOUT_MS),
     ...ATLASES[id].map((atlas) => loadTexture(`room/${id}-${atlas}.webp`, { srgb: true, timeoutMs: TIMEOUT_MS }))
@@ -133,10 +140,11 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
   if (!gltf || maps.some((map) => map === null)) {
     maps.forEach((map) => map?.dispose());
     if (gltf) gltf.scene.traverse((node) => node instanceof THREE.Mesh && node.geometry.dispose());
+    void coming?.then((fans) => fans?.dispose());
     return createFallbackRoom();
   }
   const group = new THREE.Group();
-  let crowd: Crowd | null = null;
+  const crowds: Audience[] = [];
   ATLASES[id].forEach((atlas, i) => {
     const mesh = gltf.scene.getObjectByName(atlas);
     const map = shrink(maps[i], mapScale()) as THREE.Texture;
@@ -149,10 +157,15 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
     group.add(mesh);
     if (atlas !== 'raum') return;
     const people = gltf.scene.getObjectByName('publikum');
-    if (!(people instanceof THREE.Mesh)) return;
-    crowd = new Crowd(people, map, id === 'kneipe' || id === 'hafen');
+    if (!(people instanceof THREE.Mesh) ) return;
+    crowds.push(new Crowd(people, map, id === 'kneipe' || id === 'hafen'));
     group.add(people);
   });
+  const fans = await coming;
+  if (fans) {
+    crowds.push(fans);
+    group.add(fans.mesh);
+  }
   let sea: HarbourSea | null = null;
   if (id.startsWith('hafen')) {
     // Lampen und Netz teilen sich das Bild des Raums, hängen aber in einem eigenen Netz.
@@ -170,5 +183,5 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
   const face = arcade ? gltf.scene.getObjectByName('schirme') : undefined;
   if (face) group.add(face);
   const screens = await ArcadeScreens.load(face, TIMEOUT_MS);
-  return { group, isFallback: false, crowd, sea, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face ?? sea?.window), dispose: () => disposeGroup(group) };
+  return { group, isFallback: false, crowds, sea, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face ?? sea?.window), dispose: () => disposeGroup(group) };
 };

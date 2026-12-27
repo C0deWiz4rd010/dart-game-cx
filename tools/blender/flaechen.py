@@ -241,6 +241,48 @@ def sign(path, name):
     beauty(scene, path, 600, 240, 64, alpha=True)
 
 
+def band(path):
+    """Siegerband aus rotem Satin, 6 zu 1,5: vorn das glatte Feld für die Schrift, links und rechts nach hinten geschlagene Enden. Im Menü dehnt sich nur die Mitte."""
+    scene = reset()
+    MATS.clear()
+
+    def cloth(outline, at, light, dark):
+        k = Look("satin", 0.42)
+        k.skin.inputs["Sheen Weight"].default_value = 0.06
+        k.skin.inputs["Coat Weight"].default_value = 0.25
+        place = k.nodes.new("ShaderNodeTexCoord")
+        stretch = k.nodes.new("ShaderNodeMapping")
+        stretch.inputs["Scale"].default_value = (26, 1, 1.2)
+        k.links.new(place.outputs["Object"], stretch.inputs[0])
+        weave = k.noise((stretch.outputs[0], k.math("ADD", 0.0, 0.0)), 1.6, 5)
+        k.bump(weave, 0.16, 0.012)
+        split = k.nodes.new("ShaderNodeSeparateXYZ")
+        k.links.new(place.outputs["Generated"], split.inputs[0])
+        k.colour(k.ramp(split.outputs[2], (0.0, dark), (0.5, light), (1.0, dark)))
+        plate = slab(outline, 0.05, "wood", 0.02, at=at)
+        plate.data.materials[0] = k.mat
+        return plate
+
+    for side in (-1, 1):
+        tail = [(2.05, -0.62), (2.95, -0.62), (2.68, -0.16), (2.95, 0.3), (2.05, 0.3)]
+        cloth([(side * x, z) for x, z in (tail if side > 0 else tail[::-1])], (0, 0.34, 0), "#94181a", "#560b0c")
+        fold = [(2.05, -0.62), (2.36, -0.42), (2.05, -0.42)]
+        cloth([(side * x, z) for x, z in (fold if side > 0 else fold[::-1])], (0, 0.16, 0), "#5a0c0c", "#3b0707")
+        for z in (-0.54, 0.22):
+            box((0.68, 0.02, 0.035), "gold", 0.006, at=(side * 2.42, 0.3, z))
+    cloth([(-2.36, -0.42), (2.36, -0.42), (2.36, 0.58), (-2.36, 0.58)], (0, 0, 0), "#c22620", "#7e1110")
+    for z in (-0.33, 0.49):
+        box((4.72, 0.03, 0.045), "gold", 0.008, at=(0, -0.03, z))
+    world(scene, (0.7, 0.56, 0.42), 0.75)
+    data = bpy.data.lights.new("oben", "AREA")
+    data.energy, data.size, data.color = 260, 5, (1.0, 0.94, 0.84)
+    lamp = bpy.data.objects.new("oben", data)
+    lamp.location, lamp.rotation_euler = (0, -3.4, 3.4), (math.radians(44), 0, 0)
+    scene.collection.objects.link(lamp)
+    camera(scene, (0, -9, 0), (0, 0, 0), ortho=6)
+    beauty(scene, path, 720, 180, 64, alpha=True)
+
+
 def label(path):
     """Kleines Messingschild für den Preis, 4 zu 1, mit zwei Nieten. Die Mitte bleibt glatt für die Schrift."""
     scene = reset()
@@ -441,7 +483,7 @@ TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "t
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, *NOTES, "zwecke", "instrument", "preisschild", "kalletafel"]:
+    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, *NOTES, "zwecke", "instrument", "preisschild", "kalletafel", "siegerband"]:
         path = os.path.join(a.root, "public/assets/ui", f"flaeche-{name}.webp" if name in TILES else f"{name}.webp")
         if name == "zwecke":
             pin(path)
@@ -451,6 +493,8 @@ def main():
             tavern_board(path)
         elif name == "preisschild":
             label(path)
+        elif name == "siegerband":
+            band(path)
         elif name in NOTES:
             note(path, NOTES[name])
         elif name in TILES:

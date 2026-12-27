@@ -11,7 +11,7 @@ import type { SaveV2 } from '../../game/save/schema';
 import { button, h } from '../dom';
 import { medalPicture } from '../medalPicture';
 import { mottoOf } from '../screens/album';
-import { setImage, statChips } from '../screens/goods';
+import { setImage, softly, statChips } from '../screens/goods';
 import { de } from '../strings.de';
 import { albumDe } from '../texts/album.de';
 import { medalDe } from '../texts/medals.de';
@@ -111,7 +111,7 @@ const swapPart = (input: PlayerCardInput, again: (setId: string) => void): HTMLE
         'li',
         { class: isHeld ? 'is-held' : undefined },
         h('img', { src: setImage(set.id), alt: '', width: 96, height: 64, loading: 'lazy' }),
-        h('div', {}, h('strong', {}, set.name), notes !== '' && h('small', {}, notes)),
+        h('div', {}, h('strong', {}, softly(set.name)), notes !== '' && h('small', {}, notes)),
         isHeld ? h('span', { class: 'player__held' }, t.held) : take,
         statChips(stats, now)
       );

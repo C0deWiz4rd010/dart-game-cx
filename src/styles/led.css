@@ -1,0 +1,38 @@
+/* Die Punktanzeige des Automaten, wenn über der Scheibe im Raum kein Platz ist: flach davor, quer am Handy in der Spalte links. */
+.led {
+  display: none;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 9px;
+  background: linear-gradient(#34363f, #15161c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 2px #0a0b10, 0 0 14px 1px rgba(37, 185, 245, 0.55), 0 6px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.hud[data-led='tafel'] > .led {
+  display: block;
+  grid-area: stage;
+  align-self: start;
+  justify-self: center;
+  width: var(--led-w);
+  margin-top: 3px;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hud[data-led='spalte'] {
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'led stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+  }
+
+  .hud[data-led='spalte'].hud--coach,
+  .hud[data-led='spalte'].hud--tally {
+    grid-template: 'bar stage' auto 'strip stage' minmax(var(--strip-h), auto) 'led stage' auto 'tally stage' auto 'foot stage' minmax(0, 1fr) / 200px minmax(0, 1fr);
+  }
+
+  .hud[data-led='spalte'] > .led {
+    display: block;
+    grid-area: led;
+    justify-self: center;
+    width: 182px;
+    margin: 4px 0;
+  }
+}

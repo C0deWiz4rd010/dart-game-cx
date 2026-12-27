@@ -1,8 +1,10 @@
 import type { LevelProgress } from '../../game/rpg/setLevel';
 import { MAX_LEVEL, PLAYER_LEVELS } from '../../game/rpg/player';
 import { progressIn } from '../../game/rpg/setLevel';
+import type { Highlight } from '../../game/extras/highlights';
 import { button, h } from '../dom';
 import { picture } from '../picture';
+import { de } from '../strings.de';
 import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 
@@ -24,14 +26,19 @@ export interface SlipContent {
   hits: HTMLElement | null;
   /** Wie oft die Eigenart wirkte. */
   knack?: string | null;
+  /** Glanzlichter aus dem Match, so viele wie Platz ist: `limit` ist die Zahl freier Zeilen neben der Scheibe. */
+  highlights?: (limit: number) => readonly Highlight[];
   /** Freie Punkte, je ein Knopf dorthin. */
   points: readonly { label: string; run: () => void }[];
 }
 
+/** Zeilen neben der Trefferscheibe. */
+const ROWS = 3;
+
 const share = ({ xp, from, to }: LevelProgress): number => (to === null ? 1 : (xp - from) / (to - from));
 
 /** Der Lohn auf dem Kneipenzettel. Ein Klick irgendwohin zeigt sofort die Endwerte. */
-export const createSlip = ({ coins, sources, xp, hits, knack, points }: SlipContent, isCalm: boolean): HTMLElement => {
+export const createSlip = ({ coins, sources, xp, hits, knack, highlights, points }: SlipContent, isCalm: boolean): HTMLElement => {
   const last = progressIn(PLAYER_LEVELS, xp.to);
   const count = h('strong', { 'aria-hidden': 'true' });
   const level = h('b', { 'aria-hidden': 'true' });
@@ -44,6 +51,7 @@ export const createSlip = ({ coins, sources, xp, hits, knack, points }: SlipCont
   };
   const parts = sources.filter(([, n]) => n > 0);
   const gained = xp.to - xp.from;
+  const best = hits ? (highlights?.(ROWS - Number(coins > 0) - Number(gained > 0)) ?? []) : [];
   const el = h(
     'div',
     { class: hits ? 'slip slip--hits' : 'slip' },
@@ -53,6 +61,10 @@ export const createSlip = ({ coins, sources, xp, hits, knack, points }: SlipCont
       coins > 0 && h('p', { class: 'slip__coins' }, picture('muenze'), count, h('span', { class: 'sr-only' }, careerDe.earned(coins))),
       coins > 0 && parts.length > 1 && h('small', {}, parts.map(([name, n]) => `${name} ${n}`).join(' · ')),
       gained > 0 && h('div', { class: 'slip__level' }, level, h('span', { class: 'slip__bar', 'aria-hidden': 'true' }, bar), h('small', {}, last.level >= MAX_LEVEL ? rpgDe.top : rpgDe.gain(gained, last))),
+      best.length > 0 && h('ul', { class: 'slip__best' }, ...best.map(({ id, value }) => {
+        const [figure, meaning] = de.card.highlights[id](value);
+        return h('li', {}, h('b', {}, figure), h('span', {}, meaning));
+      })),
       !!knack && h('small', { class: 'slip__knack' }, knack)
     ),
     hits,

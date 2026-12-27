@@ -77,7 +77,7 @@ export const extrasDe = {
   weekly: {
     title: 'Automat der Woche',
     week: (week: string): string => `KW\u00a0${Number(week.slice(-2))}`,
-    tile: (name: string, tier: number, best: number): string => (best > 0 ? `${name}: ${one(best, 'Punkt', 'Punkte')}${tier > 0 ? `, ${tiers[tier]}` : ''}` : `${name}, für alle gleich`),
+    tile: (name: string, best: number): string => `${name}: ${best}`,
     textOf: (id: string): string => weekly[id] ?? '',
     goals: (goals: readonly number[]): string => goals.map((goal, i) => `${tiers[i + 1]} ab ${goal}`).join(', '),
     again: 'Noch ein Versuch',

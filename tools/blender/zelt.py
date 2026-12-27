@@ -147,10 +147,7 @@ if True:
         leute.offsets(ob, seed, 0.0, 0.0)
     drum = heart(-0.1, STAGE_Y + 0.96, 11.18, 0.5, "", "raum", -1, 0, 1.0, fine=False)
 
-# --- Biertische und Gäste ------------------------------------------------------------------------------
-FRONT, REAR = leute.NEAR_BAR, (5, (4, 2), 3, 3, (4, 2))
-KINDS = list(leute.TENT)
-GLASS = (M["beer"], M["foam"])
+# --- Biertische. Die Gäste kommen im Spiel dazu, siehe tools/crowd/fans.mjs ------------------------------------------------------------------------------
 for row, z in enumerate((4.35, 6.05, 7.75)):
     for s in (-1, 1):
         mid, length = s * 2.6, 3.1
@@ -160,13 +157,6 @@ for row, z in enumerate((4.35, 6.05, 7.75)):
         if row == 0:
             for x in (-0.95, 0.35):
                 pretzel(mid + x, top + 0.02, z - 0.12, 0.11)
-        for dz in (0.5,) if row == 0 else (-0.55, 0.5):
-            x = -length / 2 + (0.22 if dz > 0 else 0.42)
-            while x < length / 2 - 0.05:
-                at = mid + x
-                dress = KINDS[int(rng.integers(len(KINDS)))] if rng.random() < 0.62 else None
-                leute.person(rng, at, 0.0 if row == 0 else 0.1 * row, z + dz + rng.uniform(-0.04, 0.04), FRONT if row == 0 else REAR, 1.0 if row == 0 else 0.6, near=row == 0, legged=row == 0, eyes=row == 0, skull=1.36 if row == 0 else 1.3, turn=math.atan2(at, z) * 0.5, dress=dress, drink=GLASS if rng.random() < (0.55 if row == 0 else 0.3) and abs(x) < length / 2 - 0.45 else None, table=top)
-                x += rng.uniform(0.6, 0.74)
         # Bank dahinter
         box(mid, 0.44, z + 0.78, length, 0.035, 0.26, "pine", detail=0.4)
 

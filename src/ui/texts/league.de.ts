@@ -4,7 +4,7 @@ import type { BossTrick } from '../../game/flow/modes/bossMode';
 export const leagueDe = {
   title: 'Arcade-Liga',
   intro: 'Sechs Gegner, jeder in seinem Lieblingsspiel. Danach spielt der Automat selbst.',
-  tile: (won: number, all: number) => (won === 0 ? 'Sechs Gegner und ein sehr eingebildeter Automat' : `${won} von ${all} geschafft`),
+  tile: (won: number, all: number) => `${won} von ${all}`,
   names: { automat1: 'DART-O-MAT I', automat2: 'DART-O-MAT II', automat3: 'DART-O-MAT III' } as Record<string, string>,
   says: {
     heinz: '„Halbieren? Beim Rentner bleibt immer was übrig.“',
