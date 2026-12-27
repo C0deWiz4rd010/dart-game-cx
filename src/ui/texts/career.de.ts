@@ -28,6 +28,8 @@ const decorNames: Record<string, string> = Object.fromEntries(Object.entries(bar
 export const careerDe = {
   title: 'Karriere',
   tile: (tier: TierId) => tiers[tier].name,
+  /** Kurz genug für eine Zeile auf dem kleinen Schild. */
+  poster: { kneipe: 'In der Kneipe', verein: 'Im Verein', stadt: 'Stadtpokal' } as Record<TierId, string>,
   against: (name: string) => `Karriere gegen ${name}`,
   steps: 'Stufen',
   progress: (n: number, all: number) => `${n} von ${all} geschlagen`,
@@ -112,7 +114,7 @@ export const careerDe = {
   /** Namen der Dart-Sets stehen bei den Sets selbst, hier ergibt ihre Kennung `null`. */
   unlockName: (id: string): string | null => {
     const [kind, key] = id.split(':');
-    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames, teil: rpgDe.bench.parts } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
+    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames, teil: rpgDe.bench.parts, druck: rpgDe.print.motifs } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
   },
   daily: {
     title: 'Tagesziel',

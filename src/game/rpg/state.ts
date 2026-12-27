@@ -1,3 +1,4 @@
+import { parsePrint, type FlightPrint } from '../darts/print';
 import { partById, NO_PARTS, PART_KINDS, type Parts } from './parts';
 import { parseWear, type Wear } from './road';
 import { STYLE_IDS, type StyleId } from './style';
@@ -8,7 +9,7 @@ export type StatId = (typeof STAT_IDS)[number];
 export const SKILL_IDS = ['auge', 'ruhe', 'arm', 'timing', 'nerven', 'ausdauer'] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
-export const FINISH_IDS = ['gold', 'schwarzchrom', 'anlauf'] as const;
+export const FINISH_IDS = ['gold', 'schwarzchrom', 'anlauf', 'kupfer', 'perlmutt', 'holz', 'lack'] as const;
 export type FinishId = (typeof FINISH_IDS)[number];
 
 export const TRAIT_IDS = ['zweiterAtem', 'magnetisch', 'fruehstarter', 'schlussakt', 'bullenauge', 'doppelnase', 'dauerlaeufer', 'gluecksbringer'] as const;
@@ -21,6 +22,8 @@ export interface SetGear {
   finish: FinishId | null;
   trait: TraitId | null;
   parts: Parts;
+  /** Eigener Druck auf dem Flight. */
+  print?: FlightPrint;
   /** Zwei gespeicherte Zusammenstellungen. */
   saved: [Parts | null, Parts | null];
 }
@@ -93,7 +96,9 @@ const parseParts = (value: unknown): Parts => {
 const parseGear = (value: unknown): SetGear => {
   const raw = asRecord(value);
   const saved = Array.isArray(raw.saved) ? raw.saved : [];
+  const print = parsePrint(raw.print);
   return {
+    ...(print && { print }),
     polish: (Array.isArray(raw.polish) ? raw.polish : []).flatMap((id) => oneOf(id, STAT_IDS) ?? []).slice(0, 4),
     finish: oneOf(raw.finish, FINISH_IDS),
     trait: oneOf(raw.trait, TRAIT_IDS),

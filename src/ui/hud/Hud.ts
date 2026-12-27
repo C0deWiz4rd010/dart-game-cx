@@ -1,4 +1,3 @@
-import { assetUrl } from '../../game/three/assets';
 import { guardTaps } from '../tapGuard';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { SparkButton } from './sparkButton';
@@ -101,7 +100,7 @@ export class Hud {
   private readonly title: HTMLElement;
   private readonly info: HTMLElement;
   private readonly slots: { root: HTMLElement; dart: HTMLImageElement; field: HTMLElement }[];
-  private dartId = '';
+  private dartImage = '';
   private readonly sum: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly spoken: HTMLElement;
@@ -358,10 +357,10 @@ export class Hud {
   }
 
   /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
-  setDart(id: string): void {
-    if (id === this.dartId) return;
-    this.dartId = id;
-    for (const { dart } of this.slots) dart.src = assetUrl(`dart/${id}-leiste.webp`);
+  setDart(url: string): void {
+    if (url === this.dartImage) return;
+    this.dartImage = url;
+    for (const { dart } of this.slots) dart.src = url;
   }
 
   /** Laufende Aufträge und das Tagesziel. */

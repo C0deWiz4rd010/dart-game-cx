@@ -17,6 +17,8 @@ import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
 import { PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
+import { StripPhoto } from './StripPhoto';
+import type { DressedSet } from '../rpg/gear';
 import { BoardMarks } from './BoardMarks';
 import { DartLayer } from './DartLayer';
 import { DrillProps } from './DrillProps';
@@ -163,6 +165,15 @@ export class BoardScene {
   private baseFit: FitResult = { fovDeg: 36, zoom: 1, offsetX: 0, offsetY: 0, centreX: 0, centreY: 0 };
   private kick = 0;
   private kickMs = 0;
+
+  private photo: StripPhoto | null = null;
+
+  /** Bild eines Darts für die Wurfleiste. Ist ein eigenes fertig geworden, meldet sich `onReady`. */
+  stripPicture(set: DressedSet, onReady: () => void): string {
+    this.photo ??= new StripPhoto(this.renderer, this.darts);
+    this.photo.onReady = onReady;
+    return this.photo.of(set, this.scene.environment);
+  }
 
   constructor(
     private readonly host: HTMLElement,

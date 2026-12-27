@@ -16,13 +16,14 @@ import { rpgDe } from '../texts/rpg.de';
 const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 
 export const partImage = (id: string): string => assetUrl(`dart/teile/${id}.webp`);
+export const printImage = (id: string): string => partImage(`druck-${id}`);
 export const setImage = (id: string): string => assetUrl(`dart/${id}-bild.webp`);
 
-export const imageOf = ({ shelf, key }: Good): string =>
+export const imageOf = ({ id, shelf, key }: Good): string =>
   ({
     set: () => setImage(key),
     teil: () => partImage(key),
-    flight: () => partImage(key),
+    flight: () => (id.startsWith('druck:') ? printImage(key) : partImage(key)),
     outfit: () => assetUrl(`portraits/teile/outfit-${key}.webp`),
     geste: () => assetUrl(`portraits/${key}.webp`),
     deko: () => pictureUrl(`deko-${key}`)

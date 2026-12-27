@@ -1,5 +1,6 @@
 import { isUnlocked } from '../../game/career/career';
 import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
+import type { FlightPrint } from '../../game/darts/print';
 import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import { freePolish, dressedSet, gearFor, statSources, totals, type StatSource } from '../../game/rpg/gear';
@@ -98,6 +99,9 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   let tab: Tab = 'set';
   /** Teile zur Ansicht, die noch nicht gekauft sind. */
   let draft: Parts | null = null;
+  /** Druck zur Ansicht, der noch nicht gekauft ist. */
+  let print: FlightPrint | null = null;
+  let sheet: 'form' | 'print' = 'form';
   /** Welches Teil auf der Bank gerade dran ist. */
   let piece: PieceId = 'flight';
   /** Gerade beim Probewurf. Danach liegt dasselbe wieder auf der Bank. */
@@ -120,7 +124,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         screen.el.querySelector<HTMLInputElement>('.sets input:checked')?.focus({ preventScroll: true });
       };
       /** Mit dem Ausbau, aber noch ohne den angesehenen Teil im Spielstand. */
-      const gear = () => ({ ...gearFor(app.save, shown.id), ...(draft && { parts: draft }) });
+      const gear = () => ({ ...gearFor(app.save, shown.id), ...(draft && { parts: draft }), ...(print && { print }) });
       const showModel = (fitted: PartKind | null = null): void => {
         if (!stage) return;
         stage.isOpen = tab === 'parts';
@@ -128,9 +132,19 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         void stage.show(dressedSet(app.save, shown.id, gear()), fitted);
       };
       const bench = (): Bench => ({
-        app, router, set: shown, draft, piece,
+        app, router, set: shown, draft, piece, print, sheet,
+        setSheet: (next) => {
+          sheet = next;
+          print = null;
+          redraw();
+        },
+        tryPrint: (next) => {
+          print = next;
+          redraw();
+        },
         setPiece: (id) => {
           piece = id;
+          print = null;
           redraw();
         },
         tryOn: (parts, fitted) => {
@@ -175,7 +189,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       };
       const content: Record<Tab, () => (Node | null)[]> = {
         set: setTab,
-        parts: () => [...partsTab(bench()), h('details', { class: 'more' }, h('summary', {}, rpgDe.bench.details), net(), lens())],
+        parts: () => [...partsTab(bench()), piece === 'flight' && sheet === 'print' ? null : h('details', { class: 'more' }, h('summary', {}, rpgDe.bench.details), net(), lens())],
         polish: () => [net(), lens(), ...polishTab(bench())],
         record: () => [h('div', {}, h('h3', {}, t.record.title), statistics(app, shown))]
       };
@@ -203,7 +217,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
             ...(Object.keys(rpgDe.tabs) as Tab[]).map((id) =>
               h('label', {}, h('input', { type: 'radio', name: 'bank', value: id, checked: id === tab, disabled: !own && (id === 'parts' || id === 'polish'), onchange: () => {
                 tab = id;
-                draft = null;
+                draft = print = null;
                 redraw();
                 showModel();
               } }), h('span', {}, rpgDe.tabs[id]))
@@ -228,7 +242,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       }
       const pick = (set: DartSet): void => {
         shown = set;
-        draft = null;
+        draft = print = null;
         box.replaceChildren(...details());
         showModel();
       };
@@ -282,7 +296,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
     // Von einem Probewurf zurück liegt noch dasselbe Set auf der Bank.
     if (!isTrying) {
       shown = worn();
-      draft = null;
+      draft = print = null;
     }
     isTrying = false;
     if (!stage) {

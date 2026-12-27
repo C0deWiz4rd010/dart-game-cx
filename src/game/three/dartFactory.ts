@@ -4,9 +4,10 @@ import type { DartSet } from '../darts/catalogue';
 import { lookKey, type DressedSet } from '../rpg/gear';
 import { bodyU, dartForm, type DartForm } from '../darts/form';
 import { loadTexture } from './assets';
+import { printTexture } from './flightPrint';
 import { MIRROR } from './boardFactory';
 import { FLIGHT_LENGTH, FLIGHT_WIDTH, GRIP_Z } from './dartShape';
-import { refined } from './dartFinish';
+import { refined, refinedSurface } from './dartFinish';
 
 // Spitze im Ursprung, vorne = +Z, Körper entlang −Z.
 
@@ -52,8 +53,11 @@ const bodyGeometry = ({ body, stops }: DartForm, set: DartSet, soft: boolean): T
   return geometry;
 };
 
-/** Ein Flügel, leicht gewölbt. UV 0..1 über Länge und Breite. */
-const wingGeometry = ({ wing, flightStart }: DartForm, angle: number): THREE.BufferGeometry => {
+/** Halbe Dicke eines bedruckten Flügels. So verdeckt jede Seite die andere. */
+const FOIL = 0.00015;
+
+/** Ein Flügel, leicht gewölbt. UV 0..1 über Länge und Breite, mit `side` nur die eine Hälfte des Bilds für diese Seite. */
+const wingGeometry = ({ wing, flightStart }: DartForm, angle: number, side: 0 | 1 | -1 = 0): THREE.BufferGeometry => {
   const geometry = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), ...wing.map(([a, o]) => new THREE.Vector2(a, o))]));
   const position = geometry.getAttribute('position');
   const uv = geometry.getAttribute('uv');
@@ -61,8 +65,9 @@ const wingGeometry = ({ wing, flightStart }: DartForm, angle: number): THREE.Buf
     const along = position.getX(i);
     const out = position.getY(i);
     const bend = Math.sin((out / FLIGHT_WIDTH) * Math.PI) * 0.0006;
-    uv.setXY(i, along / FLIGHT_LENGTH, out / FLIGHT_WIDTH);
-    position.setXYZ(i, out, bend, -(flightStart + along));
+    const v = out / FLIGHT_WIDTH;
+    uv.setXY(i, along / FLIGHT_LENGTH, side === 0 ? v : 0.5 + (side * v) / 2);
+    position.setXYZ(i, out, bend + side * FOIL, -(flightStart + along));
   }
   geometry.rotateZ(angle);
   geometry.computeVertexNormals();
@@ -75,9 +80,10 @@ export interface DartGeometry {
 }
 
 /** Reine Geometrie ohne DOM, dadurch in Node testbar. */
-export const buildDartGeometry = (set: DartSet, soft = false): DartGeometry => {
+export const buildDartGeometry = (set: DressedSet, soft = false): DartGeometry => {
   const form = dartForm(set, soft);
-  const wings = [0, 1, 2, 3].map((i) => wingGeometry(form, Math.PI / 4 + (i * Math.PI) / 2));
+  const sides = set.look?.print ? ([1, -1] as const) : ([0] as const);
+  const wings = [0, 1, 2, 3].flatMap((i) => sides.map((side) => wingGeometry(form, Math.PI / 4 + (i * Math.PI) / 2, side)));
   const flight = mergeGeometries(wings);
   wings.forEach((wing) => wing.dispose());
   return { body: bodyGeometry(form, set, soft), flight };
@@ -114,8 +120,8 @@ interface CacheEntry {
   flight: THREE.MeshStandardMaterial;
   users: number;
   ready: Promise<void>;
-  /** Eigenes Farbbild mit Veredelung oder Gravur, das kein anderes Set benutzt. */
-  own: THREE.Texture | null;
+  /** Eigene Bilder mit Veredelung, Gravur oder Druck, die kein anderes Set benutzt. */
+  own: THREE.Texture[];
 }
 
 /** Noch ohne Bilder. Die legt `paint` auf. */
@@ -201,7 +207,7 @@ export class DartModelCache {
       ...dartMaterials(set.flight.colors.ground),
       users: 0,
       ready: Promise.resolve(),
-      own: null
+      own: []
     };
     if (this.reflection) this.mirror(entry);
     if (typeof document !== 'undefined') entry.ready = this.paint(entry);
@@ -238,19 +244,27 @@ export class DartModelCache {
     const { set, body, flight } = entry;
     const loading = this.pictures.get(set.id) ?? loadPictures(set.id);
     this.pictures.set(set.id, loading);
-    const maps = await loading;
+    const print = set.look?.print;
+    const [maps, printed] = await Promise.all([loading, print ? printTexture(print, dartForm(set)) : null]);
+    const keep = <T extends THREE.Texture>(map: T | null): T | null => {
+      if (map) entry.own.push(map);
+      return map;
+    };
     if (maps.colour) {
-      entry.own = set.look ? refined(maps.colour, set.look) : null;
-      body.map = entry.own ?? maps.colour;
+      body.map = (set.look && keep(refined(maps.colour, set.look, set.flight.colors.main))) ?? maps.colour;
       body.vertexColors = false;
     }
     body.normalMap = maps.normal;
     if (maps.surface) {
-      body.roughnessMap = body.metalnessMap = maps.surface;
+      body.roughnessMap = body.metalnessMap = keep(refinedSurface(maps.surface, set.look?.finish ?? null)) ?? maps.surface;
       body.roughness = body.metalness = 1;
     }
     body.needsUpdate = true;
-    if (maps.flight) {
+    if (keep(printed)) {
+      flight.map = printed;
+      flight.color.set('#ffffff');
+      flight.needsUpdate = true;
+    } else if (maps.flight && !print) {
       flight.map = maps.flight;
       flight.color.set('#ffffff');
       const { glow = 0 } = set.flight;
@@ -265,7 +279,7 @@ export class DartModelCache {
 }
 
 const disposeEntry = ({ geometry, body, flight, own }: CacheEntry): void => {
-  own?.dispose();
+  own.forEach((map) => map.dispose());
   geometry.body.dispose();
   geometry.flight.dispose();
   body.dispose();

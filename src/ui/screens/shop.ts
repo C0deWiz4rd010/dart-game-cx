@@ -4,6 +4,7 @@ import { SHELF_IDS, goodOf, newGoods, seenShelf, shelf, type Good, type ShelfId 
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { winClip } from '../../game/characters/gestures';
 import { dartSetById } from '../../game/darts/catalogue';
+import { printOf } from '../../game/darts/print';
 import { dressedSet, gearFor, statSources, totals, withGear } from '../../game/rpg/gear';
 import { PART_SHIFT, partById, type Part, type Parts } from '../../game/rpg/parts';
 import { banded } from '../../game/rpg/wear';
@@ -19,6 +20,7 @@ import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { shopDe as t } from '../texts/shop.de';
 import { createFrame, type FramedScreen } from './frame';
+import { isPrintGood } from './printSheet';
 import { imageOf, statChips, titleOf, tryThrow } from './goods';
 
 /** Wo der Laden aufgeht, z. B. am Regal mit den Teilen. */
@@ -46,7 +48,8 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
   const present = (good: Good): void => {
     const calm = prefersReducedMotion(app.save.settings.reducedMotion);
     const part = partOf(good);
-    const isDart = good.shelf === 'set' || part !== null;
+    const print = isPrintGood(good);
+    const isDart = good.shelf === 'set' || part !== null || print !== null;
     const isFigure = good.shelf === 'outfit' || good.shelf === 'geste';
     dartHost.hidden = !isDart;
     figureHost.hidden = !isFigure;
@@ -61,8 +64,8 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
     }
     if (isDart) {
       darts ??= new DartStage(dartHost, calm);
-      const set = part ? worn().id : good.key;
-      void darts.show(dressedSet(app.save, set, { ...gearFor(app.save, set), ...(part && { parts: partsWith(part) }) }));
+      const set = good.shelf === 'set' ? good.key : worn().id;
+      void darts.show(dressedSet(app.save, set, { ...gearFor(app.save, set), ...(part && { parts: partsWith(part) }), ...(print && { print: printOf(print) }) }));
     } else if (isFigure) {
       const isNew = !figure;
       figure ??= new AvatarStage(figureHost, calm);
@@ -78,8 +81,10 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
     }
   };
 
-  const isUsed = ({ shelf: kind, key }: Good): boolean => {
+  const isUsed = (good: Good): boolean => {
+    const { shelf: kind, key } = good;
     const { owner } = app.save;
+    if (isPrintGood(good)) return gearFor(app.save, worn().id).print?.motif === key;
     const part = partById(key);
     if (kind === 'set') return worn().id === key;
     if (part) return gearFor(app.save, worn().id).parts[part.kind] === part.id;
@@ -89,9 +94,11 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
   const take = (good: Good): void => {
     const { shelf: kind, key } = good;
     const part = partOf(good);
+    const print = isPrintGood(good);
     if (kind === 'deko') return router.go('bar');
     app.change((save) => {
       if (kind === 'set') save.owner.dart.barrelId = key;
+      else if (print) save.rpg = withGear(save, worn().id, { print: printOf(print) });
       else if (part) save.rpg = withGear(save, worn().id, { parts: partsWith(part) });
       else if (kind === 'outfit') save.owner.avatar = { ...structuredClone(avatarOf('owner', save.owner.avatar)), outfit: Number(key) };
       else save.owner.gesture = key;
@@ -111,6 +118,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
         statChips(after, before)
       ];
     }
+    if (isPrintGood(good)) return [h('p', {}, rpgDe.print.onShop)];
     if (good.shelf === 'deko') {
       const [, says] = barDe.shop.decor[good.key as DecorId];
       return [h('p', {}, says), h('p', {}, DECOR.find(({ id }) => id === good.key)?.site ? t.arcade : t.pub)];
@@ -152,7 +160,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
               }, 'primary')
             : good.state === 'owned'
               ? isUsed(good)
-                ? part ? button(t.bench, () => router.go('workshop')) : null
+                ? part || isPrintGood(good) ? button(t.bench, () => router.go('workshop')) : null
                 : button(t.use[good.shelf], () => {
                     take(good);
                     if (good.shelf !== 'deko') again();

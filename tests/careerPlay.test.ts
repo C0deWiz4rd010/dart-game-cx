@@ -218,7 +218,7 @@ describe('Laden', () => {
     let save = city();
     while (openMatches(save.career)[0].kind === 'cup') save = book(save, openMatches(save.career)[0].id, [2, 0]).save;
     save = book({ ...save, career: { ...save.career, league: { automat1: 1 } } }, openMatches(save.career)[0].id, [2, 0]).save;
-    save = { ...save, wallet: { ...save.wallet, coins: 2720 } };
+    save = { ...save, wallet: { ...save.wallet, coins: 3600 } };
     for (const unlock of UNLOCKS.filter((u) => u.id.startsWith('set:'))) {
       expect(isAvailable(save.career, unlock), unlock.id).toBe(true);
       if (unlock.price > 0) save = { ...save, wallet: buy(save, unlock.id)! };

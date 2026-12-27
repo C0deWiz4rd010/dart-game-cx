@@ -1,4 +1,5 @@
 import { dartSetById, type DartSet } from '../darts/catalogue';
+import { printLook, type FlightPrint } from '../darts/print';
 import type { Field } from '../rules/board';
 import type { SaveV2 } from '../save/schema';
 import type { DartStats } from '../throw/dartStats';
@@ -213,6 +214,8 @@ export interface SetLook {
   finish: FinishId | null;
   /** Meisterschliff: Name auf dem Barrel und eine Leuchtspur im Flug. */
   engraved: string | null;
+  /** Selbst gestalteter Flight. */
+  print?: FlightPrint;
 }
 
 export type DressedSet = DartSet & { look?: SetLook };
@@ -234,8 +237,12 @@ export const dressedSet = (save: Pick<SaveV2, 'rpg' | 'stats' | 'setStats' | 'ow
   const { level } = setLevel(save.setStats?.[set.id]);
   const finish = level >= FINISH_LEVEL ? gear.finish : null;
   const engraved = level >= MASTER_LEVEL ? save.owner.name : null;
-  return { ...withParts(set, gear.parts), ...((finish || engraved) && { look: { finish, engraved } }) };
+  const { print } = gear;
+  return { ...withParts(set, gear.parts), ...((finish || engraved || print) && { look: { finish, engraved, ...(print && { print }) } }) };
 };
 
 /** Gleiches Aussehen, gleicher Schlüssel. */
-export const lookKey = ({ id, tip, shaft, flight, look }: DressedSet): string => [id, tip.shape, shaft.shape, shaft.lengthMm, flight.shape, look?.finish ?? '', look?.engraved ?? ''].join('|');
+export const lookKey = ({ id, tip, shaft, flight, look }: DressedSet): string => [id, tip.shape, shaft.shape, shaft.lengthMm, flight.shape, look?.finish ?? '', look?.engraved ?? '', look?.print ? printLook(look.print) : ''].join('|');
+
+/** Ob ein Set noch so aussieht, wie es gebaut wurde. */
+export const isStock = (set: DressedSet): boolean => lookKey(set) === lookKey(dartSetById(set.id));

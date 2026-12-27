@@ -1,4 +1,5 @@
 import type { DartSet } from '../../game/darts/catalogue';
+import type { FlightPrint } from '../../game/darts/print';
 import { gearFor, statSources, totals, validPolish, withGear } from '../../game/rpg/gear';
 import type { PieceId } from '../../game/darts/assembly';
 import type { PartKind, Parts } from '../../game/rpg/parts';
@@ -19,6 +20,12 @@ export interface Bench {
   set: DartSet;
   /** Angesehene Teile, vielleicht noch nicht gekauft. */
   draft: Parts | null;
+  /** Angesehener Druck, der noch nicht gekauft ist. */
+  print: FlightPrint | null;
+  /** Beim Flight: Form wählen oder bedrucken. */
+  sheet: 'form' | 'print';
+  setSheet(sheet: 'form' | 'print'): void;
+  tryPrint(print: FlightPrint | null): void;
   /** Welches Teil gerade gewählt ist. */
   piece: PieceId;
   setPiece(piece: PieceId): void;

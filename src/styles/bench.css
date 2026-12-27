@@ -212,3 +212,91 @@
 .screen--workshop .screen__view {
   background: radial-gradient(ellipse 60% 55% at 50% 48%, rgba(255, 206, 140, 0.1), rgba(18, 9, 4, 0.62)), var(--werkbank) center 46% / cover, #2b170b;
 }
+
+/* Flight selbst gestalten */
+.tabs--small label > span {
+  padding-block: 0.3rem;
+}
+
+.inks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inks legend {
+  padding: 0 0 0.25rem;
+  font: 700 1rem/1.2 var(--font-display);
+}
+
+.inks label {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.inks input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Farbtöpfchen: Lack im Messingrand */
+.inks span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #8a6326;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 34%), radial-gradient(circle at 60% 78%, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 60%), var(--farbe);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.inks input:checked + span {
+  border-color: #ffd98a;
+  box-shadow: 0 0 0 3px #ffd98a, 0 0 0 5px rgba(40, 20, 6, 0.8), inset 0 2px 5px rgba(0, 0, 0, 0.35);
+  transform: scale(0.88);
+}
+
+.inks input:focus-visible + span {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
+}
+
+.letters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font: 700 1rem/1.2 var(--font-display);
+}
+
+.letters small {
+  display: block;
+  color: var(--muted);
+  font: 400 0.85rem/1.3 var(--font-text);
+}
+
+.letters input {
+  width: 6.4rem;
+  padding: 0.35rem 0.5rem;
+  font: 700 1.5rem/1.2 var(--font-display);
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(rgba(255, 238, 200, 0.4), rgba(255, 228, 170, 0.22)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
+  box-shadow: inset 0 2px 5px rgba(60, 30, 8, 0.45), 0 1px 0 rgba(255, 230, 180, 0.35);
+  color: #3a2614;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}

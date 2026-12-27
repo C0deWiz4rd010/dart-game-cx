@@ -17,7 +17,7 @@ sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 import motifs  # noqa: E402
 
-opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}), ("--leiste", {"action": "store_true"}), ("--teile", {"action": "store_true"}))
+opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}), ("--leiste", {"action": "store_true"}), ("--teile", {"action": "store_true"}), ("--druck", {"action": "store_true"}))
 data = json.load(open(opt.json, encoding="utf-8"))["dart"]
 AROUND = math.tau * data["BARREL_RADIUS"]
 FLIGHT_MM = (44.0, 20.0)
@@ -220,10 +220,15 @@ def ink(name, rgb):
     return mat
 
 
-def bake_flight(s):
+#: Muster zum Selberfärben: Anteil der ersten und zweiten Farbe, dazu das Licht. Als drei graue Bilder untereinander bleibt jede Kante scharf.
+MASK = {"ground": np.zeros(3), "main": np.array([1.0, 0, 0]), "accent": np.array([0, 1.0, 0])}
+MASK_LIGHT = 1.4
+
+
+def bake_flight(s, mask=False):
     scene = c.reset()
     c.use_gpu(scene, opt.gpu)
-    colors = {key: linear(value) for key, value in s["flight"]["colors"].items()}
+    colors = MASK if mask else {key: linear(value) for key, value in s["flight"]["colors"].items()}
 
     def mixed(key):
         if isinstance(key, str):
@@ -255,10 +260,11 @@ def bake_flight(s):
         add(loops, key, layer)
         top = max(top, layer)
     # Rand entlang des Umrisses, die äußere Hälfte schneidet der Flügel ab.
-    wing = [(x * 1000, y * 1000) for x, y in s["form"]["wing"]]
-    wing = [p for i, p in enumerate(wing) if i == 0 or math.dist(p, wing[i - 1]) > 1e-3]
-    add([motifs.stroke(wing, 2.0)], "ground", top + 1)
-    add([motifs.stroke(wing, 1.2)], "accent", top + 2)
+    if not mask:
+        wing = [(x * 1000, y * 1000) for x, y in s["form"]["wing"]]
+        wing = [p for i, p in enumerate(wing) if i == 0 or math.dist(p, wing[i - 1]) > 1e-3]
+        add([motifs.stroke(wing, 2.0)], "ground", top + 1)
+        add([motifs.stroke(wing, 1.2)], "accent", top + 2)
     c.camera(scene, (FLIGHT_MM[0] / 2, FLIGHT_MM[1] / 2, 60), (FLIGHT_MM[0] / 2, FLIGHT_MM[1] / 2, 0), ortho=FLIGHT_MM[0])
     scene.camera.data.clip_end = 200
     width, height = 512, 256
@@ -273,6 +279,16 @@ def bake_flight(s):
     out = c.render_passes(scene, work, f"flight-{s['id']}", ["farbe", "AO", "Normal"])
     relief = 1 + 0.35 * (out["Normal"][..., :3] @ np.array([-0.5, 0.75, 0.0]))
     shade = (0.7 + 0.3 * out["AO"][..., 0]) * relief
+    if mask:
+        share = np.clip(out["farbe"][..., :2], 0, 1)
+        panels = np.concatenate([share[..., 0], share[..., 1], np.clip(shade / MASK_LIGHT, 0, 1)], 0)
+        c.save_image(os.path.join(assets, "druck", f"{s['id']}.webp"), np.repeat(panels[..., None], 3, -1), 84)
+        # Für das Bild im Laden einmal in den üblichen Farben
+        tint = {key: linear(value) for key, value in s["flight"]["colors"].items()}
+        rest = np.clip(1 - share.sum(-1, keepdims=True), 0, 1)
+        color = rest * tint["ground"] + share[..., :1] * tint["main"] + share[..., 1:] * tint["accent"]
+        c.save_image(os.path.join(work, f"druck-{s['id']}.png"), to_srgb(color * shade[..., None]))
+        return
     c.save_image(os.path.join(assets, f"{s['id']}-flight.webp"), to_srgb(out["farbe"][..., :3] * shade[..., None]), 86)
 
 
@@ -322,7 +338,7 @@ def portrait(s, strip=False, part=None):
     foil = c.principled("flight", roughness=0.35, **{"Coat Weight": 0.3})
     nodes, links = foil.node_tree.nodes, foil.node_tree.links
     image = nodes.new("ShaderNodeTexImage")
-    image.image = bpy.data.images.load(os.path.join(assets, f"{s.get('plain', s['id'])}-flight.webp"))
+    image.image = bpy.data.images.load(s.get("foil") or os.path.join(assets, f"{s.get('plain', s['id'])}-flight.webp"))
     image.extension = "EXTEND"
     links.new(image.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
     wing = [(0.0, 0.0), *map(tuple, s["form"]["wing"])]
@@ -378,6 +394,12 @@ def sheet():
 
 if opt.sheet:
     sheet()
+elif opt.druck:
+    os.makedirs(os.path.join(assets, "druck"), exist_ok=True)
+    for entry in data["prints"]:
+        if not opt.sets or entry["id"] in opt.sets.split(","):
+            bake_flight(entry, mask=True)
+            portrait({**entry, "id": f"druck-{entry['id']}", "foil": os.path.join(work, f"druck-{entry['id']}.png")}, part="flight")
 elif opt.teile:
     os.makedirs(os.path.join(assets, "teile"), exist_ok=True)
     for entry in data["parts"]:

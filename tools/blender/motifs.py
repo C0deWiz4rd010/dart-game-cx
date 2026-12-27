@@ -285,4 +285,105 @@ def beams():
         yield [stroke([(x, -1), (x - 3, 22)], 0.35)], ("ground", "main", 0.55), 0.05
 
 
-MOTIFS = {f.__name__: f for f in (stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, puffs, bite, beams)}
+def checker():
+    for i in range(12):
+        for j in range(6):
+            if (i + j) % 2:
+                x, y = 1 + i * 4, j * 4
+                yield [[(x, y), (x + 4, y), (x + 4, y + 4), (x, y + 4)]], "main", 0
+    for y in (8.0, 16.0):
+        yield [stroke([(-1, y), (45, y)], 0.45)], "accent", 1
+
+
+def heart(x, y, r, turn=0.0):
+    t = np.linspace(0, TAU, 60, endpoint=False)
+    a, b = 16 * np.sin(t) ** 3 / 16, (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 16
+    c, s = math.cos(turn), math.sin(turn)
+    return [(x + r * (c * p - s * q), y + r * (s * p + c * q)) for p, q in zip(a, b)]
+
+
+def hearts():
+    yield [heart(24, 10, 7.6)], "accent", 0
+    yield [heart(24, 10, 6.3)], "main", 1
+    yield [circle(20.7, 12.6, 1.1)], "accent", 2
+    for x, y, r, turn in ((36.5, 14.6, 2.7, -0.4), (37, 5.2, 2.3, 0.3), (12.6, 4.2, 2.1, 0.35), (13, 11.4, 1.7, -0.3), (31, 2.2, 1.4, 0.2), (30.5, 18, 1.5, -0.2)):
+        yield [heart(x, y, r, turn)], "main", 0
+
+
+def clover():
+    def one(x, y, r, turn, color, layer):
+        yield [stroke(curve((x, y), (x - r * 0.5, y - r * 1.1), (x - r * 1.5, y - r * 1.7)), r * 0.24)], color, layer
+        for k in range(4):
+            a = turn + k * TAU / 4
+            yield [heart(x + r * 0.62 * math.cos(a), y + r * 0.62 * math.sin(a), r * 0.6, a + math.pi / 2 + math.pi)], color, layer + 1
+    yield from one(25, 10.6, 6.8, 0.6, "main", 0)
+    for k in range(4):
+        a = 0.6 + k * TAU / 4
+        yield [stroke([(25 + 0.6 * math.cos(a), 10.6 + 0.6 * math.sin(a)), (25 + 5.2 * math.cos(a), 10.6 + 5.2 * math.sin(a))], 0.5)], "accent", 3
+    for x, y, r, turn in ((37.5, 5.6, 2.9, 0.2), (13, 5.4, 2.3, 0.9), (37, 16, 2.1, 0.5)):
+        yield from one(x, y, r, turn, ("ground", "main", 0.72), 0)
+
+
+def target():
+    x, y = 25, 0
+    for i, r in enumerate((19.5, 16.0, 12.5, 9.0, 5.5)):
+        yield [circle(x, y, r, 90)], "main" if i % 2 == 0 else "ground", 2 * i
+        yield [circle(x, y, r, 90), circle(x, y, r - 0.45, 90)[::-1]], "accent", 2 * i + 1
+    yield [circle(x, y, 2.4, 48)], "accent", 11
+
+
+def anchor():
+    # Ring vorn, Arme hinten: Der Anker liegt längs auf dem Flügel.
+    y = 9.6
+    yield [stroke([(-1, 1.6), (45, 1.6)], 0.8)], "accent", 0
+    yield [circle(13.6, y, 2.9), circle(13.6, y, 1.35)[::-1]], "main", 1
+    yield [stroke([(16, y), (36, y)], 2.5)], "main", 1
+    yield [stroke([(19.4, y - 4.8), (19.4, y + 4.8)], 2.0)], "main", 1
+    for side in (-1, 1):
+        yield [circle(19.4, y + 4.8 * side, 1.35)], "main", 1
+        arm = curve((36.6, y), (36, y + 7.2 * side), (28.4, y + 7.6 * side), 18)
+        yield [stroke(arm, 2.3)], "main", 1
+        yield [[(25.2, y + 7.2 * side), (30.4, y + 4.9 * side), (30.6, y + 10.2 * side)]], "main", 2
+    # Tau um den Schaft
+    rope = [(18 + 0.55 * k, y + 3.0 * math.sin(k * 0.62)) for k in range(30)]
+    yield [stroke(rope, 1.0)], "accent", 3
+
+
+def skull():
+    # Die Stirn zeigt vom Schaft weg.
+    x, y = 24.5, 10
+    for side in (-1, 1):
+        a, b = (12.5, y - 6.8 * side), (39, y + 6.8 * side)
+        yield [stroke([a, b], 2.0)], ("ground", "main", 0.8), 0
+        for (px, py), way in ((a, -1), (b, 1)):
+            yield [circle(px + 0.7 * way, py + 1.3, 1.5)], ("ground", "main", 0.8), 0
+            yield [circle(px + 0.7 * way, py - 1.3, 1.5)], ("ground", "main", 0.8), 0
+    t = np.linspace(0, TAU, 80, endpoint=False)
+    yield [[(x + 2 + 8.4 * math.cos(q), y + 7.3 * math.sin(q)) for q in t]], "main", 2
+    yield [[(x - 9.6, y - 3.6), (x - 2, y - 4.9), (x - 2, y + 4.9), (x - 9.6, y + 3.6)]], "main", 2
+    for side in (-1, 1):
+        yield [[(x + 0.6 + 2.5 * math.cos(q), y + 3.1 * side + 2.15 * math.sin(q)) for q in t]], "ground", 3
+        yield [circle(x + 1.1, y + 3.0 * side, 0.8)], "accent", 4
+    yield [[(x - 2.0, y), (x - 4.5, y - 1.2), (x - 4.5, y + 1.2)]], "ground", 3
+    for k in (-1.8, 0, 1.8):
+        yield [stroke([(x - 9.8, y + k), (x - 6.4, y + k)], 0.6)], "ground", 3
+
+
+def jewels():
+    def gem(x, y, r, color, layer):
+        ring = [(x + r * math.cos(k * TAU / 8 + 0.39), y + r * math.sin(k * TAU / 8 + 0.39)) for k in range(8)]
+        table = [(x + 0.52 * (a - x), y + 0.52 * (b - y)) for a, b in ring]
+        yield [circle(x, y, r * 1.28, 48)], "main", layer
+        yield [ring], color, layer + 1
+        for a, b in zip(ring, table):
+            yield [stroke([a, b], 0.28)], "main", layer + 2
+        yield [table], (color, "main", 0.25), layer + 3
+    yield [stroke(curve((8, 3), (24, 5), (45, 17), 30), 0.7)], "main", 0
+    yield [stroke(curve((8, 3), (26, 1), (45, 5), 30), 0.7)], "main", 0
+    for x, y, r in ((27, 10.6, 4.6), (37, 15.4, 2.3), (37.4, 4.6, 2.9), (17.4, 5.0, 2.4)):
+        yield from gem(x, y, r, "accent", 1)
+    for x, y in ((21, 14.6), (32, 2.0), (32.6, 17.4), (12.6, 2.2)):
+        yield [star(x, y, 1.5, 0.3)], "main", 0
+
+
+MOTIFS = {f.__name__: f for f in (checker, hearts, clover, target, anchor, skull, jewels, stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, puffs, bite, beams)}

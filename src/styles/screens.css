@@ -215,13 +215,29 @@
   white-space: nowrap;
 }
 
+.split--play {
+  container-type: inline-size;
+}
+
+/* Name und Regeln stehen immer in genau zwei Zeilen, bei wenig Platz wird die Schrift kleiner. */
 .split--play .tile {
+  min-width: 0;
   min-height: 68px;
   text-align: center;
 }
 
+.split--play .tile :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .split--play .tile strong {
-  font-size: 1.6rem;
+  font-size: clamp(1.05rem, 7.2cqi, 1.6rem);
+}
+
+.split--play .tile span {
+  font-size: clamp(0.76rem, 3.9cqi, 0.9rem);
 }
 
 /* Das freie Spiel tritt zurück, solange die Karriere etwas zu bieten hat. */
@@ -230,7 +246,7 @@
 }
 
 .split--second .tile strong {
-  font-size: 1.2rem;
+  font-size: clamp(1.05rem, 6cqi, 1.2rem);
 }
 
 .tile--next strong {
@@ -241,8 +257,16 @@
   display: grid;
   place-items: center;
   flex: none;
+  align-self: center;
   width: 60px;
+  height: 60px;
+  min-height: 0;
   padding: 0;
+}
+
+.split--second .rules {
+  width: 54px;
+  height: 54px;
 }
 
 .rules .icon {
@@ -264,28 +288,46 @@
 }
 
 .tile--bar span {
-  max-width: 11rem;
+  max-width: min(11rem, 46%);
   color: #f3e3cf;
 }
 
 .posters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 3cqi, 0.8rem);
+}
+
+.screen--home .stack {
+  container-type: inline-size;
 }
 
 .poster {
   position: relative;
-  min-height: 84px;
-  padding-right: 4.6rem;
+  min-width: 0;
+  min-height: 62px;
+  padding: 0.35rem calc(var(--bild) + 0.4rem) 0.35rem clamp(0.75rem, 5cqi, 1.15rem);
+  --bild: clamp(36px, 15cqi, 54px);
+}
+
+.poster strong {
+  font-size: clamp(1.05rem, 5.6cqi, 1.25rem);
+}
+
+.poster :is(strong, span) {
+  white-space: nowrap;
+}
+
+.poster span {
+  font-size: 0.8rem;
 }
 
 .poster .picture {
   position: absolute;
-  right: 0.1rem;
-  bottom: 0.2rem;
-  width: 82px;
-  height: 82px;
+  top: calc(50% - var(--bild) / 2);
+  right: 0.35rem;
+  width: var(--bild);
+  height: var(--bild);
   transition: transform 160ms ease-out;
 }
 
@@ -719,19 +761,6 @@
     height: 44px;
   }
 
-  .split--play .tile strong {
-    font-size: 1.3rem;
-  }
-
-  .poster {
-    padding: 0.5rem 0.7rem 2.6rem;
-    align-content: start;
-  }
-
-  .poster .picture {
-    width: 56px;
-    height: 56px;
-  }
 }
 
 /* Quer und am Rechner steht die Tafel links, die Szene rechts. */
@@ -807,12 +836,7 @@
   }
 
   .poster {
-    min-height: 64px;
-  }
-
-  .poster .picture {
-    width: 62px;
-    height: 62px;
+    min-height: 54px;
   }
 }
 

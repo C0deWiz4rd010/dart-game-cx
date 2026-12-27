@@ -62,7 +62,7 @@ Beim Spielen auf dem Handy kamen viele Punkte zusammen: mehr Orte, Gegner, Perso
 ### ✅ D2. Spielhilfe (Wunsch von John)
 Die Hilfe im Match erklärt zuerst das laufende Spiel: Ziel, Zählweise, Schluss, Tipps, was auf der Anzeige steht, und die Bronze-, Silber- und Goldsterne. Alle übrigen Spiele zum Nachschlagen darunter.
 
-### E. Mehr Teile und eigene Flights
+### ✅ E. Mehr Teile und eigene Flights
 1. Je zwei neue Spitzen, Schäfte und Flightformen. Regel bleibt: ein Wert rauf, einer runter (`PART_SHIFT` 3). Die Stärke steigt also nicht.
 2. Flight-Werkstatt: zwölf Muster (Streifen, Flammen, Karo, Anker, Totenkopf, Blitz …) in Blender gerendert, zwei Farben frei, dazu bis zu drei Buchstaben.
 3. Barrel-Farben und neue Veredelungen (Kupfer, Perlmutt, Holz), nur fürs Auge.

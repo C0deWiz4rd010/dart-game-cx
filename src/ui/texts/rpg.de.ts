@@ -1,5 +1,6 @@
 import type { LevelProgress } from '../../game/rpg/setLevel';
 import type { PieceId } from '../../game/darts/assembly';
+import type { InkId, PrintId } from '../../game/darts/print';
 import type { PartKind } from '../../game/rpg/parts';
 import type { BranchId, TalentId } from '../../game/rpg/talents';
 import type { FinishId, SkillId, StatId, TraitId } from '../../game/rpg/state';
@@ -49,8 +50,10 @@ export const rpgDe = {
     kinds: { tip: 'Spitze', shaft: 'Schaft', flight: 'Flight' } as Record<PartKind, string>,
     parts: {
       nadelspitze: 'Nadelspitze', griffspitze: 'Griffspitze', kegelspitze: 'Kegelspitze',
-      kurzschaft: 'Kurzer Schaft', langschaft: 'Langer Schaft', rillenschaft: 'Rillenschaft',
-      breitfluegel: 'Breite Flügel', schmalfluegel: 'Schmale Flügel', tropfenfluegel: 'Tropfenflügel'
+      ringspitze: 'Ringspitze', stufenspitze: 'Stufenspitze',
+      kurzschaft: 'Kurzer Schaft', langschaft: 'Langer Schaft', rillenschaft: 'Rillenschaft', perlenschaft: 'Perlenschaft', kelchschaft: 'Kelchschaft',
+      breitfluegel: 'Breite Flügel', schmalfluegel: 'Schmale Flügel', tropfenfluegel: 'Tropfenflügel',
+      fledermausfluegel: 'Fledermausflügel', rautenfluegel: 'Rautenflügel'
     } as Record<string, string>,
     shift: (up: string, down: string, n: number) => `+${n} ${up}, −${n} ${down}`,
     softTip: 'Am Automaten steckt immer eine Kunststoffspitze. Der Wert der Spitze gilt trotzdem.',
@@ -66,14 +69,14 @@ export const rpgDe = {
     less: (name: string) => `Schliff von ${name} zurücknehmen`,
     finish: 'Veredelung',
     noFinish: 'So, wie es gebaut wurde',
-    finishText: { gold: 'Warm glänzend wie ein Pokal', schwarzchrom: 'Dunkel und kühl', anlauf: 'Regenbogen wie heißer Stahl' } as Record<FinishId, string>,
+    finishText: { gold: 'Warm glänzend wie ein Pokal', schwarzchrom: 'Dunkel und kühl', anlauf: 'Regenbogen wie heißer Stahl', kupfer: 'Rötlich, mit einem Hauch Grünspan', perlmutt: 'Schimmert wie eine Muschel', holz: 'Dunkle Eiche mit Maserung', lack: 'In der Farbe deines Flights' } as Record<FinishId, string>,
     noTrait: 'Dieses Set bleibt, wie es ist',
     strip: 'Alles zurück auf Original',
     tryOn: (name: string) => `${name} ist nur zur Ansicht angebaut.`,
     hits: (n: number) => (n === 1 ? 'Trefferbild mit einem Pfeil' : `Trefferbild mit ${n} Pfeilen`),
     off: (mm: number) => `Im Schnitt ${mm} mm am Ziel vorbei`,
     back: 'Zur Werkbank',
-    finishes: { gold: 'Gold', schwarzchrom: 'Schwarzchrom', anlauf: 'Anlauffarben' } as Record<FinishId, string>,
+    finishes: { gold: 'Gold', schwarzchrom: 'Schwarzchrom', anlauf: 'Anlauffarben', kupfer: 'Kupfer', perlmutt: 'Perlmutt', holz: 'Holz', lack: 'Lack' } as Record<FinishId, string>,
     none: 'Keine',
     trait: 'Eigenart',
     traits: {
@@ -111,6 +114,30 @@ export const rpgDe = {
     masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein eigener Klang.',
     test: 'Probewurf',
     testText: 'Fünf Pfeile mit Trefferbild'
+  },
+
+  print: {
+    form: 'Form',
+    print: 'Druck',
+    choose: 'Form oder Druck?',
+    pick: 'Welches Muster?',
+    stock: 'Original',
+    colours: 'Farben',
+    ground: 'Grund',
+    main: 'Muster',
+    letters: 'Deine Buchstaben',
+    lettersHint: 'Bis zu drei',
+    text: 'Der Druck ist nur fürs Auge, die Werte bleiben gleich.',
+    tryOn: (name: string) => `${name} ist nur zur Ansicht aufgedruckt.`,
+    onShop: 'Farben und Buchstaben wählst du an der Werkbank.',
+    motifs: {
+      streifen: 'Streifen', karo: 'Karo', sterne: 'Sterne', wellen: 'Wellen', herzen: 'Herzen', kleeblatt: 'Kleeblatt',
+      flammen: 'Flammen', blitz: 'Blitz', anker: 'Anker', zielscheibe: 'Zielscheibe', krone: 'Krone', totenkopf: 'Totenkopf'
+    } as Record<PrintId, string>,
+    inks: {
+      schwarz: 'Schwarz', weiss: 'Weiß', rot: 'Rot', orange: 'Orange', gelb: 'Gelb', gruen: 'Grün',
+      tuerkis: 'Türkis', blau: 'Blau', nacht: 'Nachtblau', violett: 'Violett', rosa: 'Rosa', gold: 'Gold'
+    } as Record<InkId, string>
   },
 
   knack: {

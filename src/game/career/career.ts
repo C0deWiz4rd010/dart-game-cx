@@ -5,6 +5,7 @@ import type { MatchConfig, MatchState, SeatConfig } from '../flow/matchFlow';
 import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
+import { FREE_PRINTS, PRINT_IDS, printKey } from '../darts/print';
 import { PARTS, partKey } from '../rpg/parts';
 import { FULL_PRACTICE, MAX_LEVEL, XP, playerLevel, rpgOf } from '../rpg/player';
 import { canRelearn, hasTalent, priceFor, relearn, type TalentId } from '../rpg/talents';
@@ -195,6 +196,9 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'set:muenzfresser', price: 210, needs: 'verein' },
   { id: 'set:highscore', price: 260, needs: 'stadt' },
   { id: 'set:laserlicht', price: 0, needs: 'liga' },
+  { id: 'set:klabauter', price: 190, needs: 'kneipe' },
+  { id: 'set:lebkuchenherz', price: 240, needs: 'verein' },
+  { id: 'set:kronjuwel', price: 450, needs: 'cup' },
   { id: 'outfit:1', price: 100, needs: 'kneipe' },
   { id: 'outfit:2', price: 200, needs: 'verein' },
   { id: 'geste:heinz', price: 50, needs: 'heinz' },
@@ -212,7 +216,8 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:schild', price: 150, needs: 'kneipe' },
   { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
   { id: 'deko:discokugel', price: 320, needs: 'verein' },
-  ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' }))
+  ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' })),
+  ...PRINT_IDS.slice(FREE_PRINTS).map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {

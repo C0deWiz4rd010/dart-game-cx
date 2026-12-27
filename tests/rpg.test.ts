@@ -71,7 +71,7 @@ describe('Werte aus Set, Schliff, Teilen und Training', () => {
   });
 
   it('Teile verschieben nur, zusammen bleibt das Budget gleich', () => {
-    expect(PARTS).toHaveLength(9);
+    expect(PARTS).toHaveLength(15);
     for (const { up, down, id, kind, look } of PARTS) {
       expect(up, id).not.toBe(down);
       expect(Object.keys(look), id).toEqual([kind]);

@@ -1,5 +1,6 @@
 import { UNLOCKS, buy } from '../../game/career/career';
 import { goodOf } from '../../game/career/shop';
+import type { FlightPrint } from '../../game/darts/print';
 import { PIECES, type PieceId } from '../../game/darts/assembly';
 import { gearFor, statSources, totals } from '../../game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, PART_SHIFT, partById, partKey, type PartKind, type Parts } from '../../game/rpg/parts';
@@ -9,15 +10,18 @@ import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { shopDe } from '../texts/shop.de';
 import { change, type Bench } from './bench';
-import { partImage, setImage, statChips } from './goods';
+import { partImage, printImage, setImage, statChips } from './goods';
+import { printSheet, sheetSwitch } from './printSheet';
 import { shopStart } from './shop';
 
 const t = rpgDe.bench;
 const NONE = 'ohne';
 
 /** Bild des Teils. Das eigene Teil eines Sets ist ein Ausschnitt aus dessen Bild. */
-const picture = (set: string, piece: PieceId, part: string | null): HTMLElement =>
-  part
+const picture = (set: string, piece: PieceId, part: string | null, print: FlightPrint | null = null): HTMLElement =>
+  print && !part
+    ? h('span', { class: 'piece' }, h('img', { src: printImage(print.motif), alt: '', width: 120, height: 80 }))
+    : part
     ? h('span', { class: 'piece' }, h('img', { src: partImage(part), alt: '', width: 120, height: 80 }))
     : h('span', { class: `piece piece--${piece}` }, h('img', { src: setImage(set), alt: '', width: 240, height: 160 }));
 
@@ -27,6 +31,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
   const { save } = app;
   const gear = gearFor(save, set.id);
   const shown = draft ?? gear.parts;
+  const print = bench.print ?? gear.print ?? null;
   const goodFor = (id: string) => goodOf(save, UNLOCKS.find((unlock) => unlock.id === partKey(id)) ?? UNLOCKS[0]);
   const owned = (id: string | null): boolean => id === null || goodFor(id).state === 'owned';
   const nameOf = (id: string | null): string => (id ? t.parts[id] : t.original);
@@ -46,7 +51,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
         'label',
         {},
         h('input', { type: 'radio', name: 'platz', value: id, checked: id === piece, onchange: () => bench.setPiece(id) }),
-        h('span', {}, picture(set.id, id, part), h('strong', {}, t.pieces[id]), h('small', {}, id === 'barrel' ? set.name : nameOf(part)))
+        h('span', {}, picture(set.id, id, part, id === 'flight' ? print : null), h('strong', {}, t.pieces[id]), h('small', {}, id === 'barrel' ? set.name : id === 'flight' && print && !part ? rpgDe.print.motifs[print.motif] : nameOf(part)))
       );
     })
   );
@@ -107,6 +112,8 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
     h('div', { class: 'shop__buttons' }, main, button(shopDe.test, () => bench.test(shown), 'ghost'))
   );
 
+  if (piece === 'flight' && bench.sheet === 'print') return [slots, sheetSwitch(bench), ...printSheet(bench)];
+
   const names = (parts: Parts): string => PART_KINDS.flatMap((id) => (parts[id] ? [nameOf(parts[id])] : [])).join(', ') || t.original;
   const saved = ([0, 1] as const).map((i) => {
     const kept = gear.saved[i];
@@ -121,6 +128,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
   });
   return [
     slots,
+    piece === 'flight' ? sheetSwitch(bench) : null,
     cards,
     kind === 'tip' ? h('p', { class: 'note' }, t.softTip) : null,
     foot,

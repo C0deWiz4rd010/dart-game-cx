@@ -3,7 +3,7 @@ import type { SaveV2 } from '../save/schema';
 import { partById } from '../rpg/parts';
 import { UNLOCKS, isAvailable, isUnlocked, priceOf, type Unlock } from './career';
 
-/** Regale im Laden. Flights stehen für sich, Spitzen und Schäfte teilen sich eins. */
+/** Regale im Laden. Flights stehen mit ihren Mustern für sich, Spitzen und Schäfte teilen sich eins. */
 export const SHELF_IDS = ['set', 'teil', 'flight', 'outfit', 'geste', 'deko'] as const;
 export type ShelfId = (typeof SHELF_IDS)[number];
 
@@ -31,7 +31,7 @@ type Shopper = Pick<SaveV2, 'career' | 'wallet' | 'rpg' | 'stats' | 'shopSeen'>;
 
 export const shelfOf = (id: string): ShelfId => {
   const [kind, key] = id.split(':');
-  return kind === 'teil' && partById(key)?.kind === 'flight' ? 'flight' : (kind as ShelfId);
+  return kind === 'druck' || (kind === 'teil' && partById(key)?.kind === 'flight') ? 'flight' : (kind as ShelfId);
 };
 
 export const goodOf = (save: Shopper, unlock: Unlock): Good => {

@@ -36,11 +36,18 @@ export async function writeJson() {
     const set = { ...plain, id, ...(look.tip && { tip: { ...plain.tip, shape: look.tip } }), ...(look.shaft && { shaft: { ...plain.shaft, ...look.shaft } }), ...(look.flight && { flight: { ...plain.flight, shape: look.flight } }) };
     return { ...set, kind, plain: plain.id, form: dartForm(set) };
   });
+  const { PRINT_IDS, PRINT_MOTIFS, printColours, printOf } = await load('darts/print.ts');
+  const hex = (rgb) => `#${rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+  const prints = PRINT_IDS.map((id) => {
+    const colors = Object.fromEntries(Object.entries(printColours(printOf(id))).map(([key, rgb]) => [key, hex(rgb)]));
+    const set = { ...plain, id, flight: { shape: 'standard', motif: PRINT_MOTIFS[id], colors } };
+    return { ...set, form: dartForm(set) };
+  });
   const { MEDALS } = await load('album/medals.ts');
   const medals = MEDALS.map(({ id, group, metal, motif }) => ({ id, group, metal, motif }));
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts }, medals }, null, 1));
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts, prints }, medals }, null, 1));
   return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 
@@ -79,7 +86,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (name === 'halle-bar') return [['halle', '--bar']];
     if (name === 'spielhalle-bar') return [['spielhalle', '--bar']];
     if (name === 'einrichtung') return [['room', '--bar', '--einrichtung']];
-    return name === 'dart' && !flags.some((flag) => flag.startsWith('--sets') || flag === '--teile') ? halves : [[name]];
+    return name === 'dart' && !flags.some((flag) => flag.startsWith('--sets') || flag === '--teile' || flag === '--druck') ? halves : [[name]];
   });
   await Promise.all([0, 1].map(async () => {
     while (queue.length > 0) {
@@ -92,5 +99,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const at = join(ROOT, 'public/assets', folder);
     for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
   }
-  if (targets.includes('dart') && !flags.includes('--leiste') && !flags.includes('--teile')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
+  if (targets.includes('dart') && !flags.includes('--leiste') && !flags.includes('--teile') && !flags.includes('--druck')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
 }

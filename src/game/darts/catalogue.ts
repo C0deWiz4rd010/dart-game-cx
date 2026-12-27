@@ -38,6 +38,14 @@ export const BARREL_OUTLINES = {
     [0.031, 0.32], [0.032, 1], [0.0365, 1], [0.037, 1.14], [0.0415, 1.14], [0.042, 1], [0.0465, 1], [0.047, 1.14], [0.0515, 1.14], [0.052, 1], [0.0565, 1], [0.057, 1.14], [0.0615, 1.14],
     [0.062, 1], [0.0665, 1], [0.067, 0.84], [0.0755, 0.8], [0.0785, 0.54]
   ]),
+  keg: barrel([
+    [0.031, 0.32], [0.0325, 0.84], [0.0355, 0.98], [0.036, 1.12], [0.039, 1.14], [0.0395, 1.03], [0.0475, 1.14], [0.048, 1.24], [0.051, 1.24], [0.0515, 1.14],
+    [0.0595, 1.03], [0.06, 1.14], [0.063, 1.12], [0.0635, 0.98], [0.0695, 0.82], [0.0735, 0.55]
+  ]),
+  bauble: barrel([[0.031, 0.32], [0.033, 0.7], [0.037, 1.04], [0.0415, 1.14], [0.046, 1.02], [0.0485, 0.76], [0.0515, 0.96], [0.0565, 1.06], [0.0615, 0.94], [0.0635, 0.72], [0.0665, 0.86], [0.0715, 0.9], [0.0765, 0.72], [0.079, 0.53]]),
+  sceptre: barrel([
+    [0.031, 0.32], [0.0325, 0.9], [0.0345, 1.2], [0.0385, 1.2], [0.0395, 0.98], [0.0415, 0.86], [0.0545, 0.84], [0.0675, 0.84], [0.0695, 0.98], [0.0705, 1.14], [0.0735, 1.14], [0.0745, 0.92], [0.0775, 1.02], [0.0805, 0.9], [0.083, 0.54]
+  ]),
   beam: barrel([[0.031, 0.3], [0.0325, 0.68], [0.036, 0.88], [0.0535, 0.88], [0.054, 0.76], [0.0565, 0.76], [0.057, 0.88], [0.078, 0.8], [0.082, 0.7], [0.084, 0.52]])
 } as const satisfies Record<string, Profile>;
 
@@ -46,7 +54,9 @@ export const SHAFT_SHAPES = {
   waisted: [[0, 0.0026], [0.08, 0.0029], [0.18, 0.0024], [0.85, 0.0022], [1, 0.0028]],
   straight: [[0, 0.0026], [0.06, 0.0027], [0.94, 0.0027], [1, 0.0028]],
   cone: [[0, 0.0026], [0.1, 0.0032], [0.6, 0.0022], [0.9, 0.0021], [1, 0.0028]],
-  ribbed: [[0, 0.0026], [0.1, 0.0029], [0.14, 0.0022], [0.24, 0.0022], [0.28, 0.0028], [0.36, 0.0028], [0.4, 0.0022], [0.5, 0.0022], [0.54, 0.0028], [0.62, 0.0028], [0.66, 0.0022], [0.9, 0.0022], [1, 0.0028]]
+  ribbed: [[0, 0.0026], [0.1, 0.0029], [0.14, 0.0022], [0.24, 0.0022], [0.28, 0.0028], [0.36, 0.0028], [0.4, 0.0022], [0.5, 0.0022], [0.54, 0.0028], [0.62, 0.0028], [0.66, 0.0022], [0.9, 0.0022], [1, 0.0028]],
+  beaded: [[0, 0.0026], [0.08, 0.0021], [0.19, 0.0033], [0.3, 0.0021], [0.41, 0.0033], [0.52, 0.0021], [0.63, 0.0033], [0.74, 0.0021], [0.88, 0.0022], [1, 0.0028]],
+  flared: [[0, 0.0026], [0.1, 0.0023], [0.5, 0.0019], [0.72, 0.0024], [0.88, 0.0037], [0.95, 0.0036], [1, 0.0028]]
 } as const satisfies Record<string, Profile>;
 
 /** Umriss eines Flügels: Länge ab Flightbeginn, Breite ab der Achse. */
@@ -56,15 +66,18 @@ export const FLIGHT_SHAPES = {
   pear: [[0, 0.002], [0.008, 0.0055], [0.017, 0.0115], [0.025, 0.0165], [0.032, 0.0185], [0.038, 0.0175], [0.0425, 0.0125], [0.044, 0.005], [0.044, 0]],
   shield: [[0, 0.002], [0.009, 0.0145], [0.014, 0.018], [0.024, 0.0185], [0.033, 0.016], [0.04, 0.0095], [0.044, 0.002], [0.044, 0]],
   swallow: [[0, 0.002], [0.014, 0.0115], [0.027, 0.0175], [0.044, 0.02], [0.037, 0.0105], [0.033, 0]],
+  bat: [[0, 0.002], [0.009, 0.0135], [0.0155, 0.0195], [0.0215, 0.0152], [0.0275, 0.0192], [0.0335, 0.0142], [0.044, 0.0175], [0.0385, 0]],
+  diamond: [[0, 0.002], [0.0225, 0.0198], [0.044, 0.0028], [0.044, 0]],
   sail: [[0, 0.002], [0.006, 0.0125], [0.013, 0.0175], [0.026, 0.0195], [0.044, 0.0165], [0.041, 0]]
 } as const satisfies Record<string, Profile>;
 
 export type GripPattern = 'ring' | 'knurl' | 'spiral' | 'shark' | 'micro' | 'grooves' | 'smooth';
-export type TipKind = 'classic' | 'needle' | 'grip';
+export type TipKind = 'classic' | 'needle' | 'grip' | 'rings' | 'stepped';
 export type MotifId =
   | 'stripes' | 'rays' | 'waves' | 'lightning' | 'honeycomb' | 'gears' | 'scales'
   | 'flames' | 'stars' | 'crown' | 'leaves' | 'circuit' | 'feather'
-  | 'creature' | 'fireflies' | 'digits' | 'puffs' | 'bite' | 'beams';
+  | 'creature' | 'fireflies' | 'digits' | 'puffs' | 'bite' | 'beams'
+  | 'anchor' | 'hearts' | 'jewels';
 
 export type MaterialId = 'tungsten' | 'brass' | 'blackOxide' | 'titanGold' | 'copper' | 'enamel';
 
@@ -349,6 +362,39 @@ export const DART_SETS: readonly DartSet[] = [
     shaft: { shape: 'cone', lengthMm: 44, color: '#25d7ff' },
     flight: { shape: 'slim', motif: 'beams', colors: { ground: '#120a24', main: '#25d7ff', accent: '#ff2f92' }, glow: 0.9 },
     stats: stats(23, 74, 62, 66, 58)
+  },
+  {
+    id: 'klabauter',
+    name: 'Klabauter',
+    story: 'Aus dem Fass, das bei Sturm als Einziges an Bord blieb. Klopft nachts dreimal.',
+    barrel: { outline: 'keg', surface: { material: 'copper', color: '#8f5a34', metalness: 0.55, roughness: 0.42 } },
+    grip: { pattern: 'ring', surface: BRASS, zones: [[0.0405, 0.0465], [0.0525, 0.0585]] },
+    tip: { shape: 'grip', surface: BLACK_OXIDE },
+    shaft: { shape: 'flared', lengthMm: 38, color: '#0f3b46' },
+    flight: { shape: 'sail', motif: 'anchor', colors: { ground: '#0f3b46', main: '#f0e2bd', accent: '#e07a3a' } },
+    stats: stats(26, 62, 72, 58, 68)
+  },
+  {
+    id: 'lebkuchenherz',
+    name: 'Lebkuchenherz',
+    story: 'Auf der Rückseite steht „Bist a Depp, aber triffst“. Der Zuckerguss hält seit drei Sommern.',
+    barrel: { outline: 'bauble', surface: enamel('#8c4a22') },
+    grip: { pattern: 'spiral', surface: enamel('#fff4e2'), zones: [[0.0385, 0.0455], [0.053, 0.06]] },
+    tip: { shape: 'classic', surface: TITAN_GOLD },
+    shaft: { shape: 'beaded', lengthMm: 40, color: '#d9333f' },
+    flight: { shape: 'pear', motif: 'hearts', colors: { ground: '#fff4e2', main: '#d9333f', accent: '#5aa7d8' } },
+    stats: stats(21, 64, 60, 68, 68)
+  },
+  {
+    id: 'kronjuwel',
+    name: 'Kronjuwel',
+    story: 'Liegt sonst hinter Panzerglas im Kronenpalast. Fass ihn an, solange keiner guckt.',
+    barrel: { outline: 'sceptre', surface: TITAN_GOLD },
+    grip: { pattern: 'shark', surface: enamel('#1c3fa8'), zones: [[0.0435, 0.0665]] },
+    tip: { shape: 'needle', surface: TITAN_GOLD },
+    shaft: { shape: 'waisted', lengthMm: 42, color: '#1c2f7a' },
+    flight: { shape: 'kite', motif: 'jewels', colors: { ground: '#131f54', main: '#e3b34a', accent: '#7fd6ff' } },
+    stats: stats(24, 76, 70, 58, 56)
   }
 ];
 
