@@ -13,18 +13,21 @@ const REST: Partial<Record<ClipId, ClipId>> = {
 export class AnimationController {
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = new Map<ClipId, THREE.AnimationAction>();
+  /** Zweite Fassung eines einmaligen Clips, falls er neu beginnt, während er noch ausklingt. */
+  private readonly twins = new Map<ClipId, THREE.AnimationAction>();
   private active: THREE.AnimationAction | null = null;
+  /**
+   * Gewicht jeder Haltung zu Beginn des Übergangs. Zusammen ergeben sie immer 1, auch wenn ein Übergang den nächsten ablöst.
+   * `crossFadeFrom` von Three.js begänne jedes Mal bei vollem Gewicht, dann springt die Figur.
+   */
+  private fade: { from: Map<THREE.AnimationAction, number>; ms: number; at: number } | null = null;
   current: ClipId | null = null;
 
   constructor(root: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root);
     for (const clip of clips) {
       const id = clip.name as ClipId;
-      if (!CLIPS[id]) continue;
-      const action = this.mixer.clipAction(clip);
-      if (!CLIPS[id].loop) action.setLoop(THREE.LoopOnce, 1);
-      action.clampWhenFinished = true;
-      this.actions.set(id, action);
+      if (CLIPS[id]) this.actions.set(id, this.prepare(id, clip));
     }
     this.mixer.addEventListener('finished', ({ action }) => {
       // Ein gerade ausgeblendeter Wurf endet oft erst mitten in der Reaktion danach.
@@ -35,13 +38,18 @@ export class AnimationController {
   }
 
   play(id: ClipId, { fadeMs = FADE_MS, timeScale = 1 }: PlayOptions = {}): void {
-    const action = this.actions.get(id) ?? this.actions.get('idle');
-    if (!action || (id === this.current && CLIPS[id].loop)) return;
+    if (id === this.current && CLIPS[id].loop) return;
+    const known: ClipId = this.actions.has(id) ? id : 'idle';
+    if (!this.actions.has(known)) return;
     this.current = id;
-    const previous = this.active;
+    const from = this.weights();
+    const action = this.free(known, from);
+    // Eine Schleife, die noch ausklingt, läuft einfach weiter.
+    if (!from.has(action)) action.reset();
     this.active = action;
-    action.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).play();
-    if (previous && previous !== action) action.crossFadeFrom(previous, fadeMs / 1000, false);
+    action.setEffectiveTimeScale(timeScale).play();
+    this.fade = { from, ms: from.size === 0 ? 0 : fadeMs, at: 0 };
+    this.blend(0);
   }
 
   /** Tempo des laufenden Clips, ohne ihn neu zu starten. */
@@ -50,11 +58,54 @@ export class AnimationController {
   }
 
   update(dtMs: number): void {
+    this.blend(dtMs);
     this.mixer.update(dtMs / 1000);
   }
 
   dispose(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
+  }
+
+  private prepare(id: ClipId, clip: THREE.AnimationClip): THREE.AnimationAction {
+    const action = this.mixer.clipAction(clip);
+    if (!CLIPS[id].loop) action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    return action;
+  }
+
+  /** Was gerade zu sehen ist, mit seinem Anteil. */
+  private weights(): Map<THREE.AnimationAction, number> {
+    const all = new Map<THREE.AnimationAction, number>();
+    for (const action of [...(this.fade?.from.keys() ?? []), ...(this.active ? [this.active] : [])]) if (action.weight > 0) all.set(action, action.weight);
+    return all;
+  }
+
+  /** Ein einmaliger Clip, der noch zu sehen ist, darf nicht zurückspringen. Dann beginnt seine zweite Fassung. */
+  private free(id: ClipId, from: Map<THREE.AnimationAction, number>): THREE.AnimationAction {
+    const first = this.actions.get(id)!;
+    if (CLIPS[id].loop || !from.has(first)) return first;
+    let twin = this.twins.get(id);
+    if (!twin) this.twins.set(id, (twin = this.prepare(id, first.getClip().clone())));
+    if (!from.has(twin)) return twin;
+    const weaker = from.get(first)! < from.get(twin)! ? first : twin;
+    from.delete(weaker);
+    return weaker;
+  }
+
+  private blend(dtMs: number): void {
+    const { fade, active } = this;
+    if (!fade || !active) return;
+    fade.at += dtMs;
+    const k = fade.ms <= 0 ? 1 : Math.min(1, fade.at / fade.ms);
+    let others = 0;
+    for (const [action, weight] of fade.from) {
+      if (action === active) continue;
+      if (k >= 1) action.stop().setEffectiveWeight(0);
+      else action.setEffectiveWeight(weight * (1 - k));
+      others += k >= 1 ? 0 : weight * (1 - k);
+    }
+    active.setEffectiveWeight(1 - others);
+    if (k >= 1) this.fade = null;
   }
 }

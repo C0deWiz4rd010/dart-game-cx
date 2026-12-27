@@ -117,6 +117,10 @@ class Glb:
         """clips: Name -> Bilder. Feste Kurven fallen weg, langsame Clips werden mit 15 Bildern je Sekunde gespeichert."""
         from clips import FPS, to_quat
         out = []
+        # Ruhende Knochen haben oft in vielen Clips dieselbe Haltung. Jede liegt nur einmal in der Datei.
+        still_acc, still_data = {}, b""
+        still_view = self.view(b"")
+        zero = self.accessor(np.zeros(1, np.float32), "SCALAR", minmax=True)
         for name, frames in clips.items():
             step = step_for(name)
             keep = list(range(0, len(frames), step))
@@ -150,8 +154,15 @@ class Glb:
             moving = [t for t in tracks if len(t[1]) > 1]
             still = [t for t in tracks if len(t[1]) == 1]
             samplers, channels = [], []
-            zero = self.accessor(np.zeros(1, np.float32), "SCALAR", minmax=True) if still else None
-            for group, t_acc in ((moving, time_acc), (still, zero)):
+            for bone, q in still:
+                pose = np.round(np.clip(q, -1, 1) * 32767).astype(np.int16)
+                key = pose.tobytes()
+                if key not in still_acc:
+                    still_acc[key] = self.accessor(pose, "VEC4", True, view=still_view, offset=len(still_data))
+                    still_data += key
+                samplers.append({"input": zero, "output": still_acc[key]})
+                channels.append({"sampler": len(samplers) - 1, "target": {"node": self.index[bone], "path": "rotation"}})
+            for group, t_acc in ((moving, time_acc),):
                 if not group:
                     continue
                 data = np.concatenate([np.round(np.clip(q, -1, 1) * 32767).astype(np.int16) for _, q in group])
@@ -165,6 +176,9 @@ class Glb:
             samplers.append({"input": time_acc, "output": self.accessor(shift, "VEC3")})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": self.index["hips"], "path": "translation"}})
             out.append({"name": name, "samplers": samplers, "channels": channels})
+        filled = self.json["bufferViews"][self.view(still_data)]
+        self.json["bufferViews"][still_view] = filled
+        self.json["bufferViews"].pop()
         self.json["animations"] = out
 
     def save(self, path):

@@ -20,7 +20,7 @@ import { STAT_BUDGET, throwParams } from '../src/game/throw/dartStats';
 import { settleLanding, type SettledThrow } from '../src/game/throw/settleLanding';
 import { swayAt, swayPhases } from '../src/game/throw/sway';
 import { rpgDe } from '../src/ui/texts/rpg.de';
-import { POLISHES, grown } from '../tools/balance/measureGrowth';
+import { POLISHES, fullBody, grown } from '../tools/balance/measureGrowth';
 import { MAX_BAND, PLAYERS, measureSet } from '../tools/balance/measureSets';
 
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
@@ -142,6 +142,13 @@ describe('Wachstum bleibt im Rahmen', () => {
     const ends = POLISHES.map((polish) => measureSet(grown('stammgast', 1, polish), player, 'normal', 500, 5));
     expect(Math.max(...ends) / plain).toBeLessThan(1.1);
     expect(Math.min(...ends) / plain).toBeGreaterThan(1.015);
+  });
+
+  it.each(PLAYERS.map((player) => [player.id, player] as const))('%s: auch mit Nerven, Ausdauer und der stärksten Eigenart höchstens 10 Prozent', (_, player) => {
+    const plain = measureSet(grown('stammgast', 0), player, 'normal', 1500, 5);
+    const dart = grown('stammgast', 1, ['precision', 'precision', 'forgiveness', 'forgiveness']);
+    const ends = TRAIT_IDS.map((trait) => measureSet(dart, player, 'normal', 1500, 5, fullBody(trait)));
+    expect(Math.max(...ends) / plain).toBeLessThan(1.1);
   });
 
   it('keine Zusammenstellung von Teilen ist überall die beste', () => {

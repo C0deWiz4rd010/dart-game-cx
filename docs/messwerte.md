@@ -184,3 +184,22 @@ Gerechnet aus allen Bildern auf der Grafikkarte, Stufe „Mittel“, nach mehrer
 | Bar | 119 MB | 75 MB | 32 MB |
 
 Texturen, Geometrien und Shader bleiben ab der zweiten Runde gleich.
+
+## Teil 3: RPG, Statistik, Animation und Grafik
+
+Der Plan steht in [plan-teil3.md](plan-teil3.md).
+
+### Wie viel alle Boni zusammen bringen (Schritt A)
+
+`node tools/balance/traits.mjs 2500`, Set „Stammgast“, 501 mit Doppel-Out. Bis Teil 2 zählten in der Messung nur die vier Werte. Jetzt sind Nerven, Ausdauer und Eigenart dabei. Grenze: 10 %.
+
+| Hilfe | schwach | mittel | gut |
+|---|---|---|---|
+| Locker | +3,3 % | +4,7 % | +5,2 % |
+| Normal | +7,5 % | +8,1 % | **+9,9 %** |
+| Profi | +7,8 % | +8,8 % | **+10,0 %** |
+| Ruhig | +2,9 % | +4,2 % | +5,7 % |
+
+Jede Zeile nimmt den stärksten Schliff und die stärkste Eigenart, ist also der äußerste Fall. **Für gute Spieler ist auf „Normal“ und „Profi“ kein Platz mehr.** Neue Kniffe müssen dort etwas Altes ersetzen.
+
+Einzeln auf „Normal“ (schwach / mittel / gut): Nerven 1,2 / 1,4 / 1,1 %, Magnetisch 1,0 / 1,7 / 1,6 %, Schlussakt 0,1 / 0,4 / 0,9 %, Frühstarter −0,1 / 0,5 / 0,5 %, Zweiter Atem 0,2 / 0,4 / 0,3 %, Doppelnase 0,0 / 0,1 / 0,3 %, Bullenauge 0 %. Dauerläufer zeigt hier nichts, weil die Musterspieler am Ring loslassen und nie müde werden.
