@@ -1,7 +1,8 @@
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { dartSetById } from '../../game/darts/catalogue';
 import { ownGear, statSources } from '../../game/rpg/gear';
-import { BRANCHES, MAX_SKILL, TALENTS, canLearn, freePoints, hasTalent, learn, playerLevel, rpgOf, skillLevels, styleOf, type TalentId } from '../../game/rpg/player';
+import { MAX_SKILL, playerLevel, rpgOf, skillLevels, styleOf } from '../../game/rpg/player';
+import { freePoints } from '../../game/rpg/talents';
 import { SKILL_IDS } from '../../game/rpg/state';
 import { AvatarStage } from '../../game/three/AvatarStage';
 import { assetUrl } from '../../game/three/assets';
@@ -17,6 +18,7 @@ import { styleDe } from '../texts/style.de';
 import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
+import { createTalentWall } from './talentWall';
 
 /** Der Pfeil mit den meisten Würfen. */
 const favourite = (app: AppPort): { id: string; darts: number } | null => {
@@ -32,23 +34,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
   const t = rpgDe.sheet;
   let stage: AvatarStage | null = null;
 
-  const talents = (refresh: () => void): HTMLElement => {
-    const rpg = rpgOf(app.save);
-    const { list, branches } = rpgDe.talents;
-    const item = (id: TalentId): HTMLElement => {
-      const [name, text] = list[id];
-      const learned = hasTalent(rpg, id);
-      const open = canLearn(rpg, id);
-      const take = button(rpgDe.talents.learn, () => {
-        app.change((save) => void (save.rpg = learn(rpgOf(save), id)));
-        refresh();
-        screen.el.querySelector<HTMLElement>(`[data-talent="${id}"]`)?.focus({ preventScroll: true });
-      });
-      take.setAttribute('aria-label', `${name}: ${rpgDe.talents.learn}`);
-      return h('li', { class: learned ? 'is-learned' : open ? 'is-open' : undefined, 'data-talent': id, tabindex: '-1' }, h('div', {}, h('strong', {}, name), h('small', {}, text)), learned ? h('span', { class: 'talents__done' }, rpgDe.talents.learned) : open ? take : null);
-    };
-    return h('div', { class: 'talents' }, ...BRANCHES.map((branch) => h('section', { class: `talents__branch talents__branch--${branch}` }, h('h3', {}, branches[branch]), h('ol', {}, ...TALENTS[branch].map(item)))));
-  };
+  const talents = createTalentWall(app);
 
   const screen: FramedScreen = createFrame(
     router,
@@ -68,7 +54,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
           { class: 'stack profile' },
           h('div', { class: 'bio' }, h('h2', {}, save.owner.name), levelBar(playerLevel(rpg))),
           h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL)))), h('p', { class: 'profile__style' }, h('strong', {}, styleDe.title), `: ${style ? `${styleDe.list[style].name}, ${styleDe.list[style].trick}` : styleDe.none}`), button(trainingDe.title, () => router.go('training'))),
-          h('div', {}, h('h3', {}, rpgDe.talents.title), h('p', { class: 'note' }, rpgDe.talents.points(freePoints(rpg))), talents(refresh)),
+          talents(refresh),
           h('div', {}, h('h3', {}, `${t.values}: ${set.name}`), radar({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total }, set.stats), statLens({ now: ownGear(save).stats, before: set.stats, versus: rpgDe.lens.stock, assist: save.owner.assist })),
           h(
             'button',
@@ -85,7 +71,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
       onEnter: () => {
         app.preview(null);
         // Wer einen Punkt frei hat, kommt meist deswegen.
-        if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.parentElement?.scrollIntoView();
+        if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.scrollIntoView();
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
         void stage.show(avatarSpec(avatarOf('owner', app.save.owner.avatar), app.save.owner.handedness));
       },

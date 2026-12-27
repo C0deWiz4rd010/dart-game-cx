@@ -1766,6 +1766,13 @@
   color: var(--brass);
 }
 
+.daily button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 0.4rem;
+}
+
 .daily progress {
   grid-column: 1 / -1;
   width: 100%;
@@ -2815,40 +2822,153 @@
 
 .talents {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-}
-
-.talents h3 {
-  margin: 0 0 0.4rem;
-}
-
-.talents li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 0.6rem;
-  min-height: 56px;
-  padding: 0.45rem 0.7rem;
-  border-left: 4px solid var(--line);
-  border-radius: 10px;
-  background: rgba(8, 26, 19, 0.45);
 }
 
-.talents li:not(.is-learned, .is-open) strong {
-  color: var(--muted);
+.talents h3,
+.talents h4,
+.talents .note {
+  margin: 0;
 }
 
-.talents .is-open {
-  border-color: var(--mint);
+.talents__branch {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.7rem 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--wood);
+  box-shadow: inset 0 0 0 2px rgba(30, 14, 4, 0.5), inset 0 3px 12px rgba(20, 8, 0, 0.55);
 }
 
-.talents .is-learned {
-  border-color: var(--brass);
-  background: rgba(240, 187, 85, 0.16);
+.talents__branch h4 {
+  color: #ffe6bd;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(20, 8, 0, 0.9);
 }
 
-.talents__done {
+/* Der Browser hielte sich beim Umdrehen an einer Rückseite fest, dann spränge die ganze Seite. */
+.screen--profile .screen__body {
+  overflow-anchor: none;
+}
+
+.deckels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.8rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deckel {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  perspective: 700px;
+}
+
+.deckel__disc {
+  position: relative;
+  width: min(100%, 164px);
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.deckel .deckel__disc:is(:hover, :active, :focus-visible) {
+  /* Ein Filter drückte die Rückseite flach, dann stünde die Schrift spiegelverkehrt. */
+  filter: none;
+}
+
+.deckel .deckel__disc:active {
+  transform: scale(0.97);
+}
+
+.deckel.is-flipped .deckel__disc,
+.deckel.is-flipped .deckel__disc:active {
+  transform: rotateY(180deg);
+}
+
+.deckel__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.12rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 62%, rgba(110, 66, 24, 0.28) 63% 65%, transparent 66%), radial-gradient(circle at 35% 30%, #fbefd3, #e9d3a3);
+  box-shadow: 0 3px 7px rgba(20, 8, 0, 0.6), inset 0 0 0 2px #b98d52;
+  color: #42250e;
+  line-height: 1.12;
+  text-align: center;
+  text-shadow: none;
+  backface-visibility: hidden;
+}
+
+.deckel__face:last-child {
+  background: radial-gradient(circle, transparent 62%, rgba(255, 235, 200, 0.2) 63% 65%, transparent 66%), radial-gradient(circle at 35% 30%, #2f6e50, #174331);
+  box-shadow: 0 3px 7px rgba(20, 8, 0, 0.6), inset 0 0 0 2px #0e2a1e;
+  color: #fff3dc;
+  transform: rotateY(180deg);
+}
+
+.deckel__face .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.deckel__face strong {
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  hyphens: auto;
+}
+
+.deckel__face small {
+  color: inherit;
+  font-family: var(--font-body, inherit);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.deckel__face.is-learned {
+  box-shadow: 0 3px 7px rgba(20, 8, 0, 0.6), inset 0 0 0 4px var(--brass);
+}
+
+.deckel__foot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.deckel__foot button {
+  min-height: 44px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.deckel__done,
+.deckel__none {
+  padding: 0.15rem 0.6rem;
+  border-radius: 99px;
+  background: rgba(24, 10, 2, 0.72);
+  color: #ffe6bd;
+  font-size: 0.8rem;
+}
+
+.deckel__done {
   color: var(--brass);
   font-weight: 700;
 }
@@ -3897,7 +4017,9 @@
 
 .errands li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   align-items: center;
   gap: 0.6rem;
   padding: 0.55rem 0.5rem 0.55rem 0.9rem;
@@ -3911,7 +4033,13 @@
   display: block;
 }
 
-.errands li button {
+.errands li button:not(:last-child) {
+  min-height: 44px;
+  padding: 0 0.7rem;
+  font-size: 0.95rem;
+}
+
+.errands li button:last-child {
   min-width: 44px;
   min-height: 44px;
   padding: 0;

@@ -148,7 +148,7 @@ export interface SaveV2 {
   setStats?: Record<string, SetStats>;
   career: CareerState;
   wallet: { coins: number; unlocked: string[] };
-  daily: { day: string; goalId: string; progress: number; done: boolean } | null;
+  daily: { day: string; goalId: string; progress: number; done: boolean; swapped?: boolean } | null;
   achievements: Record<string, string>;
   tuningLog: LegLog[];
   /** Stufen, Training, Talente und Ausbau der Sets, siehe `rpg/state.ts`. Fehlt in älteren Ständen. */
@@ -421,7 +421,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     wallet: { coins: asCount(wallet.coins), unlocked: [...new Set(texts(wallet.unlocked))] },
     daily:
       typeof daily.day === 'string' && typeof daily.goalId === 'string'
-        ? { day: daily.day, goalId: daily.goalId, progress: asCount(daily.progress), done: asBool(daily.done, false) }
+        ? { day: daily.day, goalId: daily.goalId, progress: asCount(daily.progress), done: asBool(daily.done, false), ...(daily.swapped === true && { swapped: true }) }
         : null,
     achievements: asMap(raw.achievements, (v) => (typeof v === 'string' ? v : undefined)),
     tuningLog: asList(raw.tuningLog)

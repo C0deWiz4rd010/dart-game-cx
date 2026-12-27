@@ -13,7 +13,8 @@ import { createRng } from '../src/game/rules/rng';
 import { toScoredDart } from '../src/game/rules/x01';
 import { MAX_STAT, MIN_STAT, NO_TWEAK, dressedSet, TRAIT_EFFECT, gearFor, isGear, lookKey, ownGear, plainGear, statSources, tweakOf, validPolish, withGear } from '../src/game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, partKey, type Parts } from '../src/game/rpg/parts';
-import { FULL_PRACTICE, MAX_LEVEL, MAX_SKILL, PLAYER_LEVELS, SKILL_LEVELS, TALENTS, canLearn, freePoints, learn, playerLevel, practise, rpgOf, skillLevel, talentPoints } from '../src/game/rpg/player';
+import { FULL_PRACTICE, MAX_LEVEL, MAX_SKILL, PLAYER_LEVELS, SKILL_LEVELS, playerLevel, practise, rpgOf, skillLevel } from '../src/game/rpg/player';
+import { PAIRS, TALENT_IDS, canLearn, canRelearn, freePoints, learn, relearn, talentPoints } from '../src/game/rpg/talents';
 import { MAX_SET_LEVEL, SET_LEVELS, polishPoints, setLevel } from '../src/game/rpg/setLevel';
 import { SKILL_IDS, STAT_IDS, TRAIT_IDS, emptyGear, emptyRpg, parseRpg } from '../src/game/rpg/state';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
@@ -225,19 +226,27 @@ describe('Stufen, Übungen und Talente', () => {
     expect(skillLevel({ ...rpg, skills: { ...rpg.skills, auge: 1e4 } }, 'auge')).toBe(MAX_SKILL);
   });
 
-  it('Talente kosten Punkte und kommen der Reihe nach', () => {
+  it('von jedem Paar gibt es eine Seite, und Umlernen dreht sie um', () => {
     const rpg = emptyRpg(PLAYER_LEVELS[5]);
     expect([talentPoints(rpg), freePoints(rpg)]).toEqual([2, 2]);
-    expect(canLearn(rpg, 'trinkgeld')).toBe(false);
     const one = learn(rpg, 'rabatt');
     expect(learn(one, 'rabatt')).toBe(one);
-    const two = learn(one, 'trinkgeld');
-    expect(two.talents).toEqual(['rabatt', 'trinkgeld']);
+    expect(canLearn(one, 'spendierhosen')).toBe(false);
+    const two = learn(one, 'heimspiel');
+    expect([two.talents, freePoints(two)]).toEqual([['rabatt', 'heimspiel'], 0]);
     expect(learn(two, 'tagwerk')).toBe(two);
-    // Am Ende bleiben zwei Talente offen, also muss man wählen.
-    expect(talentPoints(emptyRpg(1e9))).toBe(10);
-    expect(Object.values(TALENTS).flat()).toHaveLength(12);
-    for (const id of Object.values(TALENTS).flat()) expect(rpgDe.talents.list[id]).toHaveLength(2);
+    expect(canRelearn(two, 'tagwerk')).toBe(false);
+    expect(relearn(two, 'spendierhosen').talents).toEqual(['spendierhosen', 'heimspiel']);
+    // Auf der höchsten Stufe reicht es für jeden Deckel einmal.
+    expect(talentPoints(emptyRpg(1e9))).toBe(PAIRS.length);
+    expect(new Set(TALENT_IDS).size).toBe(20);
+    for (const id of TALENT_IDS) expect(rpgDe.talents.list[id]).toHaveLength(2);
+  });
+
+  it('alte Talente bleiben, und wer beide Seiten hat, bekommt einen Punkt zurück', () => {
+    const old = { ...emptyRpg(PLAYER_LEVELS[11]), talents: ['rampensau', 'konfetti', 'turnierkasse', 'heimspiel'] };
+    expect([talentPoints(old), freePoints(old)]).toEqual([4, 1]);
+    expect(canRelearn(old, 'rampensau')).toBe(false);
   });
 
   it('der Rabatt gilt beim Kauf und auf dem Preisschild', () => {

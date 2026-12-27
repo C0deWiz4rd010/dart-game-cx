@@ -2,6 +2,8 @@ import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
 import type { ModeId } from '../flow/modeEngine';
 import { fieldById, type Ring } from '../rules/board';
 import { isInField, type ScoredDart } from '../rules/x01';
+import { rpgOf } from '../rpg/player';
+import { hasTalent } from '../rpg/talents';
 import type { SaveV2 } from '../save/schema';
 
 /** Eine Aufnahme, wie ein Gast sie sieht. */
@@ -29,9 +31,14 @@ export interface ErrandState {
   open: { id: string; n: number }[];
   /** Erledigte Aufträge je Gast. */
   done: Record<string, number>;
+  /** An diesem Tag wurde schon getauscht. */
+  swapped?: string;
 }
 
 export const MAX_ERRANDS = 3;
+type Holder = Pick<SaveV2, 'errands' | 'rpg' | 'stats'>;
+/** Ins Auftragsbuch passt einer mehr. */
+export const errandLimit = (save: Holder): number => MAX_ERRANDS + (hasTalent(rpgOf(save), 'auftragsbuch') ? 1 : 0);
 
 const on = (test: (field: ReturnType<typeof fieldById>) => boolean) => (dart: ScoredDart): boolean => isInField(dart) && test(fieldById(dart.fieldId));
 const ring = (...rings: Ring[]) => on((field) => rings.includes(field.ring));
@@ -88,9 +95,9 @@ export const offerOf = (save: Pick<SaveV2, 'errands'>, who: string): Offer | nul
   return { errand, coins: payOf(errand, times), n: taken ? taken.n : null };
 };
 
-export const isFull = (save: Pick<SaveV2, 'errands'>): boolean => errandsOf(save).open.length >= MAX_ERRANDS;
+export const isFull = (save: Holder): boolean => errandsOf(save).open.length >= errandLimit(save);
 
-export const accept = (save: Pick<SaveV2, 'errands'>, who: string): ErrandState => {
+export const accept = (save: Holder, who: string): ErrandState => {
   const state = errandsOf(save);
   const offer = offerOf(save, who);
   return !offer || offer.n !== null || isFull(save) ? state : { ...state, open: [...state.open, { id: offer.errand.id, n: 0 }] };
@@ -100,6 +107,18 @@ export const accept = (save: Pick<SaveV2, 'errands'>, who: string): ErrandState 
 export const giveBack = (save: Pick<SaveV2, 'errands'>, id: string): ErrandState => {
   const state = errandsOf(save);
   return { ...state, open: state.open.filter((entry) => entry.id !== id) };
+};
+
+/** Mit dem Talent „Umtausch“ einmal am Tag. */
+export const canSwapErrand = (save: Holder, day: string): boolean => hasTalent(rpgOf(save), 'umtausch') && errandsOf(save).swapped !== day;
+/** Derselbe Gast, sein nächster Wunsch. */
+export const swapErrand = (save: Holder, id: string, day: string): ErrandState => {
+  const state = errandsOf(save);
+  const old = errandById(id);
+  if (!old || !canSwapErrand(save, day)) return state;
+  const own = ERRANDS.filter(({ from }) => from === old.from);
+  const next = own[(own.indexOf(old) + 1) % own.length];
+  return { ...state, open: state.open.map((entry) => (entry.id === id ? { id: next.id, n: 0 } : entry)), swapped: day };
 };
 
 // --- Zählen im Match ---------------------------------------------------------
@@ -171,5 +190,5 @@ export const parseErrands = (value: unknown): ErrandState => {
   });
   const done = typeof raw.done === 'object' && raw.done !== null ? (raw.done as Record<string, unknown>) : {};
   const guests = new Set(ERRANDS.map(({ from }) => from));
-  return { open: open.slice(0, MAX_ERRANDS), done: Object.fromEntries(Object.entries(done).filter(([who]) => guests.has(who)).map(([who, n]) => [who, count(n)])) };
+  return { open: open.slice(0, MAX_ERRANDS + 1), ...(typeof raw.swapped === 'string' && raw.swapped.length === 10 && { swapped: raw.swapped }), done: Object.fromEntries(Object.entries(done).filter(([who]) => guests.has(who)).map(([who, n]) => [who, count(n)])) };
 };

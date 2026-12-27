@@ -1,5 +1,6 @@
 import { rivalById } from '../../game/ai/roster';
-import { accept, errandById, errandsOf, giveBack, isFull, offerOf } from '../../game/extras/errands';
+import { accept, canSwapErrand, errandById, errandLimit, errandsOf, giveBack, isFull, offerOf, swapErrand } from '../../game/extras/errands';
+import { localDay } from '../../game/systems/day';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
 import { extrasDe } from '../texts/extras.de';
@@ -23,7 +24,12 @@ export const errandList = (app: AppPort, refresh: () => void): HTMLElement | nul
       }, 'ghost');
       back.setAttribute('aria-label', `${t.back}: ${t.textOf(id)}`);
       back.title = t.back;
-      return [h('li', {}, h('div', {}, h('strong', {}, t.textOf(id)), h('small', {}, `${t.from(rivalById(errand.from).name)}${errand.target > 1 ? ` · ${t.progress(n, errand.target)}` : ''}`)), back)];
+      const swap = canSwapErrand(app.save, localDay()) && button(t.swap, () => {
+        app.change((save) => void (save.errands = swapErrand(save, id, localDay())));
+        refresh();
+      }, 'ghost');
+      if (swap) swap.setAttribute('aria-label', `${t.swap}: ${t.textOf(id)}`);
+      return [h('li', {}, h('div', {}, h('strong', {}, t.textOf(id)), h('small', {}, `${t.from(rivalById(errand.from).name)}${errand.target > 1 ? ` · ${t.progress(n, errand.target)}` : ''}`)), swap, back)];
     }))
   );
 };
@@ -34,7 +40,7 @@ export const errandOffer = (app: AppPort, who: string, again: () => void): { say
   if (!offer) return {};
   const { errand: { id, target }, coins, n } = offer;
   if (n !== null) return { text: t.open(t.textOf(id), n, target) };
-  if (isFull(app.save)) return { text: t.full };
+  if (isFull(app.save)) return { text: t.full(errandLimit(app.save)) };
   return {
     says: t.saysOf(id),
     action: { label: t.offer, text: t.offerText(t.textOf(id), coins), run: () => {

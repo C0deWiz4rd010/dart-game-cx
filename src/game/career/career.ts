@@ -6,7 +6,8 @@ import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
 import { PARTS, partKey } from '../rpg/parts';
-import { FULL_PRACTICE, MAX_LEVEL, XP, hasTalent, playerLevel, priceFor, rpgOf } from '../rpg/player';
+import { FULL_PRACTICE, MAX_LEVEL, XP, playerLevel, rpgOf } from '../rpg/player';
+import { canRelearn, hasTalent, priceFor, relearn, type TalentId } from '../rpg/talents';
 import { setLevel } from '../rpg/setLevel';
 import type { RpgState } from '../rpg/state';
 import { albumOf, cardById, cardFactor, cardOpponent, isCardId, recordOf, withMeeting, type Stage } from '../album/rivals';
@@ -25,17 +26,36 @@ export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
 /** Lohn mit den Talenten des Spielers. */
 export const dailyCoins = (rpg: RpgState): number => COINS.daily + (hasTalent(rpg, 'tagwerk') ? 15 : 0);
 export const cupCoins = (rpg: RpgState): number => COINS.cupWin + (hasTalent(rpg, 'turnierkasse') ? 100 : 0);
-type Earner = Pick<SaveV2, 'rpg' | 'stats' | 'owner'>;
-/** Münzen für einen Sieg, mit Trinkgeld und dem Aufschlag für weniger Wurfhilfe. */
-const tipped = (save: Earner, coins: number): number => Math.round(coins * ASSISTS[save.owner.assist].coins * (hasTalent(rpgOf(save), 'trinkgeld') ? 1.1 : 1));
-const winCoins = (save: Earner, strength: number, factor = 1): number => tipped(save, (COINS.winBase + strength) * factor);
-export const leagueWinCoins = (save: Earner, career: CareerState, step: LeagueStep): number => Math.round(tipped(save, leagueCoins(career, step)) * (hasTalent(rpgOf(save), 'bonusrunde') ? 1.25 : 1));
+type Earner = Pick<SaveV2, 'rpg' | 'stats' | 'owner' | 'chronicle'>;
+
+/** Lohn je weiterem Sieg in Folge, ab dem dritten. */
+const STREAK = { from: 3, coins: 15 } as const;
+const REVENGE = 1.5;
+/** Das letzte Match gegen diese Figur ging verloren. */
+const isRevenge = ({ chronicle }: Earner, vs: string): boolean => {
+  const met = (chronicle?.matches ?? []).filter((note) => note.vs === vs);
+  return met.length > 0 && !met[met.length - 1].won;
+};
+const onStreak = ({ chronicle }: Earner): boolean => {
+  const last = (chronicle?.matches ?? []).filter(({ vs }) => vs !== null).slice(1 - STREAK.from);
+  return last.length === STREAK.from - 1 && last.every(({ won }) => won);
+};
+
+/** Münzen für einen Sieg gegen `vs`, mit den Talenten und dem Aufschlag für weniger Wurfhilfe. */
+const tipped = (save: Earner, coins: number, vs: string): number => {
+  const rpg = rpgOf(save);
+  const share = 1 + (hasTalent(rpg, 'trinkgeld') ? 0.1 : 0) + (hasTalent(rpg, 'auswaertsspiel') ? 0.1 : 0);
+  const revenge = hasTalent(rpg, 'revanche') && isRevenge(save, vs) ? REVENGE : 1;
+  return Math.round(coins * ASSISTS[save.owner.assist].coins * share * revenge) + (hasTalent(rpg, 'lauf') && onStreak(save) ? STREAK.coins : 0);
+};
+const winCoins = (save: Earner, { id, strength }: Pick<Opponent, 'id' | 'strength'>, factor = 1): number => tipped(save, (COINS.winBase + strength) * factor, id);
+export const leagueWinCoins = (save: Earner, career: CareerState, step: LeagueStep): number => Math.round(tipped(save, leagueCoins(career, step), step.rivalId) * (hasTalent(rpgOf(save), 'bonusrunde') ? 1.25 : 1));
 /** Lohn für eine Revanche von der Karte. */
-export const cardCoins = (save: SaveV2, id: string, stage: Stage): number => winCoins(save, cardOpponent(id, stage).strength, cardFactor(recordOf(save, id), stage));
+export const cardCoins = (save: SaveV2, id: string, stage: Stage): number => winCoins(save, cardOpponent(id, stage), cardFactor(recordOf(save, id), stage));
 /** Wie viel ein Sieg in der Leiter noch zählt. Im Turnier gibt es immer alles. */
 export const payFactor = (career: CareerState, { kind, opponent }: CareerMatch): number => (kind === 'ladder' ? wornFactor(ladderWins(career, opponent.id)) : 1);
 /** Lohn für einen Sieg in Leiter und Turnier, ohne den Pokal. */
-export const matchCoins = (save: SaveV2, match: CareerMatch): number => winCoins(save, match.opponent.strength, payFactor(save.career, match));
+export const matchCoins = (save: SaveV2, match: CareerMatch): number => winCoins(save, match.opponent, payFactor(save.career, match));
 const LOG_LENGTH = 50;
 
 // --- Matches ---------------------------------------------------------------
@@ -219,7 +239,9 @@ const roundsOn = ({ round }: RpgState, day: string): number => (round?.day === d
 export const pubRound = (save: SaveV2, day: string): PubRound => {
   const rpg = rpgOf(save);
   const isTop = playerLevel(rpg).level >= MAX_LEVEL;
-  return { price: PUB_ROUND.price + PUB_ROUND.more * roundsOn(rpg, day), xp: isTop ? 0 : PUB_ROUND.xp, drills: isTop ? PUB_ROUND.drills : 0 };
+  const count = roundsOn(rpg, day);
+  const full = PUB_ROUND.price + PUB_ROUND.more * count;
+  return { price: count === 0 && hasTalent(rpg, 'spendierhosen') ? full / 2 : full, xp: isTop ? 0 : PUB_ROUND.xp, drills: isTop ? PUB_ROUND.drills : 0 };
 };
 export const payRound = (save: SaveV2, day: string): SaveV2 => {
   const { price, xp, drills } = pubRound(save, day);
@@ -231,6 +253,13 @@ export const payRound = (save: SaveV2, day: string): SaveV2 => {
     wallet: { ...save.wallet, coins: save.wallet.coins - price },
     rpg: { ...rpg, xp: rpg.xp + xp, round: { day, count: roundsOn(rpg, day) + 1 }, ...(drills > 0 && { practice: { ...today, extra: Math.max(today.extra ?? 0, today.count - FULL_PRACTICE) + drills } }) }
   };
+};
+
+/** Umlernen bei Kalle: Er dreht den Deckel um, du gibst eine Runde aus. */
+export const payRelearn = (save: SaveV2, id: TalentId, day: string): SaveV2 => {
+  if (!canRelearn(rpgOf(save), id)) return save;
+  const paid = payRound(save, day);
+  return paid === save ? save : { ...paid, rpg: relearn(rpgOf(paid), id) };
 };
 
 // --- Buchen ----------------------------------------------------------------

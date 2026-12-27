@@ -10,7 +10,9 @@ import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
-import { freePoints, hasTalent, playerLevel, practise, rpgOf, styleOf } from './rpg/player';
+import { playerLevel, practise, rpgOf, styleOf } from './rpg/player';
+import { freePoints, hasTalent } from './rpg/talents';
+import { applauseFor } from './flow/applause';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
 import { createSlip } from '../ui/hud/slip';
@@ -455,6 +457,7 @@ export class GameApp {
     this.bigThrow = new BigThrow(this.replay, {
       set: () => this.ownDart() as DressedSet,
       clip: () => this.throwClip,
+      keen: () => hasTalent(rpgOf(this.save), 'zeitlupe'),
       ready: () => this.show.isThere && !this.isCalm,
       landed: (point, field) => {
         this.scene.pulseImpact({ kind: 'stuck', field, score: field.score, point });
@@ -1648,6 +1651,11 @@ export class GameApp {
     this.syncHud();
   }
 
+  private applaud(state: MatchState, bot: boolean): void {
+    const level = applauseFor(this.visitResult(state).score, !bot, this.venue === 'halle', rpgOf(this.save));
+    if (level > 0) this.crowd(level);
+  }
+
   private celebrate(kind: MessageKind, own: boolean): void {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
@@ -1718,7 +1726,7 @@ export class GameApp {
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
-        if (this.venue === 'halle' && this.visitResult(state).score >= (hasTalent(rpgOf(this.save), 'heimspiel') ? 80 : 100) && this.visitResult(state).score < 180) this.crowd(bot ? 0.35 : 0.6);
+        this.applaud(state, bot);
         this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));

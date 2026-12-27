@@ -1,5 +1,8 @@
 import { hasMedal, MEDALS } from '../../game/album/medals';
+import { localDay } from '../../game/systems/day';
+import { canSwapGoal, swapGoal } from '../../game/career/dailyGoal';
 import { rpgOf } from '../../game/rpg/player';
+import { hasTalent } from '../../game/rpg/talents';
 import { dailyCoins } from '../../game/career/career';
 import { threeDartAverage } from '../../game/rules/average';
 import type { LegLog } from '../../game/save/schema';
@@ -70,7 +73,7 @@ const trend = (log: readonly LegLog[]): HTMLElement | null => {
 };
 
 /** Das Ziel des Tages mit Fortschritt. Auch auf der Startseite zu sehen. */
-export const dailyCard = (app: AppPort): HTMLElement | null => {
+export const dailyCard = (app: AppPort, refresh: () => void): HTMLElement | null => {
   const daily = dailyView(app.save);
   if (!daily) return null;
   const { text, progress, target, done } = daily;
@@ -80,7 +83,11 @@ export const dailyCard = (app: AppPort): HTMLElement | null => {
     h('h2', {}, careerDe.daily.title),
     h('p', {}, done ? careerDe.daily.done : text),
     h('span', { class: 'daily__value' }, done ? `+${careerDe.coins(dailyCoins(rpgOf(app.save)))}` : careerDe.daily.progress(progress, target)),
-    h('progress', { max: target, value: progress, 'aria-label': careerDe.daily.title })
+    h('progress', { max: target, value: progress, 'aria-label': careerDe.daily.title }),
+    hasTalent(rpgOf(app.save), 'nachschlag') && canSwapGoal(app.save.daily, localDay()) && button(careerDe.daily.swap, () => {
+      app.change((save) => void (save.daily = save.daily && swapGoal(save.daily)));
+      refresh();
+    }, 'ghost')
   );
 };
 
@@ -127,7 +134,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
           'div',
           { class: 'stack' },
           tabs,
-          dailyCard(app),
+          dailyCard(app, refresh),
           errandList(app, refresh),
           ...numbers,
           ...block(t.bests, bestRows(save)),

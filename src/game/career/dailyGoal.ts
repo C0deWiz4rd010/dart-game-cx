@@ -42,6 +42,13 @@ export const goalForDay = (day: string): DailyGoal => {
 /** So weit darf der gespeicherte Tag voraus sein, etwa nach einem Flug nach Westen. Mehr war eine falsch gestellte Uhr. */
 const AHEAD_DAYS = 2;
 
+/** Ein anderes Ziel für heute, einmal am Tag. Der Fortschritt beginnt dabei neu. */
+export const canSwapGoal = (daily: SaveV2['daily'], day: string): boolean => daily !== null && daily.day === day && !daily.done && !daily.swapped;
+export const swapGoal = (daily: DailyState): DailyState => {
+  const at = DAILY_GOALS.findIndex(({ id }) => id === daily.goalId);
+  return { ...daily, goalId: DAILY_GOALS[(at + 3) % DAILY_GOALS.length].id, progress: 0, swapped: true };
+};
+
 /** Vor einem Match aufrufen, nie mittendrin. Eine zurückgestellte Uhr setzt den Fortschritt nicht zurück. */
 export const dailyFor = (daily: SaveV2['daily'], day: string): DailyState =>
   daily && daily.day >= day && daysBetween(daily.day, day) <= AHEAD_DAYS && goalById(daily.goalId) ? daily : { day, goalId: goalForDay(day).id, progress: 0, done: false };

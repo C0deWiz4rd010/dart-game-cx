@@ -17,7 +17,7 @@ export interface Call {
   errand: { id: string; n: number | null; target: number } | null;
 }
 
-type Known = Pick<SaveV2, 'career' | 'errands' | 'stats' | 'tutorialVersion'>;
+type Known = Pick<SaveV2, 'career' | 'errands' | 'rpg' | 'stats' | 'tutorialVersion'>;
 
 /** Wer noch nie richtig gespielt hat, bekommt zuerst das Tutorial angeboten. */
 export const isNewcomer = ({ stats, tutorialVersion }: Pick<SaveV2, 'stats' | 'tutorialVersion'>): boolean => tutorialVersion < 2 && stats.darts < 60;

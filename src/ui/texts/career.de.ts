@@ -118,6 +118,7 @@ export const careerDe = {
     title: 'Tagesziel',
     reached: (coins: number) => `Tagesziel geschafft: +${coins} Münzen`,
     done: 'Geschafft! Morgen wartet das nächste.',
+    swap: 'Neu würfeln',
     progress: (n: number, target: number) => `${n} von ${target}`,
     goals: {
       triples: 'Triff 8 Triples',

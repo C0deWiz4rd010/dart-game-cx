@@ -44,12 +44,12 @@ describe('Aufträge', () => {
 
   it('nimmt höchstens drei an und gibt sie wieder zurück', () => {
     let errands: ErrandState = { open: [], done: {} };
-    for (const who of ['heinz', 'mia', 'kalle', 'bruno']) errands = accept({ errands }, who);
+    for (const who of ['heinz', 'mia', 'kalle', 'bruno']) errands = accept({ ...defaultSave(), errands }, who);
     expect(errands.open).toHaveLength(MAX_ERRANDS);
-    expect(isFull({ errands })).toBe(true);
-    expect(accept({ errands }, 'heinz')).toBe(errands);
+    expect(isFull({ ...defaultSave(), errands })).toBe(true);
+    expect(accept({ ...defaultSave(), errands }, 'heinz')).toBe(errands);
     const { id } = errands.open[0];
-    expect(giveBack({ errands }, id).open.some((entry) => entry.id === id)).toBe(false);
+    expect(giveBack({ ...defaultSave(), errands }, id).open.some((entry) => entry.id === id)).toBe(false);
     expect(offerOf({ errands }, 'dartomat')).toBeNull();
   });
 

@@ -9,6 +9,7 @@ import { isNewcomer } from '../../game/career/calls';
 import { hallGuests } from '../../game/career/hall';
 import { tierReached, type Opponent } from '../../game/career/ladder';
 import type { FigureId } from '../../game/characters/figures';
+import { rpgOf } from '../../game/rpg/player';
 import { PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import { matchTitle } from '../hud/matchView';
 import { h } from '../dom';
@@ -21,6 +22,7 @@ import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { medalDe } from '../texts/medals.de';
 import { news, tally } from '../texts/memory.de';
+import { rpgDe } from '../texts/rpg.de';
 import { quips } from '../texts/quips.de';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
@@ -67,7 +69,7 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 /** Beiname und Bilanz unter dem Namen. */
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
-const guestCard = (id: FigureId, { app, choice, shop, again, wave }: CardContext): BarCard => {
+const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = namesOf(app.save);
   const friendly = (): void => {
@@ -92,7 +94,7 @@ const guestCard = (id: FigureId, { app, choice, shop, again, wave }: CardContext
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
       text: errand.text,
-      extra: [coinChip(save.wallet.coins), dailyCard(app), errandList(app, again)],
+      extra: [coinChip(save.wallet.coins), dailyCard(app, again), errandList(app, again)],
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,
@@ -101,7 +103,8 @@ const guestCard = (id: FigureId, { app, choice, shop, again, wave }: CardContext
         ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barDe.host.round, text: barDe.host.roundText(careerDe.coins(pub.price), pub.xp, pub.drills), run: () => {
           app.change((next) => void Object.assign(next, payRound(next, localDay())));
           wave();
-        } }] : [])
+        } }] : []),
+        ...(rpgOf(save).talents.length > 0 ? [{ label: rpgDe.talents.atKalle, run: () => router.go('profile') }] : [])
       ]
     };
   }

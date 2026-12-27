@@ -14,7 +14,8 @@ import { ARCADE_MODE_IDS } from '../../src/game/flow/modes/arcadeModes';
 import { createMatch, skipToHuman, type FlowDeps, type MatchConfig, type SeatConfig } from '../../src/game/flow/matchFlow';
 import { arcadeModeFormat, botSeat, engineFor, matchConfig } from '../../src/game/flow/matchSetup';
 import { createRng, hashInts } from '../../src/game/rules/rng';
-import { canLearn, learn, playerLevel, practise, rpgOf, skillLevels, TALENTS } from '../../src/game/rpg/player';
+import { playerLevel, practise, rpgOf, skillLevels } from '../../src/game/rpg/player';
+import { TALENT_IDS, canLearn, flipSide, learn } from '../../src/game/rpg/talents';
 import { setLevel } from '../../src/game/rpg/setLevel';
 import { SKILL_IDS } from '../../src/game/rpg/state';
 import { defaultSave, type SaveV2 } from '../../src/game/save/schema';
@@ -107,7 +108,7 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     }
     store.data = settle(store.data, day)?.save ?? store.data;
     earned += store.data.wallet.coins - purse;
-    for (const id of Object.values(TALENTS).flat()) if (canLearn(rpgOf(store.data), id)) store.data = { ...store.data, rpg: learn(rpgOf(store.data), id) };
+    for (const first of TALENT_IDS) for (const id of [LUCRATIVE.includes(first) ? first : flipSide(first)]) if (canLearn(rpgOf(store.data), id)) store.data = { ...store.data, rpg: learn(rpgOf(store.data), id) };
     for (let go = true; go;) {
       const [next] = UNLOCKS.filter(({ price }) => price > 0).map((unlock) => ({ unlock, cost: priceOf(store.data, unlock) })).sort((a, b) => a.cost - b.cost).flatMap(({ unlock }) => buy(store.data, unlock.id) ?? []);
       go = next !== undefined;
@@ -123,6 +124,9 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
 };
 
 /** Verlauf ganzer Karrieren mit den echten Regeln, gemittelt über `count` Spieler. */
+/** Der sparsamste Spieler nimmt immer die Seite, die Münzen bringt. */
+const LUCRATIVE: readonly string[] = ['rabatt', 'tagwerk', 'anschreiben', 'auswaertsspiel', 'rampensau', 'revanche', 'bonusrunde', 'auftragsbuch', 'konfetti', 'langeLeitung'];
+
 export const report = (count: number, sessions = 60) => PLAYERS.map((player) => {
   const all = Array.from({ length: count }, (_, i) => play({ ...defaultSave(), tutorialVersion: 2 }, player, 101 + 977 * i, sessions));
   const mean = (at: number, key: Exclude<keyof Row, 'tier'>): number => all.reduce((sum, rows) => sum + rows[at][key], 0) / count;

@@ -1,6 +1,7 @@
 import { dartSetById } from '../../game/darts/catalogue';
 import { freePolish } from '../../game/rpg/gear';
-import { freePoints, playerLevel, rpgOf } from '../../game/rpg/player';
+import { playerLevel, rpgOf } from '../../game/rpg/player';
+import { freePoints } from '../../game/rpg/talents';
 import { RIVALS } from '../../game/ai/roster';
 import { cupCoins, isCupId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
 import { isNewcomer, pubNews } from '../../game/career/calls';
@@ -164,7 +165,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))
           ),
-          dailyCard(app),
+          dailyCard(app, refresh),
           errandList(app, refresh)
         )
       ];

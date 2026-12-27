@@ -7,11 +7,13 @@ import type { MatchState } from './matchFlow';
 /** Öfter zieht es sich. Einer davon bleibt immer für den Matchdart frei. */
 const PER_MATCH = 2;
 const HIGH_FINISH = 100;
+/** Mit dem Talent „Zeitlupe“ gibt es eine mehr, und schon ab dieser Aufnahme. */
+const KEEN_FROM = 140;
 
 export type BigKind = 'match' | 'oneEighty' | 'highFinish';
 
 /** Ob die eben beendete Aufnahme eine Wiederholung verdient. Nur eigene Würfe, deren letzter Dart steckt. */
-export const bigKind = (state: MatchState): BigKind | null => {
+export const bigKind = (state: MatchState, isKeen = false): BigKind | null => {
   const { seats, seat, stuck, winner, phase, format, outcome, playoff, visitDarts } = state;
   const last = visitDarts[visitDarts.length - 1];
   if (seats[seat].profile !== 'owner' || seats.length < 2 || playoff || !last || last.bounced || stuck.length === 0 || format.mode === 'drill') return null;
@@ -19,6 +21,7 @@ export const bigKind = (state: MatchState): BigKind | null => {
   if (format.mode !== 'x01') return null;
   const points = visitDarts.reduce((sum, dart) => sum + dart.points, 0);
   if (points === 180) return 'oneEighty';
+  if (isKeen && points >= KEEN_FROM) return 'highFinish';
   return outcome?.unitWonBy === seat && points >= HIGH_FINISH ? 'highFinish' : null;
 };
 
@@ -26,6 +29,8 @@ interface Stage {
   set(): DressedSet;
   /** Wurf nach dem eigenen Spielstil. */
   clip(): ThrowClip | undefined;
+  /** Mit dem Talent „Zeitlupe“. */
+  keen(): boolean;
   /** Beide Figuren stehen da und Bewegung ist erwünscht. */
   ready(): boolean;
   started(): void;
@@ -50,13 +55,14 @@ export class BigThrow {
 
   /** Beim Fortsetzen: Was schon zu sehen war, kommt nicht noch einmal. */
   hold(): void {
-    this.shown = PER_MATCH;
+    this.shown = Infinity;
   }
 
   /** Liefert, wie lange die Wiederholung dauert, 0 ohne eine. `then` läuft danach, außer jemand überspringt sie. */
   show(state: MatchState, then?: () => void): number {
-    const kind = bigKind(state);
-    if (!kind || this.shown >= PER_MATCH - (kind === 'match' ? 0 : 1) || !this.stage.ready()) return 0;
+    const isKeen = this.stage.keen();
+    const kind = bigKind(state, isKeen);
+    if (!kind || this.shown >= PER_MATCH + (isKeen ? 1 : 0) - (kind === 'match' ? 0 : 1) || !this.stage.ready()) return 0;
     this.shown += 1;
     this.isMine = true;
     const { stuck, format } = state;

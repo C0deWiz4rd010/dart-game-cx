@@ -1,6 +1,6 @@
 import type { LevelProgress } from '../../game/rpg/setLevel';
 import type { PartKind } from '../../game/rpg/parts';
-import type { BranchId, TalentId } from '../../game/rpg/player';
+import type { BranchId, TalentId } from '../../game/rpg/talents';
 import type { FinishId, SkillId, StatId, TraitId } from '../../game/rpg/state';
 
 /** „3,4 statt 4,0“, ohne Unterschied nur die eine Zahl. */
@@ -142,23 +142,36 @@ export const rpgDe = {
 
   talents: {
     title: 'Talente',
-    points: (n: number) => (n === 0 ? 'Alle drei Stufen gibt es einen Talentpunkt.' : n === 1 ? 'Du hast einen Talentpunkt frei.' : `Du hast ${n} Talentpunkte frei.`),
-    learn: 'Lernen',
+    points: (n: number) => (n === 0 ? 'Alle drei Stufen gibt es einen Talentpunkt. Tipp einen Deckel an, um ihn umzudrehen.' : `${n === 1 ? 'Du hast einen Talentpunkt' : `Du hast ${n} Talentpunkte`} frei. Von jedem Deckel gilt immer nur eine Seite.`),
+    learn: 'Nehmen',
     learned: 'Gelernt',
+    locked: 'Kostet einen Talentpunkt',
+    relearn: (price: number) => `Umlernen: ${price}`,
+    relearnText: 'Kalle dreht den Deckel um, du gibst dafür eine Lokalrunde aus.',
+    flip: (name: string, text: string, back: string) => `${name}: ${text}. Umdrehen zeigt ${back}`,
+    atKalle: 'Talente umlernen',
     branches: { kneipe: 'Kneipe', buehne: 'Bühne', automat: 'Automat' } as Record<BranchId, string>,
     list: {
+      auftragsbuch: ['Auftragsbuch', 'Vier Aufträge zugleich statt drei'],
+      umtausch: ['Umtausch', 'Einmal am Tag einen Auftrag tauschen'],
       rabatt: ['Stammgast-Rabatt', 'Alles kostet 10 % weniger'],
-      trinkgeld: ['Trinkgeld', '10 % mehr Münzen für Siege'],
+      spendierhosen: ['Spendierhosen', 'Die erste Lokalrunde am Tag kostet die Hälfte'],
       tagwerk: ['Tagwerk', '15 Münzen mehr fürs Tagesziel'],
-      anschreiben: ['Anschreiben lassen', 'Noch einmal 10 % weniger'],
-      rampensau: ['Rampensau', '180 und hohe Finishes zahlen anderthalbfach'],
+      nachschlag: ['Neu gewürfelt', 'Einmal am Tag ein anderes Tagesziel'],
+      anschreiben: ['Anschreiben lassen', 'Alles kostet 10 % weniger'],
+      lauf: ['Einen Lauf haben', 'Ab dem dritten Sieg in Folge je 15 Münzen extra'],
+      heimspiel: ['Heimspiel', 'Überall Jubel, schon ab 80 Punkten'],
+      auswaertsspiel: ['Auswärtsspiel', 'Alle jubeln dem Gegner zu, Siege zahlen 10 % mehr'],
       konfetti: ['Konfetti in der Tasche', 'Es regnet überall, wenn du gewinnst'],
+      zeitlupe: ['Zeitlupe', 'Eine Wiederholung mehr, schon ab 140 Punkten'],
+      rampensau: ['Rampensau', 'Lichtshow ab 140, 180 und hohe Finishes zahlen anderthalbfach'],
       turnierkasse: ['Turnierkasse', '100 Münzen mehr für den Pokal'],
-      heimspiel: ['Heimspiel', 'Das Publikum jubelt schon ab 80 Punkten'],
-      bonusrunde: ['Bonusrunde', '25 % mehr Münzen in der Arcade-Liga'],
+      trinkgeld: ['Trinkgeld', '10 % mehr Münzen für Siege'],
+      revanche: ['Revanche', 'Nach einer Niederlage zahlt der nächste Sieg gegen dieselbe Figur anderthalbfach'],
       langeLeitung: ['Lange Leitung', 'Mehr Zeit bei Bombe und Zeitdruck'],
       nachgluehen: ['Nachglühen', 'Lampen zum Merken leuchten länger'],
-      zweiteChance: ['Zweite Chance', 'Im Jackpot bleibt einmal der halbe Topf']
+      zweiteChance: ['Zweite Chance', 'Im Jackpot bleibt einmal der halbe Topf'],
+      bonusrunde: ['Bonusrunde', '25 % mehr Münzen in der Arcade-Liga']
     } as Record<TalentId, readonly [string, string]>
   }
 };

@@ -353,3 +353,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5O | Nerven wirken nur noch halb so stark wie vor Schritt M. Schliffpunkte bleiben unangetastet | Mit Kniff wären gute Spieler sonst über 10 % gekommen | `NERVE` in `rpg/gear.ts` | – |
 | 5P | Jeder Stil hat eine eigene Haltung der Wurfhand, losgelassen wird bei allen an derselben Stelle | Sonst flöge der Dart je nach Stil anders los, und Aussehen darf nichts am Wurf ändern | `MANNERS` in `characters/armPose.ts` | Gefallen dir die vier Haltungen? |
 | 5P | Der Atem bewegt die Hand nur in Ruhe, beim Ausholen lockern sich die Finger so stark, wie die Hand wirklich schwankt | Eine Bewegung, die nicht zum Fadenkreuz passt, führt in die Irre | `FirstPersonArm.livePose` | – |
+| 5Q | Zehn Bierdeckel mit je zwei Talenten, von jedem gilt eine Seite | So entsteht ein eigenes Profil statt dreier Leitern, die am Ende alle gleich aussehen | `rpg/talents.ts`, `ui/screens/talentWall.ts` | Welche Deckel nimmst du nie? Die tausche ich aus |
+| 5Q | Umlernen kostet die Lokalrunde des Tages und dreht genau einen Deckel | Ausprobieren soll billig sein, aber nicht umsonst | `payRelearn` in `career/career.ts` | – |
+| 5Q | Kein Talent verändert den Wurf | Der Platz bis 10 % ist mit Schliff, Eigenarten und Stilen ausgeschöpft | `docs/messwerte.md`, Spielstile | – |

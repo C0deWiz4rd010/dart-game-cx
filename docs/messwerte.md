@@ -239,3 +239,15 @@ Einzeln auf „Normal“ (schwach / mittel / gut), in Klammern ab Set-Stufe 9: Z
 | Rechner | +0,2 % (2,2) | +0,8 % (1,8) | +0,8 % (1,2) |
 
 Kein Stil liegt mehr als 0,6 Punkte vor einem anderen, auf „Profi“ höchstens 0,7. Der stärkste Aufbau mit allem (Schliff, Fertigkeiten, Eigenart, Stil) kommt auf „Normal“ auf +9,3 %, auf „Profi“ auf **+10,0 %**. Damit ist der Rahmen ausgeschöpft: Alles Weitere in Teil 3 darf keine Wurfwerte mehr heben.
+
+## Talente als Paare (Schritt 5Q)
+
+`node tools/balance/career.mjs`, der Spieler nimmt immer die Seite, die Münzen bringt.
+
+| Spieler | Münzen nach 60 Sitzungen, vorher | nachher | Unterschied |
+|---|---|---|---|
+| schwach | 9.292 | 9.414 | +1 % |
+| mittel | 13.476 | 15.581 | +16 % |
+| stark | 21.498 | 23.187 | +8 % |
+
+Gekaufte Stücke, Stufen und Orden bleiben gleich. Der Mehrverdienst landet in Lokalrunden.
