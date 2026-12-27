@@ -1,7 +1,8 @@
 import { BOARD_MM, boardOf, type BoardId } from '../game/rules/board';
 import { svg } from './radar';
 
-const wedge = (i: number, from: number, to: number): string => {
+/** Feld zwischen zwei Radien, `i` zählt ab der 20 im Uhrzeigersinn. */
+export const wedge = (i: number, from: number, to: number): string => {
   const at = (r: number, side: number): string => {
     const a = ((i + side) * Math.PI) / 10;
     return `${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`;

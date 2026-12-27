@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BOARD_MM, fieldAt, wireDistance } from '../src/game/rules/board';
-import { PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry } from '../src/game/three/boardGeometry';
+import { PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry, tintMetal } from '../src/game/three/boardGeometry';
 import { mulberry } from './helpers';
 
 describe('Gezeichnete Scheibe', () => {
@@ -60,5 +60,22 @@ describe('Gezeichnete Scheibe', () => {
     numbers.computeBoundingBox();
     expect(numbers.boundingBox!.max.y * 1000).toBeCloseTo(BOARD_MM.numbers + 20, 3);
     expect(numbers.getAttribute('position').count).toBe(80);
+  });
+});
+
+describe('Metall der Ziffern', () => {
+  it('färbt nur die Ziffer, nicht den Drahtring', () => {
+    const geometry = new THREE.BufferGeometry();
+    // Ziffer 20 oben, Ziffer 6 rechts, Ring rechts.
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.198, 0, 0.198, 0, 0, 0.213, 0, 0], 3));
+    const tones = Array.from({ length: 20 }, () => '#ff0000');
+    tones[0] = '#00ff00';
+    tintMetal(geometry, tones);
+    const colour = geometry.getAttribute('color');
+    expect([colour.getY(0), colour.getX(1), colour.getX(2)]).toEqual([1, 1, expect.closeTo(0.55, 1)]);
+    const again = geometry.getAttribute('color');
+    tintMetal(geometry);
+    expect(geometry.getAttribute('color')).toBe(again);
+    expect(again.getX(0)).toBeCloseTo(again.getX(1));
   });
 });

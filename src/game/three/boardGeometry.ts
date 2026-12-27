@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MISS_FIELD, SEGMENTS, STEEL, segmentAngle, type BoardSpec, type Field } from '../rules/board';
+import { MISS_FIELD, SEGMENTS, STEEL, segmentAngle, segmentIndexAt, type BoardSpec, type Field } from '../rules/board';
 import { MM } from './units';
 
 export interface BoardPalette {
@@ -68,11 +68,36 @@ const colourOf = (field: Field, index: number, palette: BoardPalette): string =>
   }
 };
 
+/** Eigene Farbe für ein Feld, `null` lässt die gewohnte. */
+export type FieldPaint = (field: Field) => string | null;
+
+/** Eisen für Zahlen ohne Stufe, dann Bronze, Silber und Gold. */
+export const NUMBER_METALS = ['#b8bec6', '#ff9a5c', '#ffffff', '#ffc428'] as const;
+const WIRE = '#c3c7cc';
+/** Ab hier liegt der Drahtring, der die Ziffern trägt. */
+const NUMBER_RING = 0.2115;
+
+/** Färbt ein Netz einheitlich, oder jede Ziffer nach ihrem Winkel um die Mitte. `tones` zählt ab der 20 im Uhrzeigersinn. */
+export const tintMetal = (geometry: THREE.BufferGeometry, tones: readonly string[] = [WIRE]): void => {
+  const position = geometry.getAttribute('position');
+  const colours = tones.map((tone) => new THREE.Color(tone));
+  const wire = new THREE.Color(WIRE);
+  const old = geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+  const attribute = old?.count === position.count && old.itemSize === 3 ? old : new THREE.BufferAttribute(new Float32Array(position.count * 3), 3);
+  for (let i = 0; i < position.count; i += 1) {
+    const [x, y] = [position.getX(i), position.getY(i)];
+    const { r, g, b } = tones.length === 1 ? colours[0] : Math.hypot(x, y) > NUMBER_RING ? wire : colours[segmentIndexAt({ x, y })];
+    attribute.setXYZ(i, r, g, b);
+  }
+  attribute.needsUpdate = true;
+  geometry.setAttribute('color', attribute);
+};
+
 /** Farbe eines Feldes, auch ohne Netz. */
 export const fieldColour = (field: Field, palette: BoardPalette): string => colourOf(field, Math.max(SEGMENTS.indexOf(field.segment ?? 0), 0), palette);
 
 /** Vorderseite samt Rand und Seitenwand als ein einziges Netz mit Farben je Ecke. */
-export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic, board: BoardSpec = STEEL): FaceGeometry => {
+export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic, board: BoardSpec = STEEL, paint: FieldPaint = () => null): FaceGeometry => {
   const { mm, fieldAt } = board;
   const positions: number[] = [];
   const normals: number[] = [];
@@ -98,7 +123,7 @@ export const buildFaceGeometry = (palette: BoardPalette = PALETTES.classic, boar
       const centre = segmentAngle(i);
       const mid = (inner + outer) / 2;
       const field = ring === 0 ? fieldAt({ x: 0, y: 0 }) : fieldAt({ x: Math.cos(centre) * mid, y: Math.sin(centre) * mid });
-      colour.set(colourOf(field, i, palette));
+      colour.set(paint(field) ?? colourOf(field, i, palette));
       for (let s = 0; s < ARC_STEPS; s += 1) {
         const a0 = centre + Math.PI / 20 - (s / ARC_STEPS) * (Math.PI / 10);
         const a1 = centre + Math.PI / 20 - ((s + 1) / ARC_STEPS) * (Math.PI / 10);

@@ -3,7 +3,7 @@ import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
-import type { BoardId } from '../game/rules/board';
+import type { BoardId, Field } from '../game/rules/board';
 import type { Pixel } from '../game/bar/TapGesture';
 import type { Steering } from '../game/bar/Stroll';
 import type { DecorId } from '../game/bar/decor';
@@ -53,6 +53,8 @@ export interface AppPort {
   readonly previous: SaveV2 | null;
   /** Holt ihn zurück. Der jetzige wird dabei selbst zu `previous`. */
   goBack(): void;
+  /** Malt die Felder der echten Scheibe im Menü an, ohne Angabe ist sie wieder wie immer. */
+  paintBoard(paint?: (field: Field) => string | null): void;
   /** Stellt einen Gegner hinter das Menü, `null` räumt die Bühne. Ein Karriere-Match bringt seinen Ort mit. */
   preview(who: string | Guise | null, match?: CareerMatch, board?: BoardId): void;
 }

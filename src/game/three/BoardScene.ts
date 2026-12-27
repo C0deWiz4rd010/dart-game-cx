@@ -15,7 +15,7 @@ import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/fli
 import { ArmRack } from './ArmRack';
 import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
-import { PALETTES, SOFT_PALETTES, fieldColour, type PaletteId } from './boardGeometry';
+import { PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
 import { BoardMarks } from './BoardMarks';
 import { DartLayer } from './DartLayer';
@@ -486,6 +486,15 @@ export class BoardScene {
     this.portraitInk?.clearRect(0, 0, this.portrait.width, this.portrait.height);
     this.portraitEmpty = true;
     this.selfDrawn = null;
+  }
+
+  /** Trefferkarte auf der echten Scheibe, `undefined` nimmt sie weg. */
+  paintBoard(paint?: FieldPaint): void {
+    this.board.setPaint(paint);
+  }
+
+  setRanks(ranks: readonly number[]): void {
+    this.board.setRanks(ranks);
   }
 
   setPalette(id: PaletteId): void {

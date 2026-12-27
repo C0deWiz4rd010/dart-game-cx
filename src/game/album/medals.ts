@@ -1,4 +1,5 @@
 import { ARCADE_MODE_IDS } from '../flow/modes/arcadeModes';
+import { NUMBERS, allFields, ranksOf } from '../career/fieldStats';
 import { leagueWins } from '../career/league';
 import { TIERS, tierReached } from '../career/ladder';
 import { DART_SETS } from '../darts/catalogue';
@@ -81,7 +82,10 @@ export const MEDALS: readonly Medal[] = [
   medal('hochgepokert', 'geheim', 'bronze', 'bombe', ({ stats }) => [stats.busts, 50]),
   medal('sparfuchs', 'geheim', 'silber', 'schloss', ({ wallet }) => [wallet.coins, 2000]),
   medal('treu', 'geheim', 'silber', 'herz', (save) => [most(save, ({ darts }) => darts), 5000]),
-  medal('stehauf', 'geheim', 'gold', 'aufwaerts', (save) => [Math.max(0, ...Object.values(albumOf(save).rivals).map(({ comeback = 0 }) => comeback)), 5])
+  medal('stehauf', 'geheim', 'gold', 'aufwaerts', (save) => [Math.max(0, ...Object.values(albumOf(save).rivals).map(({ comeback = 0 }) => comeback)), 5]),
+
+  // Hinten angehängt, damit das Sammelbild der übrigen gleich bleibt.
+  medal('scheibenmeister', 'wurf', 'platin', 'scheibe', ({ fields }) => [ranksOf(allFields(fields)).filter((rank) => rank === 3).length, NUMBERS.length])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

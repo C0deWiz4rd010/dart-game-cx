@@ -3106,6 +3106,90 @@
   fill: rgba(255, 212, 94, 0.75);
 }
 
+/* Trefferkarte */
+.map__board {
+  display: block;
+  width: min(100%, 24rem);
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(#0c0e0d 60%, #1b2320);
+  box-shadow: 0 0 0 3px var(--brass), 0 6px 14px rgba(0, 0, 0, 0.5);
+  touch-action: manipulation;
+}
+
+.map__field {
+  stroke: #06090a;
+  stroke-width: 1.4;
+  cursor: pointer;
+  transition: fill 0.2s;
+}
+
+.map__chosen {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.map:has(input[name='nummer']:focus-visible) .map__chosen {
+  stroke: var(--mint);
+  stroke-width: 6;
+}
+
+.map__number,
+.map__quote {
+  font: 700 19px var(--font-display);
+  text-anchor: middle;
+  dominant-baseline: central;
+  cursor: pointer;
+}
+
+.map__quote {
+  fill: #fff;
+  font-size: 21px;
+}
+
+.map__quote--ink {
+  fill: #1a1206;
+}
+
+.map__number--0 { fill: #a4a8ae; }
+.map__number--1 { fill: #e08a4e; }
+.map__number--2 { fill: #f2f7fd; }
+.map__number--3 { fill: #ffc02e; }
+
+.map__about {
+  display: grid;
+  gap: 0.25rem;
+  min-height: 7.4rem;
+  align-content: start;
+}
+
+.map__about p {
+  margin: 0;
+}
+
+.map__about strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.metal {
+  padding: 0.1rem 0.6rem;
+  border-radius: 99px;
+  background: #4d5257;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.metal--1 { background: linear-gradient(#e59a63, #a75a26); color: #1c0d03; }
+.metal--2 { background: linear-gradient(#fff, #aebac6); color: #14202b; }
+.metal--3 { background: linear-gradient(#ffe08a, #d8940f); color: #2b1808; }
+
 /* Trainingsecke */
 .coach-says {
   display: grid;

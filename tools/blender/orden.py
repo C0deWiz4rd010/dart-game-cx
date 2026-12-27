@@ -119,6 +119,13 @@ def m_bull():
     ring(0.27, 0.02), ring(0.15, 0.02), disc(0.065)
 
 
+def m_scheibe():
+    ring(0.29, 0.026), ring(0.17, 0.016), disc(0.06)
+    for k in range(10):
+        a = math.radians(18 + 36 * k)
+        line([(math.cos(a) * 0.075, math.sin(a) * 0.075), (math.cos(a) * 0.28, math.sin(a) * 0.28)], 0.011)
+
+
 def m_flagge():
     rect(0.035, 0.56, at=(-0.2, -0.01))
     for x in range(4):

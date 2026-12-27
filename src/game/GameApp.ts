@@ -67,6 +67,7 @@ import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
+import { allFields, ranksOf } from './career/fieldStats';
 import { offTarget, withOffset } from './career/grouping';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
@@ -95,6 +96,7 @@ import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
 import { REPLAY, ThrowReplay, replayMs } from './three/ThrowReplay';
+import { fieldsDe } from '../ui/texts/fields.de';
 import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
@@ -383,6 +385,7 @@ export class GameApp {
         const { match } = app;
         return match?.seats[match.seat].profile ?? 'owner';
       },
+      paintBoard: (paint) => this.scene.paintBoard(paint),
       preview: (who, match, board = 'steel') => {
         if (this.runner) return;
         this.showBoard(board);
@@ -1249,12 +1252,19 @@ export class GameApp {
       const daily = booking.dailyDone ? dailyCoins(rpgOf(save)) : 0;
       this.featCoins += booking.coins - daily;
       this.announce(booking.achievements, daily, [
+        ...(booking.ranks.length > 0 ? [fieldsDe.up(booking.ranks)] : []),
         ...(booking.levelUp ? [rpgDe.levelUp(booking.levelUp)] : []),
         ...(booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : [])
       ]);
       Object.assign(save, booking.save);
     });
+    this.showRanks();
     this.recorder = emptied(rec);
+  }
+
+  /** Bronze, Silber und Gold an den Zahlen der Scheibe. */
+  private showRanks(): void {
+    this.scene.setRanks(ranksOf(allFields(this.save.fields)));
   }
 
   /** Ein versteckter Bierdeckel ist gefunden. */
@@ -1436,7 +1446,7 @@ export class GameApp {
   /** Beim Verlassen zählt für das Dart-Set auch die offene Aufnahme. Alles andere holt das Weiterspielen nach. */
   private bookOpenVisit(): void {
     const rec = this.recorder;
-    if (rec && rec.tally.set.darts > 0) this.book({ ...rec, tally: { ...emptied(rec).tally, set: rec.tally.set } });
+    if (rec && rec.tally.set.darts > 0) this.book({ ...rec, tally: { ...emptied(rec).tally, set: rec.tally.set, fields: rec.tally.fields } });
     this.recorder = null;
   }
 
@@ -2101,6 +2111,7 @@ export class GameApp {
     this.applySpace();
     this.input.machine.gain = settings.aimGain;
     this.scene.setPalette(settings.palette);
+    this.showRanks();
     document.documentElement.dataset.palette = settings.palette;
     this.applyThrower();
     // Wechselt die Wurfhand mitten im Match, wechselt auch der Avatar sie.

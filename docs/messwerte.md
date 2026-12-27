@@ -203,3 +203,13 @@ Der Plan steht in [plan-teil3.md](plan-teil3.md).
 Jede Zeile nimmt den stärksten Schliff und die stärkste Eigenart, ist also der äußerste Fall. **Für gute Spieler ist auf „Normal“ und „Profi“ kein Platz mehr.** Neue Kniffe müssen dort etwas Altes ersetzen.
 
 Einzeln auf „Normal“ (schwach / mittel / gut): Nerven 1,2 / 1,4 / 1,1 %, Magnetisch 1,0 / 1,7 / 1,6 %, Schlussakt 0,1 / 0,4 / 0,9 %, Frühstarter −0,1 / 0,5 / 0,5 %, Zweiter Atem 0,2 / 0,4 / 0,3 %, Doppelnase 0,0 / 0,1 / 0,3 %, Bullenauge 0 %. Dauerläufer zeigt hier nichts, weil die Musterspieler am Ring loslassen und nie müde werden.
+
+### Scheibenmeister
+
+Musterspieler auf „Normal“, `node tools/balance/mastery.mjs`. Zahlen je Stufe: Bronze/Silber/Gold von 21.
+
+| Spieler | gezielt, bis alles golden ist | nur 501: 500 Darts | 2.000 Darts | 5.000 Darts |
+|---|---|---|---|---|
+| schwach | 1.701 Darts | 7/2/0 | 19/4/0 | 20/5/3 |
+| mittel | 927 Darts | 7/3/0 | 15/6/2 | 20/9/5 |
+| gut | 496 Darts | 4/3/0 | 14/7/5 | 19/11/7 |

@@ -1,4 +1,5 @@
 import { addDart, addLeg, addVisit, emptySetStats, type SetStats } from '../darts/setStats';
+import { addFieldDart, emptyFields, type FieldStats } from './fieldStats';
 import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
 import { bestKey, hasHeadStart } from '../flow/matchSetup';
 import type { X01State } from '../flow/modes/x01Mode';
@@ -8,6 +9,7 @@ import { isFinishDart } from '../rules/checkout';
 import { applyDart, beginVisit, type ScoredDart } from '../rules/x01';
 import { defaultSave, type LegLog, type LifetimeStats } from '../save/schema';
 import type { TraitId } from '../rpg/state';
+import type { SettledThrow } from '../throw/settleLanding';
 import { goalById } from './dailyGoal';
 
 export const HIGH_FINISH = 100;
@@ -20,6 +22,8 @@ export interface Tally {
   legs: LegLog[];
   /** Für das benutzte Dart-Set, aus allen Modi. */
   set: SetStats;
+  /** Treffer je Feld auf der Scheibe dieses Matches, aus allen Modi. */
+  fields: FieldStats;
   coins: number;
   goalSteps: number;
 }
@@ -52,9 +56,14 @@ export interface Recorder extends RecorderSetup {
   tally: Tally;
 }
 
-const emptyTally = (): Tally => ({ stats: defaultSave().stats, legs: [], set: emptySetStats(), coins: 0, goalSteps: 0 });
+const emptyTally = (): Tally => ({ stats: defaultSave().stats, legs: [], set: emptySetStats(), fields: emptyFields(), coins: 0, goalSteps: 0 });
 
 const withSet = (rec: Recorder, set: SetStats): Recorder => ({ ...rec, tally: { ...rec.tally, set } });
+
+const withDart = (rec: Recorder, dart: SettledThrow): Recorder => ({
+  ...rec,
+  tally: { ...rec.tally, set: addDart(rec.tally.set, dart, rec.board), fields: addFieldDart(rec.tally.fields, dart, rec.board) }
+});
 
 const score = (rec: Recorder, dart: ScoredDart, verdict: ModeVerdict, couldFinish: boolean): Recorder => {
   const bust = verdict.kind === 'bust';
@@ -130,7 +139,7 @@ const apply = (rec: Recorder, effect: FlowEffect): Recorder => {
   const { set } = rec.tally;
   switch (effect.t) {
     case 'dartScored':
-      return effect.seat === rec.seat ? score(withSet(rec, addDart(set, effect.settled, rec.board)), effect.dart, effect.verdict, effect.couldFinish) : rec;
+      return effect.seat === rec.seat ? score(withDart(rec, effect.settled), effect.dart, effect.verdict, effect.couldFinish) : rec;
     case 'visitClosed':
       return effect.seat === rec.seat ? closeVisit(withSet(rec, addVisit(set, effect.score)), effect.score) : rec;
     case 'unitWon':

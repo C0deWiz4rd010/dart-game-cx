@@ -17,6 +17,7 @@ import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
+import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
 import { addStats, type Recorder } from './stats';
 
 export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
@@ -248,34 +249,39 @@ export interface Booking {
   /** Neue Stufe des Spielers und des Dart-Sets, `null` ohne Aufstieg. */
   levelUp: number | null;
   setUp: { set: string; level: number } | null;
+  /** Zahlen der Scheibe, die Bronze, Silber oder Gold geworden sind. */
+  ranks: RankUp[];
   achievements: string[];
 }
 
 /** Überträgt alles seit dem letzten Buchen in den Spielstand, sobald `isDue` es meldet. Danach mit `emptied(rec)` weitermachen. */
 export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
-  const { stats, legs, set, goalSteps } = rec.tally;
+  const { stats, legs, set, fields, goalSteps } = rec.tally;
   const setId = rec.setId ?? dartSetById(save.owner.dart.barrelId).id;
   const rpg = rpgOf(save);
   const old = save.daily;
   const daily = old && old.day === rec.day && old.goalId === rec.goalId ? addProgress(old, goalSteps) : old;
   const dailyDone = daily !== null && daily.done && !old?.done;
   const feats = Math.round(rec.tally.coins * (hasTalent(rpg, 'rampensau') ? 1.5 : 1)) + (rec.trait === 'gluecksbringer' ? LUCKY_COINS * set.legs : 0);
-  const coins = feats + (dailyDone ? dailyCoins(rpg) : 0);
+  const fieldBook: FieldBook = isEmptyFields(fields) ? { ...save.fields } : { ...save.fields, [rec.board.id]: mergeFields(save.fields?.[rec.board.id], fields) };
+  const ranks = rankUps(allFields(save.fields), allFields(fieldBook));
+  const coins = feats + rankCoins(ranks) + (dailyDone ? dailyCoins(rpg) : 0);
   const matches = Object.values(stats.perMode).reduce((sum, { played, won }) => sum + XP.match * played + XP.win * won, 0);
-  const grown: RpgState = { ...rpg, xp: rpg.xp + set.darts + matches + XP.feat * set.count180 + (dailyDone ? XP.daily : 0) };
+  const grown: RpgState = { ...rpg, xp: rpg.xp + set.darts + matches + XP.feat * set.count180 + rankXp(ranks) + (dailyDone ? XP.daily : 0) };
   const merged = mergeSetStats(save.setStats?.[setId] ?? emptySetStats(), set);
   const [before, after] = [setLevel(save.setStats?.[setId]).level, setLevel(merged).level];
   const booked: SaveV2 = {
     ...save,
     stats: addStats(save.stats, stats),
     setStats: { ...save.setStats, [setId]: merged },
+    fields: fieldBook,
     rpg: grown,
     tuningLog: [...save.tuningLog, ...legs].slice(-LOG_LENGTH),
     wallet: { ...save.wallet, coins: save.wallet.coins + coins },
     daily
   };
   const { level } = playerLevel(grown);
-  return { ...withAchievements(booked, rec.day), coins, dailyDone, xp: grown.xp - rpg.xp, levelUp: level > playerLevel(rpg).level ? level : null, setUp: after > before ? { set: setId, level: after } : null };
+  return { ...withAchievements(booked, rec.day), coins, dailyDone, ranks, xp: grown.xp - rpg.xp, levelUp: level > playerLevel(rpg).level ? level : null, setUp: after > before ? { set: setId, level: after } : null };
 };
 
 export interface CareerBooking {

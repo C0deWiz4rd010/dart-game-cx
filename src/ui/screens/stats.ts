@@ -14,6 +14,7 @@ import { albumStart } from './album';
 import { errandList } from './errandCard';
 import { ghostList } from './ghostList';
 import { groupCard } from './groupPicture';
+import { hitMap } from './hitMap';
 import { createFrame, type FramedScreen } from './frame';
 import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
 
@@ -82,9 +83,12 @@ export const dailyCard = (app: AppPort): HTMLElement | null => {
   );
 };
 
+type Tab = keyof typeof t.tabs;
+
 /** Alles, was man bisher geschafft hat. */
-export const createStats = (router: Router, app: AppPort): FramedScreen =>
-  createFrame(
+export const createStats = (router: Router, app: AppPort): FramedScreen => {
+  let tab: Tab = 'overview';
+  return createFrame(
     router,
     'stats',
     t.title,
@@ -102,14 +106,28 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
               trend(save.tuningLog),
               facts(lifetimeRows(save))
             ];
+      const tabs = h(
+        'fieldset',
+        { class: 'tabs' },
+        h('legend', { class: 'sr-only' }, t.title),
+        ...(Object.keys(t.tabs) as Tab[]).map((id) =>
+          h('label', {}, h('input', { type: 'radio', name: 'statistik', value: id, checked: id === tab, onchange: () => {
+            tab = id;
+            app.paintBoard();
+            refresh();
+            document.querySelector<HTMLInputElement>('input[name="statistik"]:checked')?.focus({ preventScroll: true });
+          } }), h('span', {}, t.tabs[id]))
+        )
+      );
+      if (tab === 'throws') return [h('div', { class: 'stack' }, tabs, ...groupCard(save.grouping), save.fields?.steel || save.fields?.soft ? hitMap(app) : h('p', { class: 'note' }, t.empty))];
       return [
         h(
           'div',
           { class: 'stack' },
+          tabs,
           dailyCard(app),
           errandList(app, refresh),
           ...numbers,
-          ...groupCard(save.grouping),
           ...block(t.bests, bestRows(save)),
           ghostList(app),
           ...block(t.modes, modeRows(save)),
@@ -124,5 +142,6 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
         )
       ];
     },
-    { onEnter: () => app.preview(null) }
+    { onEnter: () => app.preview(null), onLeave: () => app.paintBoard() }
   );
+};

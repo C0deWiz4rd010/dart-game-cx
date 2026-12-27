@@ -1,3 +1,4 @@
+import { RANK_XP } from '../src/game/career/fieldStats';
 import { describe, expect, it } from 'vitest';
 import { bookRecord, buy, dailyCoins, priceOf, UNLOCKS } from '../src/game/career/career';
 import { emptied, record, startRecorder } from '../src/game/career/stats';
@@ -262,7 +263,7 @@ describe('Spielstand und Match', () => {
     const booking = bookRecord(save, rec);
     expect(booking.save.setStats?.uhrwerk.darts).toBe(18);
     expect(booking.save.setStats?.stammgast).toBeUndefined();
-    expect(booking).toMatchObject({ xp: 18, setUp: { set: 'uhrwerk', level: 2 } });
+    expect(booking).toMatchObject({ xp: 18 + RANK_XP[0] + RANK_XP[1], ranks: [{ number: 20, rank: 'bronze' }, { number: 20, rank: 'silber' }], setUp: { set: 'uhrwerk', level: 2 } });
     expect(bookRecord(booking.save, emptied(rec)).xp).toBe(0);
     expect(gearFor(booking.save, 'uhrwerk')).toEqual(emptyGear());
   });
