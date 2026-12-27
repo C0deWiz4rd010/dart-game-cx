@@ -150,7 +150,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           h(
             'div',
             { class: 'posters' },
-            tile(careerDe.title, careerDe.tile(career.tier), go('career'), { class: 'tile poster poster--red' }, picture('pokal')),
+            tile(careerDe.title, careerDe.tile(career.tier).replace('meisterschaft', 'meister\u00adschaft'), go('career'), { class: 'tile poster poster--red' }, picture('pokal')),
             tile(t.duo, t.duoText, () => {
               choice.opponent = 'guest';
               router.go('opponents');

@@ -1,0 +1,263 @@
+/* Menüs als Gegenstände: gerenderte Flächen aus tools/blender/flaechen.py. Fehlt ein Bild, bleibt der Verlauf darunter stehen. */
+
+/* Neue Bildschirme fahren kurz herein. */
+.screen__panel {
+  animation: panel-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateY(26px);
+    opacity: 0.4;
+  }
+}
+
+.coins {
+  position: relative;
+}
+
+.coins__fly {
+  position: absolute;
+  left: 0.3rem;
+  animation: coin-in 200ms ease-in both;
+}
+
+.coins__fly:nth-child(2) {
+  --from: -60px, 90px;
+  animation-delay: 20ms;
+}
+
+.coins__fly:nth-child(3) {
+  --from: 14px, 110px;
+  animation-delay: 40ms;
+}
+
+@keyframes coin-in {
+  from {
+    transform: translate(var(--from, -20px, 120px)) scale(1.3);
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+/* --- Holzschilder ------------------------------------------------------------------ */
+:is(.screen--home, .screen--career, .screen--stats, .screen--workshop) :is(button.primary, .tile--primary),
+.screen--home :is(.tile:not(.tile--bar), .rules):not(.poster) {
+  isolation: isolate;
+  text-shadow: 0 1px 2px rgba(30, 6, 0, 0.75);
+}
+
+/* Der Startknopf der Karriere klebt schon am unteren Rand. */
+:is(.screen--home, .screen--career, .screen--stats, .screen--workshop) :is(button.primary:not(.sticky), .tile--primary),
+.screen--home :is(.tile:not(.tile--bar), .rules):not(.poster) {
+  position: relative;
+}
+
+:is(.screen--home, .screen--career, .screen--stats, .screen--workshop) :is(button.primary, .tile--primary)::before,
+.screen--home :is(.tile:not(.tile--bar), .rules):not(.poster)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 17px solid transparent;
+  border-image: var(--sign, var(--schild-rot)) 51 fill / 17px stretch;
+  pointer-events: none;
+}
+
+.screen--home :is(.tile:not(.tile--bar, .tile--primary), .rules):not(.poster) {
+  --sign: var(--schild-holz);
+  --top: #7a4420;
+  --foot: #3a1d0c;
+}
+
+/* Neben den Schrauben bleibt Luft. */
+.screen--home .tile:not(.tile--bar, .poster) {
+  padding-inline: 1.45rem;
+}
+
+.screen--home .tile:not(.tile--bar, .poster) span {
+  color: #ffe9cf;
+}
+
+/* --- Karriere: Aushang auf Kork ------------------------------------------------------ */
+.screen--career .screen__panel {
+  background: linear-gradient(rgba(30, 14, 4, 0.42), rgba(30, 14, 4, 0.1) 5rem) padding-box, var(--flaeche-kork) padding-box 0 0 / 210px, linear-gradient(#7d4f29, #7d4f29) padding-box, var(--wood) border-box;
+}
+
+.screen--career .screen__head h1 {
+  text-shadow: 0 2px 4px rgba(30, 10, 0, 0.8);
+}
+
+.screen--career :is(.steps li, .bio, .cup, .purse) {
+  --text: #38200f;
+  --muted: #5f412c;
+  --line: rgba(58, 33, 21, 0.3);
+  --surface: rgba(255, 252, 240, 0.55);
+  --brass: #8e2019;
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(rgba(255, 250, 235, 0.42), rgba(255, 250, 235, 0.2)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
+  box-shadow: 0 1px 1px rgba(40, 18, 4, 0.5), 0 5px 9px rgba(30, 12, 2, 0.42);
+  color: var(--text);
+}
+
+.screen--career :is(.steps li, .bio, .cup, .purse)::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 11px);
+  width: 22px;
+  height: 22px;
+  background: var(--zwecke) center / contain no-repeat;
+  filter: drop-shadow(2px 4px 2px rgba(30, 12, 2, 0.5));
+  pointer-events: none;
+}
+
+.screen--career .steps {
+  gap: 0.6rem;
+  margin: 0.35rem 0 0.8rem;
+}
+
+.screen--career .steps li {
+  padding: 0.7rem 0.45rem 0.45rem;
+}
+
+.screen--career .steps li:nth-child(1) {
+  rotate: -1.1deg;
+}
+
+.screen--career .steps li:nth-child(2) {
+  rotate: 0.7deg;
+}
+
+.screen--career .steps li:nth-child(3) {
+  rotate: -0.5deg;
+}
+
+.screen--career .steps strong {
+  font-size: clamp(0.78rem, 3.9vw, 1rem);
+}
+
+/* Was noch vor einem liegt, hängt verblasst da. */
+.screen--career .steps .steps__ahead {
+  background-color: #cdbb98;
+  opacity: 0.78;
+}
+
+.screen--career .steps .steps__ahead::before {
+  filter: grayscale(1) drop-shadow(2px 4px 2px rgba(30, 12, 2, 0.5));
+}
+
+.screen--career .steps [aria-current] strong {
+  text-decoration-color: var(--red);
+}
+
+.screen--career .bio {
+  padding: 0.95rem 1rem 0.8rem;
+  rotate: -0.35deg;
+}
+
+.screen--career .cup {
+  padding: 1rem 0.9rem 0.9rem;
+}
+
+.screen--career .cup h2 {
+  margin: 0;
+}
+
+.screen--career .purse {
+  padding: 0.95rem 0.9rem 0.8rem;
+  rotate: 0.3deg;
+}
+
+.screen--career :is(.cup, .purse) button {
+  color: #fff6e2;
+}
+
+.screen--career :is(.cup, .purse) button.ghost {
+  --top: #6b3b1d;
+  --foot: #3a1d0c;
+}
+
+.screen--career .sticky {
+  --under: #54301a;
+}
+
+/* Im Querformat am Handy rücken die Zettel zusammen. */
+@media (max-height: 480px) {
+  .screen--career .steps {
+    margin: 0.2rem 0 0.55rem;
+  }
+
+  .screen--career .steps li {
+    padding: 0.5rem 0.4rem 0.25rem;
+  }
+
+  .screen--career .cup:not(:has(.bracket)) {
+    padding: 0.5rem 0.7rem;
+  }
+}
+
+/* --- Statistik: Kreidetafel ------------------------------------------------------------ */
+.screen--stats .screen__panel {
+  background: linear-gradient(rgba(20, 32, 27, 0.35), rgba(20, 32, 27, 0.35)) padding-box, var(--flaeche-schiefer) padding-box 0 0 / 460px, linear-gradient(#22312b, #22312b) padding-box, var(--wood) border-box;
+}
+
+.screen--stats {
+  --brass: #ffdf8f;
+  --muted: #d3ddd4;
+  --line: rgba(240, 244, 236, 0.42);
+}
+
+.screen--stats :is(h1, h2, h3, .big strong) {
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.28);
+}
+
+.screen--stats .facts div {
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.screen--stats .tabs {
+  border: 1.5px solid var(--line);
+  background: rgba(8, 14, 12, 0.5);
+}
+
+.screen--stats .tabs input:checked + span {
+  background: rgba(255, 250, 235, 0.92);
+  color: #1c2723;
+}
+
+.screen--stats .daily {
+  background: rgba(8, 14, 12, 0.42);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+/* --- Werkstatt: Lederrolle ---------------------------------------------------------------- */
+.screen--workshop .screen__panel {
+  background: linear-gradient(rgba(20, 8, 2, 0.35), rgba(20, 8, 2, 0.35)) padding-box, var(--flaeche-leder) padding-box 0 0 / 230px, linear-gradient(#43210f, #43210f) padding-box, var(--wood) border-box;
+}
+
+.screen--workshop {
+  --muted: #e5cfb2;
+  --surface-raised: #7a4524;
+  --edge: #2a1207;
+  --ink-deep: #241007;
+}
+
+/* Naht am Rand der Rolle */
+.screen--workshop .screen__panel::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed rgba(240, 205, 150, 0.5);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.screen--workshop .sticky {
+  --under: #34190c;
+}

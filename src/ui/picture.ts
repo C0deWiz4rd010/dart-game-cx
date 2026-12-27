@@ -12,6 +12,10 @@ export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}
 /** Für CSS-Variablen. Dort gälte ein relativer Pfad ab der CSS-Datei, im fertigen Spiel also ab dem falschen Ordner. */
 export const pictureCss = (name: string, page = document.baseURI): string => `url("${new URL(pictureUrl(name), page).href}")`;
 
+const SURFACES = ['schild-rot', 'schild-holz', 'flaeche-kork', 'flaeche-schiefer', 'flaeche-leder', 'flaeche-papier', 'zwecke'];
+/** Gerenderte Flächen als CSS-Variablen, siehe styles/things.css. Geladen wird jede erst, wenn sie zu sehen ist. */
+export const paintSurfaces = (): void => SURFACES.forEach((name) => document.documentElement.style.setProperty(`--${name}`, pictureCss(name)));
+
 /** Schmückt nur. Fehlt die Datei, bleibt die Beschriftung stehen. */
 export const picture = (id: PictureId): HTMLImageElement => {
   const image = h('img', { class: 'picture', src: pictureUrl(id), alt: '', width: 112, height: 112, draggable: false });
@@ -19,5 +23,18 @@ export const picture = (id: PictureId): HTMLImageElement => {
   return image;
 };
 
-/** Münzstand mit Bild, vorgelesen als „12 Münzen“. */
-export const coinChip = (coins: number): HTMLElement => h('span', { class: 'coins' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins)));
+/** So lange fliegen neue Münzen ins Schild, wie `coin-in` in styles/things.css. */
+const FLY_MS = 240;
+let lastCoins: number | null = null;
+let gainAt = -Infinity;
+
+/** Münzstand mit Bild, vorgelesen als „12 Münzen“. Ist er gewachsen, fliegen drei Münzen hinein. */
+export const coinChip = (coins: number): HTMLElement => {
+  const now = performance.now();
+  if (lastCoins !== null && coins > lastCoins) gainAt = now;
+  lastCoins = coins;
+  // Baut sich der Bildschirm gleich noch einmal auf, fliegen sie weiter.
+  const more = now - gainAt < FLY_MS;
+  const flying = more ? [0, 1, 2].map(() => Object.assign(picture('muenze'), { className: 'picture coins__fly' })) : [];
+  return h('span', { class: more ? 'coins coins--more' : 'coins' }, ...flying, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins)));
+};

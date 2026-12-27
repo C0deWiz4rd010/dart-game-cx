@@ -489,11 +489,11 @@
   min-height: 52px;
   margin-top: 1rem;
   font-size: 1.35rem;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 4px var(--foot), 0 0 0 0.7rem #11301f, 0 1.3rem 0 0.7rem #11301f;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 4px var(--foot), 0 0 0 0.7rem var(--under, #11301f), 0 1.3rem 0 0.7rem var(--under, #11301f);
 }
 
 .sticky:active:not(:disabled) {
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 1px var(--foot), 0 0 0 0.7rem #11301f, 0 1.3rem 0 0.7rem #11301f;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 1px var(--foot), 0 0 0 0.7rem var(--under, #11301f), 0 1.3rem 0 0.7rem var(--under, #11301f);
 }
 
 /* Gegnerleiste */
@@ -872,7 +872,7 @@
   padding: 0.6rem 1.1rem;
   border: 2px solid var(--brass);
   border-radius: 14px;
-  background: #11301f;
+  background: var(--under, #11301f);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
   text-align: center;
   transform: translateX(-50%);

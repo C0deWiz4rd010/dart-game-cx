@@ -1,6 +1,7 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
 // orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
+// flaechen: Holzschilder und Kacheln für die Menüs
 // edart: der Automat mit der Lochscheibe
 // baender: sechs Armbänder fürs Handgelenk
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar

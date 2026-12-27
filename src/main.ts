@@ -2,10 +2,12 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/screens.css';
+import './styles/things.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';
 import { isMeasuring } from './game/save/SaveStore';
 import { watchLoading } from './ui/loading';
+import { paintSurfaces } from './ui/picture';
 import { de } from './ui/strings.de';
 
 const root = document.querySelector<HTMLDivElement>('#app');
@@ -28,6 +30,7 @@ const start = (host: HTMLElement): GameApp | null => {
 };
 
 watchLoading();
+paintSurfaces();
 
 if (new URLSearchParams(window.location.search).has('vitrine')) {
   void import('./ui/debug/showcase').then(({ openShowcase }) => openShowcase(root));

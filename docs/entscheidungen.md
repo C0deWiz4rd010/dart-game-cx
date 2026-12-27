@@ -379,3 +379,8 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5V | Vor dem Matchdart beugt sich die Halle vor, die Stammgäste sitzen nur still | Sie sitzen mit dem Rücken zur Scheibe an der Theke | `crowdSeat` in `three/Crowd.ts` | – |
 | 5V | Das Publikum bleibt auch auf „Niedrig“ in Bewegung, bei „Weniger Bewegung“ sitzt es still | Es kostet nur einen Zeichenaufruf und kein neues Bild | `BoardScene.moveCrowd` | – |
 | 5V | Fünf Stammgäste ohne Gesicht am Tresen der Match-Kneipe | Man sieht sie nur von hinten, mit Gesicht wären sie teurer als eine echte Figur | `room.py` | Match in der Kneipe |
+| 5W | Holzschild als Bild in neun Teilen hinter dem Knopf, die Schrift bleibt Text | Es passt sich jeder Breite an, die Schrauben bleiben rund | `styles/things.css`, `tools/blender/flaechen.py` | Startseite |
+| 5W | Karriere auf Kork, Statistik auf Schiefer, Werkstatt auf Leder. Alle anderen Menüs bleiben beim grünen Filz | Der Plan sieht erst vier Bildschirme vor, der Rest folgt nach deinem Urteil | `styles/things.css` | Die vier Bildschirme ansehen |
+| 5W | Kacheln laufen durch einen Kreis im vierdimensionalen Rauschen | Nur so passt jede Kante nahtlos | `Look.ring` in `flaechen.py` | – |
+| 5W | Münzen fliegen nur, wenn der Stand seit der letzten Anzeige gewachsen ist | Beim Bezahlen wäre es falsch herum | `coinChip` in `ui/picture.ts` | Match gewinnen, zurück zur Startseite |
+| 5W | Alle Bildschirme fahren in 200 ms herein, bei „Weniger Bewegung“ stehen sie sofort | Der Plan erlaubt höchstens 250 ms | `panel-in` in `styles/things.css` | – |
