@@ -15,10 +15,11 @@ import { face } from './face';
 
 const PICTURES: Record<PlaceId, PictureId> = {
   scheibe: 'scheibe', pokale: 'pokal', orden: 'orden', tafel: 'tafel', koffer: 'pfeile', vitrine: 'laden', spiegel: 'spiegel', musikbox: 'musikbox', tuer: 'tuer',
-  turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter'
+  turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter',
+  steuerrad: 'steuerrad', nebelhorn: 'nebelhorn', fernrohr: 'fernrohr', klabauter: 'klabauter'
 };
 /** Häuser, die es schon gibt. */
-const BUILT: readonly TownId[] = ['kneipe', 'spielhalle', 'halle', 'palast'];
+const BUILT: readonly TownId[] = ['kneipe', 'spielhalle', 'halle', 'palast', 'hafen'];
 /** Köpfe sitzen über dem Punkt am Boden. */
 const HEAD_M = 1;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -160,7 +161,7 @@ export const planCard = ({ app, calls, go, travel }: PlanContext): HTMLElement =
         h('h3', { class: 'plan__name' }, name),
         h('p', {}, text),
         here && h('p', { class: 'plan__wish' }, planDe.here),
-        !isOpen(id) && h('p', { class: 'plan__wish' }, id === 'halle' || id === 'palast' ? planDe.locked[id] : planDe.locked.fog),
+        !isOpen(id) && h('p', { class: 'plan__wish' }, id === 'halle' || id === 'palast' || id === 'hafen' ? planDe.locked[id] : planDe.locked.fog),
         ...wishes.slice(0, 2).map(([who, call]) => h('p', { class: 'plan__wish' }, `${nameOf(app, who)}: ${wishesOf(call)[0]}`)),
         start && h('div', { class: 'plan__go' }, start)
       );

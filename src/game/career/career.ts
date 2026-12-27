@@ -20,7 +20,7 @@ import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
 import type { Practice } from '../ai/practice';
 import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
-import { isSeasonId, seasonMatch, withSeasonDay, type SeasonEnd } from './season';
+import { isAway, isSeasonId, seasonMatch, withSeasonDay, type SeasonEnd } from './season';
 import { chronicleOf, withTally } from './chronicle';
 import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
 import { addStats, type Recorder } from './stats';
@@ -119,10 +119,11 @@ export const nextUp = (career: CareerState): CareerMatch | null => openMatches(c
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
   played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : played.kind === 'feud' ? nextUp(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
 
-/** Jedes Turnier hat seine Bühne. Eine Revanche gegen den Stadtmeister gibt es in der Halle, gegen den Champion im Palast, alles andere in der Kneipe. */
-export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' | 'palast' => {
+/** Jedes Turnier hat seine Bühne. Eine Revanche gegen den Stadtmeister gibt es in der Halle, gegen den Champion im Palast. In der Liga geht es auch auswärts an den Hafen, alles andere in der Kneipe. */
+export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' | 'palast' | 'hafen' => {
   if (match?.cup === 'krone' || (match?.kind === 'card' && match.opponent.baseId === 'kron')) return 'palast';
-  return match && (match.kind === 'cup' || match.opponent.baseId === 'rex') ? 'halle' : 'kneipe';
+  if (match && (match.kind === 'cup' || match.opponent.baseId === 'rex')) return 'halle';
+  return match?.kind === 'season' && isAway(match) ? 'hafen' : 'kneipe';
 };
 
 /** Der Spieler sitzt immer auf Platz 0. */

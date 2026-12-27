@@ -129,6 +129,8 @@ export class BarStage {
   ownName = '';
   /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
   host: CardId | null = null;
+  /** Neigung im Seegang, im Bogenmaß. */
+  roll = 0;
   /** Man steht vor dem Ort oder Gast, zu dem man wollte. */
   onArrive: (id: TargetId) => void = () => undefined;
   /** Ein Fuß setzt auf, eigene Schritte sind lauter. */
@@ -574,6 +576,7 @@ export class BarStage {
     const { x, z } = this.walker.at;
     // Zwischen den Automaten ist es überall gleich laut.
     if (this.site === SITES.spielhalle) return { voices: 1, music: 1 };
+    if (this.site === SITES.hafen) return { voices: THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(z, 0.8, 3.6), 0.8, 3.6, 0.7, 1.5), music: 1 };
     // In der Halle kommt alles vom Publikum vor der Bühne.
     if (this.site !== SITES.kneipe) return { voices: THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(z, 0.5, 3.4), 0.5, 3.4, 1, 1.9), music: 1 };
     const toBox = Math.hypot(x - JUKEBOX.x, z - JUKEBOX.z);
@@ -950,6 +953,7 @@ export class BarStage {
     const { eye, target, showsSelf } = this.look.place(walker.at, this.headY, camera.aspect, dtMs);
     camera.position.set(eye.x, eye.y, eye.z);
     camera.lookAt(target.x, target.y, target.z);
+    camera.rotateZ(this.roll);
     camera.updateMatrixWorld();
     if (this.self) this.self.root.visible = showsSelf;
     this.shadow.visible = showsSelf;

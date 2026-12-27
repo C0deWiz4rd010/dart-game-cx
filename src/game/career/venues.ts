@@ -11,8 +11,8 @@ export const isStage = (site: SiteId): boolean => site === 'halle' || site === '
 /** Welches Turnier auf dieser Bühne läuft. */
 export const cupAt = (site: SiteId): CupKind => (site === 'palast' ? 'krone' : 'stadt');
 
-/** In die Halle kommt man mit der Stadtmeisterschaft, in den Palast nur, wer sie schon gewonnen hat. */
-export const siteOpen = (career: CareerState, site: SiteId): boolean => (site === 'halle' ? tierReached(career, 'stadt') : site === 'palast' ? career.cupsWon > 0 : true);
+/** In die Halle kommt man mit der Stadtmeisterschaft, in den Palast nur, wer sie schon gewonnen hat. An den Hafen nimmt einen erst der Verein mit. */
+export const siteOpen = (career: CareerState, site: SiteId): boolean => (site === 'halle' ? tierReached(career, 'stadt') : site === 'palast' ? career.cupsWon > 0 : site === 'hafen' ? tierReached(career, 'verein') || career.season !== undefined : true);
 
 /** Wer auf einer Bühne steht. In Kneipe und Spielhalle gibt es stattdessen Stammgäste. */
 export const stageGuests = (career: CareerState, site: SiteId): Opponent[] =>

@@ -109,8 +109,8 @@ def wood(name, dark, mid, light, along="x", rough=0.45, planks=None):
     return mat
 
 
-def seams(mat, width, length, gap=0.0045):
-    """Dunkle Fugen zwischen Dielen, die von der Scheibe zur Theke laufen, dazu versetzte Stöße."""
+def seams(mat, width, length, gap=0.0045, axes=(0, 1)):
+    """Dunkle Fugen zwischen Dielen, dazu versetzte Stöße. `axes` sind die Blender-Achsen quer und längs, sonst laufen sie von der Scheibe zur Theke."""
     n, links = nodes_of(mat)
 
     def math_(kind, a, b=None, extra=None):
@@ -127,7 +127,7 @@ def seams(mat, width, length, gap=0.0045):
 
     split = n.new("ShaderNodeSeparateXYZ")
     links.new(position(n, links), split.inputs[0])
-    x, y = split.outputs[0], split.outputs[1]
+    x, y = (split.outputs[axis] for axis in axes)
     across = math_("DIVIDE", x, width)
     white = n.new("ShaderNodeTexWhiteNoise")
     white.noise_dimensions = "1D"
@@ -278,8 +278,8 @@ def hoop(x, y, profile, mat, steps=64, atlas="wand", detail=1.0):
     return keep(ob, atlas, detail)
 
 
-def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y"):
-    """Drehkörper aus (Radius, Höhe). `axis="z"` legt ihn mit der Achse zur Scheibe."""
+def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y", caps=True):
+    """Drehkörper aus (Radius, Höhe), ohne `caps` bleibt er an beiden Enden offen. `axis="z"` legt ihn mit der Achse zur Scheibe."""
     vs, fs = [], []
     for r, h in profile:
         for i in range(steps):
@@ -293,7 +293,7 @@ def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y"):
             a, b = k * steps + i, k * steps + (i + 1) % steps
             fs.append((a, b, b + steps, a + steps))
     for ring, r in ((0, profile[0][0]), (len(profile) - 1, profile[-1][0])):
-        if r > 1e-4:
+        if caps and r > 1e-4:
             fs.append(tuple(ring * steps + i for i in range(steps)))
     ob = c.mesh_object("dreh", vs, fs, M[mat] if isinstance(mat, str) else mat)
     bm = bmesh.new()
@@ -489,25 +489,28 @@ RIVAL = ((-0.8, 1.5, 0.39), (0.06, 1.4, 2.31))
 TARGET = ((0, 1.7, 1.75), (0, 1.73, 0))
 
 
-def split_crowd(whole):
-    """Trennt nach dem Backen das Publikum ab. Nur dieses Netz behält die Verschiebungen für seine Haltungen."""
-    if "gruppe" not in whole.data.attributes:
+def split_loose(whole):
+    """Trennt nach dem Backen ab, was sich im Spiel bewegt: das Publikum und alles, was an der Decke pendelt. Nur das Publikum behält die Verschiebungen für seine Haltungen."""
+    kinds = [(name, layer) for name, layer in (("publikum", "gruppe"), ("pendel", "pendel")) if layer in whole.data.attributes]
+    if not kinds:
         return [whole]
     out = []
-    for k in (0, 1):
+    for mine in (None, *kinds):
         part = whole.copy()
         part.data = whole.data.copy()
-        part.name = part.data.name = whole.name if k == 0 else "publikum"
+        part.name = part.data.name = mine[0] if mine else whole.name
         scene.collection.objects.link(part)
         bm = bmesh.new()
         bm.from_mesh(part.data)
-        layer = bm.faces.layers.int["gruppe"]
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
+        layers = [bm.faces.layers.int[layer] for _, layer in kinds]
+        own = [int(kind == mine) for kind in kinds]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if [f[layer] for layer in layers] != own], context="FACES")
         bm.to_mesh(part.data)
         bm.free()
-        if k == 0:
+        if not mine or mine[0] != "publikum":
             for name in ("_AUF", "_KLATSCH", "_SACK", "_WER"):
-                part.data.attributes.remove(part.data.attributes[name])
+                if name in part.data.attributes:
+                    part.data.attributes.remove(part.data.attributes[name])
         out.append(part)
     # Den Namen trug bis hier noch das Ganze.
     bpy.data.objects.remove(whole)
@@ -571,4 +574,4 @@ def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None, e
     for ob in whole.values():
         ob.data.materials.clear()
         ob.data.materials.append(c.principled("licht", (1, 1, 1)))
-    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*([screens] if screens else []), *(ob for atlas, ob in whole.items() if atlas != "raum"), *split_crowd(whole["raum"])], normals=False)
+    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*([screens] if screens else []), *(ob for atlas, ob in whole.items() if atlas != "raum"), *split_loose(whole["raum"])], normals=False)

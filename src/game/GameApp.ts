@@ -17,7 +17,7 @@ import type { EntranceId } from './rpg/road';
 import type { BandId } from './rpg/road';
 import { adorned, riseOf, withHanded, wornOf } from './rpg/wear';
 import { applauseFor, sighsAt } from './flow/applause';
-import { pubGuests } from './career/calls';
+import { harbourGuests, pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
 import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
@@ -73,7 +73,7 @@ import { transferDe } from '../ui/texts/transfer.de';
 import { onThisDevice } from './save/transfer';
 import { remark } from '../ui/texts/memory.de';
 import { quips } from '../ui/texts/quips.de';
-import { arcadeTalks, hallTalks, pubGameDe, talks } from '../ui/texts/talks.de';
+import { arcadeTalks, hallTalks, harbourTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -165,6 +165,8 @@ import { CornerShow, PHOTO_WAIT_MS } from './cornerShow';
 import { pressureFor } from './career/stage';
 import { PulseShow } from './pulseShow';
 import { pressureDe } from '../ui/texts/pressure.de';
+import { harbourDe } from '../ui/texts/harbour.de';
+import { isSwell, onSwell, swellBegins } from './flow/swell';
 import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
@@ -189,7 +191,7 @@ const CARD_MS = 2200;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
-const FORCE_VENUE = (['halle', 'palast'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
+const FORCE_VENUE = (['halle', 'palast', 'hafen'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
 const STEP_GAIN = 0.55;
@@ -220,6 +222,8 @@ const MIDDLING_MM = 100;
 const FLAP = { x: 0, y: 0.79, z: 0.08 };
 const LOOP = { x: 0.12, y: 1.62, z: 1.9 };
 const LOOP_MS = 620;
+/** So lange wiegt sich die Hafenkneipe, wenn jemand am Steuerrad dreht. */
+const HEAVE_MS = 7500;
 
 /** Wer auf diesem Platz sitzt: man selbst oder das Gegenüber, also Gegner oder Gast. */
 const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].profile === 'owner' ? 'self' : 'rival');
@@ -354,7 +358,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
-        void this.unlessOpen(() => this.withRival(this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId));
+        void this.unlessOpen(() => this.withRival(match && venueOf(match) !== this.site ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId));
       },
       playLeague: (stepId) => {
         const step = LEAGUE.find(({ id }) => id === stepId);
@@ -402,6 +406,16 @@ export class GameApp {
           const site = this.site === 'palast' ? 'palast' : 'halle';
           this.change((save) => void (save.career = startCup(save.career, cupAt(site))));
           this.travel(site);
+        },
+        heave: () => {
+          this.scene.heave(HEAVE_MS);
+          this.audio.play('creak', { gain: 0.9 });
+          this.clock.after(1700, () => this.audio.play('creak', { gain: 0.6, rate: 0.85, pan: 0.5 }));
+        },
+        toot: () => {
+          this.audio.play('horn', { gain: 0.9 });
+          // Draußen antwortet ein Schiff.
+          this.clock.after(3100, () => this.site === 'hafen' && this.audio.play('horn', { gain: 0.16, rate: 0.8, pan: 0.7 }));
         },
         wave: () => {
           this.scene.bar.wave();
@@ -625,9 +639,10 @@ export class GameApp {
       ...(hasTalent(rpg, 'nachgluehen') && { glow: true as const }),
       ...(hasTalent(rpg, 'zweiteChance') && { second: true as const })
     };
-    const { perks: _old, pressure: _was, ...bare } = format;
+    const { perks: _old, pressure: _was, swell: _sea, ...bare } = format;
     const pressure = pressureFor(this.save, matchOf(this.save, cfg.matchId), format, seats);
-    const plain: MatchFormat = { ...bare, ...(pressure && { pressure }) };
+    // Der Ort steht schon fest, wenn das Match beginnt. Danach bleibt der Seegang Teil des Matches, auch nach dem Fortsetzen.
+    const plain: MatchFormat = { ...bare, ...(pressure && { pressure }), ...(this.venue === 'hafen' && !isTraining(format.mode) && { swell: true as const }) };
     const alone = seats.filter(({ profile }) => profile !== null).length === 1;
     return { ...cfg, seats, format: alone && !format.fair && Object.keys(perks).length > 0 ? { ...plain, perks } : plain };
   }
@@ -658,7 +673,7 @@ export class GameApp {
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
     const tweak = tweakOf(gear, this.momentAt(match, aim, strain?.finishing ?? this.isFinishing(match)));
-    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(underPressure(tweak, this.feltIn(match)), this.boostAt(match, aim));
+    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(onSwell(underPressure(tweak, this.feltIn(match)), match, this.thrower.assist), this.boostAt(match, aim));
   }
 
   /** Druck auf den, der hier gerade wirft, 0 bis 1. Wird in jedem Bild gebraucht, darum gemerkt. */
@@ -1091,7 +1106,7 @@ export class GameApp {
   }
 
   private barCall(): BarCall {
-    return isStage(this.site) ? this.stageCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
+    return isStage(this.site) ? this.stageCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.site === 'hafen' ? this.harbourCall() : this.pubCall();
   }
 
   /** So viele Gäste sind auf diesem Gerät zu sehen, ohne Kalle oder Lotte. */
@@ -1124,6 +1139,15 @@ export class GameApp {
     return {
       guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
+    };
+  }
+
+  /** Bei Enno sitzt, wer am Hafen verkehrt, und wer am nächsten Spieltag dort wartet. */
+  private harbourCall(): BarCall {
+    const guests = this.seat('hafen', harbourGuests(this.save));
+    this.seated.hafen = guests;
+    return {
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), host: this.look('enno'), talks: harbourTalks, ...this.greeters(['enno', ...guests]), game: null, honours: null, medals: [], finds: [], decor: [], cup: null, scores: null
     };
   }
 
@@ -1960,12 +1984,20 @@ export class GameApp {
     if (text) this.messages.push({ kind: 'strain', text, sub: pressureDe.rising }, this.clock.nowMs);
   }
 
+  /** Eine Welle rollt heran. Das Holz knarrt, und einmal je Runde steht es auch da. */
+  private tellSwell(): void {
+    this.messages.push({ kind: 'strain', text: harbourDe.swell, sub: harbourDe.swellSub }, this.clock.nowMs);
+    this.audio.play('creak', { gain: 0.8 });
+    this.clock.after(2300, () => this.scene.swell && this.audio.play('creak', { gain: 0.5, rate: 0.82, pan: -0.5 }));
+  }
+
   private onPhase(state: MatchState, bot: boolean): void {
     const { hud } = this.ui;
     this.pace(null);
     this.bigThrow.stop();
     this.setMood();
     if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
+    if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase) && swellBegins(state)) this.tellSwell();
     if (state.dartInVisit === 0 && state.phase === 'aiming' && !bot) this.tellPulse(state);
     if (state.phase === 'unitEnd' || state.phase === 'result') this.scene.stage.glow();
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
@@ -2651,7 +2683,7 @@ export class GameApp {
     this.ui.setHand(this.save.owner.handedness);
   }
 
-  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle` und `?palast` zeigen diese Orte immer. */
+  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle`, `?palast` und `?hafen` zeigen diese Orte immer. */
   private setVenue(match: CareerMatch | null, board: BoardId): void {
     const { current } = this.ui.router;
     // Ein freies Spiel findet dort statt, wo man gerade ist.
@@ -2667,6 +2699,9 @@ export class GameApp {
     const phase = this.match?.phase;
     const mood = this.ui.router.current !== 'match' ? 'menu' : phase && ['intro', 'unitEnd', 'result'].includes(phase) ? 'show' : 'play';
     this.ambience.set(this.venue, mood, this.save.settings.music);
+    if (this.venue === 'hafen') this.audio.prepareHarbour();
+    // Nur solange gespielt wird: Beim Ergebnis steht der Boden wieder still.
+    this.scene.swell = mood === 'play' && this.match !== null && isSwell(this.match);
   }
 
   /** Zwischen zwei Zügen, damit sich das Bild nie beim Zielen ändert. */
@@ -2700,7 +2735,7 @@ export class GameApp {
       this.clock.after(650, () => this.audio.play('arcadeTurn', { gain: 0.35 * level, rate: 0.8, pan: -0.8 }));
       this.clock.after(1150, () => this.audio.play('arcadeTurn', { gain: 0.3 * level, rate: 1.25, pan: 0.8 }));
     }
-    if (this.venue === 'kneipe') this.scene.cheer(level);
+    if (this.venue === 'kneipe' || this.venue === 'hafen') this.scene.cheer(level);
     if (!this.isArena) return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));

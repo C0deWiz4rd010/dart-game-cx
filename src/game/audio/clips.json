@@ -29,5 +29,15 @@
     "lead": 0.15,
     "period": 32,
     "rate": 22050
+  },
+  "shanty": {
+    "lead": 0.15,
+    "period": 43.636333,
+    "rate": 24000
+  },
+  "meer": {
+    "lead": 0.15,
+    "period": 32,
+    "rate": 22050
   }
 }

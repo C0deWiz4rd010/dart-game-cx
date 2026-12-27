@@ -772,6 +772,66 @@ def publikum():
     return (0, 0, -0.06), 2.1
 
 
+def steuerrad():
+    """Steuerrad mit acht Speichen und Messingnabe."""
+    ring = [(0.62 * math.cos(t), 0, 0.62 * math.sin(t)) for t in np.linspace(0, 2 * np.pi, 33)[:-1]]
+    tube(ring, 0.085, "wood", True)
+    tube([(x * 0.95, -0.075, z * 0.95) for x, _, z in ring], 0.022, "brass", True)
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        c, s = math.cos(a), math.sin(a)
+        lathe([(0, 0), (0.045, 0.02), (0.035, 0.3), (0.055, 0.42), (0.045, 0.62), (0.036, 0.74), (0.062, 0.84), (0.05, 0.96), (0, 0.98)], "wood" if k else "red", 24, turn=(0, math.degrees(math.pi / 2 - a), 0))
+        lathe([(0, -0.02), (0.022, -0.02), (0.022, 0.02), (0, 0.02)], "gold", 16, at=(0.62 * c, -0.1, 0.62 * s), turn=(90, 0, 0))
+    lathe([(0, -0.1), (0.17, -0.1), (0.19, -0.05), (0.19, 0.08), (0.1, 0.13), (0, 0.15)], "brass", 48, turn=(90, 0, 0))
+    lathe([(0, 0), (0.07, 0), (0.05, 0.05), (0, 0.06)], "gold", 32, at=(0, -0.14, 0), turn=(90, 0, 0))
+    return (0, 0, 0), 2.15
+
+
+def nebelhorn():
+    """Messinghorn mit Zugleine, daneben die Schallwellen."""
+    lathe([(0, 0), (0.09, 0), (0.1, 0.05), (0.07, 0.1), (0.075, 0.5), (0.12, 0.85), (0.25, 1.12), (0.42, 1.24), (0.44, 1.26), (0.4, 1.25), (0.22, 1.1), (0.08, 0.85), (0, 0.8)], "brass", 64, at=(-0.72, 0, -0.12), turn=(0, 72, 0))
+    lathe([(0, 0), (0.17, 0), (0.19, 0.04), (0.19, 0.3), (0.17, 0.34), (0, 0.34)], "red", 48, at=(-0.62, 0, -0.42))
+    lathe([(0, 0), (0.24, 0), (0.24, 0.06), (0, 0.06)], "darkwood", 48, at=(-0.62, 0, -0.5))
+    tube([(-0.62, -0.02, -0.52), (-0.6, -0.04, -0.68), (-0.64, -0.03, -0.8)], 0.018, "cream")
+    lathe([(0, 0), (0.05, 0.02), (0.055, 0.08), (0.02, 0.13), (0, 0.13)], "wood", 24, at=(-0.64, -0.03, -0.92))
+    for k, r in enumerate((0.42, 0.64, 0.86)):
+        tube([(0.3 + r * math.cos(t), 0, 0.2 + r * math.sin(t)) for t in np.linspace(-0.55 + 0.3, 0.55 + 0.3, 9)], 0.036 - k * 0.006, "cream")
+    return (0.16, 0, 0.0), 2.2
+
+
+def fernrohr():
+    """Ausgezogenes Fernrohr auf drei Beinen."""
+    for x, y in ((-0.5, -0.1), (0.42, -0.25), (0.05, 0.35)):
+        tube([(0, 0, 0.05), (x * 0.5, y * 0.5, -0.4), (x, y, -0.88)], 0.036, "wood")
+    lathe([(0, 0), (0.09, 0), (0.1, 0.06), (0.06, 0.13), (0, 0.14)], "gold", 32, at=(0, 0, 0))
+    spec = [(-0.92, 0.09, "gold"), (-0.86, 0.075, "darkwood"), (-0.4, 0.11, "gold"), (-0.33, 0.1, "darkwood"), (0.2, 0.145, "gold"), (0.28, 0.13, "darkwood"), (0.74, 0.17, "gold"), (0.88, 0.17, None)]
+    before = set(bpy.data.objects)
+    for (a, r, look), (b, _, _) in zip(spec, spec[1:]):
+        lathe([(0, a), (r, a), (r, b), (0, b)], look, 48, turn=(0, 90, 0))
+    lathe([(0, 0), (0.13, 0), (0.1, 0.03), (0, 0.045)], "blue", 40, at=(0.88, 0, 0), turn=(0, 90, 0))
+    move = Matrix.Translation((0, 0, 0.27)) @ Euler((0, math.radians(-20), math.radians(-16))).to_matrix().to_4x4()
+    for ob in set(bpy.data.objects) - before:
+        ob.matrix_world = move @ ob.matrix_world
+    return (0, 0, -0.05), 2.05
+
+
+def klabauter():
+    """Der Hausgeist: Südwester, rote Nase, weißer Bart."""
+    MATS["oelzeug"] = principled("oelzeug", srgb("#f2b21a"), 0.35)
+    MATS["haut"] = principled("haut", srgb("#e8a878"), 0.6)
+    lathe([(0, -0.95), (0.62, -0.95), (0.66, -0.8), (0.5, -0.4), (0.3, -0.18), (0, -0.15)], "oelzeug", 64)
+    lathe([(0, -0.44), (0.22, -0.4), (0.42, -0.18), (0.44, 0.06), (0.34, 0.3), (0, 0.42)], "haut", 64)
+    for x, z, r in ((0, -0.36, 0.3), (-0.24, -0.2, 0.2), (0.24, -0.2, 0.2), (0, -0.62, 0.17)):
+        lathe([(r * math.sin(t), -r * math.cos(t)) for t in np.linspace(0, np.pi, 17)], "cream", 32, at=(x, -0.27, z))
+    lathe([(0.13 * math.sin(t), -0.13 * math.cos(t)) for t in np.linspace(0, np.pi, 17)], "red", 32, at=(0, -0.5, 0.0))
+    for s in (-1, 1):
+        lathe([(0.085 * math.sin(t), -0.085 * math.cos(t)) for t in np.linspace(0, np.pi, 13)], "cream", 24, at=(s * 0.17, -0.4, 0.16))
+        lathe([(0.04 * math.sin(t), -0.04 * math.cos(t)) for t in np.linspace(0, np.pi, 13)], "ink", 24, at=(s * 0.16, -0.475, 0.16))
+    lathe([(0.78, 0.2), (0.74, 0.24), (0.46, 0.33), (0.42, 0.5), (0.36, 0.64), (0.24, 0.73), (0.1, 0.77), (0, 0.78)], "oelzeug", 64, turn=(-8, 6, 0))
+    lathe([(0.78, 0.2), (0.45, 0.28), (0, 0.29)], "oelzeug", 64, turn=(-8, 6, 0))
+    return (0, 0, -0.08), 2.0
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -790,7 +850,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

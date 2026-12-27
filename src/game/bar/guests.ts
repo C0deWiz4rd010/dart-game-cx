@@ -57,9 +57,12 @@ export const PLACES: readonly Place[] = [
 
 const REGULARS: readonly FigureId[] = ['heinz', 'mia', 'bruno', 'selma', 'rex'];
 
+/** Wer am Hafen verkehrt. Enno steht dort selbst hinter dem Tresen. */
+export const HARBOUR_REGULARS: readonly FigureId[] = ['willi', 'pia', 'joerg', 'gerda', 'paul', 'uwe'];
+
 /** Wer heute da ist. `day` zählt gespielte Partien: Nach jeder wechselt einer. `wanted` ist auf jeden Fall dabei, etwa der nächste Gegner der Karriere, danach `last`, der letzte Gegner. */
-export const guestsOf = (day: number, wanted: FigureId | null = null, last: string | null = null): FigureId[] => {
-  const turn = REGULARS.map((_, i) => REGULARS[(i + day) % REGULARS.length]);
+export const guestsOf = (day: number, wanted: FigureId | null = null, last: string | null = null, regulars = REGULARS): FigureId[] => {
+  const turn = regulars.map((_, i) => regulars[(i + day) % regulars.length]);
   const others = turn.filter((id) => id !== wanted).sort((a, b) => Number(b === last) - Number(a === last));
   return (wanted && wanted !== 'kalle' ? [wanted, ...others] : others).slice(0, PLACES.length);
 };

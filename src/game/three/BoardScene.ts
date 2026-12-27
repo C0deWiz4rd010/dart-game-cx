@@ -381,11 +381,26 @@ export class BoardScene {
     else if (!this.options.reducedMotion) this.confetti.start(resolveQuality(this.options.quality) === 'low' ? 0.45 : 1);
   }
 
+  /** Der Boden wiegt sich, solange `swell` gesetzt ist. */
+  swell = false;
+  private heaveMs = 0;
+
+  /** Eine einzelne Welle, wenn jemand am Steuerrad dreht. */
+  heave(ms: number): void {
+    this.heaveMs = ms;
+  }
+
+  private get roll(): number {
+    return this.room?.sea?.roll ?? 0;
+  }
+
   private moveCrowd(dtMs: number): void {
     // Bei wenig Bewegung stehen Lampen und Bildschirme still, auch wenn mitten im Jubel umgeschaltet wurde.
     const { reducedMotion, quality } = this.options;
     const cheer = reducedMotion ? 0 : this.cheerLevel * Math.min(1, this.cheerMs / 900);
     this.room?.animate(reducedMotion ? 0 : dtMs, cheer);
+    this.room?.sea?.update(dtMs, this.swell || this.heaveMs > 0, reducedMotion);
+    this.heaveMs = Math.max(this.heaveMs - dtMs, 0);
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
     this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe')));
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
@@ -512,6 +527,8 @@ export class BoardScene {
   private placeCamera(push = 0): void {
     this.camera.position.set(AIM_EYE.x, AIM_EYE.y, AIM_EYE.z - push);
     this.camera.lookAt(BULL_WORLD.x, BULL_WORLD.y, BULL_WORLD.z);
+    // Finger und Fadenkreuz rechnen mit derselben Kamera, darum stimmt das Ziel auch im Seegang.
+    this.camera.rotateZ(this.roll);
     this.camera.updateMatrixWorld();
   }
 
@@ -861,6 +878,7 @@ export class BoardScene {
   /** Die Bar bewegt sich einmal je Bild statt in den festen Schritten der Spieluhr, das spart Rechenzeit und ruckelt nicht. */
   strollBar(dtMs: number): void {
     this.bar.calm = this.options.reducedMotion;
+    this.bar.roll = this.roll;
     this.bar.update(dtMs);
     this.moveCrowd(dtMs);
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
@@ -995,6 +1013,7 @@ export class BoardScene {
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.lookAt(target.x, target.y, target.z);
+    this.camera.rotateZ(this.roll);
     this.camera.updateMatrixWorld();
   }
 

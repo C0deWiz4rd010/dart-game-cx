@@ -168,7 +168,7 @@ Große Bühne im Geist der berühmten WM-Hallen, mit eigenem Namen.
 2. `cup.ts` rechnet heute fest mit acht Plätzen und wird auf acht oder 16 erweitert. Laufende Turniere bleiben gültig.
 3. Voller Druck, eigene Pokale, Preisgeld, Siegerehrung, Eintrag in Album und Chronik.
 
-### P. Hafenkneipe „Zum Klabauter“
+### ✅ P. Hafenkneipe „Zum Klabauter“
 Regen am Fenster, schwankende Lampen, Netze, Bullaugen, Nebelhorn. Begehbar, Heimat von Enno, Auswärtsspiele der Kneipenliga. Besonderheit: Alle paar Aufnahmen wiegt der Boden sanft.
 
 ### Q. Festzelt

@@ -63,6 +63,23 @@ export const arcadeTalks: readonly Talk[] = [
   { who: ['heinz', 'bruno'], lines: [[0, 'Prost. Mit Limo.'], [1, 'Die ist neongrün, Heinz.']], toast: true }
 ];
 
+/** In der Hafenkneipe, Enno ist immer dabei. */
+export const harbourTalks: readonly Talk[] = [
+  { who: ['willi', 'enno'], lines: [[0, 'Schwankt das Haus oder ich?'], [1, 'Ja.']] },
+  { who: ['pia', 'enno'], lines: [[0, 'Enno, sag was für den Stream!'], [1, 'Moin.']] },
+  { who: ['joerg', 'enno'], lines: [[0, 'Was gibt es heute zu essen?'], [1, 'Fisch. Morgen auch.']] },
+  { who: ['gerda', 'enno'], lines: [[0, 'Ist das Fernrohr geputzt?'], [1, 'Innen nicht.']] },
+  { who: ['paul', 'enno'], lines: [[0, 'Hat hier schon mal jemand 180 geworfen?'], [1, 'Bei Flaute, ja.']] },
+  { who: ['uwe', 'enno'], lines: [[0, 'Ist das Boot da vorn deins?'], [1, 'War es. Jetzt ist es der Tresen.']] },
+  { who: ['enno', 'willi'], lines: [[0, 'Wind dreht auf Nordwest.'], [1, 'Und mein Pfeil auf die Eins.']] },
+  { who: ['enno', 'pia'], lines: [[0, 'Leg mal das Telefon weg.'], [1, 'Das ist mein Kompass, Enno.']] },
+  { who: ['pia', 'willi'], lines: [[0, 'Gleich kommt wieder eine Welle!'], [1, 'Dann werf ich in der Pause.']] },
+  { who: ['joerg', 'uwe'], lines: [[0, 'Mir ist ein bisschen flau.'], [1, 'Schau auf den Horizont. Oder aufs Bier.']] },
+  { who: ['gerda', 'paul'], lines: [[0, 'Früher fuhr hier noch die Fähre.'], [1, 'Und heute schwimmt nur die Kneipe.']] },
+  { who: ['willi', 'joerg'], lines: [[0, 'Auf eine ruhige Hand!'], [1, 'Und auf ruhige See.']], toast: true },
+  { who: ['paul', 'gerda'], lines: [[0, 'Prost, Gerda.'], [1, 'Immer eine Handbreit Limo unterm Kiel.']], toast: true }
+];
+
 /** Auf der Bühne der Halle stehen wechselnde Figuren, deshalb passen diese Zeilen zu jedem. */
 const HALL_LINES: readonly Talk['lines'][] = [
   [[0, 'Volle Halle heute.'], [1, 'Und alle schauen auf deine Hand.']],

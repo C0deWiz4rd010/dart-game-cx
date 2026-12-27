@@ -21,6 +21,8 @@ export interface BotThrow {
   practice?: Practice;
   /** Was der Druck mit ihm macht. Fehlt ohne Druck. */
   nerves?: Pick<Nerves, 'spread' | 'onDouble'>;
+  /** Seegang in der Hafenkneipe, 1 ist ruhige See. */
+  rock?: number;
 }
 
 export interface PlanDartInput extends TargetInput, BotThrow {
@@ -32,10 +34,10 @@ const MOOD_LIMIT = 2;
 /** Ab hier genügen dem Gegner ein Einfachfeld und ein Doppel. Höhere Finishes gelingen zu selten, um zu drohen. */
 const THREAT_REST = 60;
 
-/** Faktor auf die Streuung aus Laune und Druck. Die Laune gilt für die ganze Aufnahme, deshalb immer der Schlüssel des ersten Darts. */
-export const moodFactor = ({ key, rival, practice, nerves }: BotThrow): number => {
+/** Faktor auf die Streuung aus Laune, Druck und Seegang. Die Laune gilt für die ganze Aufnahme, deshalb immer der Schlüssel des ersten Darts. */
+export const moodFactor = ({ key, rival, practice, nerves, rock = 1 }: BotThrow): number => {
   const mood = streamFor({ ...key, dart: 0 }, 'mood').gauss();
-  return Math.exp(practised(rival.traits, practice).moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood))) * (nerves?.spread ?? 1);
+  return Math.exp(practised(rival.traits, practice).moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood))) * (nerves?.spread ?? 1) * rock;
 };
 
 /** Dazu Schlussdoppel und drohende Niederlage. */

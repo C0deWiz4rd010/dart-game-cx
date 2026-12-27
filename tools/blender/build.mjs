@@ -89,6 +89,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (name === 'halle-bar') return [['halle', '--bar']];
     if (name === 'palast-bar') return [['palast', '--bar']];
     if (name === 'spielhalle-bar') return [['spielhalle', '--bar']];
+    if (name === 'hafen-bar') return [['hafen', '--bar']];
     if (name === 'einrichtung') return [['room', '--bar', '--einrichtung']];
     return name === 'dart' && !flags.some((flag) => flag.startsWith('--sets') || flag === '--teile' || flag === '--druck') ? halves : [[name]];
   });

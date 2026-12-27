@@ -19,7 +19,11 @@ const places: Record<PlaceId, string> = {
   gewinne: 'Gewinntheke',
   training: 'Trainingsecke',
   bestenliste: 'Bestenliste',
-  laufsteg: 'Laufsteg'
+  laufsteg: 'Laufsteg',
+  steuerrad: 'Steuerrad',
+  nebelhorn: 'Nebelhorn',
+  fernrohr: 'Fernrohr',
+  klabauter: 'Klabauter'
 };
 
 /** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */
@@ -102,7 +106,7 @@ export const barDe = {
   mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern', sheet: 'Spielerbogen', sheetText: 'Stufe, Werte und Talente' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
   door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', palace: 'Zum Kronenpalast', palaceText: 'Bühneneingang für geladene Gäste', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
-  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone', palast: 'Kronenpalast' },
+  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone', palast: 'Kronenpalast', hafen: 'Zum Klabauter' },
   palace: {
     title: 'Kronenmeisterschaft',
     noCup: 'Sechzehn Namen passen hier drauf. Deiner auch.',

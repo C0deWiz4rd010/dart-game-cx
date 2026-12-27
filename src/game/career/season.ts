@@ -141,6 +141,11 @@ export const seasonMatch = ({ season }: Pick<CareerState, 'season'>): SeasonMatc
   return { id: `${PREFIX}${season.seed}:${day}`, kind: 'season', opponent: seasonOpponent(season, fixtures(season)[day]), format: seasonFormat(season) };
 };
 
+/** Wer am Hafen zu Hause ist, empfängt dort. Sonst geht es an jedem zweiten Spieltag hinaus in die Hafenkneipe, am Automaten natürlich nicht. */
+const HARBOUR_FOLK: readonly string[] = ['enno', 'pia'];
+export const isAway = ({ id, opponent, format }: Pick<SeasonMatch, 'id' | 'opponent' | 'format'>): boolean =>
+  format.board !== 'soft' && (HARBOUR_FOLK.includes(opponent.baseId) || Number(id.split(':')[2]) % 2 === 1);
+
 /** Nach dem ersten gespielten Turnier oder ab Stufe 15. Wer schon eine Saison hat, behält die Liga. */
 export const isSeasonOpen = (save: Pick<SaveV2, 'career' | 'rpg' | 'stats'>): boolean => {
   const { season, cup, cupsWon, seedCounter } = save.career;

@@ -1,11 +1,12 @@
 import { ARCADE, ARCADE_PLACES, ARCADE_SEATS, ARCADE_VIEW, LOTTE } from './arcade';
 import { PUB_VIEW, type ViewSpace } from './camera';
+import { ENNO, HARBOUR, HARBOUR_PLACES, HARBOUR_SEATS, HARBOUR_VIEW } from './harbour';
 import { PUB, type FloorPlan, type Spot } from './floor';
 import { BENCH_Y, KALLE, PLACES, type Host, type Place } from './guests';
 import { PALACE, PALACE_PLACES, PALACE_SEATS, PALACE_VIEW } from './palace';
 import { BAR_PLACES, HALL_PLACES, type BarPlace } from './places';
 
-export type SiteId = 'kneipe' | 'halle' | 'spielhalle' | 'palast';
+export type SiteId = 'kneipe' | 'halle' | 'spielhalle' | 'palast' | 'hafen';
 
 /** Ein Ort, durch den man gehen kann. */
 export interface Site {
@@ -13,7 +14,7 @@ export interface Site {
   /** Wo die Kamera hindarf. */
   view: ViewSpace;
   places: readonly BarPlace[];
-  /** Wer immer da ist, in der Kneipe Kalle, in der Spielhalle Lotte. */
+  /** Wer immer da ist, in der Kneipe Kalle, in der Spielhalle Lotte, am Hafen Enno. */
   host: Host | null;
   /** Plätze der übrigen Gäste, vorn die wichtigsten. */
   seats: readonly Place[];
@@ -106,5 +107,14 @@ export const SITES: Record<SiteId, Site> = {
     // Man kommt durch die Bühnentür in die Umkleide und schaut zum Durchgang auf die Bühne.
     door: { at: { x: -10.1, z: 1.35 }, heading: 1.35 },
     light: { sky: '#ffe6c8', ground: '#3a1620', power: 1.2, lamp: '#ffe8c4' }
+  },
+  hafen: {
+    plan: HARBOUR,
+    view: HARBOUR_VIEW,
+    places: HARBOUR_PLACES,
+    host: ENNO,
+    seats: HARBOUR_SEATS,
+    door: { at: { x: 3.42, z: 1.2 }, heading: -1.1 },
+    light: { sky: '#ffdfb4', ground: '#23303a', power: 1.15, lamp: '#ffdcb0' }
   }
 };
