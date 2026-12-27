@@ -1,27 +1,22 @@
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
-import { LEAGUE, nextStep } from '../../game/career/league';
+import { nextStep } from '../../game/career/league';
 import { decorAt, ownedDecor } from '../../game/bar/decor';
 import type { PlaceId } from '../../game/bar/places';
 import type { FigureId } from '../../game/characters/figures';
 import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import type { MatchFormat } from '../../game/flow/modeEngine';
-import { matchTitle } from '../hud/matchView';
 import { h } from '../dom';
 import { coinChip } from '../picture';
-import { de } from '../strings.de';
 import { arcadeDe } from '../texts/arcade.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { barDe } from '../texts/bar.de';
-import { leagueDe } from '../texts/league.de';
 import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
 import { errandOffer } from './errandCard';
-import { leagueWon } from './league';
-import { playerKeys } from './playerKeys';
+import { strikeCard } from './strikeCard';
 import { tip } from './tip';
-import { weeklyView } from './weeklyTile';
 import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
 type Action = BarCard['actions'][number];
@@ -76,30 +71,7 @@ export const lotteSays = (fresh: boolean): string => {
 };
 
 export const ARCADE_CARDS = {
-  strikeomat: (context) => {
-    const { app, router, choice } = context;
-    const weekly = weeklyView(app);
-    const { rivals } = choice.arcade.crew;
-    const rival = rivals[rivals.length - 1] ?? 'kalle';
-    return {
-      title: barDe.places.strikeomat,
-      extra: [tip(app, 'automat', context.again), playerKeys(app, context.again)],
-      actions: [
-        ...app.openMatches().filter(({ format }) => format.board === 'soft').map((state) => ({ label: de.home.resume, text: matchTitle(state), run: () => app.resume(state.matchId) })),
-        against(context, rival, barDe.board.against(rivalById(rival).name)),
-        { label: weekly.title, text: weekly.line, run: () => app.playWeekly() },
-        { label: leagueDe.title, text: leagueDe.tile(leagueWon(app.save), LEAGUE.length), run: () => router.go('league') },
-        alone(context, COUNT_UP_FORMAT, arcadeDe.countUp),
-        alone(context, PRACTICE_FORMAT, arcadeDe.warmUp),
-        {
-          label: barDe.board.modes, run: () => {
-            choice.board = 'soft';
-            router.go('modes');
-          }
-        }
-      ]
-    };
-  },
+  strikeomat: ({ app, router, choice, again }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice)], actions: [] }),
   gewinne: (context) => ({
     title: barDe.places.gewinne,
     text: arcadeDe.prizes,

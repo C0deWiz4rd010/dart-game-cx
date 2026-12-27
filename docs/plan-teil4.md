@@ -176,7 +176,7 @@ Lichterketten, Bierbänke, Blaskapelle, Lebkuchenherzen. Nur als Spielort, nicht
 
 **Stand:** fertig. Entscheidungen 7Z bis 8C. Ins Zelt führt der Stadtplan (Ligaspiel oder freies Match), dazu Heimspiele von Opa Willi und Violetta und der sechste Spieltag der Liga.
 
-### Q1. STRIKE-O-MAT-Karte (Wunsch von John)
+### ✅ Q1. STRIKE-O-MAT-Karte (Wunsch von John)
 Die vier bunten Zahlen auf der Karte waren nur ein verstecktes Osterei, niemand konnte wissen, was sie tun. Daraus werden echte Spielertasten: 1 bis 4 Leute, mit Beschriftung und Gesichtern. Die Karte wird als Automat gestaltet, mit Leuchtanzeige, großem Startknopf und Kacheln mit Bildern. Das Osterei bleibt in den Tasten versteckt.
 
 ### Q1b. Echte Fankurve (Wunsch von John, eigene Phase)
@@ -199,6 +199,11 @@ Heute stehen die Geräte in der „Strike Zone“ nur herum. Danach lässt sich 
 8. **Lohn:** Spielmarken und Lose. An Lottes Gewinntheke gibt es dafür Plüsch, Neonfarben, einen Flight und eine Geste. Kein echtes Geld, keine Zufallskäufe. Tagesgrenze, damit die Münzen aus dem Dartspiel ihren Wert behalten.
 9. **Leben:** Gäste stehen an den Geräten, haben eigene Rekorde und meckern, wenn du sie schlägst. Aufträge, Bierdeckel und Orden für jedes Gerät. In der Geschichte (R bis U) bekommt die Halle ein Turnier.
 10. **Grenzen:** je Spiel höchstens 90 Zeichenaufrufe und 400 KB Nachladen, flüssig auf dem Handy, hoch, quer und Desktop. „Weniger Bewegung“ nimmt Blitze und Wackeln weg. Alle Spiele haben einen leichten Modus und lassen sich jederzeit verlassen.
+
+11. **Jedes Gerät sein eigenes Modell** (Wunsch von John: besonders kreativ, austoben): keine gleichen Kästen mit anderem Bild. Der Flipper mit Kometenkopf, „Weltraum“ als Raumkapsel, „Keksklau“ als Keksdose mit Mauseohren, „Faustkönig“ mit Boxhandschuhen am Pult, „Blocksturz“ aus versetzten Leuchtblöcken, dazu ein Tischgerät zum Gegenübersitzen („Ping“, ein Ballspiel für zwei mit eigenen Regeln).
+
+### Q2b. Der zweite Automat (Wunsch von John)
+Ein Gegenstück zum STRIKE-O-MAT, das ganz anders ist. Arbeitsname „NACHTSCHICHT“: runde Vektoranzeige statt Leuchtpunkten, eigene Pixelfigur (die Fledermaus Flix, frech, hängt kopfüber), Schwarzlicht und drei bis vier Spezialmodi, die es nirgends sonst gibt. Er wird erst später freigeschaltet, wenn der DART-O-MAT besiegt ist. Bis dahin steht er unter einer Plane in der Halle, brummt und leuchtet lila, und Lotte sowie die Karte am STRIKE-O-MAT machen neugierig. Schritt 1 ist die Plane, Schritt 2 (nach Q2) der Automat selbst.
 
 Geprüft wird jedes Spiel mit einem Testspieler, der es bis zum Ende spielt, dazu Physik (keine Kugel bleibt hängen oder fällt durch die Wand), Bestenliste, Belohnung und Klicks mit echten Zeigern.
 

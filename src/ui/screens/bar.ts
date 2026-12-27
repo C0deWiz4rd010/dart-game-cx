@@ -167,6 +167,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     letGo();
     shown = what;
     panel.classList.toggle('bar__card--plan', what === 'liste');
+    panel.classList.toggle('bar__card--strike', what === 'strikeomat');
     shownAt = performance.now();
     app.bar.attend(what);
     quiet();

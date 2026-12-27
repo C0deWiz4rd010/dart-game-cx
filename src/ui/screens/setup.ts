@@ -3,7 +3,7 @@ import { botSeat, humanSeat, x01Format } from '../../game/flow/matchSetup';
 import type { SeatConfig } from '../../game/flow/matchFlow';
 import type { MatchFormat } from '../../game/flow/modeEngine';
 import { GUEST_IDS, type ProfileId, type SaveV2 } from '../../game/save/schema';
-import type { ArcadeChoice, Crew, SetupChoice } from '../../game/save/setupChoice';
+import { MAX_RIVALS, type ArcadeChoice, type Crew, type SetupChoice } from '../../game/save/setupChoice';
 
 export { MAX_RIVALS, defaultChoice, type ArcadeChoice, type Crew, type SetupChoice } from '../../game/save/setupChoice';
 
@@ -15,6 +15,18 @@ export const crewFor = (crew: Crew, need: CrewNeed): Crew => {
   if (need === 'duel' && crew.kind === 'solo') return { ...crew, kind: 'rivals' };
   if (need === 'team' && crew.kind === 'rivals') return { ...crew, kind: 'solo' };
   return crew;
+};
+
+export type CrewSize = 1 | 2 | 3 | 4;
+
+/** Wie viele am Gerät stehen, man selbst zählt mit. */
+export const crewSize = ({ kind, rivals, people }: Crew): CrewSize => (kind === 'solo' ? 1 : kind === 'people' ? people : Math.min(rivals.length, MAX_RIVALS) + 1) as CrewSize;
+
+/** Dieselbe Runde in anderer Größe. Fehlende Gegner kommen aus `known`, gewählte bleiben. */
+export const resizeCrew = (crew: Crew, size: CrewSize, known: readonly string[]): Crew => {
+  if (size === 1) return { ...crew, kind: 'solo' };
+  const rivals = [...crew.rivals, ...known.filter((id) => !crew.rivals.includes(id))].slice(0, size - 1);
+  return { kind: crew.kind === 'solo' ? 'rivals' : crew.kind, rivals, people: size };
 };
 
 export type SetupNames = Record<ProfileId, string>;

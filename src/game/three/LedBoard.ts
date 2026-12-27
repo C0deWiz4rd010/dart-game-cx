@@ -3,8 +3,9 @@ import { SOFT } from '../rules/board';
 import { DARK_LAMP, LAMP_SLOTS, NUMBER_LAMP, lampAt } from '../rules/lamps';
 import { LightDesk } from '../flow/lightShow';
 import { DotScreen, SCREEN_H, SCREEN_W } from '../flow/dotScreen';
+import { sheetOf } from '../systems/pixels';
 import { mapScale, startTier } from '../systems/responsive';
-import { assetUrl, loadGltf, loadTexture, shrink, tryAgain } from './assets';
+import { loadGltf, loadTexture, shrink, tryAgain } from './assets';
 import { ARC_STEPS, SOFT_PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry, createNumberTexture, type PaletteId } from './boardGeometry';
 import { BULL_WORLD, MM } from './units';
 
@@ -45,21 +46,6 @@ const wire = <T extends THREE.Material>(material: T, lamps: THREE.Texture, glow:
   return material;
 };
 
-const pixelsOf = async (path: string): Promise<{ width: number; data: Uint8ClampedArray } | null> => {
-  const image = new Image();
-  image.src = assetUrl(path);
-  try {
-    await image.decode();
-  } catch {
-    return null;
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const ink = canvas.getContext('2d', { willReadFrequently: true });
-  ink?.drawImage(image, 0, 0);
-  return ink && { width: canvas.width, data: ink.getImageData(0, 0, canvas.width, canvas.height).data };
-};
 
 /** Der Automat „STRIKE-O-MAT“: Lochscheibe mit Lampen, Gehäuse und Punktanzeige in fünf Zeichenaufrufen. */
 export class LedBoard {
@@ -161,7 +147,7 @@ void main() {
       loadTexture('board/edart-normal.webp', { anisotropy: 8, timeoutMs: TIMEOUT_MS }),
       loadTexture('room/edart-kasten.webp', { srgb: true, anisotropy: 8, timeoutMs: TIMEOUT_MS }),
       loadGltf('board/edart.glb', TIMEOUT_MS),
-      pixelsOf('board/pit.png')
+      sheetOf('board/pit.png')
     ]);
     if (!detail || !normal || !full || !model || !sheet) tryAgain(attempt, () => void this.upgrade(attempt + 1));
     if (sheet) this.screen.sheet = sheet;

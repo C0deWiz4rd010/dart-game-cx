@@ -4106,52 +4106,6 @@
   margin: 0;
 }
 
-/* Die vier Spielertasten am Automaten */
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.keys__key {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.75), transparent 38%), var(--key);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 0 14px -2px var(--key);
-  color: #14091f;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-}
-
-.keys__key:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 0 18px var(--key);
-}
-
-.keys__key--1 {
-  --key: #ff6b62;
-}
-
-.keys__key--2 {
-  --key: #45c8ff;
-}
-
-.keys__key--3 {
-  --key: #ffd23f;
-}
-
-.keys__key--4 {
-  --key: #63e08a;
-}
-
-.keys__note:not(:empty) {
-  color: var(--brass);
-}
-
 /* Einführung beim ersten Besuch: eine Sprechblase, die wenig Platz nimmt */
 .tip {
   position: relative;

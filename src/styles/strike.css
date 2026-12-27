@@ -1,0 +1,414 @@
+/* Karte am STRIKE-O-MAT: ein kleiner Automat mit Leuchtanzeige, Spielertasten und Startknopf */
+.bar__card--strike {
+  width: min(480px, calc(100% - 1rem));
+  max-height: calc(100% - 1rem - var(--safe-t) - var(--safe-b));
+  bottom: calc(var(--safe-b) + 0.5rem);
+}
+
+.strike,
+.strike__side {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.strike__cabinet {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.7rem;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), transparent 30%), repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), linear-gradient(#352049, #1b1029);
+  box-shadow: inset 0 0 0 2px #0d0715, inset 0 0 0 4px rgba(255, 79, 158, 0.75), 0 0 18px -4px rgba(255, 79, 158, 0.65);
+}
+
+.strike__screen {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #0b0709;
+  box-shadow: 0 0 0 3px #08050c, 0 0 0 4px rgba(255, 255, 255, 0.12), 0 0 16px rgba(255, 176, 32, 0.25);
+}
+
+.strike__keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.strike__keys legend {
+  width: 100%;
+  margin-bottom: 0.45rem;
+  color: #f6e9ff;
+  font: 700 1rem/1.2 var(--font-display);
+  text-align: center;
+}
+
+.strike__key {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  min-height: 48px;
+  color: #d9c8ea;
+  cursor: pointer;
+}
+
+.strike__key input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.strike__key small {
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* Rund und gewölbt wie am echten Gerät. Nur die gewählte Taste leuchtet. */
+.strike__cap {
+  display: grid;
+  place-items: center;
+  width: 3.3rem;
+  height: 3.3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.5), transparent 36%), color-mix(in srgb, var(--key) 45%, #1a0f24);
+  box-shadow: 0 0 0 3px #0d0715, 0 0 0 4px rgba(255, 255, 255, 0.16), 0 5px 0 3px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.88);
+  font: 700 1.45rem/1 var(--font-display);
+  transition: transform 90ms, background-color 120ms;
+}
+
+.strike__key input:checked + .strike__cap {
+  background: radial-gradient(circle at 36% 26%, #fff, transparent 40%), var(--key);
+  box-shadow: 0 0 0 3px #0d0715, 0 0 0 5px var(--key), 0 0 20px 3px var(--key);
+  color: #170a20;
+  transform: translateY(3px);
+}
+
+.strike__key input:checked ~ small {
+  color: #fff;
+  font-weight: 700;
+}
+
+.strike__key input:active + .strike__cap {
+  transform: translateY(5px);
+}
+
+.strike__key input:focus-visible + .strike__cap {
+  outline: 3px solid var(--focus, #7df0c8);
+  outline-offset: 5px;
+}
+
+.strike__key--1 {
+  --key: #ff6b62;
+}
+
+.strike__key--2 {
+  --key: #45c8ff;
+}
+
+.strike__key--3 {
+  --key: #ffd23f;
+}
+
+.strike__key--4 {
+  --key: #63e08a;
+}
+
+.strike__table {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.strike__table .chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.strike__table .chips legend {
+  grid-column: 1 / -1;
+}
+
+.strike__table .chips label,
+.strike__table .chips label > span {
+  width: 100%;
+  min-width: 0;
+}
+
+.strike__table .chips label > span {
+  padding-inline: 0.3rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.strike__crew {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  color: #f3e8fb;
+  line-height: 1.25;
+}
+
+.strike__faces {
+  display: flex;
+}
+
+.strike__faces .face {
+  width: 2.5rem;
+  height: 2.5rem;
+  box-shadow: 0 0 0 2px #2a1839;
+}
+
+.strike__faces .face + .face {
+  margin-left: -0.7rem;
+}
+
+.strike__change {
+  min-height: 44px;
+  padding-inline: 0.8rem;
+}
+
+.strike__start {
+  display: grid;
+  gap: 0.1rem;
+  min-height: 62px;
+}
+
+.strike__start strong {
+  font-size: 1.3rem;
+}
+
+.strike__start span {
+  font-size: 0.92rem;
+}
+
+.strike__note:empty,
+.strike__foot:empty {
+  display: none;
+}
+
+.strike__note {
+  color: #ffd23f;
+}
+
+.strike__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.strike__tile {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 0.55rem;
+  min-height: 64px;
+  padding: 0.45rem 0.55rem;
+  border-radius: 13px;
+  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%), linear-gradient(#3d2a63, #241640);
+  box-shadow: inset 0 0 0 1px rgba(200, 170, 255, 0.35), 0 4px 0 #120a22, 0 6px 12px rgba(0, 0, 0, 0.35);
+  color: #f7f0ff;
+  text-align: left;
+}
+
+.strike__tile::before {
+  content: none;
+}
+
+.strike__tile:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 1px rgba(200, 170, 255, 0.35), 0 1px 0 #120a22;
+}
+
+.strike__tile .picture {
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.strike__tile strong {
+  align-self: end;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.strike__tile small {
+  align-self: start;
+  min-width: 0;
+  color: #d6c6ea;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.strike__tile:last-child:nth-child(odd),
+.strike__tile--open {
+  grid-column: 1 / -1;
+}
+
+.strike__tile--open {
+  background: linear-gradient(rgba(255, 255, 255, 0.16), transparent 45%), linear-gradient(#b32a20, #7c140f);
+  box-shadow: inset 0 0 0 2px #e6b04a, 0 4px 0 #430806;
+}
+
+.strike__tile--open small {
+  color: #ffe6c8;
+}
+
+/* Quer und am Rechner: links der Automat, rechts der Rest */
+@media (orientation: landscape) {
+  .bar__card--strike {
+    right: calc(var(--safe-r, 0px) + 0.8rem);
+    width: min(820px, calc(100% - 1.6rem - var(--safe-l) - var(--safe-r)));
+  }
+
+  .strike {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .bar__card--strike h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bar__card--strike .tip {
+    margin-right: 3rem;
+  }
+
+  .strike__cabinet {
+    gap: 0.45rem;
+    padding: 0.55rem;
+  }
+
+  .strike__screen {
+    height: 50px;
+    object-fit: contain;
+  }
+
+  .strike__table .chips legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .strike__start span {
+    font-size: 0.85rem;
+  }
+
+  .strike__cap {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.15rem;
+  }
+
+  .strike__side {
+    padding-top: 2.9rem;
+  }
+
+  .strike__tile {
+    min-height: 52px;
+    padding-block: 0.3rem;
+  }
+
+  .strike__start {
+    min-height: 48px;
+    padding-block: 0.2rem;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .strike__crew {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .strike__change {
+    grid-column: 1 / -1;
+  }
+
+  .strike__tile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .strike__tile .picture {
+    display: none;
+  }
+}
+
+[data-motion='reduced'] .strike__cap {
+  transition: none;
+}
+
+/* Der zweite Automat: noch verhüllt, aber darunter glimmt es. */
+.strike__secret {
+  display: grid;
+  grid-template-columns: 2.9rem minmax(0, 1fr);
+  align-content: center;
+  column-gap: 0.65rem;
+  min-height: 72px;
+  padding: 0.5rem 0.7rem 0.5rem 0.55rem;
+  border-radius: 13px;
+  background: radial-gradient(circle at 10% 100%, rgba(170, 70, 255, 0.55), transparent 55%), repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 17px, rgba(0, 0, 0, 0.18) 17px 22px), #1a1420;
+  box-shadow: inset 0 0 0 1px rgba(190, 110, 255, 0.5);
+  color: #ecdcff;
+  text-align: left;
+}
+
+.strike__secret::before {
+  content: none;
+}
+
+.strike__secret strong {
+  align-self: end;
+}
+
+.strike__secret small {
+  color: #cdb9e4;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.strike__tarp {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  align-self: center;
+  width: 2.8rem;
+  height: 3.3rem;
+  border-radius: 1.2rem 1.2rem 0.3rem 0.3rem;
+  background: repeating-linear-gradient(92deg, #4b3a5c 0 5px, #38294a 5px 11px, #5a476e 11px 13px);
+  box-shadow: 0 3px 16px 1px rgba(180, 80, 255, 0.75);
+  color: #e9c8ff;
+  font: 700 1.6rem/1 var(--font-display);
+  text-shadow: 0 0 10px #c56bff;
+  animation: strike-hum 3.2s ease-in-out infinite;
+}
+
+@keyframes strike-hum {
+  50% {
+    box-shadow: 0 3px 26px 5px rgba(180, 80, 255, 0.95);
+  }
+}
+
+[data-motion='reduced'] .strike__tarp {
+  animation: none;
+}
