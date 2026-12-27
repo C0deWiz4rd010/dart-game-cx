@@ -78,6 +78,12 @@ export class Shell {
       (id) => {
         if (id === 'match') keep();
         events.onScreen(id, views.get(id) as HTMLElement);
+      },
+      () => {
+        const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+        const top = open[open.length - 1];
+        top?.close();
+        return top !== undefined;
       }
     );
     const { router } = this;
@@ -119,6 +125,11 @@ export class Shell {
   /** Zeigt auf der offenen Startseite, dass eine neue Fassung bereitliegt. */
   refreshHome(): void {
     this.home.enter?.();
+  }
+
+  /** Ein neuer Tag hat begonnen, Ziele und Kacheln stimmen nicht mehr. */
+  refreshDay(): void {
+    if (!document.querySelector('dialog[open]')) this.router.refresh();
   }
 
   /** Kurze Meldung über jedem Bildschirm. Die Tafel im Match zeigt nur dort etwas. */

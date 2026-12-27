@@ -1,7 +1,7 @@
 import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
 import type { ModeId } from '../flow/modeEngine';
 import { fieldById, type Ring } from '../rules/board';
-import type { ScoredDart } from '../rules/x01';
+import { isInField, type ScoredDart } from '../rules/x01';
 import type { SaveV2 } from '../save/schema';
 
 /** Eine Aufnahme, wie ein Gast sie sieht. */
@@ -33,13 +33,11 @@ export interface ErrandState {
 
 export const MAX_ERRANDS = 3;
 
-/** Es zählt, wo der Pfeil steckt. Viele Automatenspiele geben für ein Triple keine Punkte. */
-const hit = ({ fieldId, bounced }: ScoredDart): boolean => fieldById(fieldId).score > 0 && !bounced;
-const on = (test: (field: ReturnType<typeof fieldById>) => boolean) => (dart: ScoredDart): boolean => hit(dart) && test(fieldById(dart.fieldId));
+const on = (test: (field: ReturnType<typeof fieldById>) => boolean) => (dart: ScoredDart): boolean => isInField(dart) && test(fieldById(dart.fieldId));
 const ring = (...rings: Ring[]) => on((field) => rings.includes(field.ring));
 const number = (segment: number) => on((field) => field.segment === segment);
 const exactly = (score: number) => (visit: SeenVisit): boolean => !visit.bust && visit.score === score;
-const full = ({ darts }: SeenVisit): boolean => darts.length === 3 && darts.every(hit);
+const full = ({ darts }: SeenVisit): boolean => darts.length === 3 && darts.every(isInField);
 const segments = ({ darts }: SeenVisit): (number | null)[] => darts.map(({ fieldId }) => fieldById(fieldId).segment);
 
 export const ERRANDS: readonly Errand[] = [

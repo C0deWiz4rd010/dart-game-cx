@@ -207,7 +207,7 @@ export class CharacterLibrary {
       clips: (clips ?? createFallbackClips()).map((clip) => scaleHips(clip, spec.legScale)),
       mouth,
       maps: model?.maps ?? NO_MAPS,
-      isFallback: model === null || clips === null || !model.maps.normal || !model.maps.shade
+      isFallback: model === null || clips === null || model.isPartial === true || !model.maps.normal || !model.maps.shade
     };
   }
 }

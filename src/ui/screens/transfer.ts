@@ -47,7 +47,7 @@ const confirmSwap = async (app: AppPort, next: SaveV2): Promise<boolean> => {
 };
 
 /** Am Handy das Teilen-Menü, sonst eine Datei im Ordner für Downloads. */
-const take = async (app: AppPort): Promise<void> => {
+export const take = async (app: AppPort): Promise<void> => {
   const file = new File([packed(app)], t.file(new Date().toLocaleDateString('sv')), { type: 'text/plain' });
   if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {

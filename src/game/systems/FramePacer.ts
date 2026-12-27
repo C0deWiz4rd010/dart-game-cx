@@ -2,8 +2,8 @@
 export const GAP = {
   /** Beim Zielen und im Flug zählt jedes Bild, das der Bildschirm zeigen kann. */
   full: 0,
-  /** Sonst genügen 60 Bilder. Bei 90 Hz bleiben es 90, jedes dritte wegzulassen würde ruckeln. */
-  smooth: 10.5,
+  /** Sonst genügen 60 Bilder. Bei 90 Hz und 100 Hz bleiben es alle, jedes dritte wegzulassen würde ruckeln. */
+  smooth: 9.5,
   /** Hinter Menüs bewegt sich nur wenig. */
   menu: 30,
   /** Nichts bewegt sich, nur Änderungen sollen ankommen. */

@@ -52,6 +52,17 @@ describe('MatchRunner', () => {
     expect(effects.filter((e) => e.t === 'matchWon')).toHaveLength(1);
   });
 
+  it('räumt das gesicherte Match erst weg, wenn alles gebucht ist', () => {
+    let atBooking: number | null = null;
+    const made = setup((effect) => {
+      if (effect.t === 'phase' && effect.phase === 'result') atBooking = made.snapshots.filter((state) => state === null).length;
+    });
+    made.runner.start(matchConfig(FORMAT, [BOT, BOT], 1));
+    made.run(40000);
+    expect(atBooking).toBe(0);
+    expect(made.snapshots[made.snapshots.length - 1]).toBeNull();
+  });
+
   it('läuft weiter und meldet den Fehler, wenn Darstellung oder Speichern scheitern', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const clock = new GameClock();

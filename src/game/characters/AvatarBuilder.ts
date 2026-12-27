@@ -8,6 +8,8 @@ import { COLOUR_SLOTS, type AvatarParts } from './types';
 export interface Model {
   scene: THREE.Object3D;
   maps: FigureMaps;
+  /** Ein Teil oder ein Bild fehlte. */
+  isPartial?: boolean;
 }
 
 type Read = (name: string) => Promise<Model | null>;
@@ -78,6 +80,7 @@ export const buildAvatar = async (parts: AvatarParts, read: Read): Promise<Model
     shade: paintSheet(1, '#dadada', models.map(([place, model]) => [place, model?.maps.shade ?? null]), parts.logo),
     cut: true
   };
+  const isPartial = models.some(([place, model]) => (place !== 'accessory' || files.accessory) && !(model?.maps.normal && model.maps.shade));
   release();
-  return { scene: head.scene, maps };
+  return { scene: head.scene, maps, isPartial };
 };

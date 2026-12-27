@@ -45,11 +45,14 @@ const cupMatch = (career: CareerState): CareerMatch | null => {
   return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', opponent: opponentOf(career, next.opponent), format: next.format };
 };
 
+/** Steht in der Kennung eines Leitermatches. Ein Turniersieg gegen denselben Gegner darf sie nicht ändern, sonst ginge ein offenes Match leer aus. */
+const ladderWins = (career: CareerState, id: string): number => career.ladder?.[id] ?? career.beaten[id] ?? 0;
+
 /** Alles, was gerade gespielt werden kann. Das Turnier steht vorn. */
 export const openMatches = (career: CareerState): CareerMatch[] => {
   const cup = cupMatch(career);
   const ladder = ladderRivals(career).map((id): CareerMatch => ({
-    id: `ladder:${id}:${career.beaten[id] ?? 0}`,
+    id: `ladder:${id}:${ladderWins(career, id)}`,
     kind: 'ladder',
     opponent: opponentOf(career, id),
     format: TIERS[career.tier].format
@@ -100,6 +103,7 @@ const withResult = (career: CareerState, match: CareerMatch, legs: Legs): Career
     ...career,
     met: { ...career.met, [id]: (career.met[id] ?? 0) + 1 },
     beaten: won ? { ...career.beaten, [id]: (career.beaten[id] ?? 0) + 1 } : career.beaten,
+    ...(won && match.kind !== 'card' && { ladder: { ...career.ladder, [id]: ladderWins(career, id) + (match.kind === 'ladder' ? 1 : 0) } }),
     cup,
     cupsWon: career.cupsWon + (current && cup?.status === 'won' ? 1 : 0)
   };

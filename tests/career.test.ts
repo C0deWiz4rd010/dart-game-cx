@@ -9,8 +9,10 @@ import { DAILY_GOALS, addProgress, dailyFor, goalById, goalForDay } from '../src
 import { CUP_GUESTS, opponentAt } from '../src/game/career/ladder';
 import { startRecorder } from '../src/game/career/stats';
 import { DART_SETS } from '../src/game/darts/catalogue';
-import { createMatch } from '../src/game/flow/matchFlow';
-import { engineFor, humanSeat } from '../src/game/flow/matchSetup';
+import { createMatch, reduce, type Seat } from '../src/game/flow/matchFlow';
+import { arcadeModeFormat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
+import { aimPoint, fieldById } from '../src/game/rules/board';
+import { isMissed } from '../src/game/rules/x01';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { careerDe } from '../src/ui/texts/career.de';
@@ -33,7 +35,50 @@ const winCup = (save: SaveV2): SaveV2 => {
   return next;
 };
 
+describe('Tagesziel in jedem Modus', () => {
+  it('ein Triple zählt auch dort, wo es keine Punkte gibt', () => {
+    const goal = goalById('triples');
+    const own = 0 as Seat;
+    const modes = ['x01', 'territory', 'tictac', 'memory', 'split', 'killer', 'cricket'] as const;
+    for (const mode of modes) {
+      const deps = { engine: engineFor(mode), planBotDart };
+      const format = mode === 'x01' ? x01Format(501, 'double') : arcadeModeFormat(mode as never);
+      let state = createMatch(matchConfig(format, [LENA, humanSeat('Gast', 'guest')], 5), deps);
+      state = reduce(state, { t: 'continue', phase: 'intro' }, deps).state;
+      if (state.phase === 'handover') state = reduce(state, { t: 'continue', phase: 'handover' }, deps).state;
+      const settled = { kind: 'stuck' as const, field: fieldById('T7'), score: 21, point: aimPoint('T7') };
+      state = reduce(state, { t: 'holdStart' }, deps).state;
+      state = reduce(state, { t: 'release', settled: { aim: aimPoint('T7'), settled, flightMs: 300, breakdown: null } }, deps).state;
+      const step = reduce(state, { t: 'landed', throwId: state.throwId }, deps);
+      const scored = step.effects.find((effect) => effect.t === 'dartScored');
+      expect(scored, mode).toBeDefined();
+      if (scored?.t === 'dartScored') expect(goal?.count({ ...scored, seat: own }, own, true), mode).toBe(1);
+    }
+  });
+
+  it('nennt Fehlwurf, was der Modus so wertet oder nicht in der Scheibe steckt', () => {
+    const dart = { fieldId: 'S20', points: 0, isDouble: false, bounced: false } as const;
+    expect([isMissed(dart), isMissed({ ...dart, missed: true }), isMissed({ ...dart, bounced: true }), isMissed({ ...dart, fieldId: 'MISS' })]).toEqual([false, true, true, true]);
+  });
+});
+
 describe('Leiter', () => {
+  it('ein Turniersieg gegen denselben Gegner entwertet ein offenes Leitermatch nicht', () => {
+    const save = cityPlayer();
+    const open = find(save, 'bruno');
+    expect(open.id).toBe('ladder:bruno:1');
+    const cup: SaveV2 = { ...save, career: { ...save.career, cup: createCup(1) } };
+    const cupMatch: CareerMatch = { ...openMatches(cup.career)[0], opponent: open.opponent };
+    const later = bookMatch(cup, cupMatch, [2, 0], DAY).save;
+    expect(later.career.beaten.bruno).toBe(2);
+    expect(find(later, 'bruno').id).toBe(open.id);
+    const won = bookMatch(parseSave(JSON.parse(JSON.stringify(later))) as SaveV2, find(later, 'bruno'), [2, 0], DAY);
+    expect(won).toMatchObject({ won: true });
+    expect(won.save.career.beaten.bruno).toBe(3);
+    // Und derselbe Sieg zahlt kein zweites Mal.
+    expect(find(won.save, 'bruno').id).toBe('ladder:bruno:2');
+  });
+
   it('führt von der Kneipe über den Verein ins Turnier', () => {
     let save = defaultSave();
     expect(openMatches(save.career).map((m) => [m.opponent.id, m.format.out])).toEqual([['heinz', 'single'], ['mia', 'single'], ['kalle', 'single']]);
@@ -252,7 +297,10 @@ describe('Tagesziel', () => {
   it('beginnt erst am nächsten Tag neu, auch bei zurückgestellter Uhr', () => {
     const today = addProgress(dailyFor(null, DAY), 1);
     expect(dailyFor(today, DAY)).toBe(today);
-    expect(dailyFor(today, '2026-12-20')).toBe(today);
+    expect(dailyFor(today, '2026-12-22')).toBe(today);
+    // Eine einmal weit vorgestellte Uhr sperrt das Ziel nicht bis dahin.
+    expect(dailyFor({ ...today, day: '2030-01-01' }, DAY)).toMatchObject({ day: DAY, progress: 0 });
+    expect(dailyFor({ ...today, day: '2027-01-01' }, '2026-12-30')).toMatchObject({ day: '2027-01-01' });
     expect(dailyFor(today, '2026-12-25')).toMatchObject({ day: '2026-12-25', progress: 0, done: false });
     expect(dailyFor({ ...today, goalId: 'gibtsNicht' }, DAY)).toMatchObject({ progress: 0, goalId: goalForDay(DAY).id });
   });

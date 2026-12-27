@@ -15,7 +15,7 @@ describe('Bildrate', () => {
   });
 
   it('halbiert schnelle Bildschirme sonst und lässt 60 und 90 Hz gleichmäßig', () => {
-    expect([60, 90, 120, 144].map((hz) => Math.round(drawn(hz, 'smooth')))).toEqual([60, 90, 60, 72]);
+    expect([60, 90, 100, 120, 144].map((hz) => Math.round(drawn(hz, 'smooth')))).toEqual([60, 90, 100, 60, 72]);
   });
 
   it('zeigt hinter Menüs etwa 30 Bilder und im Stillstand fünf', () => {

@@ -38,6 +38,15 @@ describe('Meldungen', () => {
     expect(queue.current?.text).toBe('c');
   });
 
+  it('fasst Erfolge zusammen, statt welche zu verschlucken', () => {
+    const queue = new MessageQueue();
+    queue.push(message('legWin'), 0);
+    for (const text of ['Orden', 'Tagesziel', 'Stufe']) queue.push(message('feat', text), 100);
+    const shown = queue.tick(2300);
+    expect(shown?.text).toBe('Orden');
+    expect(shown?.sub).toContain('2');
+  });
+
   it('steht die Uhr, ändert sich nichts', () => {
     const queue = new MessageQueue();
     queue.push(message('legWin'), 0);

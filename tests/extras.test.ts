@@ -10,7 +10,8 @@ import { accept, countErrands, ERRANDS, errandsOf, giveBack, isFull, MAX_ERRANDS
 import { followGhost, ghostKey, ghostSeat, isBetter, parseGhosts, startGhost, type Ghost } from '../src/game/extras/ghosts';
 import { ExtrasKeeper } from '../src/game/extras/keeper';
 import { isCode, press } from '../src/game/extras/secretCode';
-import { bookWeekly, taskOf, tierOf, WEEKLY, WEEKLY_COINS, weekOf, weeklyMatchId, weeklySeed } from '../src/game/extras/weekly';
+import { bookWeekly, taskOf, tierOf, WEEKLY, WEEKLY_COINS, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from '../src/game/extras/weekly';
+import { daysBetween } from '../src/game/systems/day';
 import { createMatch, skipToHuman, type FlowDeps, type FlowEffect, type MatchState, type SeatConfig } from '../src/game/flow/matchFlow';
 import { arcadeModeFormat, botSeat, COUNT_UP_FORMAT, engineFor, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
@@ -154,6 +155,17 @@ describe('Automat der Woche', () => {
     }
   });
 
+  it('zählt Wochen richtig über Jahreswechsel, Woche 53 und Zeitumstellung', () => {
+    expect(['2026-12-27', '2026-12-28', '2027-01-03', '2027-01-04', '2024-12-30', '2021-01-01'].map(weekOf)).toEqual(['2026-W52', '2026-W53', '2026-W53', '2027-W01', '2025-W01', '2020-W53']);
+    const held = { week: '2026-W53', best: 5, tier: 1 as const };
+    expect(weeklyOf({ weekly: held }, '2026-W52')).toBe(held);
+    expect(weeklyOf({ weekly: held }, '2026-W51')).toMatchObject({ week: '2026-W51', best: 0 });
+    expect(weeklyOf({ weekly: held }, '2027-W01')).toMatchObject({ week: '2027-W01', best: 0 });
+    expect(weeklyOf({ weekly: { ...held, week: '2027-W01' } }, '2026-W53').week).toBe('2027-W01');
+    // Die Nacht der Umstellung hat 23 oder 25 Stunden.
+    expect([daysBetween('2026-03-30', '2026-03-29'), daysBetween('2026-10-26', '2026-10-25'), daysBetween('2027-01-01', '2026-12-31')]).toEqual([1, 1, 1]);
+  });
+
   it('zahlt jede Stufe nur einmal und nimmt keine alte Woche mehr an', () => {
     const week = '2026-W52';
     const { end } = ownRun(taskOf(week).format, 9);
@@ -162,7 +174,11 @@ describe('Automat der Woche', () => {
     expect(first?.score).toBeGreaterThan(0);
     expect(first?.coins).toBe(WEEKLY_COINS.slice(0, first?.weekly.tier).reduce((sum, coins) => sum + coins, 0));
     expect(bookWeekly({ weekly: first?.weekly }, played)).toMatchObject({ coins: 0, tier: 0 });
-    expect(bookWeekly({ weekly: { week: '2027-W01', best: 1, tier: 1 } }, played)).toBeNull();
+    expect(bookWeekly({ weekly: { week: '2027-W01', best: 1, tier: 1 } }, played, '2027-W01')).toBeNull();
+    // Mitternacht zum Montag im Match: Der Versuch gehört noch zur alten Woche.
+    expect(bookWeekly({}, played, '2026-W53')?.weekly.week).toBe(week);
+    // Ein Stand aus ferner Zukunft kam von einer falsch gestellten Uhr.
+    expect(bookWeekly({ weekly: { week: '2030-W01', best: 9999, tier: 3 } }, played, week)?.weekly).toEqual(first?.weekly);
     expect(bookWeekly({}, end)).toBeNull();
   });
 });

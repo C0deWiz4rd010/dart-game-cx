@@ -29,7 +29,9 @@ import { arcadeDe } from '../ui/texts/arcade.de';
 import { barDe } from '../ui/texts/bar.de';
 import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin } from '../ui/hud/matchView';
 import { arcadeTip, lightsOf } from '../ui/hud/arcadeViews';
-import { countsPoints, isStrongVisit, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
+import { runLoop } from '../ui/frameLoop';
+import { tellBroken, tellLost } from '../ui/trouble';
+import { countsPoints, isStrongVisit, restOf, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
@@ -77,6 +79,7 @@ import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
 import { canFinish, isFinishDart } from './rules/checkout';
+import { isMissed } from './rules/x01';
 import { threeDartAverage } from './rules/average';
 import { BOARD_MM, STEEL, aimPoint, boardOf, fieldById, type BoardId, type PointMm } from './rules/board';
 import { newMatchSeed, streamFor } from './rules/rng';
@@ -95,6 +98,7 @@ import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
 import { rememberTier, rememberedTier } from './systems/deviceTier';
+import { safely } from './systems/safely';
 import { FramePacer, type Pace } from './systems/FramePacer';
 import { resolveQuality, setChosenQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
@@ -142,7 +146,11 @@ interface Launched {
 }
 
 /** Wie sich eine Aufnahme ohne Punkte anfühlt, je nachdem, wie viele Darts gezählt haben. */
+/** Hinter einer Ehrung ruht die Bar. Danach geht es dort weiter, wo sie stand. */
+const MOST_BAR_MS = 250;
 const HIT_SCORES = [10, 45, 60, 100];
+/** Ein Wurf im Stechen, über den sich niemand freut oder ärgert. */
+const MIDDLING_MM = 100;
 
 /** Rückgabefach des Automaten. Von dort fliegen die Pfeile des DART-O-MAT in einem Bogen auf die Scheibe. */
 const FLAP = { x: 0, y: 0.79, z: 0.08 };
@@ -246,8 +254,13 @@ export class GameApp {
   private lastTweak = { finishing: false, tiredMs: Infinity };
   private lastFrame = 0;
   private probe: MeasurePort | null = null;
+  private readonly port: AppPort;
   private readonly pacer = new FramePacer();
   private offline: Offline | null = null;
+  /** Tag, für den Ziele und Kacheln gerade gelten. */
+  private shownDay = '';
+  /** Das Speichern klappt nicht mehr. Der Hinweis dazu wartet, bis niemand mehr zielt. */
+  private isSaveLost = false;
   /** Zeitfehler des fliegenden Darts. Gespeichert wird er erst mit der Wertung, beim Loslassen zählt jede Millisekunde. */
   private lateBy: { profile: ProfileId; kind: InputKind; ms: number } | null = null;
   /** Zeit, die in der Bar vergangen, aber noch nicht zu sehen ist. */
@@ -258,7 +271,7 @@ export class GameApp {
     setChosenQuality(this.save.settings.quality);
     setMeasuredTier(this.governor.tier);
     const app = this;
-    const port: AppPort = {
+    const port: AppPort = this.port = {
       get save() {
         return app.save;
       },
@@ -483,8 +496,9 @@ export class GameApp {
   }
 
   /** Dieser Dart kann das Leg beenden. */
-  private isFinishing({ playoff, format, mode, seat }: MatchState): boolean {
-    return !playoff && format.mode === 'x01' && isFinishDart((mode as X01State).rests[seat], format.out ?? 'double');
+  private isFinishing(state: MatchState): boolean {
+    const left = state.playoff ? null : restOf(state, state.seat);
+    return left !== null && isFinishDart(left.rest, left.out);
   }
 
   /** Was Training und Eigenart an genau diesem Dart ändern. */
@@ -493,10 +507,11 @@ export class GameApp {
     const gear = match?.seats[match.seat].gear;
     if (!match || !gear) return NO_TWEAK;
     const last = match.visitDarts[match.visitDarts.length - 1];
+    const missed = last !== undefined && isMissed(last);
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
     const finishing = strain?.finishing ?? this.isFinishing(match);
-    const tweak = tweakOf(gear, { dart: match.dartInVisit, missed: last !== undefined && last.points === 0, aimed: boardOf(match.format).fieldAt(aim), finishing });
+    const tweak = tweakOf(gear, { dart: match.dartInVisit, missed, aimed: boardOf(match.format).fieldAt(aim), finishing });
     return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : tweak;
   }
 
@@ -556,6 +571,7 @@ export class GameApp {
       } else {
         this.clock.resume('tab');
         this.audio.resume();
+        this.checkDay();
       }
     });
     // Musik gibt es schon im Menü. Welche Geste den Ton freigibt, ist je Browser verschieden.
@@ -572,13 +588,11 @@ export class GameApp {
       this.newVersion = apply;
       if (this.ui.router.current === 'home') this.ui.refreshHome();
     }, this.install);
-    this.loop = this.loop.bind(this);
-    window.requestAnimationFrame(this.loop);
-  }
-
-  private loop(now: number): void {
-    this.tick(now);
-    window.requestAnimationFrame(this.loop);
+    this.store.onLost = () => {
+      this.isSaveLost = true;
+      this.ui.tell(de.trouble.lost.title);
+    };
+    runLoop((now) => this.tick(now), () => void tellBroken());
   }
 
   /** Für `?messen`: holt wie mit der Taste aus und wirft auf die Triple 20. */
@@ -634,7 +648,7 @@ export class GameApp {
     const before = this.clock.renderMs;
     this.clock.frame(now);
     this.barMs += this.clock.renderMs - before;
-    if (this.barGovernor && isDue) this.scene.strollBar(this.barMs);
+    if (this.barGovernor && isDue) this.scene.strollBar(Math.min(this.barMs, MOST_BAR_MS));
     if (isDue) this.barMs = 0;
     // Kommen beide in diesem Bild an der Scheibe an, ist die Bar schon zu und die Lautstärke zurückgestellt.
     if (this.barGovernor && isDue) {
@@ -763,6 +777,8 @@ export class GameApp {
       this.syncDay();
       this.settleAwards();
       this.honour();
+      if (this.isSaveLost) void tellLost(this.port);
+      this.isSaveLost = false;
     }
     this.scene.setFreeArea(view);
     if (id === 'home') this.site = 'kneipe';
@@ -900,8 +916,16 @@ export class GameApp {
     this.scene.bar.setTier(tier);
   }
 
+  /** Die App war offen, während der Tag wechselte. */
+  private checkDay(): void {
+    if (this.runner || this.shownDay === localDay()) return;
+    this.syncDay();
+    this.ui.refreshDay();
+  }
+
   /** Neuer Tag, neues Ziel. Nie während eines Matches. */
   private syncDay(): void {
+    this.shownDay = localDay();
     // Gerechnet wird auf dem gespeicherten Stand, sonst zahlte ein Ziel nach einem zweiten Tab noch einmal.
     if (withDaily(this.save, localDay()).daily !== this.save.daily) this.store.update((save) => void (save.daily = withDaily(save, localDay()).daily));
   }
@@ -1168,7 +1192,8 @@ export class GameApp {
   private recorderSetup(): RecorderSetup {
     this.syncDay();
     const { daily, owner } = this.save;
-    return { day: localDay(), goalId: daily && !daily.done ? daily.goalId : null, assist: owner.assist };
+    // Gezählt wird für den Tag des Ziels. Nach einer Reise nach Westen ist der noch einen Tag voraus.
+    return { day: daily?.day ?? localDay(), goalId: daily && !daily.done ? daily.goalId : null, assist: owner.assist };
   }
 
   /** Bucht eigene Aufnahmen und Legs, sobald sie zu Ende sind. */
@@ -1405,13 +1430,11 @@ export class GameApp {
       if (effect.phase === 'intro') this.audio.play('coin');
       else if (state.seats.length > 1 && state.dartInVisit === 0 && (effect.phase === 'aiming' || effect.phase === 'botAiming')) this.audio.play('arcadeTurn');
     }
+    const isResult = effect.t === 'phase' && effect.phase === 'result';
     this.store.batch(() => {
-      for (const news of this.extras.follow(effect, state)) this.announce([], 0, extrasDe.news(news));
-      if (effect.t !== 'phase' || effect.phase !== 'result') return;
-      this.bookCareer(state);
-      this.bookDrill(state);
-      this.recordScore(state);
-      this.settleAwards();
+      // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
+      safely(() => this.extras.follow(effect, state).forEach((news) => this.announce([], 0, extrasDe.news(news))));
+      if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards]) safely(() => book.call(this, state));
     });
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
@@ -1574,7 +1597,10 @@ export class GameApp {
   /** Grundlage aller Gefühle nach einer Aufnahme. Ohne Punktestand entscheiden die Treffer. */
   private visitResult(state: MatchState): VisitResult {
     const { mode } = state.format;
-    if (state.playoff) return playoffResult(state.playoff.mm[state.playoff.seats.indexOf(state.seat)] ?? null);
+    const { playoff } = state;
+    const mm = playoff?.mm[playoff.seats.indexOf(state.seat)] ?? null;
+    // Zu Beginn des Stechens hat noch niemand geworfen, da zählt die Aufnahme davor. Bei jeder Wiederholung bleiben alle ruhig.
+    if (playoff && (mm !== null || playoff.round > 1)) return playoffResult(mm ?? MIDDLING_MM);
     const kind = state.outcome?.verdict.kind;
     const points = countsPoints(mode) ? state.visitDarts.reduce((sum, dart) => sum + dart.points, 0) : mode === 'finish' ? HIT_SCORES[0] : HIT_SCORES[this.visit.hits];
     return { score: points, bust: kind === 'bust', won: (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout' };

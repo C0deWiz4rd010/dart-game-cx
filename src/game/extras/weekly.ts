@@ -74,8 +74,18 @@ const PREFIX = 'woche:';
 export const weeklyMatchId = (week: string): string => `${PREFIX}${week}`;
 export const isWeeklyId = (matchId: string): boolean => matchId.startsWith(PREFIX);
 
-/** Eine zurückgestellte Uhr holt keine alte Woche zurück. */
-export const weeklyOf = (save: Pick<SaveV2, 'weekly'>, week: string): WeeklyState => (save.weekly && save.weekly.week >= week ? save.weekly : { week, best: 0, tier: 0 });
+/** Montag dieser Woche in Tagen seit 1970. Der 4. Januar liegt immer in der ersten Woche. */
+const mondayOf = (week: string): number => {
+  const [year, number] = week.split('-W').map(Number);
+  const fourth = Date.UTC(year, 0, 4) / DAY_MS;
+  return fourth - ((new Date(fourth * DAY_MS).getUTCDay() + 6) % 7) + (number - 1) * 7;
+};
+
+/** Eine zurückgestellte Uhr holt keine alte Woche zurück. Eine gespeicherte Woche in ferner Zukunft kam von einer falsch gestellten Uhr und gilt nicht. */
+export const weeklyOf = ({ weekly }: Pick<SaveV2, 'weekly'>, week: string): WeeklyState => {
+  const ahead = weekly ? mondayOf(weekly.week) - mondayOf(week) : -1;
+  return weekly && ahead >= 0 && ahead <= 7 ? weekly : { week, best: 0, tier: 0 };
+};
 
 export const tierOf = ({ goals }: WeeklyTask, score: number): Tier => goals.filter((goal) => score >= goal).length as Tier;
 
@@ -88,12 +98,14 @@ export interface WeeklyResult {
   tier: Tier;
 }
 
-/** Nach einem Versuch. `null`, wenn es keiner war oder die Woche längst vorbei ist. */
-export const bookWeekly = (save: Pick<SaveV2, 'weekly'>, { matchId, format, mode }: MatchState): WeeklyResult | null => {
+/** Nach einem Versuch, `now` ist die laufende Woche. `null`, wenn es keiner war oder die Woche längst vorbei ist. */
+export const bookWeekly = (save: Pick<SaveV2, 'weekly'>, { matchId, format, mode }: MatchState, now = matchId.slice(PREFIX.length)): WeeklyResult | null => {
   if (!isWeeklyId(matchId)) return null;
   const week = matchId.slice(PREFIX.length);
-  if (save.weekly && save.weekly.week > week) return null;
-  const old = weeklyOf(save, week);
+  // Was weit in der Zukunft liegt, zählt nicht. Sonst sperrte eine falsch gestellte Uhr die Aufgabe für Jahre.
+  const held = save.weekly && mondayOf(save.weekly.week) - mondayOf(now) <= 7 ? save.weekly : undefined;
+  if (held && held.week > week) return null;
+  const old = held?.week === week ? held : { week, best: 0, tier: 0 as Tier };
   const score = engineFor(format.mode).score?.(mode, 0) ?? 0;
   const tier = Math.max(tierOf(taskOf(week), score), old.tier) as Tier;
   const coins = WEEKLY_COINS.slice(old.tier, tier).reduce((sum, value) => sum + value, 0);

@@ -86,12 +86,14 @@ export class MatchRunner {
     const entered = effects.some((effect) => effect.t === 'phase');
     // Vorspulen läuft über Aufnahmegrenzen hinweg und endet erst dahinter.
     const boundary = effects.some((effect) => effect.t === 'dartScored' || effect.t === 'visitClosed') || (entered && ['intro', 'visitEnd', 'unitEnd'].includes(state.phase));
-    if (entered && (state.phase === 'result' || state.phase === 'aborted')) this.guard(() => this.snapshot(null));
-    else if (pausedNow || boundary) this.guard(() => this.snapshot(state));
+    const isOver = entered && (state.phase === 'result' || state.phase === 'aborted');
+    if (!isOver && (pausedNow || boundary)) this.guard(() => this.snapshot(state));
     for (const effect of effects) {
-      if (this.disposed) return;
+      if (this.disposed) break;
       this.guard(() => this.sink(effect, state));
     }
+    // Erst wenn alles gebucht ist. Schließt vorher jemand die App, wird der letzte Dart eben noch einmal gewertet.
+    if (isOver) this.guard(() => this.snapshot(null));
   }
 
   private guard(call: () => void): void {

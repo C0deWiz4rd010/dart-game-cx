@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Router, type HistoryPort, type Screen, type ScreenId } from '../src/ui/router';
 
 const fakeHistory = (): HistoryPort & { stack: unknown[] } => {
@@ -54,6 +54,54 @@ describe('Router', () => {
     expect(router.current).toBe('match');
     router.home();
     expect(router.current).toBe('home');
+  });
+
+  it('ein Doppeltipp geht nur einen Schritt, ob auf Zurück oder ins Menü', () => {
+    const { router, history } = setup();
+    const { go } = history;
+    const late: (() => void)[] = [];
+    history.go = (steps) => void late.push(() => go(steps));
+    for (const id of ['opponents', 'match', 'settings'] as const) router.go(id);
+    router.back();
+    router.back();
+    expect(late).toHaveLength(1);
+    late.shift()?.();
+    expect(router.current).toBe('match');
+    router.home();
+    router.home();
+    router.back();
+    expect(late).toHaveLength(1);
+    late.shift()?.();
+    expect(router.current).toBe('home');
+    expect(late).toHaveLength(0);
+  });
+
+  it('meldet sich der Browser nicht, geht es nach kurzer Zeit trotzdem weiter', () => {
+    vi.useFakeTimers();
+    const { router, history } = setup();
+    router.go('opponents');
+    const { go } = history;
+    history.go = () => undefined;
+    router.back();
+    history.go = go;
+    vi.advanceTimersByTime(1000);
+    router.back();
+    expect(router.current).toBe('home');
+    vi.useRealTimers();
+  });
+
+  it('die Zurück-Geste schließt zuerst den offenen Dialog', () => {
+    let isOpen = true;
+    const history = fakeHistory();
+    const router = new Router(history, undefined, undefined, () => { const was = isOpen; isOpen = false; return was; });
+    for (const id of ['home', 'opponents', 'match'] as const) router.register(id, fakeScreen([], id));
+    router.start();
+    router.go('opponents');
+    router.go('match');
+    history.go(-1);
+    expect([router.current, isOpen]).toEqual(['match', false]);
+    history.go(-1);
+    expect(router.current).toBe('opponents');
   });
 
   it('lenkt auf ein erlaubtes Ziel um, wenn das Match weg ist', () => {

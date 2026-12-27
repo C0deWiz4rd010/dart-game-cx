@@ -1,3 +1,4 @@
+import { guardTaps } from '../tapGuard';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
@@ -81,9 +82,6 @@ const markIcon = (count: number): SVGSVGElement => {
   return svg;
 };
 
-/** So lange nimmt eine neue Karte noch keinen Druck an, und so lange keinen Klick, der woanders begann. In Millisekunden. */
-const CARD_GUARD = { press: 350, click: 800 };
-
 export class Hud {
   readonly root = document.createElement('div');
   readonly stage: HTMLDivElement;
@@ -113,9 +111,7 @@ export class Hud {
   private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
-  private cardSince = -Infinity;
-  /** Der laufende Druck begann auf der Karte, als sie schon zu sehen war. */
-  private isCardPressed = false;
+  private readonly onNewCard: () => void;
 
   constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void) {
     const { root } = this;
@@ -179,15 +175,7 @@ export class Hud {
     });
     find('.coach button').addEventListener('click', onSkipTutorial);
     this.skip.addEventListener('click', onSkip);
-    // Am Handy kommt der Klick eines Tipps erst nach dem Loslassen und träfe die Karte, die gerade darunter aufging.
-    this.card.addEventListener('pointerdown', () => {
-      this.isCardPressed = performance.now() - this.cardSince > CARD_GUARD.press;
-    }, { capture: true });
-    this.card.addEventListener('click', (event) => {
-      if (event.detail === 0 || this.isCardPressed || performance.now() - this.cardSince > CARD_GUARD.click) return;
-      event.stopPropagation();
-      event.preventDefault();
-    }, { capture: true });
+    this.onNewCard = guardTaps(this.card);
     this.bank.addEventListener('click', () => {
       // Der Knopf verschwindet gleich, der Fokus gehört wieder der Scheibe.
       this.stage.focus({ preventScroll: true });
@@ -341,8 +329,7 @@ export class Hud {
   showCard(key: string, content: CardContent): void {
     if (this.cardKey === key) return;
     this.cardKey = key;
-    this.cardSince = performance.now();
-    this.isCardPressed = false;
+    this.onNewCard();
     this.card.classList.toggle('card--low', content.low === true);
     this.card.classList.toggle('card--slip', content.slip !== undefined);
     const parts: HTMLElement[] = [];

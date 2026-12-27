@@ -22,6 +22,7 @@ export const setupOffline = (onUpdate: (apply: () => void) => void, install: App
   const { serviceWorker } = navigator;
   let isBusy = false;
   let isWanted = false;
+  let share = -1;
   const tell = (): void => {
     if (isWanted) void serviceWorker.ready.then(({ active }) => active?.postMessage(isBusy ? 'anhalten' : 'auffuellen'));
   };
@@ -34,7 +35,10 @@ export const setupOffline = (onUpdate: (apply: () => void) => void, install: App
     });
   };
   serviceWorker.addEventListener('message', ({ data }: MessageEvent<{ bereit?: number }>) => {
-    if (typeof data?.bereit === 'number') install.loaded(data.bereit);
+    if (typeof data?.bereit !== 'number') return;
+    // Nach einer Unterbrechung zählt der Arbeiter von vorn. Zu sehen ist nur, was neu dazukommt.
+    if (data.bereit > share) install.loaded((share = data.bereit));
+    if (share >= 1) isWanted = false;
   });
   void loadingDone
     .then(() => serviceWorker.register('./sw.js'))

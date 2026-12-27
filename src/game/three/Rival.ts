@@ -56,7 +56,7 @@ export class Rival {
     const isRetry = key === this.wanted;
     this.wanted = key;
     // Der Avatar wechselt nur die Farben, dafür muss er nicht von der Bühne.
-    if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand) return this.view.setColours(spec.palette);
+    if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand && !this.view.isFallback) return this.view.setColours(spec.palette);
     this.request += 1;
     const { request } = this;
     if (!isRetry) this.clear();

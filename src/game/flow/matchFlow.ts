@@ -325,7 +325,7 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   const { seat, throwId } = state;
   const thrown = toScoredDart(settled.settled);
   const result = deps.engine.applyDart(state.mode, seat, thrown, settled);
-  const dart = result.points === undefined ? thrown : { ...thrown, points: result.points };
+  const dart: ScoredDart = { ...thrown, ...(result.points !== undefined && { points: result.points }), ...(result.verdict.kind === 'miss' && { missed: true as const }) };
   const bust = result.verdict.kind === 'bust';
   const scored: MatchState = {
     ...withResult(state, result),

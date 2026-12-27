@@ -102,6 +102,20 @@ export const de = {
     reload: 'Neu laden',
     missing: 'Dein Browser kann hier keine 3D-Grafik anzeigen. Aktualisiere ihn oder schalte die Hardwarebeschleunigung ein.'
   },
+  trouble: {
+    broken: {
+      title: 'Das Bild hängt',
+      text: 'Da ist etwas schiefgegangen. Dein Stand ist nach jedem Dart gesichert, auch das laufende Match.',
+      again: 'Neu laden',
+      stay: 'Weiter versuchen'
+    },
+    lost: {
+      title: 'Speichern klappt nicht mehr',
+      text: 'Der Speicher des Browsers ist voll oder gesperrt. Was du ab jetzt spielst, geht beim Schließen verloren. Nimm deinen Spielstand mit, dann ist er sicher.',
+      save: 'Mitnehmen',
+      stay: 'Weiter spielen'
+    }
+  },
   msg: {
     ready: 'Zielen, halten, loslassen',
     points: (field: string, points: number) => `${field} · ${one(points, 'Punkt', 'Punkte')}`,
@@ -138,6 +152,7 @@ export const de = {
     early: 'Zu kurz gehalten',
     released: 'Wurf abgebrochen',
     memoryOnly: 'Fortschritt kann hier nicht gespeichert werden',
+    more: (n: number) => (n === 1 ? 'und eine weitere Meldung' : `und ${n} weitere`),
     restoredBackup: 'Spielstand aus der Sicherung geladen',
     newerVersion: 'Der Spielstand stammt aus einer neueren Version und bleibt unverändert'
   },

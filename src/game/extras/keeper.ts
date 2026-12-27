@@ -3,7 +3,7 @@ import type { SaveV2 } from '../save/schema';
 import { betterThrow } from './bestThrow';
 import { countErrands, startErrands, type ErrandRun, type Finished } from './errands';
 import { followGhost, ghostsOf, isBetter, startGhost, type GhostRun } from './ghosts';
-import { bookWeekly, type WeeklyResult } from './weekly';
+import { bookWeekly, weekOf, type WeeklyResult } from './weekly';
 
 export type ExtraNews = { t: 'errand'; done: Finished } | { t: 'weekly'; result: WeeklyResult };
 
@@ -65,9 +65,10 @@ export class ExtrasKeeper {
       }
     }
     if (effect.t === 'phase' && effect.phase === 'result') {
-      if (bookWeekly(store.data, state)) {
+      const now = weekOf(this.today());
+      if (bookWeekly(store.data, state, now)) {
         store.update((save) => {
-          const result = bookWeekly(save, state);
+          const result = bookWeekly(save, state, now);
           if (!result) return;
           save.weekly = result.weekly;
           save.wallet.coins += result.coins;

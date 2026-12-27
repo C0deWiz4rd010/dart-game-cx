@@ -24,6 +24,9 @@ export const browserHistory = (): HistoryPort => ({
   onPop: (run) => window.addEventListener('popstate', (event) => run(event.state))
 });
 
+/** So lange darf der Browser für einen Schritt zurück brauchen. */
+const PATIENCE_MS = 700;
+
 interface Entry {
   id: ScreenId;
   depth: number;
@@ -45,26 +48,51 @@ export class Router {
   /** Der Browser geht erst nach einem Augenblick zurück. Was bis dahin kommt, wartet. */
   private closing = false;
   private readonly waiting: (() => void)[] = [];
+  private patience: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly history: HistoryPort,
     /** Darf ein Ziel umlenken, z. B. ein Match, das es nicht mehr gibt. */
     private readonly allow: (id: ScreenId) => ScreenId = (id) => id,
-    private readonly onChange: (id: ScreenId, from: ScreenId) => void = () => undefined
+    private readonly onChange: (id: ScreenId, from: ScreenId) => void = () => undefined,
+    /** Schließt einen offenen Dialog. `true`, wenn es einen gab. */
+    private readonly closeDialog: () => boolean = () => false
   ) {
     history.onPop((state) => {
+      // Wer mit offenem Dialog zurückgeht, will nur ihn loswerden. Den Schritt gibt es dafür wieder.
+      if (!this.closing && this.closeDialog()) return this.history.push(this.entry);
       const entry = isEntry(state) && this.screens.has(state.id) ? state : { id: 'home' as const, depth: 0 };
-      this.closing = false;
+      this.settle();
       if (entry.over && !this.layer) {
         // Mit der Vorwärts-Taste kommt eine geschlossene Karte nicht wieder, also gleich zurück.
         // Liegt sie über einem anderen Bildschirm als dem sichtbaren, muss der danach erst noch aufgehen.
         if (entry.id === this.entry.id) this.entry = entry;
-        this.closing = true;
-        return this.history.go(-1);
+        return this.step(-1);
       }
       this.show(entry);
-      for (const run of this.waiting.splice(0)) run();
+      this.catchUp();
     });
+  }
+
+  private settle(): void {
+    this.closing = false;
+    clearTimeout(this.patience);
+  }
+
+  private catchUp(): void {
+    for (const run of this.waiting.splice(0)) run();
+  }
+
+  /** Geht im Verlauf zurück. Bis der Browser dort ist, löst kein zweiter Tipp noch einen Schritt aus. */
+  private step(steps: number): void {
+    this.closing = true;
+    clearTimeout(this.patience);
+    // Gibt es den Eintrag nicht mehr, meldet sich der Browser nie.
+    this.patience = setTimeout(() => {
+      this.settle();
+      this.catchUp();
+    }, PATIENCE_MS);
+    this.history.go(steps);
   }
 
   get current(): ScreenId {
@@ -107,8 +135,7 @@ export class Router {
   uncover(): void {
     if (!this.layer) return;
     this.layer = null;
-    this.closing = true;
-    this.history.go(-1);
+    this.step(-1);
   }
 
   get isCovered(): boolean {
@@ -116,13 +143,14 @@ export class Router {
   }
 
   back(): void {
-    if (this.entry.depth > 0) this.history.go(-1);
+    if (this.closing) return;
+    if (this.entry.depth > 0) this.step(-1);
     else this.home();
   }
 
   home(): void {
-    if (this.closing) return void this.waiting.push(() => this.home());
-    if (this.entry.depth > 0) this.history.go(-this.entry.depth);
+    if (this.closing) return void this.waiting.push(() => this.current === 'home' || this.home());
+    if (this.entry.depth > 0) this.step(-this.entry.depth);
     else this.show({ id: 'home', depth: 0 });
   }
 
@@ -134,10 +162,10 @@ export class Router {
 
   /** Zurück zu `id`, wenn man von dort kam, sonst tritt `id` an die Stelle des sichtbaren Bildschirms. */
   backTo(id: ScreenId): void {
-    if (this.closing) return void this.waiting.push(() => this.backTo(id));
+    if (this.closing) return void this.waiting.push(() => this.current === id || this.backTo(id));
     const { depth } = this.entry;
     const steps = this.cameFrom(id);
-    if (steps > 0) return this.history.go(-steps);
+    if (steps > 0) return this.step(-steps);
     this.history.replace({ id, depth });
     this.show({ id, depth });
   }

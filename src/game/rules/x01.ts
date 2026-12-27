@@ -1,5 +1,5 @@
 import type { Settled } from '../throw/settleLanding';
-import { MISS_FIELD, type FieldId } from './board';
+import { MISS_FIELD, fieldById, type FieldId } from './board';
 
 /** `master` erlaubt zum Schluss Doppel und Triple. */
 export type OutRule = 'single' | 'double' | 'master';
@@ -10,7 +10,15 @@ export interface ScoredDart {
   points: number;
   isDouble: boolean;
   bounced: boolean;
+  /** Der Modus wertet ihn als Fehlwurf, auch wenn er in der Scheibe steckt. */
+  missed?: true;
 }
+
+/** Steckt der Dart in einem Feld? Viele Automatenspiele geben für ein Triple keine Punkte, getroffen ist es trotzdem. */
+export const isInField = ({ fieldId, bounced }: ScoredDart): boolean => !bounced && fieldById(fieldId).score > 0;
+
+/** Daneben, abgeprallt oder für den Modus falsch. */
+export const isMissed = (dart: ScoredDart): boolean => dart.missed === true || !isInField(dart);
 
 export interface X01Config {
   /** Üblich sind 170, 301 und 501, mit Vorgabe ist jeder positive Rest erlaubt. */

@@ -3,6 +3,7 @@ import { COASTER_ROWS } from '../game/album/coasters';
 import { medalById } from '../game/album/medals';
 import { MedalStage } from '../game/three/MedalStage';
 import { button, h } from './dom';
+import { guardTaps } from './tapGuard';
 import { coasterPicture, medalPicture } from './medalPicture';
 import { coasterDe } from './texts/coasters.de';
 import { careerDe } from './texts/career.de';
@@ -55,7 +56,9 @@ export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: 
     let at = -1;
     const next = button('', () => turn(), 'primary');
     const skip = button(t.skip, () => dialog.close(), 'ghost');
+    const fresh = guardTaps(dialog);
     const turn = (): void => {
+      fresh();
       at += 1;
       const page = pages[at];
       if (!page) return dialog.close();

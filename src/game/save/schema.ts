@@ -97,6 +97,8 @@ export interface CupState {
 export interface CareerState {
   tier: 'kneipe' | 'verein' | 'stadt';
   beaten: Record<string, number>;
+  /** Siege in der Leiter, sobald sie sich von `beaten` unterscheiden. Turniersiege stehen nur dort. */
+  ladder?: Record<string, number>;
   met: Record<string, number>;
   cup: CupState | null;
   cupsWon: number;
@@ -387,6 +389,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),
       beaten: asMap(career.beaten, asCount),
+      ...(career.ladder === undefined ? {} : { ladder: asMap(career.ladder, asCount) }),
       met: asMap(career.met, asCount),
       cup: parseCup(career.cup),
       cupsWon: asCount(career.cupsWon),

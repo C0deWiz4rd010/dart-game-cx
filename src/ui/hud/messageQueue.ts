@@ -1,3 +1,5 @@
+import { de } from '../strings.de';
+
 export type MessageKind =
   | 'matchWin'
   | 'legWin'
@@ -13,6 +15,8 @@ export interface Message {
   kind: MessageKind;
   text: string;
   sub?: string;
+  /** So viele gleichartige Meldungen stecken noch darin. */
+  more?: number;
 }
 
 export interface MessageRule {
@@ -45,6 +49,12 @@ interface Waiting {
 }
 
 const rule = (message: Message): MessageRule => RULES[message.kind];
+
+/** Mehrere Erfolge zugleich werden eine Meldung. Auf der Ergebniskarte stehen später alle. */
+const joined = (first: Message, next: Message): Message => {
+  const more = (first.more ?? 0) + 1 + (next.more ?? 0);
+  return { ...first, more, sub: de.msg.more(more) };
+};
 
 /**
  * Entscheidet, welche Meldung zu sehen ist. Die Zeit kommt von der Spieluhr, in der Pause steht also alles still.
@@ -106,8 +116,8 @@ export class MessageQueue {
 
   private enqueue(entry: Waiting): void {
     const same = this.waiting.findIndex(({ message }) => message.kind === entry.message.kind);
-    if (same >= 0) this.waiting.splice(same, 1);
-    this.waiting.push(entry);
+    const [old] = same >= 0 ? this.waiting.splice(same, 1) : [];
+    this.waiting.push(old && entry.message.kind === 'feat' ? { ...entry, message: joined(old.message, entry.message) } : entry);
     this.waiting.sort((a, b) => rule(b.message).priority - rule(a.message).priority);
     if (this.waiting.length <= MAX_WAITING) return;
     // Sortiert ist nach Rang, also fällt die unwichtigste weg. Unverzichtbares steht vorn.

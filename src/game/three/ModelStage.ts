@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { runLoop } from '../../ui/frameLoop';
 import { FramePacer } from '../systems/FramePacer';
 import { getPixelRatio } from '../systems/responsive';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -24,7 +25,7 @@ export class ModelStage {
   private readonly rim = new THREE.DirectionalLight('#9cc4ff', 1.4);
   private readonly observer: ResizeObserver;
   private readonly environment: THREE.Texture;
-  private frame = 0;
+  private stop: () => void = () => undefined;
   private last = 0;
   private dragging: number | null = null;
   private pointerX = 0;
@@ -69,7 +70,7 @@ export class ModelStage {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
-    this.frame = requestAnimationFrame(this.loop);
+    this.stop = runLoop(this.draw);
   }
 
   /** Zeigt ein Modell und rückt es in die Mitte. Der Aufrufer behält das Modell und gibt es selbst frei. */
@@ -136,7 +137,7 @@ export class ModelStage {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.frame);
+    this.stop();
     this.observer.disconnect();
     this.pivot.clear();
     this.environment.dispose();
@@ -145,8 +146,7 @@ export class ModelStage {
     this.renderer.domElement.remove();
   }
 
-  private readonly loop = (now: number): void => {
-    this.frame = requestAnimationFrame(this.loop);
+  private readonly draw = (now: number): void => {
     if (!this.pacer.due(now, 'smooth')) return;
     const dt = Math.min(now - (this.last || now), 100);
     this.last = now;
