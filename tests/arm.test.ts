@@ -172,3 +172,20 @@ describe('Eigener Arm', () => {
     }
   });
 });
+
+describe('Leuchtfarbe', () => {
+  it('färbt das Licht am Dart', () => {
+    // Ohne Browser gibt es kein Bild für den Lichtfleck.
+    const spot = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+    Object.assign(arm, { glow: spot });
+    arm.setManner({ style: null, lively: true, glow: 'feuer' });
+    arm.pick({ root: new THREE.Group(), release: () => undefined } as never);
+    arm.setGlow(true);
+    arm.update(1000);
+    const { r, g, b } = spot.material.color;
+    expect(r).toBeGreaterThan(g * 2);
+    expect(g).toBeGreaterThan(b * 2);
+    arm.setGlow(false);
+    arm.setManner({ style: null, lively: true });
+  });
+});

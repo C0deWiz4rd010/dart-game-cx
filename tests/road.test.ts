@@ -98,3 +98,11 @@ describe('Armbänder', () => {
     expect(cardCoins(worn, 'bruno', 1) - cardCoins(save, 'bruno', 1)).toBe(LEATHER_COINS);
   });
 });
+
+describe('Prüfung Phase 3', () => {
+  it('ein zweiter Tab, der weiter ist, wird nicht zurückgesetzt', () => {
+    const rise = riseOf(at(3))!;
+    const ahead = withHanded(at(5), riseOf(at(5))!);
+    expect(withHanded(ahead, rise)).toBe(ahead);
+  });
+});

@@ -67,8 +67,8 @@ export const wearPicker = (app: AppPort, refresh: () => void): HTMLElement | nul
   return rows.length === 0 ? null : h('div', { class: 'wear' }, h('h3', {}, t.wear), ...rows, ...notes.map((text) => h('p', { class: 'note' }, text)));
 };
 
-const change = (label: string, before: string, after: string): HTMLElement =>
-  h('li', { class: before === after ? undefined : 'is-better' }, h('span', {}, label), h('span', { class: 'sr-only' }, t.up.from), h('span', {}, before), h('i', { 'aria-hidden': 'true' }, '→'), h('span', { class: 'sr-only' }, t.up.now), h('b', {}, after));
+const change = (label: string, before: string, after: string, isBetter = true): HTMLElement =>
+  h('li', { class: isBetter ? 'is-better' : undefined }, h('span', {}, label), h('span', { class: 'sr-only' }, t.up.from), h('span', {}, before), h('i', { 'aria-hidden': 'true' }, '→'), h('span', { class: 'sr-only' }, t.up.now), h('b', {}, after));
 
 const oneDigit = (n: number | null): string => (n === null ? '–' : n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 
@@ -76,7 +76,7 @@ const oneDigit = (n: number | null): string => (n === null ? '–' : n.toLocaleS
 const progress = (before: Handed | null, after: Handed): HTMLElement | null => {
   if (!before) return null;
   const skills = SKILL_IDS.flatMap((id, i) => (after.skills[i] > before.skills[i] ? [change(rpgDe.skills[id][0], String(before.skills[i]), String(after.skills[i]))] : []));
-  const average = after.average !== null && before.average !== null ? [change(t.up.average, oneDigit(before.average), oneDigit(after.average))] : [];
+  const average = after.average !== null && before.average !== null ? [change(t.up.average, oneDigit(before.average), oneDigit(after.average), after.average > before.average)] : [];
   return skills.length + average.length === 0 ? null : h('div', {}, h('h3', {}, t.up.since), h('ul', { class: 'rise__stats' }, ...average, ...skills));
 };
 

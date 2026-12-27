@@ -1,6 +1,7 @@
 import { pushOut, type FloorPlan, type Spot } from '../bar/floor';
 import { Footfall } from '../bar/Footfall';
 import { Walker, type Gait } from '../bar/Walker';
+import { Momentum, UPRIGHT, postureOf } from '../characters/posture';
 import { walkPace } from '../characters/timing';
 import type { ClipId } from '../characters/types';
 import type { Guest } from './BarGuest';
@@ -19,6 +20,7 @@ export class GuestWalk {
   isHome = false;
   private readonly walker: Walker;
   private readonly steps = new Footfall();
+  private readonly momentum = new Momentum();
   /** Abstand vom Platz bis dahin, wo Gehen möglich ist. */
   private readonly from: Spot;
   private task: { to: Spot; face: number | Spot } | null = null;
@@ -30,6 +32,7 @@ export class GuestWalk {
   constructor(readonly guest: Guest, private readonly plan: FloorPlan) {
     const at = pushOut(plan, guest.at);
     this.walker = new Walker(plan, at, guest.view.root.rotation.y);
+    this.walker.tempo = postureOf(guest.view.spec.posture).tempo;
     this.from = { x: guest.at.x - at.x, z: guest.at.z - at.z };
   }
 
@@ -73,6 +76,7 @@ export class GuestWalk {
   settle(): void {
     if (this.isHome) return;
     this.isHome = true;
+    this.guest.view.lean(UPRIGHT);
     this.guest.settle();
   }
 
@@ -87,6 +91,7 @@ export class GuestWalk {
         this.waitMs = -PATIENCE_MS;
       } else if (this.waitMs > 0) {
         this.play('stand');
+        guest.view.lean(UPRIGHT);
         return false;
       }
     }
@@ -103,6 +108,7 @@ export class GuestWalk {
       }
     }
     guest.moveTo(at, walker.heading);
+    guest.view.lean(this.momentum.step(walker.speed, walker.heading, dtMs));
     this.play(walker.gait);
     const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, guest.view.spec.legScale), 0.45) : null;
     if (pace !== null) guest.view.pace(pace);

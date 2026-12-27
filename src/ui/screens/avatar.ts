@@ -1,6 +1,7 @@
 import { banded } from '../../game/rpg/wear';
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
+import { OWN_POSTURES, type OwnPosture } from '../../game/characters/posture';
 import { LOGOS } from '../../game/characters/logos';
 import { isUnlocked } from '../../game/career/career';
 import { GUEST_IDS, type AvatarConfig, type ProfileId as Who } from '../../game/save/schema';
@@ -17,6 +18,8 @@ import { createFrame, type FramedScreen } from './frame';
 import { lockBox } from './lock';
 
 type Tab = keyof typeof t.tabs;
+/** So lange geht die Figur, wenn man eine Haltung antippt. */
+const STROLL_MS = 3200;
 type ColourKey = keyof AvatarConfig['colors'];
 
 const VIEW_OF: Record<Tab, AvatarViewId> = { head: 'head', hair: 'head', outfit: 'body', accessory: 'head', colors: 'body', logo: 'chest', gesture: 'party' };
@@ -56,6 +59,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   let draft: AvatarConfig = avatarOf('owner', null);
   /** Angesehener Jubel, vielleicht noch gesperrt. */
   let gesture: string | null = null;
+  let strolling: ReturnType<typeof setTimeout> | undefined;
   /** Zeichnet die Auswahl des offenen Reiters neu. */
   let fill = (): void => undefined;
 
@@ -65,7 +69,11 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
     draft = structuredClone(saved());
     gesture = app.save[who].gesture ?? null;
   };
-  const show = (): void => void stage?.show(who === 'owner' ? banded(avatarSpec(draft, app.save[who].handedness), app.save) : avatarSpec(draft, app.save[who].handedness));
+  const show = (): void => {
+    const { handedness, posture } = app.save[who];
+    const spec = { ...avatarSpec(draft, handedness), posture };
+    void stage?.show(who === 'owner' ? banded(spec, app.save) : spec);
+  };
   const store = (): void => {
     const outfit = owned(draft.outfit) ? draft.outfit : saved().outfit;
     app.change((save) => void (save[who].avatar = { ...structuredClone(draft), outfit }));
@@ -125,6 +133,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         const free = (id: string): boolean => isUnlocked(app.save.wallet, `geste:${id}`);
         const keep = (): void => app.change((save) => void (save[who].gesture = gesture));
         const again = (): void => {
+          clearTimeout(strolling);
           stage?.play(winClip(gesture));
           fill();
           box.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
@@ -142,8 +151,21 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           if (!gesture || free(gesture)) keep();
           again();
         };
-        return [cards('jubel', t.tabs.gesture, entries, gesture ?? NONE, pick), ...(lock ? [h('p', { class: 'note' }, t.tryGesture), lock] : [])];
+        return [postures(), h('h3', {}, t.cheer), cards('jubel', t.cheer, entries, gesture ?? NONE, pick), ...(lock ? [h('p', { class: 'note' }, t.tryGesture), lock] : [])];
       };
+
+      /** Ein paar Schritte auf der Stelle zeigen die Haltung am besten. */
+      const postures = (): HTMLElement =>
+        chips('haltung', t.posture, [[NONE, t.postures.ohne] as const, ...OWN_POSTURES.map((id) => [id as string, t.postures[id]] as const)], app.save[who].posture ?? NONE, (id) => {
+          app.change((save) => {
+            if (id === NONE) delete save[who].posture;
+            else save[who].posture = id as OwnPosture;
+          });
+          show();
+          stage?.play('walk');
+          clearTimeout(strolling);
+          strolling = setTimeout(() => stage?.play('idle'), STROLL_MS);
+        });
 
       const colour = (key: ColourKey): HTMLElement => {
         const name = t.colors[key];
@@ -226,6 +248,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
               type: 'radio', name: 'teil', value: id, checked: id === tab,
               onchange: () => {
                 tab = id;
+                clearTimeout(strolling);
                 stage?.focus(VIEW_OF[id]);
                 stage?.play(id === 'gesture' ? winClip(gesture) : 'idle');
                 fill();

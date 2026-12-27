@@ -173,7 +173,7 @@ export const countErrands = (save: Pick<SaveV2, 'errands'>, run: ErrandRun, effe
     done[errand.from] = times + 1;
     return [];
   });
-  return { run: next, errands: changed ? { open, done } : errands, finished };
+  return { run: next, errands: changed ? { ...errands, open, done } : errands, finished };
 };
 
 export const parseErrands = (value: unknown): ErrandState => {

@@ -5,6 +5,7 @@ import { untilWall, type FloorPlan, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
+import { Momentum } from '../characters/posture';
 import { footprint, type Place } from '../bar/guests';
 import { BOARD, DUEL } from '../bar/oche';
 import { inReach, isPlace, type CardId, type PlaceId, type TargetId } from '../bar/places';
@@ -160,6 +161,7 @@ export class BarStage {
   private visit = 0;
   private frames = 0;
   private readonly steps = new Footfall();
+  private readonly momentum = new Momentum();
   private chatter: Chatter | null = null;
   private remark: BarCall['remark'] = () => null;
   private welcome: FigureId | null = null;
@@ -682,6 +684,7 @@ export class BarStage {
     if (this.gestureMs === 0) this.play(self, GAIT_CLIP[walker.gait]);
     const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, self.spec.legScale), 0.45) : null;
     if (pace !== null) self.pace(pace);
+    if (!this.calm) self.lean(this.momentum.step(walker.speed, walker.heading, dtMs));
     if (this.steps.step(dtMs, pace)) this.onStep(1, 0);
     self.update(dtMs);
   }

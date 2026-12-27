@@ -30,6 +30,8 @@ export class Walker {
   /** So schnell will sie gehen. Getrennt gehalten, sonst bremst sie an einer Wand entlang bis zum Stillstand. */
   private pace = 0;
   gait: Gait = 'stand';
+  /** Eigenes Tempo dieser Figur. */
+  tempo = 1;
   private path: Spot[] = [];
   private push: number | null = null;
   /** Anteil am üblichen Tempo, solange eine Richtung gehalten wird. */
@@ -139,7 +141,7 @@ export class Walker {
     const going = next !== null || this.push !== null;
     // Erst umdrehen, dann losgehen. In Kurven etwas langsamer.
     const facing = Math.abs(off) > TURN_FIRST ? 0 : Math.cos(off);
-    let top = going ? WALK_SPEED * facing * (next ? this.hurry : this.effort) : 0;
+    let top = going ? WALK_SPEED * this.tempo * facing * (next ? this.hurry : this.effort) : 0;
     if (next && this.path.length === 1) top = Math.min(top, Math.sqrt(2 * SLOW_DOWN * 0.5 * Math.hypot(next.x - this.at.x, next.z - this.at.z)));
     this.pace = top > this.pace ? Math.min(this.pace + SPEED_UP * dt, top) : Math.max(this.pace - SLOW_DOWN * dt, top);
     if (!going && this.face !== null && Math.abs(off) < 0.01) this.face = null;

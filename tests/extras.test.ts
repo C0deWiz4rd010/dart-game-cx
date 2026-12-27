@@ -81,6 +81,9 @@ describe('Aufträge', () => {
     const dart = { fieldId: 'T20', points: 0, bounced: false } as never;
     const scored = { t: 'dartScored', seat: 0, throwId: 1, verdict: { kind: 'ok' }, dart, couldFinish: false } as unknown as FlowEffect;
     expect(run && countErrands(save, run, scored, end).errands.open).toEqual([{ id: 'blinken', n: 1 }]);
+    // Ein Tausch gilt für den ganzen Tag, auch wenn danach etwas zählt.
+    save.errands = { ...save.errands!, swapped: '2026-12-27' } as never;
+    expect(run && countErrands(save, run, scored, end).errands).toMatchObject({ swapped: '2026-12-27' });
   });
 
   it('zahlt nach der ersten Runde die Hälfte und überlebt kaputte Stände', () => {

@@ -12,7 +12,7 @@ const slowLibrary = () => {
     new Promise((resolve) => {
       open.push(() => {
         made.push(spec.id);
-        resolve({ spec, root: new THREE.Group(), isFallback: false, dartSocket: new THREE.Group(), dispose: vi.fn(), update: vi.fn(), lookAt: vi.fn(), setExpression: vi.fn(), play: vi.fn(), setColours: vi.fn() });
+        resolve({ spec, root: new THREE.Group(), isFallback: false, dartSocket: new THREE.Group(), dispose: vi.fn(), update: vi.fn(), lookAt: vi.fn(), setExpression: vi.fn(), play: vi.fn(), dress: vi.fn() });
       });
     });
   return { open, made, library: { create, trim: async () => undefined } as never };
@@ -20,6 +20,18 @@ const slowLibrary = () => {
 const settle = async (): Promise<void> => { for (let i = 0; i < 20; i += 1) await Promise.resolve(); };
 
 describe('Gegner an der Linie', () => {
+  it('die eigene Figur bekommt ein neues Armband, ohne von der Bühne zu gehen', async () => {
+    const { open, library, made } = slowLibrary();
+    const self = new Rival(library, async () => undefined, 'self');
+    const spec = { ...FIGURES.heinz, parts: {} as never };
+    void self.load(spec);
+    open.forEach((run) => run());
+    await settle();
+    await self.load({ ...spec, band: 'leder' });
+    expect(made).toHaveLength(1);
+    expect(self.view?.dress).toHaveBeenLastCalledWith(expect.objectContaining({ band: 'leder' }));
+  });
+
   it('wer dieselbe Figur noch einmal verlangt, wartet auf sie', async () => {
     const { open, library, made } = slowLibrary();
     const rival = new Rival(library, async () => undefined);

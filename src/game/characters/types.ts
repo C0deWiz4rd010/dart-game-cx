@@ -1,3 +1,4 @@
+import type { Lean, PostureId } from './posture';
 import type { BandId } from '../rpg/road';
 import type * as THREE from 'three';
 import type { Handedness } from '../save/schema';
@@ -60,6 +61,8 @@ export interface FigureSpec {
   parts?: AvatarParts;
   /** Armband an der Wurfhand. */
   band?: BandId;
+  /** Wie sie steht und geht. */
+  posture?: PostureId;
 }
 
 export interface PlayOptions {
@@ -78,11 +81,14 @@ export interface CharacterView {
   pace(timeScale: number): void;
   setExpression(expression: Expression, holdMs?: number): void;
   lookAt(point: THREE.Vector3 | null): void;
+  /** Neigung des ganzen Körpers beim Anlaufen und in Kurven. */
+  lean(lean: Lean): void;
   /** Bewegt den Mund für diese Dauer. */
   talk(ms: number): void;
   /** Haltepunkt des Darts. +Z zeigt beim Zielen zur Scheibe. */
   readonly dartSocket: THREE.Object3D;
-  setColours(palette: FigureSpec['palette']): void;
+  /** Neue Farben, Armband und Haltung für dieselbe Figur. */
+  dress(spec: Pick<FigureSpec, 'palette' | 'band' | 'posture'>): void;
   update(dtMs: number): void;
   dispose(): void;
 }

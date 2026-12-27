@@ -51,7 +51,7 @@ export class Rival {
   /** `null` schickt den Gegner weg. Eine überholte Anfrage ändert nichts mehr. */
   load(spec: FigureSpec | null): Promise<void> {
     // Dieselbe Figur in anderen Farben ist ein anderer Gegner.
-    const key = spec && JSON.stringify([spec.id, spec.palette, spec.hand]);
+    const key = spec && JSON.stringify([spec.id, spec.palette, spec.hand, spec.band, spec.posture]);
     // Lädt sie noch, wartet auch der zweite, der sie haben will.
     if (key !== this.wanted || this.view?.isFallback) this.loading = this.change(spec, key);
     return this.loading;
@@ -61,8 +61,8 @@ export class Rival {
     // Der Ersatz bleibt stehen, bis die echte Figur da ist.
     const isRetry = key === this.wanted;
     this.wanted = key;
-    // Der Avatar wechselt nur die Farben, dafür muss er nicht von der Bühne.
-    if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand && !this.view.isFallback) return this.view.setColours(spec.palette);
+    // Der Avatar wechselt nur Farben, Armband und Haltung, dafür muss er nicht von der Bühne.
+    if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand && !this.view.isFallback) return this.view.dress(spec);
     this.request += 1;
     const { request } = this;
     if (!isRetry) this.clear();

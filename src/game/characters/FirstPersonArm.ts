@@ -172,7 +172,7 @@ export class FirstPersonArm {
   }
 
   private tint(): void {
-    this.glow?.material.color.set(this.glowId ? GLOW_COLOUR[this.glowId] : BRASS);
+    this.glow?.material.color.set(this.glowId ? GLOW_COLOUR[this.glowId] : BRASS).multiplyScalar(0.8 * this.power);
   }
 
   get hasDart(): boolean {
@@ -229,7 +229,7 @@ export class FirstPersonArm {
     this.glow.visible = this.power > 0 && this.dart !== null;
     if (this.glow.visible && this.dart) {
       this.dart.root.getWorldPosition(this.glow.position);
-      this.glow.material.color.setScalar(0.8 * this.power);
+      this.tint();
     }
   }
 

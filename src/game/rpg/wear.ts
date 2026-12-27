@@ -66,6 +66,8 @@ export const riseOf = (save: SaveV2): Rise | null => {
 
 /** Überreicht: Der Stand wird gemerkt, und was in einen leeren Platz passt, ist gleich angelegt. */
 export const withHanded = (save: SaveV2, { rewards, after }: Rise): SaveV2 => {
+  // Ein zweiter Tab kann inzwischen weiter sein und hat dann schon gefeiert.
+  if ((rpgOf(save).handed?.level ?? 0) >= after.level) return save;
   const worn = rewards.reduce<SaveV2>((next, [, reward]) => ('id' in reward && !rpgOf(save).wear?.[reward.kind] ? withWear(next, reward.kind, reward.id) : next), save);
   return { ...worn, rpg: { ...rpgOf(worn), handed: after } };
 };

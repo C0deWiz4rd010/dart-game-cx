@@ -18,7 +18,7 @@ const createGuest = (id: FigureId, seat: number): { guest: Guest; clip: () => st
     dartSocket: new THREE.Group(),
     spec: FIGURES[id],
     play: (next: string) => void (clip = next),
-    pace: () => undefined,
+    pace: () => undefined, lean: () => undefined,
     talk: () => undefined,
     setExpression: () => undefined,
     update: () => undefined,

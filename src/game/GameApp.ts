@@ -622,8 +622,8 @@ export class GameApp {
   }
 
   private figureOf(who: ProfileId): FigureSpec {
-    const { avatar, handedness } = this.save[who];
-    const spec = avatarSpec(avatarOf(who, avatar), handedness);
+    const { avatar, handedness, posture } = this.save[who];
+    const spec = { ...avatarSpec(avatarOf(who, avatar), handedness), posture };
     return who === 'owner' ? banded(spec, this.save) : spec;
   }
 
@@ -1675,8 +1675,8 @@ export class GameApp {
     this.syncHud();
   }
 
-  private applaud(state: MatchState, bot: boolean): void {
-    const level = applauseFor(this.visitResult(state).score, !bot, this.venue === 'halle', rpgOf(this.save));
+  private applaud(state: MatchState): void {
+    const level = applauseFor(this.visitResult(state).score, ownerThrows(state), this.venue === 'halle', rpgOf(this.save));
     if (level > 0) this.crowd(level);
   }
 
@@ -1686,7 +1686,7 @@ export class GameApp {
     this.audio.play(this.arcade ? ({ bust: 'arcadeBust', oneEighty: 'arcadeMax', win: 'arcadeWin' } as const)[id] : id);
     if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
     if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
-    if (kind === 'matchWin' && own && (this.venue === 'halle' || hasTalent(rpgOf(this.save), 'konfetti'))) this.scene.setConfetti(true);
+    if (kind === 'matchWin' && own && (this.venue === 'halle' || (this.match && ownerThrows(this.match) && hasTalent(rpgOf(this.save), 'konfetti')))) this.scene.setConfetti(true);
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -1752,7 +1752,7 @@ export class GameApp {
         this.pace(bot ? this.show.landed(state.outcome?.visitOver ?? false) : PACE_MS.landed);
         break;
       case 'visitEnd':
-        this.applaud(state, bot);
+        this.applaud(state);
         this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
@@ -2172,7 +2172,8 @@ export class GameApp {
     );
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
     if (wasOn || settled.held) this.knack.count += 1;
-    this.knack.landed(boardOf(match.format).fieldAt(meant), settled.kind === 'stuck' ? settled.field.id : 'MISS');
+    // Die Eigenart merkt sich nur, was der Besitzer des Sets geworfen hat.
+    if (this.throwerId === 'owner') this.knack.landed(boardOf(match.format).fieldAt(meant), settled.kind === 'stuck' ? settled.field.id : 'MISS');
     // Beim Wasserglas zählt nur das Halten. Wer da früh loslässt, soll keinen Zeitausgleich lernen.
     if (assist.timing > 0 && match.format.drill !== 'ruhe') {
       const { rawMs } = raw.breakdown.timing;
@@ -2223,7 +2224,7 @@ export class GameApp {
     if (settled.settled.held && this.knackName) this.ui.hud.flashKnack(this.knackName);
     this.scene.pulseImpact(settled.settled, this.match?.seats[this.match.seat].profile === 'owner' ? wornOf(this.save).glow : undefined);
     this.soundImpact(settled);
-    if (this.ownBand === 'rex' && settled.settled.field.score > 20) this.scene.glitter(settled.settled.point);
+    if (this.ownBand === 'rex' && settled.settled.kind === 'stuck' && settled.settled.field.score > 20) this.scene.glitter(settled.settled.point);
     const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
     const pop = this.match && hitPop(settled.settled, this.match);
@@ -2266,6 +2267,8 @@ export class GameApp {
     this.store.update(edit);
     this.applySave();
     this.settleAwards();
+    // Auch eine Lokalrunde kann eine Stufe bringen. Mitten im Match wartet die Feier.
+    if (!this.runner) this.honour();
   }
 
   /** Überträgt Einstellungen und Ausrüstung in Ansicht und Eingabe. */
@@ -2367,6 +2370,9 @@ export class GameApp {
     else if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
   }
 }
+
+/** Wirft gerade, wem dieses Gerät gehört? */
+const ownerThrows = ({ seats, seat }: MatchState): boolean => seats[seat].profile === 'owner';
 
 const noteFor = (breakdown: ThrowBreakdown): string => {
   const note = explainThrow(breakdown);

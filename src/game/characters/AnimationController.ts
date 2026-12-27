@@ -9,6 +9,8 @@ const REST: Partial<Record<ClipId, ClipId>> = {
   sitSip: 'sit', sitWave: 'sit', sip: 'hold', wave: 'hold', leanNod: 'lean'
 };
 
+const STANDING: ReadonlySet<ClipId> = new Set<ClipId>(['idle', 'watch', 'hold']);
+
 /** Weiche Übergänge zwischen Clips. Fehlt einer, bleibt die Figur einfach stehen. */
 export class AnimationController {
   private readonly mixer: THREE.AnimationMixer;
@@ -22,6 +24,8 @@ export class AnimationController {
    */
   private fade: { from: Map<THREE.AnimationAction, number>; ms: number; at: number } | null = null;
   current: ClipId | null = null;
+  /** Tempo im Stehen, je Figur etwas anders. */
+  calm = 1;
 
   constructor(root: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root);
@@ -47,7 +51,7 @@ export class AnimationController {
     // Eine Schleife, die noch ausklingt, läuft einfach weiter.
     if (!from.has(action)) action.reset();
     this.active = action;
-    action.setEffectiveTimeScale(timeScale).play();
+    action.setEffectiveTimeScale(STANDING.has(id) ? timeScale * this.calm : timeScale).play();
     this.fade = { from, ms: from.size === 0 ? 0 : fadeMs, at: 0 };
     this.blend(0);
   }
@@ -55,6 +59,11 @@ export class AnimationController {
   /** Tempo des laufenden Clips, ohne ihn neu zu starten. */
   pace(timeScale: number): void {
     this.active?.setEffectiveTimeScale(timeScale);
+  }
+
+  /** Stelle im Gang, 0 bis 1. Bei 0 setzt der rechte Fuß auf. */
+  get step(): number | null {
+    return this.current === 'walk' && this.active ? this.active.time / this.active.getClip().duration : null;
   }
 
   update(dtMs: number): void {

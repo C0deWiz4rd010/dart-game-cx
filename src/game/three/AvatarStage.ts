@@ -15,7 +15,7 @@ const FRONT = new Vector3(0.9, 1.5, 2.6);
 export type AvatarViewId = keyof typeof VIEWS;
 
 /** Der eigene Avatar im Editor, drehbar mit Finger oder Maus. */
-const keyOf = ({ id, hand, band }: FigureSpec): string => `${id}|${hand}|${band ?? ''}`;
+const keyOf = ({ id, hand }: FigureSpec): string => `${id}|${hand}`;
 
 export class AvatarStage {
   private readonly stage: ModelStage;
@@ -42,7 +42,7 @@ export class AvatarStage {
     const key = keyOf(spec);
     this.wanted = key;
     const { view } = this;
-    if (view && keyOf(view.spec) === key) return view.setColours(spec.palette);
+    if (view && keyOf(view.spec) === key) return view.dress(spec);
     const next = await this.library.create(spec);
     if (this.closed || this.wanted !== key) return next.dispose();
     this.view?.dispose();

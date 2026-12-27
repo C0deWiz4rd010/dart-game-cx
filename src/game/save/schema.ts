@@ -1,4 +1,5 @@
 import { parseAlbum, type AlbumState } from '../album/state';
+import { OWN_POSTURES, type OwnPosture } from '../characters/posture';
 import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
@@ -54,6 +55,8 @@ export interface PlayerProfile {
   avatar: AvatarConfig | null;
   /** Jubel nach einem Sieg, `null` ist die Siegerfaust. Fehlt in älteren Ständen. */
   gesture?: string | null;
+  /** Haltung der eigenen Figur, ohne Angabe steht sie wie gebaut. */
+  posture?: OwnPosture;
 }
 
 export interface SettingsV2 {
@@ -309,7 +312,8 @@ const parseProfile = (value: unknown, base: PlayerProfile): PlayerProfile => {
     timingErrorsMs: { touch: samples(errors.touch), mouse: samples(errors.mouse), key: samples(errors.key) },
     dart: parseLoadout(raw.dart),
     avatar: parseAvatar(raw.avatar),
-    gesture: typeof raw.gesture === 'string' ? asText(raw.gesture, 24, '') || null : null
+    gesture: typeof raw.gesture === 'string' ? asText(raw.gesture, 24, '') || null : null,
+    ...((OWN_POSTURES as readonly unknown[]).includes(raw.posture) && { posture: raw.posture as OwnPosture })
   };
 };
 
