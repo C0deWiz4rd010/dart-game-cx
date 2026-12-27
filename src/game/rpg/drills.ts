@@ -1,4 +1,4 @@
-import type { ThrowBreakdown } from '../throw/resolveThrow';
+import { causesOf, type ThrowBreakdown } from '../throw/resolveThrow';
 import { MAX_SKILL, skillLevel } from './player';
 import { SKILL_IDS, type Faults, type RpgState, type SkillId } from './state';
 
@@ -30,13 +30,14 @@ const FADE = 0.983;
 export const ENOUGH_THROWS = 12;
 
 /** Merkt sich, was einen Wurf vom Ziel weggebracht hat. `finishing` ist ein vergebener Schlusswurf, `tired` langes Halten. */
-export const withFault = (old: Faults | undefined, { swayMm, leftMm = swayMm, timingMm, residualMm }: Pick<ThrowBreakdown, 'swayMm' | 'leftMm' | 'timingMm' | 'residualMm'>, { finishing = false, tired = false } = {}): Faults => {
+export const withFault = (old: Faults | undefined, { swayMm, leftMm = swayMm, ...rest }: Pick<ThrowBreakdown, 'swayMm' | 'leftMm' | 'timingMm' | 'residualMm' | 'rushShare'>, { finishing = false, tired = false } = {}): Faults => {
   const faded = { throws: 0, spread: 0, sway: 0, timing: 0, finish: 0, tired: 0, ...old };
   for (const key of Object.keys(faded) as (keyof Faults)[]) faded[key] *= FADE;
   faded.throws += 1;
-  faded.spread += Math.hypot(residualMm.x, residualMm.y);
+  const { spread, timing } = causesOf(rest);
+  faded.spread += spread;
   faded.sway += Math.hypot(leftMm.x, leftMm.y);
-  faded.timing += Math.abs(timingMm);
+  faded.timing += timing;
   if (finishing) faded.finish += 1;
   if (tired) faded.tired += 1;
   return faded;

@@ -501,6 +501,15 @@ export class GameApp {
     return this.dartMemo.set;
   }
 
+  /** Alle Darts, die in diesem Match fliegen werden. */
+  private dartsIn({ seats }: MatchState): { set: DartSet; own: boolean }[] {
+    return seats.map(({ profile, gear, rivalId }) => {
+      if (!profile) return { set: dartSetById(this.career?.opponent.dart ?? rivalById(rivalId ?? '').dart), own: false };
+      const id = gear?.set ?? this.save[profile].dart.barrelId;
+      return { set: profile === 'owner' ? dressedSet(this.save, id) : dartSetById(id), own: true };
+    });
+  }
+
   /** Dart des Werfers oder seines Gegners. */
   private dartOf(bot: boolean): DartSet {
     const { match } = this;
@@ -1077,6 +1086,7 @@ export class GameApp {
     this.scene.portraitWanted = hasFigure;
     this.scene.clearPortrait();
     begin(this.runner);
+    if (this.runner.state) void this.scene.prepareDarts(this.dartsIn(this.runner.state));
     this.purse = this.store.gained;
     this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
@@ -1458,6 +1468,8 @@ export class GameApp {
         break;
       case 'handover': {
         const { name } = state.seats[state.seat];
+        // Wer noch drückt, soll nicht für den Nächsten ausholen.
+        this.input.cancel();
         this.scene.lowerArm();
         this.withCast(state, state.seat, () => {
           if (!this.isCalm) this.show.next(whoOf(state, state.seat));

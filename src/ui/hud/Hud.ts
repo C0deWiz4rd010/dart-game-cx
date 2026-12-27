@@ -324,9 +324,11 @@ export class Hud {
 
   /** `quiet` lässt nur den Tipp auf die Scheibe zu. Für eine kurze Pause lohnt kein Knopf, er würde nur flackern. */
   setSkippable(on: boolean, quiet = false): void {
-    if (on && !this.canSkip) this.skippableSince = performance.now();
+    const wait = quiet ? QUIET_SKIP_AFTER_MS : SKIP_AFTER_MS;
+    // Folgt auf die eigene Pause der Zug des Gegners, beginnt die Schutzfrist neu. Sonst nähme der Tipp für die Pause gleich den ganzen Zug mit.
+    if (on && (!this.canSkip || wait > this.skipWait)) this.skippableSince = performance.now();
     this.canSkip = on;
-    this.skipWait = quiet ? QUIET_SKIP_AFTER_MS : SKIP_AFTER_MS;
+    this.skipWait = wait;
     this.skip.hidden = !on || quiet;
   }
 

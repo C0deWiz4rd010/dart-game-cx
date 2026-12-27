@@ -127,7 +127,7 @@ export class BarStage {
   onToast: () => void = () => undefined;
   /** Ein Gast trifft die Scheibe, so weit weg vom Spieler. */
   onHit: (dart: PubDart, set: DartSet, gain: number, pan: number) => void = () => undefined;
-  private readonly group = new THREE.Group();
+  readonly group = new THREE.Group();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.06, 20);
   private readonly stroll = new Stroll(SITES.kneipe.plan, START.at, START.heading);
   private readonly walker = this.stroll.walker;
@@ -183,7 +183,9 @@ export class BarStage {
   constructor(
     private readonly scene: THREE.Scene,
     private readonly library: CharacterLibrary,
-    darts: DartModelCache
+    darts: DartModelCache,
+    /** Bereitet ein Modell für die Grafikkarte vor, bevor es zu sehen ist. */
+    private readonly prepare: (root: THREE.Object3D) => Promise<void>
   ) {
     this.mark = new THREE.Mesh(
       new THREE.RingGeometry(0.15, 0.19, 28),
@@ -248,6 +250,7 @@ export class BarStage {
     this.setDecor(decor);
     if (moved) this.stroll.jumpTo(door.at, door.heading);
     const self = await this.library.create(spec, {}, 'self');
+    await this.prepare(self.root);
     if (visit !== this.visit) return this.drop(self);
     this.self = self;
     this.group.add(self.root);
@@ -261,6 +264,7 @@ export class BarStage {
     for (const [i, { id, place, spec: looks }] of this.company.entries()) {
       if (i >= this.planned) return;
       const view = await this.library.create(looks, {}, 'guest');
+      await this.prepare(view.root);
       // Während des Ladens kann man gegangen oder das Gerät als zu langsam aufgefallen sein.
       if (visit !== this.visit || i >= this.planned) return this.drop(view);
       const guest = new Guest(id, place, view, this.shadow.clone(), Math.random);

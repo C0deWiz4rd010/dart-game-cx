@@ -16,11 +16,11 @@ const key = (type: string, t: number, repeat = false): Event =>
 const setUp = () => {
   const stage = new Stage();
   const window = new EventTarget();
-  const can = { aim: true, hold: true, skip: false };
+  const can = { aim: true, hold: true, skip: false, press: false };
   const thrown: number[] = [];
   const skipped = vi.fn();
   const input = new ThrowInput(stage as unknown as HTMLElement, new KeyRouter(window), {
-    canAim: () => can.aim, canHold: () => can.hold, canSkip: () => can.skip, boardAt: () => ({ x: 0, y: 0 }), pressToThrow: () => false,
+    canAim: () => can.aim, canHold: () => can.hold, canSkip: () => can.skip, boardAt: () => ({ x: 0, y: 0 }), pressToThrow: () => can.press,
     onThrow: (_aim, holdMs) => thrown.push(holdMs), onSkip: skipped, onBank: () => undefined, onAbort: () => undefined
   });
   return { stage, window, can, thrown, skipped, input };
@@ -79,6 +79,35 @@ describe('Im Zug des Gegners aufgelegt', () => {
     expect(thrown).toHaveLength(1);
     expect(thrown[0]).toBeGreaterThan(980);
     expect(skipped).not.toHaveBeenCalled();
+  });
+
+  it.each(['Finger', 'Maus', 'Leertaste'])('%s: gedrückt noch im Flug des letzten Darts gilt auch für den nächsten Zug', (which) => {
+    const { stage, window, can, input } = setUp();
+    Object.assign(can, { hold: false });
+    if (which === 'Leertaste') window.dispatchEvent(key('keydown', 1000));
+    else stage.dispatchEvent(pointer('pointerdown', 1000, which === 'Maus' ? 'mouse' : 'touch'));
+    input.frame(1100, 16);
+    // visitEnd, dann der Zug des Gegners
+    input.cancel(true);
+    input.frame(1500, 16);
+    input.cancel(true);
+    Object.assign(can, { aim: false });
+    input.frame(1900, 16);
+    Object.assign(can, { aim: true, hold: true });
+    input.frame(2000, 16);
+    input.frame(2130, 16);
+    expect(input.machine.state).toBe('holding');
+  });
+
+  it('Tippen statt Halten: Ein langer Druck zum Werfen holt nicht gleich wieder aus', () => {
+    const { window, can, thrown, input } = setUp();
+    can.press = true;
+    [key('keydown', 1000), key('keyup', 1100)].forEach((event) => window.dispatchEvent(event));
+    window.dispatchEvent(key('keydown', 2000));
+    expect(thrown).toHaveLength(1);
+    input.frame(2600, 16);
+    input.frame(2900, 16);
+    expect(input.machine.state).toBe('idle');
   });
 
   it('ein kurzer Tipp, ein zweiter Finger, Abbrechen oder eine verlorene Taste holen nicht aus', () => {

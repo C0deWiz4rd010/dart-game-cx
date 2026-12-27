@@ -27,6 +27,8 @@ export interface ThrowBreakdown {
   residualMm: PointMm;
   /** Was nach dem Gegenhalten vom Schwanken übrig blieb. Fehlt in älteren Ständen. */
   leftMm?: PointMm;
+  /** Anteil der Streuung 0..1, der nur vom groben Zeitfehler kommt. */
+  rushShare?: number;
   timing: TimingResult;
 }
 
@@ -57,12 +59,13 @@ export const resolveThrow = (input: ThrowInput, rng: Rng): RawLanding => {
   const speed = params.speedMs * (1 + TUNING.speedPerMs * timing.effectiveMs);
   const thrown = angle + TUNING.angleRadPerMs * timing.effectiveMs;
   const timingMm = landingY(speed, thrown, flightM) - landingY(params.speedMs, angle, flightM);
-  const spread = Math.hypot(params.residualMm * residual, Math.min(timing.excessMs * TUNING.scatterMmPerMs, TUNING.maxScatterMm));
+  const rush = Math.min(timing.excessMs * TUNING.scatterMmPerMs, TUNING.maxScatterMm);
+  const spread = Math.hypot(params.residualMm * residual, rush);
   const residualMm = { x: rng.gauss() * spread, y: rng.gauss() * spread };
   return {
     point: { x: x + residualMm.x, y: y + timingMm + residualMm.y },
     flightMs: flightMs(speed, thrown, flightM),
-    breakdown: { swayMm: input.swayShown, timingMm, residualMm, leftMm: leftOf(input), timing }
+    breakdown: { swayMm: input.swayShown, timingMm, residualMm, leftMm: leftOf(input), timing, ...(rush > 0 && { rushShare: (rush / spread) ** 2 }) }
   };
 };
 
@@ -72,16 +75,23 @@ export interface ThrowNote {
   high: boolean;
 }
 
+/** Trennt, was am Loslassen lag, von der Streuung, die jeder Dart hat. */
+export const causesOf = ({ timingMm, residualMm, rushShare = 0 }: Pick<ThrowBreakdown, 'timingMm' | 'residualMm' | 'rushShare'>): Record<'timing' | 'spread', number> => ({
+  timing: Math.hypot(residualMm.x * rushShare, Math.abs(timingMm) + Math.abs(residualMm.y) * rushShare),
+  spread: Math.hypot(residualMm.x, residualMm.y) * (1 - rushShare)
+});
+
 /** Näher am gemeinten Punkt wirft auch ein Profi selten. */
 const CLEAN_MM = 6;
 
 /** Nennt den Anteil, der den Dart am weitesten vom Ziel weggebracht hat. */
 export const explainThrow = (b: ThrowBreakdown): ThrowNote => {
   const left = b.leftMm ?? b.swayMm;
+  const causes = causesOf(b);
   const parts = [
-    { key: 'timing' as const, mm: Math.abs(b.timingMm), y: b.timingMm },
+    { key: 'timing' as const, mm: causes.timing, y: b.timingMm },
     { key: 'sway' as const, mm: Math.hypot(left.x, left.y), y: left.y },
-    { key: 'spread' as const, mm: Math.hypot(b.residualMm.x, b.residualMm.y), y: b.residualMm.y }
+    { key: 'spread' as const, mm: causes.spread, y: b.residualMm.y }
   ];
   const largest = parts.reduce((best, part) => (part.mm > best.mm ? part : best));
   const ms = Math.round(Math.abs(b.timing.errorMs));

@@ -9,6 +9,8 @@ import { settleLanding } from '../src/game/throw/settleLanding';
 import { swayAt, swayPhases } from '../src/game/throw/sway';
 import { BALANCED_ASSISTS, HUMANS } from '../tools/balance/measureSets';
 import { Calibration, evaluateTiming, ringProgress } from '../src/game/throw/timing';
+import { advise, withFault } from '../src/game/rpg/drills';
+import { emptyRpg, type Faults } from '../src/game/rpg/state';
 
 const STANDARD = BARREL_TYPES[0].stats;
 const still: Rng = { next: () => 0.5, gauss: () => 0 };
@@ -189,5 +191,22 @@ describe('Landung', () => {
     expect(settleLanding({ x: 0, y: 108.3 }, [], { bounce: false }, { next: () => 0, gauss: () => 0 }).kind).toBe('stuck');
     expect(settleLanding({ x: 0, y: 230 }, [], { bounce: true }, rng)).toMatchObject({ kind: 'off', score: 0 });
     expect(draws).toBe(20001);
+  });
+});
+
+describe('Grob falsches Loslassen', () => {
+  it('heißt auch so und nicht Streuung, und Lotte rät zum Timing', () => {
+    const rng = streamFor(key(), 'skill');
+    for (const id of ['locker', 'normal', 'profi'] as const) {
+      const notes: string[] = [];
+      let faults: Faults | undefined;
+      for (let i = 0; i < 400; i += 1) {
+        const { breakdown } = resolveThrow({ dart: STANDARD, aim: { x: 0, y: 0 }, swayShown: { x: 1, y: 1 }, holdMs: 550, calibrationMs: 0, assist: ASSISTS[id] }, rng);
+        notes.push(explainThrow(breakdown).key);
+        faults = withFault(faults, breakdown);
+      }
+      expect(notes.filter((note) => note === 'timing').length).toBeGreaterThan(320);
+      expect(advise({ ...emptyRpg(), faults })).toEqual({ id: 'timing', why: 'timing' });
+    }
   });
 });

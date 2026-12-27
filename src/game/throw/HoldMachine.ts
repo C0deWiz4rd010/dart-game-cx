@@ -179,7 +179,9 @@ export class HoldMachine {
 
   private isLeaving(px: Px, t: number): boolean {
     this.trail = this.trail.filter((point) => t - point.t <= FLICK.ms);
-    const flick = [this.lastPx, ...this.trail.map((point) => point.px)].some((from) => distance(px, from) > FLICK.px);
+    // Bei langsamem Ziel braucht dasselbe Gegenhalten mehr Weg.
+    const far = FLICK.px / Math.min(this.gain, 1);
+    const flick = [this.lastPx, ...this.trail.map((point) => point.px)].some((from) => distance(px, from) > far);
     this.trail.push({ t, px });
     return flick || distance(px, this.holdPx) > Math.max(LEAVE_MIN_PX, (LEAVE_SWAYS * this.swayMm) / (SLOW_MM_PER_PX * this.gain));
   }

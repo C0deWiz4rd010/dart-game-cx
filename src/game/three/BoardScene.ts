@@ -23,6 +23,7 @@ import { DrillProps } from './DrillProps';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { Confetti } from './Confetti';
+import { Programs, uploadMaps } from './programs';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
@@ -70,6 +71,8 @@ export class BoardScene {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(36, 1, 0.05, 20);
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly programs: Programs;
+  private readonly upload = (object: THREE.Object3D): Promise<void> => uploadMaps(this.renderer, object);
   private readonly board = createBoard();
   /** Der Automat entsteht erst, wenn jemand E-Dart spielt. */
   private led: LedBoard | null = null;
@@ -84,10 +87,10 @@ export class BoardScene {
   private readonly layer = new DartLayer(this.scene, this.darts);
   private readonly library = new CharacterLibrary();
   /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
-  readonly bar = new BarStage(this.scene, this.library, this.darts);
-  readonly rival = new Rival(this.library);
+  readonly bar = new BarStage(this.scene, this.library, this.darts, this.upload);
+  readonly rival = new Rival(this.library, this.upload);
   /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
-  readonly self = new Rival(this.library, false);
+  readonly self = new Rival(this.library, this.upload, false);
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
   /** Standbild der eigenen Figur. Sie wird sonst nicht gezeichnet, ein lebendes Bild wäre teuer. */
@@ -112,6 +115,8 @@ export class BoardScene {
   private cheerMs = 0;
   private cheerLevel = 0;
   private frames = 0;
+  /** Erst das erste Bild der Schleife zeichnet. Sonst wartet schon der Aufbau auf alle Shader. */
+  private isRunning = false;
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
   private shot: Shot | null = null;
@@ -144,6 +149,9 @@ export class BoardScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    // Die Prüfung wartet auf den fertigen Shader. Im fertigen Spiel darf er nebenher entstehen.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    this.programs = new Programs(this.renderer);
 
     this.lightUp();
     this.renderer.domElement.addEventListener('webglcontextlost', (event) => {
@@ -154,6 +162,7 @@ export class BoardScene {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       // Modelle und Bilder lädt Three.js selbst neu hoch, nur das berechnete Umgebungslicht ist weg.
       this.lightUp();
+      this.warmUp();
       this.clearPortrait();
       this.layout();
       this.render();
@@ -169,11 +178,27 @@ export class BoardScene {
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
+    this.warmUp();
     this.observer.observe(this.host);
     this.observer.observe(this.freeArea);
     window.addEventListener('orientationchange', () => this.layout());
     this.layout();
     void this.setRoom('kneipe');
+  }
+
+  /** Übersetzt die Shader für alles, was erst später zu sehen ist: Funken, Konfetti, Darts, Figuren. */
+  private warmUp(): void {
+    this.programs.prepare(this.scene.environment, this.camera);
+    this.renderer.compile(this.scene, this.camera);
+  }
+
+  /** Legt die Darts eines Matches bereit, damit der erste Wurf nicht stockt. */
+  async prepareDarts(darts: Parameters<DartLayer['prepare']>[0]): Promise<void> {
+    for (const view of this.layer.prepare(darts)) {
+      await view.ready;
+      await this.upload(view.root);
+    }
+    if (!this.bar.isOpen) this.renderer.compile(this.scene, this.camera);
   }
 
   /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
@@ -187,6 +212,7 @@ export class BoardScene {
 
   private async swapRoom(id: RoomId): Promise<void> {
     const loaded = await loadRoom(id);
+    await this.upload(loaded.group);
     if (this.roomId !== id) return loaded.dispose();
     if (!loaded.isFallback) return this.showRoom(id, loaded);
     // Beide Fassungen eines Orts können füreinander einspringen, das ist besser als der schlichte Ersatzraum.
@@ -222,6 +248,7 @@ export class BoardScene {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
+    this.layer.prepare([]);
     this.darts.clearUnused();
     void this.rival.load(null);
     void this.self.load(null);
@@ -230,6 +257,7 @@ export class BoardScene {
     this.showOche(false);
     const ready = this.setRoom(`${site}-bar`);
     void this.bar.enter(site, spec, resolveQuality(this.options.quality), call, ready);
+    this.programs.prepareBar([...this.bar.group.children, this.board.group], this.camera);
     await ready;
   }
 
@@ -310,6 +338,7 @@ export class BoardScene {
     next.scene.environment = this.scene.environment;
     next.scene.environmentIntensity = 0.6;
     this.layout();
+    this.renderer.compile(next.scene, next.camera);
     if (this.held) next.pick(this.darts.acquire(this.held, 'hand'));
   }
 
@@ -347,7 +376,7 @@ export class BoardScene {
     const boardPxPerM = height / (2 * Math.tan(THREE.MathUtils.degToRad(this.baseFit.fovDeg) / 2) * AIM_EYE.z);
     this.arm?.setLayout(width, height, boardPxPerM, this.options.handedness);
     // setSize leert die Leinwand, deshalb sofort neu zeichnen.
-    if (resized) this.render();
+    if (resized && this.isRunning) this.render();
   }
 
   /** Im Hochformat rückt die Lochscheibe etwas nach unten, damit die Punktanzeige darüber ins Bild passt. Klappt das nicht ganz, bleibt sie in der Mitte. */
@@ -679,6 +708,7 @@ export class BoardScene {
   }
 
   render(): void {
+    this.isRunning = true;
     if (this.bar.isOpen) return this.bar.render(this.renderer);
     this.updatePoses();
     this.drawSelf();

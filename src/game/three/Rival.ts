@@ -24,7 +24,12 @@ export class Rival {
   private x = 0;
 
   /** Eine Lampe reicht für alle, die dort stehen. */
-  constructor(private readonly library: CharacterLibrary, lit = true) {
+  constructor(
+    private readonly library: CharacterLibrary,
+    /** Bereitet das Modell für die Grafikkarte vor, bevor es zu sehen ist. */
+    private readonly prepare: (root: THREE.Object3D) => Promise<void>,
+    lit = true
+  ) {
     this.group.position.z = RIVAL_Z;
     this.group.rotation.y = Math.PI;
     if (!lit) return;
@@ -53,6 +58,7 @@ export class Rival {
     this.clear();
     if (!spec) return void this.library.trim();
     const view = await this.library.create(spec);
+    if (request === this.request) await this.prepare(view.root);
     // Dieselbe Figur kann zweimal angefragt sein, deshalb zählt die Anfrage und nicht der Name.
     if (request !== this.request) return view.dispose();
     this.view = view;

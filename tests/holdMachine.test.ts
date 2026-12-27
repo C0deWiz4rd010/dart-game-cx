@@ -95,6 +95,17 @@ describe('Zielen, Halten, Loslassen', () => {
     expect(m.up(1120)).toMatchObject({ type: 'throw', aim: steady });
   });
 
+  it('bei langsamem Ziel darf das Gegenhalten entsprechend weiter gehen', () => {
+    const m = new HoldMachine();
+    Object.assign(m, { gain: 0.7, swayMm: 19 });
+    m.down({ x: 0, y: 0 }, 0, 'touch');
+    m.tick(200, true);
+    m.move({ x: 30, y: 0 }, 600);
+    expect(m.state).toBe('holding');
+    m.move({ x: 66, y: 0 }, 640);
+    expect(m.state).toBe('aiming');
+  });
+
   it('ein weiter Wisch im letzten Moment ist kein Wegrollen, sondern ein Abbruch', () => {
     const m = new HoldMachine();
     m.down({ x: 0, y: 0 }, 0, 'touch');

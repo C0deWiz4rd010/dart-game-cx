@@ -32,6 +32,8 @@ export class DartLayer {
   private falling: { view: DartView; velocity: THREE.Vector3; spin: number }[] = [];
   private readonly ahead = new THREE.Vector3();
   private streak: THREE.Mesh | null = null;
+  /** Darts dieses Matches, unsichtbar in der Szene. So sind Bilder und Shader schon da, wenn der erste fliegt. */
+  private ready: DartView[] = [];
 
   constructor(
     private readonly scene: THREE.Object3D,
@@ -40,6 +42,22 @@ export class DartLayer {
 
   get stuckCount(): number {
     return this.stuck.length;
+  }
+
+  /** Legt die Darts eines Matches bereit, ohne Angabe räumt es sie weg. */
+  prepare(darts: readonly { set: DressedSet; own: boolean }[]): readonly DartView[] {
+    const before = this.ready;
+    this.ready = darts.flatMap(({ set, own }) => {
+      const flying = this.cache.acquire(set);
+      if (set.look?.engraved) flying.root.add(this.trail());
+      return own ? [this.cache.acquire(set, 'hand'), flying] : [flying];
+    });
+    for (const { root } of this.ready) {
+      root.visible = false;
+      this.scene.add(root);
+    }
+    before.forEach((view) => view.release());
+    return this.ready;
   }
 
   showFlight(id: number, set: DressedSet): THREE.Object3D {

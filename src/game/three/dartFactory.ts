@@ -101,6 +101,12 @@ interface CacheEntry {
   own: THREE.Texture | null;
 }
 
+/** Noch ohne Bilder. Die legt `paint` auf. */
+export const dartMaterials = (flight: string): Record<'body' | 'flight', THREE.MeshStandardMaterial> => ({
+  body: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.36 }),
+  flight: new THREE.MeshStandardMaterial({ color: flight, metalness: 0, roughness: 0.42, side: THREE.DoubleSide })
+});
+
 /** So viele unbenutzte Modelle bleiben liegen. Neu gebaut werden müsste sonst mitten im Wurf. */
 const KEEP_UNUSED = 4;
 
@@ -163,8 +169,7 @@ export class DartModelCache {
     const entry: CacheEntry = {
       set,
       geometry: buildDartGeometry(set, this.soft),
-      body: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.36 }),
-      flight: new THREE.MeshStandardMaterial({ color: set.flight.colors.ground, metalness: 0, roughness: 0.42, side: THREE.DoubleSide }),
+      ...dartMaterials(set.flight.colors.ground),
       users: 0,
       ready: Promise.resolve(),
       own: null

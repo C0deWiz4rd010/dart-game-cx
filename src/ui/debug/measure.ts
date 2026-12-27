@@ -198,7 +198,7 @@ const report = (text: string, more?: () => void): void => {
     h('h2', {}, t.result),
     h('p', {}, more ? t.explain : t.thanks),
     area,
-    h('div', { class: 'measure__row' }, copy, more !== undefined && h('button', { type: 'button', onclick: () => (box.remove(), more()) }, t.throwNow(THROWS)), h('button', { type: 'button', onclick: () => box.remove() }, t.close))
+    h('div', { class: 'measure__row' }, copy, more !== undefined && h('button', { type: 'button', onclick: () => (box.remove(), more()) }, t.throwNow(THROWS)), h('button', { type: 'button', onclick: () => window.location.assign(window.location.pathname) }, t.close))
   );
   document.body.append(box);
 };

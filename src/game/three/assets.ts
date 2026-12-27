@@ -34,6 +34,8 @@ const inTime = <T>(load: Promise<T>, ms: number | undefined, drop: (late: T) => 
 export const loadTexture = async (path: string, options: TextureOptions = {}): Promise<THREE.Texture | null> => {
   try {
     const texture = await inTime(textures.loadAsync(assetUrl(path)), options.timeoutMs, (late) => late.dispose());
+    // Entpackt nebenher. Sonst geschieht das beim Hochladen, und so lange steht das Spiel.
+    await (texture.image as HTMLImageElement).decode?.().catch(() => undefined);
     texture.colorSpace = options.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.anisotropy = options.anisotropy ?? 4;
     if (options.repeat) {

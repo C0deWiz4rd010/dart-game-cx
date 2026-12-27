@@ -75,3 +75,19 @@ Schnitt bei 501 mit Doppel-Out. „early“ lässt immer zwischen 0,42 und 0,84 
 | profi | 37.5 / 50.5 / 74.0 | 43.3 / 56.6 / 78.0 | 33.9 / 35.1 / 35.0 |
 
 Ohne Timing („Ruhig“) spielt der Augenblick absichtlich keine Rolle.
+
+## Leistung
+
+Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet dabei selbst, deshalb stecken in den Blockaden auch Wartezeiten, die ein Handy nicht hat. Verlässlich ist die Zahl der Shader, die in einem Abschnitt neu entstehen.
+
+| Abschnitt | Shader vorher | nachher | Blockaden vorher | nachher |
+|---|---|---|---|---|
+| Match öffnen | 9 | 1 | 665 ms | 590 ms |
+| Erster eigener Wurf | 3 | 0 | 242 ms | 181 ms |
+| Zweiter Wurf | 0 | 0 | 889 ms | 0 ms |
+| Kneipe, 1. Mal | 8 | 10 (nur Einrichtung) | 688 ms | 823 ms |
+| Zurück zur Startseite | 3 | 0 | 331 ms | 246 ms |
+| Kneipe, 2. Mal | 5 | 0 | 527 ms | 381 ms |
+| Nächstes Match | 6 | 0 | 559 ms | 503 ms |
+
+Im Profil steckt der Rest fast ganz im Zeichnen ohne Grafikkarte, die eigene Rechenarbeit liegt je Abschnitt unter 150 ms.

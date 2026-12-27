@@ -82,7 +82,7 @@ export class ThrowInput {
   private adopt(now: number): void {
     const { grip } = this;
     if (grip?.kind === 'key' && now - grip.seen > KEY_SILENCE_MS) this.grip = null;
-    if (!this.grip || !grip || now - grip.t <= SKIP_TAP.ms || this.latched || this.throwKey || this.pointerId !== null || this.machine.state !== 'idle') return;
+    if (!this.grip || !grip || !this.port.canHold() || now - grip.t <= SKIP_TAP.ms || this.latched || this.throwKey || this.pointerId !== null || this.machine.state !== 'idle') return;
     this.grip = null;
     this.device = grip.kind;
     if (typeof grip.id === 'string') {
@@ -231,6 +231,7 @@ export class ThrowInput {
       if (event.repeat) return true;
       if (this.latched) {
         this.latched = false;
+        this.grip = null;
         this.finish(this.machine.up(event.timeStamp));
       } else if (this.machine.state === 'idle' && this.pointerId === null) {
         this.throwKey = event.key;
