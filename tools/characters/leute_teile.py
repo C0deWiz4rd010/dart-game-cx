@@ -88,7 +88,7 @@ class People:
         rx, ry, _ = self.s["head"]["r"]
         sides = [ball(c + (sx * rx * 0.88, -0.012, -0.05), (0.034, 0.066, 0.075), "head", 0.03, power=2.2) for sx in (-1, 1)]
         back = [ball(c + (0, ry * 0.7, -0.05), (rx * 0.92, 0.05, 0.09), "head", 0.04)]
-        face = [ball(c + (0, -ry * 1.05, -0.06), (rx * 0.88, 0.115, 0.115), "head", 0.012, "cut", power=2.3)]
+        face = [ball(c + (0, -ry * 1.05, -0.06), (rx * 0.95, 0.115, 0.152), "head", 0.012, "cut", power=2.3)]
 
         def waves(p):
             q = p - c
@@ -265,13 +265,13 @@ class People:
 
     def outfit_samt(self):
         """Samtfrack mit glänzendem Revers, Weste und Jabot."""
-        self.trousers(grow=0.0115)
+        self.trousers(grow=0.0115, under=0.83)
         self.shoes()
         self.shirt("white", 0.0065, 0.5, 0.86, tris=260, tucked=True)
         v = [plane(self.at(0, 0, 0.83), (0, 0, -1), 0.008), self.hole(self.at(0, 0, 1.29), self.s["torso"]["neck"] * 1.5, 0.1),
              cone(self.at(0, -self.s["torso"]["chest"][1] - 0.02, 1.1), self.at(0, -self.s["torso"]["chest"][1] + 0.03, 1.35), 0.01, 0.07, None, 0.01, "cut")]
         glitter = lambda p: 1 - 0.35 * (np.sin(p[:, 0] * 420) * np.sin(p[:, 2] * 420) > 0.3)[:, None] * np.ones(3)
-        self.add("waistcoat", "trim", Field(self.torso() + self.skirt(), 0.0115, v), 0.0048, 480, 0.03, glitter, kind="metal")
+        self.add("waistcoat", "trim", Field(self.torso() + self.skirt(), 0.0135, v), 0.0048, 480, 0.03, glitter, kind="metal")
         shell = self.jacket("vest", 0.7, 1.86, grow=0.0185, gap=0.052, flare=0.07, pads=True, long=True, kind="wool", tris=1500, crease=0.9)
         self.lapels("trim", 0.0205, ((0.068, 1.262), (0.096, 1.17), (0.066, 1.02)), "metal")
         frill = []

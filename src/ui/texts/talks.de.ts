@@ -33,6 +33,14 @@ export const talks: readonly Talk[] = [
   { who: ['gerda', 'kalle'], lines: [[0, 'Auf dem Deckel fehlt ein Strich.'], [1, 'Das war ein Geschenk.'], [0, 'Dann verbuche ich es als Spende.']] },
   { who: ['gerda', 'rex'], lines: [[0, 'Dein Beitrag fehlt noch.'], [1, 'Ein Autogramm deckt das locker.']] },
   { who: ['ronny', 'rex'], lines: [[0, 'Die Verbeugung kann ich jetzt auch.'], [1, 'Schön. Und wer bist du noch gleich?']] },
+  { who: ['willi', 'heinz'], lines: [[0, 'Junger Mann, ist hier noch frei?'], [1, 'So hat mich seit 1974 keiner genannt.']] },
+  { who: ['willi', 'kalle'], lines: [[0, 'Ein Kleines. Ich zittere sonst zu viel raus.'], [1, 'Dann kriegst du ein großes Glas.']] },
+  { who: ['pia', 'mia'], lines: [[0, 'Sag was, wir sind live!'], [1, 'Hallo Mama! Hallo Lotte!']] },
+  { who: ['pia', 'kalle'], lines: [[0, 'Hast du hier WLAN?'], [1, 'Klar. Heißt Heinz und erzählt alles weiter.']] },
+  { who: ['enno', 'kalle'], lines: [[0, 'Der Tresen liegt gut im Wasser.'], [1, 'Das ist Bier, Enno.']] },
+  { who: ['enno', 'heinz'], lines: [[0, 'Der Anker auf deinen Pfeilen. Woher?'], [1, 'Gewonnen. Von einem Matrosen.'], [0, 'Soso.']] },
+  { who: ['violetta', 'rex'], lines: [[0, 'Dein Glitzer ist verrutscht.'], [1, 'Das ist ein Statement.']] },
+  { who: ['violetta', 'kalle'], lines: [[0, 'Kein Vorhang? Kein Orchester?'], [1, 'Eine Musikbox. Nimmt auch Knöpfe.']] },
   { who: ['ronny', 'selma'], lines: [[0, 'Sitzt die Frisur?'], [1, 'Die Frisur ja. Der Ellbogen nein.']] }
 ];
 

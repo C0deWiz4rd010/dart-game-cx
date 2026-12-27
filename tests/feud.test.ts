@@ -5,7 +5,7 @@ import { PRACTICES, practiceOf, practiceSpread, practised } from '../src/game/ai
 import { RIVALS, rivalById } from '../src/game/ai/roster';
 import { bookById, careerConfig, forfeit, isRankedId, matchById, nextUp, openMatches, withDaily } from '../src/game/career/career';
 import { PAWN_MATCHES, STAKES, STAKE_COINS, acceptDuel, decline, feudMatch, feudOf, offeredStake, parseFeud, passed, withClose, type Stake } from '../src/game/career/feud';
-import { CUP_GUESTS, cupOpponentOf, opponentAt } from '../src/game/career/ladder';
+import { CUP_GUESTS, TOUR, cupOpponentOf, opponentAt } from '../src/game/career/ladder';
 import { seasonMatch, startSeason } from '../src/game/career/season';
 import { inPawn, ownAvatar } from '../src/game/characters/jersey';
 import { createMatch } from '../src/game/flow/matchFlow';
@@ -139,7 +139,7 @@ describe('Erzrivale', () => {
   });
 
   it('jede Figur hat ihre Sätze, und der Name steht darin', () => {
-    for (const id of [...RIVALS.map(({ id: rival }) => rival), ...CUP_GUESTS]) {
+    for (const id of [...RIVALS.map(({ id: rival }) => rival), ...CUP_GUESTS, ...TOUR]) {
       expect(feudDe.challenge[id], id).toBeTruthy();
       expect(feudDe.theirs[id], id).toContain('{ich}');
       expect(boardLine({ id, mine: false, seed: 1 }, 'Mara').text).toContain('Mara');

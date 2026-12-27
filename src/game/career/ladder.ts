@@ -1,4 +1,4 @@
-import { GUEST_RIVALS, rivalById } from '../ai/roster';
+import { GUEST_RIVALS, TOUR_RIVALS, rivalById } from '../ai/roster';
 import type { FigureSpec } from '../characters/types';
 import { x01Format } from '../flow/matchSetup';
 import type { MatchFormat } from '../flow/modeEngine';
@@ -57,11 +57,19 @@ const OPPONENTS: readonly OpponentSpec[] = [
   rival('uwe', [{ shirt: '#3d7a4c', trousers: '#4a3a2c' }]),
   rival('joerg', [{ trousers: '#3a5580', shirt: '#d9a441' }]),
   rival('gerda', [{ vest: '#3b6a8a', accent: '#b8433a' }]),
-  rival('ronny', [{ shirt: '#33343c', trim: '#c98a3a', trousers: '#5b2f38' }])
+  rival('ronny', [{ shirt: '#33343c', trim: '#c98a3a', trousers: '#5b2f38' }]),
+  rival('willi', [{ vest: '#8a3230', trim: '#3f6a45', accent: '#5a4630' }]),
+  rival('pia', [{ shirt: '#5a54c9', hair: '#f08a3c', accent: '#f4d23c' }]),
+  rival('enno', [{ vest: '#c8502c', accent: '#2f5a7d' }]),
+  rival('violetta', [{ vest: '#8c1f3d', trim: '#e6e0cf', accent: '#5b2a78' }]),
+  rival('buchhalter', [{ vest: '#5a4a3c', trousers: '#4a3d32', trim: '#8a2f2f', accent: '#a8792f' }]),
+  rival('kron', [{ vest: '#5a1226', trim: '#1f1f29' }], 10)
 ];
 
 /** Gäste, die zuerst nur beim Turnier mitspielen. */
 export const CUP_GUESTS: readonly string[] = GUEST_RIVALS.map(({ id }) => id);
+/** Leute von auswärts. */
+export const TOUR: readonly string[] = TOUR_RIVALS.map(({ id }) => id);
 
 const GROWTH_PER_WIN = 4;
 const MAX_GROWTH = 20;

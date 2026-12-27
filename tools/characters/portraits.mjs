@@ -15,7 +15,7 @@ const render = async (withBase, only) => {
   const THREE = await import(source.match(/from "([^"]*\/three\.js[^"]*)"/)[1]);
   const { CharacterLibrary } = await import('/src/game/characters/CharacterLibrary.ts');
   const { FIGURES, dressed } = await import('/src/game/characters/figures.ts');
-  const { CUP_GUESTS, opponentAt } = await import('/src/game/career/ladder.ts');
+  const { CUP_GUESTS, TOUR, opponentAt } = await import('/src/game/career/ladder.ts');
   const { ARCADE_RIVALS, RIVALS } = await import('/src/game/ai/roster.ts');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -36,7 +36,7 @@ const render = async (withBase, only) => {
   const library = new CharacterLibrary();
   const images = {};
   const arcade = ARCADE_RIVALS.map((rival) => rival.id);
-  for (const id of [...RIVALS.map((rival) => rival.id), ...CUP_GUESTS, ...arcade]) {
+  for (const id of [...RIVALS.map((rival) => rival.id), ...CUP_GUESTS, ...TOUR, ...arcade]) {
     // Umgefärbt kommen nur Turniergegner wieder.
     for (const times of arcade.includes(id) ? [0] : [0, 1, 2]) {
       const opponent = arcade.includes(id) ? { portrait: id, baseId: id } : opponentAt(id, times);

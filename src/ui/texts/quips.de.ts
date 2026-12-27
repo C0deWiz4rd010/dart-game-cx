@@ -185,5 +185,83 @@ export const quips: Record<string, Lines> = {
     win: ['Rex, ich komme!', 'Bitte von links fotografieren!'],
     lose: ['Aber die Frisur saß.', 'Verrat’s nicht Rex.'],
     nerves: ['Schwitzen ruiniert die Frisur.', 'Was würde Rex jetzt machen?']
+  },
+  willi: {
+    greet: ['Moment, ich such noch die Brille.', 'Die Scheibe da vorn ist es, ja?'],
+    good: ['Der Alte kann’s noch!', 'Wie auf dem Schützenfest!'],
+    bad: ['Der Wind. Hier drinnen. Ja.', 'Zittern gehört dazu.'],
+    bust: ['Verrechnet. Früher gab’s Tafeln.', 'Hoppla, zu viel Schwung.'],
+    chance: ['Jetzt zittert nichts mehr.', 'Pass auf, Bub. Oder Mädel.'],
+    youGood: ['Das gibt ein Lebkuchenherz!', 'Donnerwetter noch eins!'],
+    youBad: ['Das wird mit den Jahren.', 'Kopf hoch, Pfeil auch.'],
+    youBust: ['Zu viel des Guten.', 'Das ist mir 1961 passiert.'],
+    win: ['Und jetzt eine Brezn!', 'Der Willi trifft, wenn’s zählt.'],
+    lose: ['Schön war’s. Wer trägt mich heim?', 'Verloren, aber gut gegessen.'],
+    nerves: ['Meine Hand macht, was sie will.', 'Das ist nur das Zittern. Glaub ich.']
+  },
+  pia: {
+    greet: ['Und wir sind live!', 'Sag mal Hallo in die Kamera.'],
+    good: ['Clip it! Clip it!', 'Das geht viral!'],
+    bad: ['Schneiden wir raus.', 'Okay, das war Lag.'],
+    bust: ['Nicht in die Pannenliste!', 'Ups. Und alle haben’s gesehen.'],
+    chance: ['Alle mal Daumen drücken!', 'Jetzt ohne Blinzeln.'],
+    youGood: ['Der Chat feiert dich!', 'Das nehm ich als Vorschaubild.'],
+    youBad: ['Passiert. Ist trotzdem gespeichert.', 'Der Chat schickt Herzchen.'],
+    youBust: ['Autsch. Zeitlupe?', 'Das wird ein Meme.'],
+    win: ['Danke fürs Zuschauen!', 'Lasst ein Abo da!'],
+    lose: ['Stream aus. Nein, warte. Gut gespielt!', 'Neue Folge, neues Glück.'],
+    nerves: ['Wieso gucken plötzlich so viele zu?', 'Kurz Werbepause, ja?']
+  },
+  enno: {
+    greet: ['Moin.', 'Ruhige See heute.'],
+    good: ['Fest vertäut.', 'Jo.'],
+    bad: ['Bisschen Strömung.', 'Kommt noch eine Welle.'],
+    bust: ['Zu viel Tiefgang.', 'Auf Sand gesetzt.'],
+    chance: ['Hafen in Sicht.', 'Leinen klar.'],
+    youGood: ['Kräftige Brise.', 'Nicht schlecht. Für an Land.'],
+    youBad: ['Kurs prüfen.', 'Wind dreht wieder.'],
+    youBust: ['Mann über Bord.', 'Hast das Schild übersehen.'],
+    win: ['Angelegt.', 'Feierabend. Tee?'],
+    lose: ['Gut gesegelt.', 'Ebbe. Flut kommt auch wieder.'],
+    nerves: ['Barometer fällt.', 'Der Boden bewegt sich. Oder ich.']
+  },
+  violetta: {
+    greet: ['Meine Damen und Herren …', 'Ist das Licht gut so?'],
+    good: ['Applaus, bitte!', 'Und dafür brauchte ich kein Netz.'],
+    bad: ['Das war Teil der Nummer.', 'Trommelwirbel. Noch mal.'],
+    bust: ['Der Vorhang klemmt.', 'Ein Kunstgriff. Leider der falsche.'],
+    chance: ['Und nun: das große Finale!', 'Absolute Stille, bitte.'],
+    youGood: ['Bravo! Du gehörst auf die Bühne.', 'Mir fliegt der Hut weg!'],
+    youBad: ['Mehr Ausdruck, mein Schatz.', 'Die Generalprobe darf schiefgehen.'],
+    youBust: ['Oh, ein Drama!', 'Falsches Stichwort.'],
+    win: ['Verbeugung. Blumen. Danke.', 'Morgen wieder, zwanzig Uhr!'],
+    lose: ['Du hast mir die Schau gestohlen.', 'Heute war ich dein Vorprogramm.'],
+    nerves: ['Lampenfieber? Ich lebe davon!', 'Hört ihr das? Sie halten den Atem an.']
+  },
+  buchhalter: {
+    greet: ['Bitte hier unterschreiben.', 'Ich habe 162 Wege vorbereitet.'],
+    good: ['Wie veranschlagt.', 'Position eins: erledigt.'],
+    bad: ['Eine Abweichung. Ich notiere.', 'Das stand nicht im Plan.'],
+    bust: ['Die Summe stimmt nicht.', 'Ich muss das neu berechnen.'],
+    chance: ['Weg 41. Bewährt.', 'Der Rest geht glatt auf.'],
+    youGood: ['Das war nicht einkalkuliert.', 'Außerordentlicher Ertrag.'],
+    youBad: ['Im Rahmen der Erwartung.', 'Abschreibung.'],
+    youBust: ['Rechnen will gelernt sein.', 'Fehlbetrag.'],
+    win: ['Abschluss ohne Rest.', 'Die Akte ist geschlossen.'],
+    lose: ['Ich lege Widerspruch ein.', 'Ein Rundungsfehler. Meiner.'],
+    nerves: ['Das ist in keiner Tabelle vorgesehen.', 'Unvorhergesehene Ausgabe.']
+  },
+  kron: {
+    greet: ['Du bist also die Überraschung.', 'Fünf Titel. Fang an.'],
+    good: ['Wie immer.', 'Gewöhn dich daran.'],
+    bad: ['Das passiert mir einmal im Jahr.', 'Merk es dir. Kommt nicht wieder.'],
+    bust: ['Still.', 'Das war geschenkt.'],
+    chance: ['Schau hin.', 'Hier endet es für die meisten.'],
+    youGood: ['Interessant.', 'Noch einmal, und ich merke mir dich.'],
+    youBad: ['Der Palast ist groß, nicht wahr?', 'Viele sind hier schon klein geworden.'],
+    youBust: ['So verliert man Kronen.', 'Die Bühne verzeiht nichts.'],
+    win: ['Der Nächste.', 'Man sagt, ich sei kalt. Mag sein.'],
+    lose: ['Du hast die Krone verdient. Heute.', 'Endlich. Ich dachte, es kommt keiner mehr.'],
+    nerves: ['Lauter wird es hier selten.', 'Du machst mir Arbeit.']
   }
 };

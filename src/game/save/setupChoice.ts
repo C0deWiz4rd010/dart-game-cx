@@ -1,4 +1,4 @@
-import { EVERYONE, GUEST_RIVALS, RIVALS } from '../ai/roster';
+import { ARCADE_RIVALS, EVERYONE } from '../ai/roster';
 import type { BoardId } from '../rules/board';
 import type { OutRule } from '../rules/x01';
 
@@ -56,7 +56,7 @@ export const parseChoice = (value: unknown): SetupChoice => {
   const whole = (entry: unknown, min: number, max: number, or: number): number => (typeof entry === 'number' && Number.isInteger(entry) && entry >= min && entry <= max ? entry : or);
   const rivals = (Array.isArray(crew.rivals) ? crew.rivals : []).filter((id, i, all): id is string => PEOPLE.includes(id) && all.indexOf(id) === i).slice(0, MAX_RIVALS);
   return {
-    opponent: oneOf(raw.opponent, ['solo', 'guest', ...[...RIVALS, ...GUEST_RIVALS].map(({ id }) => id)], base.opponent),
+    opponent: oneOf(raw.opponent, ['solo', 'guest', ...EVERYONE.filter((entry) => !ARCADE_RIVALS.includes(entry)).map(({ id }) => id)], base.opponent),
     start: oneOf(raw.start, [170, 301, 501] as const, base.start),
     out: oneOf(raw.out, OUTS, base.out),
     legs: whole(raw.legs, 1, 9, base.legs),

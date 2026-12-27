@@ -1,0 +1,132 @@
+{
+  "id": "willi",
+  "name": "Opa Willi",
+  "legScale": 0.77,
+  "armScale": 0.98,
+  "handScale": 1.24,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.148,
+      0.118
+    ],
+    "chestY": 0.014,
+    "waist": [
+      0.158,
+      0.134
+    ],
+    "hips": [
+      0.15,
+      0.128
+    ],
+    "belly": {
+      "y": -0.04,
+      "z": 0.945,
+      "r": [
+        0.145,
+        0.13,
+        0.125
+      ]
+    },
+    "neck": 0.05,
+    "shoulder": 0.058
+  },
+  "limbs": {
+    "upper": [
+      0.049,
+      0.041
+    ],
+    "fore": [
+      0.042,
+      0.03
+    ],
+    "thigh": [
+      0.078,
+      0.058
+    ],
+    "shin": [
+      0.062,
+      0.05
+    ]
+  },
+  "head": {
+    "r": [
+      0.122,
+      0.136,
+      0.138
+    ],
+    "jaw": [
+      0.1,
+      0.096,
+      0.084
+    ],
+    "nose": {
+      "len": 0.036,
+      "r": 0.0265,
+      "drop": -0.007
+    },
+    "cheeks": [
+      0.04,
+      0.032,
+      0.03
+    ],
+    "ears": 1.42,
+    "chin": [
+      0.036,
+      0.032,
+      0.024
+    ],
+    "brow": 0.017
+  },
+  "waistline": 0.885,
+  "blush": 0.95,
+  "hair": "kranz",
+  "face": [
+    "backenbart"
+  ],
+  "outfit": "tracht",
+  "accessories": [
+    "trachtenhut"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#e2a183",
+    "shirt": "#f2ecdd",
+    "vest": "#3f6a45",
+    "trousers": "#6a4a30",
+    "shoes": "#3b2a20",
+    "hair": "#efece4",
+    "trim": "#b8432f",
+    "accent": "#3f5a3c",
+    "iris": "#6a8fb0"
+  },
+  "height": 1.53,
+  "hand": "right",
+  "throwClip": "throwLob",
+  "armSpread": 5,
+  "features": {
+    "eye": [
+      0.0228,
+      0.0222
+    ],
+    "iris": "#6a8fb0",
+    "brow": {
+      "w": 0.055,
+      "thick": 0.019,
+      "y": 0.049,
+      "color": "#e6e2d8"
+    },
+    "wrinkles": true,
+    "ageSpots": 0.7,
+    "mouthY": -0.07,
+    "mouthW": 0.07,
+    "eyeX": 0.05
+  },
+  "kinds": {
+    "trousers": "leather"
+  },
+  "shoe": "leather",
+  "detail": 0.865
+}

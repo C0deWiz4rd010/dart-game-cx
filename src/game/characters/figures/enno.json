@@ -1,0 +1,133 @@
+{
+  "id": "enno",
+  "name": "Enno Tide",
+  "legScale": 0.8,
+  "armScale": 1.04,
+  "handScale": 1.36,
+  "footScale": 1.4,
+  "torso": {
+    "chest": [
+      0.19,
+      0.145
+    ],
+    "chestY": 0.008,
+    "waist": [
+      0.18,
+      0.148
+    ],
+    "hips": [
+      0.165,
+      0.138
+    ],
+    "belly": {
+      "y": -0.035,
+      "z": 0.96,
+      "r": [
+        0.158,
+        0.14,
+        0.135
+      ]
+    },
+    "neck": 0.068,
+    "shoulder": 0.076
+  },
+  "limbs": {
+    "upper": [
+      0.068,
+      0.055
+    ],
+    "fore": [
+      0.058,
+      0.039
+    ],
+    "thigh": [
+      0.091,
+      0.068
+    ],
+    "shin": [
+      0.069,
+      0.056
+    ]
+  },
+  "head": {
+    "r": [
+      0.124,
+      0.136,
+      0.134
+    ],
+    "jaw": [
+      0.11,
+      0.102,
+      0.09
+    ],
+    "nose": {
+      "len": 0.034,
+      "r": 0.0245,
+      "drop": -0.004
+    },
+    "cheeks": [
+      0.036,
+      0.03,
+      0.028
+    ],
+    "ears": 1.18,
+    "chin": [
+      0.044,
+      0.034,
+      0.03
+    ],
+    "brow": 0.019
+  },
+  "waistline": 0.89,
+  "blush": 0.95,
+  "hair": "glatze",
+  "face": [
+    "seemann"
+  ],
+  "outfit": "oelzeug",
+  "accessories": [
+    "wollmuetze"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#cf8a63",
+    "shirt": "#2d4258",
+    "vest": "#e3b32c",
+    "trousers": "#33415a",
+    "shoes": "#2f3a33",
+    "hair": "#cfcac0",
+    "trim": "#2d4258",
+    "accent": "#a83a2c",
+    "iris": "#5fa0c4"
+  },
+  "height": 1.62,
+  "hand": "right",
+  "throwClip": "throwLob",
+  "armSpread": 7,
+  "features": {
+    "eye": [
+      0.0222,
+      0.0212
+    ],
+    "iris": "#5fa0c4",
+    "brow": {
+      "w": 0.056,
+      "thick": 0.0165,
+      "y": 0.0475,
+      "color": "#bdb7ab"
+    },
+    "wrinkles": true,
+    "ageSpots": 0.35,
+    "mouthY": -0.068,
+    "mouthW": 0.07,
+    "eyeX": 0.05
+  },
+  "kinds": {
+    "trousers": "denim",
+    "shoes": "leather"
+  },
+  "shoe": "leather",
+  "armHair": 0.4
+}

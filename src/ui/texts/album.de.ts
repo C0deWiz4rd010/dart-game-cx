@@ -27,7 +27,9 @@ export const albumDe = {
     where: {
       kneipe: 'Sitzt abends in der Kneipe.',
       verein: 'Spielt im Verein. Erst müssen die drei Stammgäste besiegt sein.',
-      turnier: 'Tritt nur bei der Stadtmeisterschaft an.',
+      turnier: 'Spielt bei der Stadtmeisterschaft und in der Kneipenliga mit.',
+      auswaerts: 'Kommt von auswärts und spielt in der Kneipenliga mit.',
+      krone: 'Spielt nur um die Krone. Davon redet bisher kaum jemand.',
       spielhalle: 'Führt die Spielhalle und wartet dort am Automaten.',
       liga: 'Steht am Ende der Arcade-Liga.'
     } as Record<ReturnType<typeof whereToMeet>, string>,
@@ -75,6 +77,12 @@ export const albumDe = {
     joerg: 'Jörg trägt Klaviere in den vierten Stock und kann keines davon spielen. Einmal hat er im Treppenhaus Pause gemacht, einen Ton angeschlagen und vor Schreck die Bank fallen lassen. Beim Werfen ist er deshalb lieber laut.',
     gerda: 'Gerda führt die Vereinskasse und hat in zwanzig Jahren genau einen Pfennig vermisst. Sie fand ihn 2003 hinter der Dartscheibe. Seitdem lässt sie dort niemanden mehr allein.',
     ronny: 'Ronny hat 37 Videos von Rex auswendig gelernt, samt Verbeugung. Nur den Wurf hat er sich selbst beigebracht, weil auf den Videos immer jemand davorstand. Rex kennt ihn. Er nennt ihn „den mit den Haaren“.',
+    willi: 'Opa Willi hat 1961 beim Schützenfest auf Luftballons geworfen und so viele Lebkuchenherzen gewonnen, dass der Budenbesitzer mit ihm teilen musste. Seine Hände zittern seit Jahren. „Die Hand schon“, sagt er, „der Pfeil nicht.“',
+    pia: 'Pia Funke wollte nur zeigen, wie man eine Lampe repariert. Dann fiel ihr ein Pfeil aus der Tasche, mitten ins Bull, und 40.000 Leute haben zugesehen. Seitdem fragt niemand mehr nach der Lampe. Sie flackert übrigens immer noch.',
+    enno: 'Enno Tide war 30 Jahre auf einem Bergungsschlepper und hat dort werfen gelernt, bei Seegang, auf eine Scheibe, die mitschwankte. An Land trifft Enno besser, traut dem Boden aber bis heute nicht.',
+    violetta: 'Violetta Samt hat im Varieté Rosen vom Hut geworfen, mit verbundenen Augen. Einmal ging es daneben, das Publikum hielt es für den Höhepunkt. Seitdem weiß Violetta: Man muss nur so tun, als wäre es Absicht gewesen.',
+    buchhalter: 'Seinen Namen kennt niemand, auf dem Anmeldebogen steht im Feld „Name“ nur „siehe Anlage“. In der Anlage stehen alle 162 Wege, ein Leg zu beenden, nach Schönheit sortiert. Der letzte ist durchgestrichen. Daneben steht: „Glück“.',
+    kron: 'Viktor Kron hat den Kronenpalast als Kind durch den Lieferanteneingang betreten und Gläser gespült. Bei seinem ersten Titel war die Küche geschlossen besetzt, alle standen auf der Bühne. Seit dem fünften klatscht in der Küche niemand mehr. Er hat es bemerkt.',
     lotte: 'Lotte war dreimal Meisterin und hat danach alle drei Pokale eingeschmolzen, um den ersten Automaten zu bezahlen. „Pokale stehen rum“, sagt sie, „der Automat verdient Geld.“ Den vierten Titel wollte sie nicht. Es war kein Platz mehr für einen Automaten.',
     dartomat: 'Auf dem Typenschild steht „Baujahr 1986, Prototyp, nicht verkaufen“. Lotte hat ihn auf dem Flohmarkt gekauft. In der ersten Nacht hat er von selbst 301 gespielt, gegen niemanden, und verloren. Darüber spricht er nicht.'
   } as Record<string, string>

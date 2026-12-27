@@ -42,6 +42,12 @@ export const POSTURES = {
   sportlich: { ...PLAIN, stoop: -4, chin: 1, arms: 2, sway: 2, bounce: 3, tempo: 1.14, calm: 1.2 },
   /** Ronny: Kinn hoch, falls jemand fotografiert. */
   geschniegelt: { ...PLAIN, stoop: -8, chin: -4, legs: 2, arms: 3, sway: 5, bounce: 1.5, tempo: 0.98, calm: 1.05 },
+  /** Enno: Der Boden könnte jederzeit schwanken. */
+  seebaer: { ...PLAIN, stoop: 3, chin: -4, legs: 6, arms: 5, sway: 8, tempo: 0.82, calm: 0.75 },
+  /** Violetta: jeder Schritt ein Auftritt. */
+  buehne: { ...PLAIN, stoop: -9, chin: -3, legs: -1, arms: 4, sway: 6, tempo: 0.9, calm: 0.95 },
+  /** Opa Willi: klein, krumm und immer in Bewegung. */
+  wackelig: { ...PLAIN, stoop: 15, chin: -11, shoulders: 3, sway: 4, bounce: 2, tempo: 0.72, calm: 1.35 },
   laessig: { ...PLAIN, stoop: 6, chin: -5, legs: 2, sway: 5, bounce: 1.5, tempo: 0.92, calm: 0.85 },
   schuechtern: { ...PLAIN, stoop: 8, chin: 7, legs: -1, arms: -2, shoulders: 8, tempo: 0.95, calm: 1.15 },
   breitbeinig: { ...PLAIN, stoop: -2, legs: 8, arms: 8, sway: 7, tempo: 0.95, calm: 0.9 }
@@ -54,7 +60,8 @@ export type OwnPosture = (typeof OWN_POSTURES)[number];
 
 const OF: Record<string, PostureId> = {
   heinz: 'schlurfen', bruno: 'schrank', mia: 'wippen', kalle: 'gemuetlich', selma: 'kerze', lotte: 'flink', rex: 'stolz',
-  paul: 'schuechtern', jule: 'sportlich', uwe: 'gemuetlich', joerg: 'schrank', gerda: 'flink', ronny: 'geschniegelt'
+  paul: 'schuechtern', jule: 'sportlich', uwe: 'gemuetlich', joerg: 'schrank', gerda: 'flink', ronny: 'geschniegelt',
+  enno: 'seebaer', pia: 'wippen', violetta: 'buehne', willi: 'wackelig', buchhalter: 'kerze', kron: 'stolz'
 };
 export const postureFor = (id: string): PostureId | undefined => OF[id];
 

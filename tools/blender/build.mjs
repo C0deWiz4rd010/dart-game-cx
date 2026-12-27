@@ -4,6 +4,7 @@
 // flaechen: Holzschilder und Kacheln für die Menüs
 // edart: der Automat mit der Lochscheibe
 // baender: sechs Armbänder fürs Handgelenk
+// plan: Lagepläne für „Wohin?“ aus den schon gebauten Räumen, stadt: der Stadtplan dazu
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import { packGlb } from '../glb.mjs';
 import { blenderPath } from './path.mjs';
+import { writePlans } from './plan.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(here, '../..');
@@ -79,6 +81,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const targets = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
   const { file: json, sets } = await writeJson();
+  if (targets.includes('plan') || targets.includes('stadt')) writePlans(ROOT, BUILD, (await runnerImport(join(ROOT, 'src/game/bar/roomPlan.ts'), { configFile: false, logLevel: 'error' })).module);
   // Die Dart-Sets teilen sich auf beide Läufe auf, sofern keine einzelnen verlangt sind.
   const halves = [0, 1].map((half) => ['dart', `--sets=${sets.filter((_, i) => i % 2 === half).join()}`]);
   const queue = targets.flatMap((name) => {

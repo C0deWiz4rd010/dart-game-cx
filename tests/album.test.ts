@@ -5,7 +5,7 @@ import { emptyRecord, parseAlbum } from '../src/game/album/state';
 import { COINS, UNLOCKS, bookById, matchOf } from '../src/game/career/career';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
-import { GUEST_RIVALS, RIVALS } from '../src/game/ai/roster';
+import { GUEST_RIVALS, RIVALS, TOUR_RIVALS } from '../src/game/ai/roster';
 import { nerveLevel } from '../src/game/ai/nerves';
 import { FIGURES, type FigureId } from '../src/game/characters/figures';
 import { parseChoice } from '../src/game/save/setupChoice';
@@ -16,8 +16,8 @@ const DAY = '2026-12-26';
 const saveWith = (id: string, more: Partial<ReturnType<typeof emptyRecord>>): SaveV2 => ({ ...defaultSave(), album: { rivals: { [id]: { ...emptyRecord(), ...more } } } });
 
 describe('Album der Gegner', () => {
-  it('hat vierzehn Karten mit Geschichte, Eigenheiten und bekanntem Dart-Set', () => {
-    expect(CARD_IDS).toHaveLength(14);
+  it('hat zwanzig Karten mit Geschichte, Eigenheiten und bekanntem Dart-Set', () => {
+    expect(CARD_IDS).toHaveLength(20);
     for (const id of CARD_IDS) {
       expect(albumDe.stories[id]?.length, id).toBeGreaterThan(80);
       expect(quirksOf(id).length, id).toBeGreaterThan(0);
@@ -48,7 +48,7 @@ describe('Album der Gegner', () => {
     expect(knownRivals(saveWith('uwe', { met: 1 })).map(({ id }) => id)).toEqual(['heinz', 'mia', 'kalle', 'uwe', 'bruno', 'selma', 'rex']);
     // Wer frei gewählt wurde, steht nach dem Neuladen noch da und tritt mit eigener Figur an.
     expect(parseChoice({ opponent: 'uwe' }).opponent).toBe('uwe');
-    for (const { id } of GUEST_RIVALS) {
+    for (const { id } of [...GUEST_RIVALS, ...TOUR_RIVALS]) {
       expect(FIGURES[id as FigureId].id).toBe(id);
       expect(de.rivals[id].title.length, id).toBeLessThan(40);
       expect(nerveLevel(id)).toBeGreaterThan(0);

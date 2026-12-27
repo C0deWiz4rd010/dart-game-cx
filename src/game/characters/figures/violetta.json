@@ -1,0 +1,121 @@
+{
+  "id": "violetta",
+  "name": "Violetta Samt",
+  "legScale": 0.93,
+  "armScale": 1.06,
+  "handScale": 1.06,
+  "footScale": 1.13,
+  "torso": {
+    "chest": [
+      0.138,
+      0.108
+    ],
+    "waist": [
+      0.098,
+      0.083
+    ],
+    "hips": [
+      0.142,
+      0.118
+    ],
+    "neck": 0.042,
+    "shoulder": 0.052
+  },
+  "limbs": {
+    "upper": [
+      0.043,
+      0.035
+    ],
+    "fore": [
+      0.035,
+      0.0245
+    ],
+    "thigh": [
+      0.079,
+      0.053
+    ],
+    "shin": [
+      0.053,
+      0.039
+    ]
+  },
+  "head": {
+    "r": [
+      0.12,
+      0.134,
+      0.142
+    ],
+    "jaw": [
+      0.088,
+      0.09,
+      0.084
+    ],
+    "nose": {
+      "len": 0.024,
+      "r": 0.0148,
+      "drop": 0.003
+    },
+    "cheeks": [
+      0.034,
+      0.03,
+      0.028
+    ],
+    "ears": 0.82,
+    "chin": [
+      0.027,
+      0.028,
+      0.025
+    ],
+    "brow": 0.012
+  },
+  "waistline": 0.915,
+  "blush": 0.6,
+  "hair": "wasserwelle",
+  "face": [],
+  "outfit": "samt",
+  "accessories": [
+    "zylinder",
+    "ohrring"
+  ],
+  "palette": {
+    "metal": "#d9b25e",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#e9bd9c",
+    "shirt": "#f4efe4",
+    "vest": "#5b2a78",
+    "trousers": "#241b2e",
+    "shoes": "#17131c",
+    "hair": "#231a1f",
+    "trim": "#d9b25e",
+    "accent": "#b3224a",
+    "iris": "#5f8f4f"
+  },
+  "height": 1.71,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 4,
+  "features": {
+    "eye": [
+      0.0268,
+      0.0275
+    ],
+    "iris": "#4f8f57",
+    "brow": {
+      "w": 0.05,
+      "thick": 0.0088,
+      "y": 0.0565,
+      "color": "#1c1417"
+    },
+    "lashes": true,
+    "lip": "#b3224a",
+    "mouthY": -0.065,
+    "mouthW": 0.058,
+    "eyeX": 0.052
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather",
+  "detail": 0.95
+}

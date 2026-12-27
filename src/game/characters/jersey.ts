@@ -12,7 +12,7 @@ const jersey = ({ career }: Holder, mine: boolean): Pawn | null => {
 };
 
 /** Bei diesen Figuren sieht man Weste, Pullunder oder Strickjacke, bei allen anderen das Hemd. */
-const IN_VEST: readonly string[] = ['heinz', 'kalle', 'rex', 'paul', 'gerda'];
+const IN_VEST: readonly string[] = ['heinz', 'kalle', 'rex', 'paul', 'gerda', 'enno', 'willi', 'violetta', 'buchhalter', 'kron'];
 const slotOf = (baseId: string): 'vest' | 'shirt' => (IN_VEST.includes(baseId) ? 'vest' : 'shirt');
 
 /** Wer das Trikot verspielt hat, tritt in deiner Farbe an. */

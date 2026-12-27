@@ -122,6 +122,8 @@ export interface SeasonState {
   /** Meistertitel je Klasse. */
   titles: [number, number, number];
   fame: number;
+  /** Mit Leuten von auswärts gelost. Fehlt bei Saisons aus früheren Fassungen, damit deren Spielplan bleibt. */
+  away?: true;
 }
 
 export interface CareerState {

@@ -17,9 +17,15 @@ export const feudDe = {
     paul: 'Du, das war beide Male Glück. Deins oder meins, das finden wir jetzt raus.',
     jule: 'Zwei Krimis reichen mir nicht. Ich will die ganze Staffel.',
     uwe: 'So kann ich nicht in den Feierabend. Drei Abende, dann ist Ruhe.',
-    joerg: 'Eisen wird erst nach dem dritten Schlag gerade. Drei Abende.',
+    joerg: 'Ein Klavier trägt man auch nicht in einem Rutsch hoch. Drei Abende.',
     gerda: 'Knapp ist auch daneben, sagt man. Ich will es dreimal wissen.',
-    ronny: 'Die Leute reden schon über uns. Geben wir ihnen drei Abende.'
+    ronny: 'Die Leute reden schon über uns. Geben wir ihnen drei Abende.',
+    willi: 'In meinem Alter wartet man nicht auf die Revanche. Drei Abende, und zwar bald.',
+    pia: 'Der Chat dreht durch! Das wird eine Serie. Drei Folgen, du und ich!',
+    enno: 'Zweimal Gleichstand auf See heißt: weiterfahren. Drei Abende.',
+    violetta: 'Zwei Vorstellungen, zweimal fast ausverkauft. Ich will die Trilogie.',
+    buchhalter: 'Zweimal blieb ein Rest. Reste mag ich nicht. Drei Abende, dann geht es auf.',
+    kron: 'Zweimal warst du nah dran. Das kommt sonst nicht vor. Drei Abende.'
   } as Record<string, string>,
   stake: 'Worum geht es?',
   stakes: {
@@ -76,9 +82,15 @@ export const feudDe = {
     paul: 'Es war kein Glück. {ich} kann das wirklich.',
     jule: 'Staffelfinale: {ich} gewinnt, ich putze die Scheibe.',
     uwe: 'Feierabend! {ich} hat mich nach Hause geschickt.',
-    joerg: 'Auch Eisen biegt sich. Gruß an {ich}.',
+    joerg: 'Falsch gehoben. {ich} hat mich sauber abgestellt.',
     gerda: 'Ich nehme alles zurück, was ich über {ich} gesagt habe.',
-    ronny: 'Ich übe jetzt mit Klettverschluss. Danke, {ich}.'
+    ronny: 'Ich übe jetzt mit Klettverschluss. Danke, {ich}.',
+    willi: 'Heute hat nur der Willi gezittert. {ich} nicht.',
+    pia: 'Sendepause. {ich} hat mir den Stecker gezogen.',
+    enno: 'Auf Grund gelaufen. Lotse war {ich}.',
+    violetta: 'Der Applaus gehört heute {ich}.',
+    buchhalter: 'Buchungsfehler zugunsten von {ich}. Leider korrekt.',
+    kron: 'Eins zu null für {ich}. Das bleibt unter uns.'
   } as Record<string, string>,
   /** Und was du schreiben musst. */
   mine: ['{wer} trifft, ich zähle nur mit.', 'Ich dachte, die Scheibe hängt woanders. {wer} nicht.', 'Suche Zielwasser. {wer} hat noch welches.', 'Heute gelernt: nie gegen {wer} wetten.'],

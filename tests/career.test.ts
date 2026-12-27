@@ -6,7 +6,7 @@ import {
 } from '../src/game/career/career';
 import { PLAYER, createCup, cupPairs, nextPlayerMatch, resolveRound } from '../src/game/career/cup';
 import { DAILY_GOALS, addProgress, dailyFor, goalById, goalForDay } from '../src/game/career/dailyGoal';
-import { CUP_GUESTS, cupOpponentAt, opponentAt } from '../src/game/career/ladder';
+import { CUP_GUESTS, TOUR, cupOpponentAt, opponentAt } from '../src/game/career/ladder';
 import { startRecorder } from '../src/game/career/stats';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { createMatch, reduce, type Seat } from '../src/game/flow/matchFlow';
@@ -128,7 +128,7 @@ describe('Leiter', () => {
   });
 
   it('jeder Gegner und Turniergast ist mit seiner Figur spielbar', () => {
-    for (const id of [...RIVALS.map((r) => r.id), ...CUP_GUESTS]) {
+    for (const id of [...RIVALS.map((r) => r.id), ...CUP_GUESTS, ...TOUR]) {
       const opponent = opponentAt(id, 0);
       expect(opponent.baseId).toBe(id);
       expect(rivalById(id).strength).toBe(opponent.strength);

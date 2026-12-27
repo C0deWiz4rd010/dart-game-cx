@@ -13,7 +13,7 @@ export const GESTURES = {
 export const GESTURE_IDS = Object.keys(GESTURES) as (keyof typeof GESTURES)[];
 
 /** Wer sich seinen Jubel abgeschaut hat. Ronny kann die Verbeugung von Rex auswendig. */
-const BORROWED: Record<string, keyof typeof GESTURES> = { ronny: 'rex', uwe: 'kalle', joerg: 'bruno', gerda: 'selma' };
+const BORROWED: Record<string, keyof typeof GESTURES> = { ronny: 'rex', uwe: 'kalle', joerg: 'bruno', gerda: 'selma', willi: 'heinz', enno: 'heinz', pia: 'mia', violetta: 'rex', buchhalter: 'selma' };
 
 /** Ohne eigenen Jubel, auch bei unbekannter Kennung, bleibt die Siegerfaust. */
 export const winClip = (gesture: string | null | undefined): ClipId => GESTURES[BORROWED[gesture ?? ''] ?? (GESTURE_IDS.find((id) => id === gesture) as keyof typeof GESTURES)] ?? 'win';

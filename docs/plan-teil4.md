@@ -131,7 +131,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 ### ✅ L. Sechs Turniergäste bekommen eigene Körper
 Paul, Jule, Uwe, Jörg, Gerda und Ronny sind heute umgefärbte Kopien. Jede Person bekommt ein eigenes Modell, Porträt, Haltung, Wurfstil, Sprüche und Nervenkostüm.
 
-### M. Sechs ganz neue Personen (eigene Erfindungen)
+### ✅ M. Sechs ganz neue Personen (eigene Erfindungen)
 1. **Enno Tide**, wettergegerbtes Hafenoriginal, wirft langsam und unbeirrbar.
 2. **Pia Funke**, junges Streamtalent, schnell und launisch.
 3. **Violetta Samt**, Varietékünstlerin, lebt vom Publikum.

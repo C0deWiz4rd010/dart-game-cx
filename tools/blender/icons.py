@@ -619,6 +619,94 @@ def laden():
     return (0, 0, 0.05), 2.3
 
 
+def spiegel():
+    """Ovaler Spiegel im Goldrahmen."""
+    ring = [(0.66 * math.cos(t), 0, 0.9 * math.sin(t)) for t in np.linspace(0, 2 * np.pi, 40, endpoint=False)]
+    tube(ring, 0.09, "gold", True)
+    MATS["glas"] = principled("glas", srgb("#9fc4d6"), 0.08, 0.6)
+    slab([(x, z) for x, _, z in ring], 0.04, "glas", 0, at=(0, 0.02, 0))
+    for x in (-0.16, 0.08):
+        slab([(x - 0.05, -0.34), (x + 0.03, -0.34), (x + 0.33, 0.36), (x + 0.25, 0.36)], 0.01, "chalk", 0, at=(0, -0.02, 0))
+    slab(star(0.17), 0.08, "red", 0.012, at=(0, -0.06, 0.96), smooth=False)
+    return (0, 0, 0.06), 2.1
+
+
+def musikbox():
+    """Alte Musikbox mit leuchtendem Bogen."""
+    glow("bogen", "#ff9d2e", 1.5)
+    glow("tuerkis", "#38d6c8", 1.2)
+    arch = lambda r, low: [(-r, low), *[(r * math.cos(t), 0.2 + r * math.sin(t)) for t in np.linspace(np.pi, 0, 24)], (r, low)]
+    slab(arch(0.68, -0.85), 0.5, "wood", 0.04)
+    slab(arch(0.46, -0.05), 0.06, "ink", 0.01, at=(0, -0.25, 0))
+    for r, look in ((0.6, "bogen"), (0.51, "tuerkis")):
+        tube([(x, -0.27, z) for x, z in arch(r, -0.72)], 0.04, look)
+    lathe([(0, -0.02), (0.27, -0.02), (0.27, 0.02), (0, 0.02)], "ink", 48, at=(0, -0.3, 0.27), turn=(90, 0, 0))
+    lathe([(0, -0.02), (0.1, -0.02), (0.1, 0.02), (0, 0.02)], "red", 32, at=(0, -0.33, 0.27), turn=(90, 0, 0))
+    for i in range(5):
+        box((0.045, 0.05, 0.5), "gold", 0.01, at=(-0.28 + 0.14 * i, -0.27, -0.45))
+    box((1.5, 0.6, 0.12), "darkwood", 0.03, at=(0, 0, -0.88))
+    return (0, 0, 0), 2.05
+
+
+def tuer():
+    """Offene Tür, dahinter die Nacht mit Mond."""
+    MATS["nacht"] = principled("nacht", srgb("#1d3a78"), 0.8)
+    glow("mond", "#ffe9a8", 1.6)
+    box((0.98, 0.06, 1.66), "nacht", 0, at=(0, 0.08, 0))
+    lathe([(0, -0.01), (0.15, -0.01), (0.15, 0.01), (0, 0.01)], "mond", 40, at=(0.22, 0.03, 0.46), turn=(90, 0, 0))
+    for x, z in ((-0.05, 0.62), (0.05, 0.12), (0.32, 0.02)):
+        slab(star(0.045), 0.01, "mond", 0, at=(x, 0.03, z), smooth=False)
+    for s in (-1, 1):
+        box((0.13, 0.22, 1.86), "darkwood", 0.02, at=(s * 0.55, 0, 0.02))
+    box((1.24, 0.22, 0.14), "darkwood", 0.02, at=(0, 0, 0.9))
+    box((1.34, 0.5, 0.1), "wood", 0.02, at=(0, -0.08, -0.9))
+    before = set(bpy.data.objects)
+    box((0.94, 0.09, 1.66), "red", 0.02, at=(0.47, 0, 0))
+    for z in (-0.4, 0.4):
+        box((0.62, 0.05, 0.56), "flame", 0.03, at=(0.47, -0.04, z))
+    lathe([(0, 0), (0.05, 0.01), (0.075, 0.07), (0.05, 0.13), (0, 0.14)], "gold", 24, at=(0.82, -0.05, -0.02), turn=(90, 0, 0))
+    move = Matrix.Translation((-0.47, -0.08, 0)) @ Euler((0, 0, math.radians(-62))).to_matrix().to_4x4()
+    for ob in set(bpy.data.objects) - before:
+        ob.matrix_world = move @ ob.matrix_world
+    return (0, 0, 0), 2.1
+
+
+def strikeomat():
+    """E-Dart-Automat."""
+    glow("anzeige", "#ff4fae", 2.2)
+    glow("rand", "#38d6ff", 2.4)
+    MATS["lila"] = principled("lila", srgb("#3a2a78"), 0.35)
+    box((1.06, 0.5, 1.95), "lila", 0.05)
+    board(0.4, (0, -0.28, 0.3), 0.06)
+    box((0.8, 0.05, 0.17), "ink", 0.02, at=(0, -0.26, 0.85))
+    text("180", 0.18, "anzeige", (0, -0.3, 0.85), 0.01, 0.003)
+    for s in (-1, 1):
+        tube([(s * 0.53, -0.26, -0.9), (s * 0.53, -0.26, 0.92)], 0.03, "rand")
+    box((0.9, 0.24, 0.08), "ink", 0.02, at=(0, -0.32, -0.34))
+    for i, look in enumerate(("red", "gold", "green", "blue")):
+        lathe([(0.06, 0), (0.055, 0.04), (0, 0.05)], look, 20, at=(-0.3 + 0.2 * i, -0.36, -0.3))
+    box((0.16, 0.04, 0.24), "brass", 0.01, at=(0, -0.26, -0.68))
+    return (0, 0, 0), 2.1
+
+
+def publikum():
+    """Drei jubelnde Fans hinter einer Bande."""
+    MATS["haut"] = principled("haut", srgb("#e2a57c"), 0.6)
+    MATS["haut2"] = principled("haut2", srgb("#8f5a3b"), 0.6)
+    ball = lambda r, look, at: lathe([(r * math.sin(t), -r * math.cos(t)) for t in np.linspace(0.01, math.pi - 0.01, 16)], look, 24, at=at)
+    for x, y, z, shirt, skin in ((-0.55, 0.15, 0.1, "blue", "haut"), (0.55, 0.15, 0.1, "green", "haut"), (0, -0.05, -0.06, "red", "haut2")):
+        lathe([(0, -0.72), (0.27, -0.7), (0.29, -0.2), (0.2, 0.02), (0.08, 0.08), (0, 0.08)], shirt, 28, at=(x, y, z))
+        ball(0.2, skin, (x, y, z + 0.26))
+        for s in (-1, 1):
+            tube([(x + s * 0.22, y, z - 0.08), (x + s * 0.36, y - 0.02, z + 0.2), (x + s * 0.3, y - 0.04, z + 0.56)], 0.065, shirt)
+            ball(0.085, skin, (x + s * 0.3, y - 0.04, z + 0.62))
+    box((1.9, 0.14, 0.42), "gold", 0.03, at=(0, -0.42, -0.66))
+    box((1.74, 0.05, 0.28), "ink", 0.02, at=(0, -0.48, -0.66))
+    for x in (-0.5, 0, 0.5):
+        slab(star(0.11), 0.03, "gold", 0.005, at=(x, -0.52, -0.66), smooth=False)
+    return (0, 0, -0.06), 2.1
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -637,7 +725,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, strikeomat, publikum, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

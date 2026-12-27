@@ -167,7 +167,10 @@ class Body(More, People):
 
     # -- Teile ------------------------------------------------------------
     def add(self, *args, **kw):
-        self.parts.append(Part(*args, **kw))
+        part = Part(*args, **kw)
+        # Wer viel anhat, wird insgesamt etwas gröber, damit jede Figur unter 9.000 Dreiecken bleibt.
+        part.triangles = int(part.triangles * self.s.get("detail", 1))
+        self.parts.append(part)
 
     def build(self):
         only = self.s.get("only")

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { settle, parseUnseen } from '../src/game/album/award';
 import { bookById, careerConfig, forfeit, matchById, nextMatch, nextUp, openMatches, startCup } from '../src/game/career/career';
 import { PLAYER } from '../src/game/career/cup';
+import { TOUR } from '../src/game/career/ladder';
 import { DAYS, TWISTS, canStartSeason, dayResults, fixtures, isOver, isSeasonOpen, placeOf, seasonFormat, seasonMatch, seasonOpponent, startSeason, tableOf } from '../src/game/career/season';
 import { FAME_RANKS, fameFor, fameOf, fameRank, rimOf } from '../src/game/rpg/fame';
 import { isOwned } from '../src/game/rpg/wear';
@@ -29,6 +30,8 @@ const finish = (save: SaveV2, won: (day: number) => boolean): SaveV2 => {
   }
   return next;
 };
+
+const OLD_PLAN = ['heinz', 'mia', 'jule', 'paul', 'uwe', 'kalle', 'bruno'];
 
 describe('Kneipenliga', () => {
   it('öffnet nach dem ersten gespielten Turnier oder ab Stufe 15', () => {
@@ -60,6 +63,20 @@ describe('Kneipenliga', () => {
       // Jedes Leg gewinnt einer und verliert einer.
       expect(tableOf(season).reduce((sum, { diff }) => sum + diff, 0)).toBe(0);
     }
+  });
+
+  it('Leute von auswärts losen nur in neuen Saisons mit', () => {
+    for (const division of [0, 1, 2] as const) for (let seed = 1; seed < 40; seed += 1) {
+      const field = fixtures({ seed, division, grown: 0, away: true });
+      expect(new Set(field).size).toBe(DAYS);
+      expect(field.some((id) => TOUR.includes(id)), `${division} ${seed}`).toBe(true);
+      expect(field).not.toContain('kron');
+      expect(fixtures({ seed, division, grown: 0 }).some((id) => TOUR.includes(id))).toBe(false);
+    }
+    // So sah der Spielplan schon vorher aus. Ändert er sich, vertauschen sich in laufenden Saisons die gespielten Tage.
+    expect(fixtures({ seed: 5, division: 0, grown: 0 })).toEqual(OLD_PLAN);
+    const save = started();
+    expect(parseSave(JSON.parse(JSON.stringify(save)))?.career.season?.away).toBe(true);
   });
 
   it('die Tabelle bleibt nach dem Laden dieselbe', () => {

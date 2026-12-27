@@ -46,6 +46,16 @@ export const GUEST_RIVALS: readonly RivalSpec[] = [
   { id: 'ronny', name: 'Ronny', strength: 52, sigmaMm: 19, softSigmaMm: 21.6, dart: 'nordlicht', traits: { moodSwing: 0.24, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast', nerve: 0.2 } }
 ];
 
+/** Leute von auswärts. In der Kneipenliga und später im Hafen, im Festzelt und im Palast. */
+export const TOUR_RIVALS: readonly RivalSpec[] = [
+  { id: 'willi', name: 'Opa Willi', strength: 40, sigmaMm: 27.5, softSigmaMm: 31.4, dart: 'lebkuchenherz', traits: { moodSwing: 0.18, doublePressure: 0, clutch: 0.22, scoringAim: 'best', tempo: 'slow', nerve: 0.9 } },
+  { id: 'pia', name: 'Pia Funke', strength: 44, sigmaMm: 23.5, softSigmaMm: 26.9, dart: 'pixelpfeil', traits: { moodSwing: 0.3, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast', nerve: 0.35 } },
+  { id: 'enno', name: 'Enno Tide', strength: 49, sigmaMm: 19.9, softSigmaMm: 22.4, dart: 'klabauter', traits: { moodSwing: 0.02, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'slow', nerve: 0.95 } },
+  { id: 'violetta', name: 'Violetta Samt', strength: 55, sigmaMm: 17.5, softSigmaMm: 19.8, dart: 'mitternacht', traits: { moodSwing: 0.12, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'normal', nerve: 0.6, temper: 'bloom' } },
+  { id: 'buchhalter', name: 'Der Buchhalter', strength: 63, sigmaMm: 15.1, softSigmaMm: 16.8, dart: 'nadeloehr', traits: { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'slow', nerve: 0.45 } },
+  { id: 'kron', name: 'Viktor Kron', strength: 82, sigmaMm: 11.2, softSigmaMm: 12.5, dart: 'kronjuwel', traits: { moodSwing: 0.05, doublePressure: 0, clutch: 0.1, scoringAim: 'best', tempo: 'normal', nerve: 0.97 } }
+];
+
 /** Wer nur in der Spielhalle antritt. In der Auswahl der Kneipe stehen sie nicht. */
 export const ARCADE_RIVALS: readonly RivalSpec[] = [
   { id: 'lotte', name: 'Lotte', strength: 66, sigmaMm: 14.4, softSigmaMm: 15.9, dart: 'highscore', traits: { moodSwing: 0.04, doublePressure: 0, clutch: 0.08, scoringAim: 'best', tempo: 'normal', nerve: 0.85 } },
@@ -53,7 +63,7 @@ export const ARCADE_RIVALS: readonly RivalSpec[] = [
 ];
 
 /** Alle, die es gibt. */
-export const EVERYONE: readonly RivalSpec[] = [...RIVALS, ...GUEST_RIVALS, ...ARCADE_RIVALS];
+export const EVERYONE: readonly RivalSpec[] = [...RIVALS, ...GUEST_RIVALS, ...TOUR_RIVALS, ...ARCADE_RIVALS];
 
 /** Der eigene Geist hat keinen Gegner dahinter, er wirft in normalem Tempo. */
 export const tempoOf = (id: string | null): RivalTraits['tempo'] => EVERYONE.find((entry) => entry.id === id)?.traits.tempo ?? 'normal';

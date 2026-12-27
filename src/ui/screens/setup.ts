@@ -1,4 +1,4 @@
-import { GUEST_RIVALS, RIVALS, rivalById } from '../../game/ai/roster';
+import { ARCADE_RIVALS, EVERYONE, rivalById } from '../../game/ai/roster';
 import { botSeat, humanSeat, x01Format } from '../../game/flow/matchSetup';
 import type { SeatConfig } from '../../game/flow/matchFlow';
 import type { MatchFormat } from '../../game/flow/modeEngine';
@@ -30,7 +30,7 @@ export const namesOf = (save: Record<ProfileId, Pick<SaveV2['owner'], 'name'>>):
 
 export const seatsOf = (choice: Pick<SetupChoice, 'opponent' | 'strength'>, names: SetupNames): SeatConfig[] => {
   const owner = humanSeat(names.owner, 'owner');
-  const rival = [...RIVALS, ...GUEST_RIVALS].find((entry) => entry.id === choice.opponent);
+  const rival = EVERYONE.find((entry) => entry.id === choice.opponent && !ARCADE_RIVALS.includes(entry));
   const other = rival ? [botSeat(rival.name, rival.id, choice.strength)] : choice.opponent === 'guest' ? [humanSeat(names.guest, 'guest')] : [];
   return [owner, ...other];
 };

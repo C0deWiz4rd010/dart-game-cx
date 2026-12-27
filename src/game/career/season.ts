@@ -21,12 +21,14 @@ interface DivisionSpec {
   /** So viel stärker als beim ersten Treffen treten alle hier an. */
   growth: number;
   format: MatchFormat;
+  /** Leute von auswärts. Sie losen erst in Saisons mit, die mit ihnen begonnen haben. */
+  away: readonly string[];
 }
 
 export const DIVISIONS: Record<Division, DivisionSpec> = {
-  0: { regulars: [], pool: ['heinz', 'mia', 'kalle', 'paul', 'jule', 'uwe', 'bruno', 'joerg'], growth: 0, format: x01Format(301, 'double', 2) },
-  1: { regulars: ['selma'], pool: ['kalle', 'paul', 'jule', 'uwe', 'bruno', 'joerg', 'gerda'], growth: 6, format: x01Format(301, 'double', 2) },
-  2: { regulars: ['selma', 'rex'], pool: ['jule', 'uwe', 'bruno', 'joerg', 'gerda', 'ronny'], growth: 11, format: x01Format(501, 'double', 2) }
+  0: { regulars: [], pool: ['heinz', 'mia', 'kalle', 'paul', 'jule', 'uwe', 'bruno', 'joerg'], growth: 0, format: x01Format(301, 'double', 2), away: ['willi', 'pia'] },
+  1: { regulars: ['selma'], pool: ['kalle', 'paul', 'jule', 'uwe', 'bruno', 'joerg', 'gerda'], growth: 6, format: x01Format(301, 'double', 2), away: ['willi', 'pia', 'enno'] },
+  2: { regulars: ['selma', 'rex'], pool: ['jule', 'uwe', 'bruno', 'joerg', 'gerda', 'ronny'], growth: 11, format: x01Format(501, 'double', 2), away: ['enno', 'violetta'] }
 };
 /** Je Meistertitel in der Oberliga legen dort alle zu. Es steht vor dem Match auf der Karte. */
 const PER_TITLE = 2;
@@ -63,10 +65,14 @@ export const seasonOpponent = ({ division, grown }: Pick<SeasonState, 'division'
 };
 
 /** Gegner in der Reihenfolge der Spieltage. Der Stärkste kommt zuletzt. */
-export const fixtures = (season: Pick<SeasonState, 'seed' | 'division' | 'grown'>): string[] => {
+export const fixtures = (season: Pick<SeasonState, 'seed' | 'division' | 'grown' | 'away'>): string[] => {
   const rng = createRng(hashInts(season.seed, 71));
-  const { regulars, pool } = DIVISIONS[season.division];
-  const field = shuffled([...regulars, ...shuffled(pool, rng).slice(0, DAYS - regulars.length)], rng);
+  const { regulars, pool, away } = DIVISIONS[season.division];
+  // Einer von auswärts ist immer dabei, die übrigen Plätze werden gelost.
+  const visitor = season.away ? shuffled(away, rng).slice(0, 1) : [];
+  const fixed = [...regulars, ...visitor];
+  const others = season.away ? [...pool, ...away.filter((id) => !visitor.includes(id))] : pool;
+  const field = shuffled([...fixed, ...shuffled(others, rng).slice(0, DAYS - fixed.length)], rng);
   const best = field.reduce((a, b) => (seasonOpponent(season, b).strength > seasonOpponent(season, a).strength ? b : a));
   return [...field.filter((id) => id !== best), best];
 };
@@ -155,7 +161,7 @@ export const startSeason = (career: CareerState): CareerState => {
   return {
     ...career,
     seedCounter: seedCounter + 1,
-    season: { seed: seedCounter, no: season ? season.no + 1 : 0, division, grown: division === 2 ? Math.min(titles[2] * PER_TITLE, MOST_GROWN) : 0, results: [], titles, fame: season?.fame ?? 0 }
+    season: { seed: seedCounter, no: season ? season.no + 1 : 0, division, grown: division === 2 ? Math.min(titles[2] * PER_TITLE, MOST_GROWN) : 0, results: [], titles, fame: season?.fame ?? 0, away: true }
   };
 };
 
@@ -194,6 +200,6 @@ export const parseSeason = (value: unknown, count: (value: unknown) => number): 
   const results = list(raw.results).slice(0, DAYS).map((entry): [number, number] => [count(list(entry)[0]), count(list(entry)[1])]);
   const isSound = results.every(([a, b]) => a !== b && Math.max(a, b) === legsToWin);
   const [a, b, c] = list(raw.titles).map(count);
-  return { seed: count(raw.seed), no, division, grown: Math.min(count(raw.grown), MOST_GROWN), results: isSound ? results : [], titles: [a ?? 0, b ?? 0, c ?? 0], fame: count(raw.fame) };
+  return { seed: count(raw.seed), no, division, grown: Math.min(count(raw.grown), MOST_GROWN), results: isSound ? results : [], titles: [a ?? 0, b ?? 0, c ?? 0], fame: count(raw.fame), ...(raw.away === true && { away: true as const }) };
 };
 

@@ -32,6 +32,12 @@ const MANNERS: Record<string, Manner> = {
   joerg: { own: { big: ['smug', 'good'], poor: ['squint', 'rub'], missed: ['sad', 'rub'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['sad'], poor: ['neutral'] } },
   gerda: { own: { max: ['smug', 'good'], big: ['smile'], solid: ['neutral'], poor: ['squint', 'shake'] }, watch: { max: ['squint', 'shake'], big: ['squint'], bust: ['smug'], missed: ['relief'], poor: ['neutral'] } },
   ronny: { own: { max: ['cheer', 'good'], big: ['wink', 'good'], solid: ['smug'], poor: ['shocked', 'rub'], missed: ['nervous', 'rub'] }, watch: { max: ['shocked', 'rub'], big: ['nervous'], bust: ['grin', 'clap'], poor: ['smug'] } },
+  willi: { own: { max: ['cheer', 'good'], big: ['grin', 'good'], poor: ['wink'], missed: ['squint', 'rub'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['wink'], poor: ['smile'] } },
+  pia: { own: { max: ['cheer', 'good'], big: ['cheer', 'good'], solid: ['wink'], poor: ['angry', 'rub'], missed: ['shocked', 'rub'] }, watch: { max: ['shocked', 'clap'], big: ['grin', 'clap'], bust: ['grin'], poor: ['wink'] } },
+  enno: { own: { max: ['smile', 'good'], big: ['neutral', 'good'], poor: ['neutral'], missed: ['squint'], bust: ['squint', 'shake'] }, watch: { max: ['smile', 'clap'], big: ['neutral'], bust: ['neutral'], missed: ['neutral'], poor: ['neutral'] } },
+  violetta: { own: { max: ['cheer', 'good'], big: ['wink', 'good'], solid: ['smile'], poor: ['sad', 'rub'], missed: ['shocked', 'rub'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['smug'], poor: ['squint'] } },
+  buchhalter: { own: { max: ['neutral', 'good'], big: ['neutral'], solid: ['neutral'], poor: ['nervous', 'rub'], missed: ['nervous', 'shake'] }, watch: { max: ['nervous', 'rub'], big: ['nervous'], bust: ['relief'], missed: ['relief'], poor: ['neutral'] } },
+  kron: { own: { max: ['smug', 'good'], big: ['smug'], solid: ['neutral'], poor: ['squint'], missed: ['angry'] }, watch: { max: ['squint'], big: ['neutral'], bust: ['smug'], missed: ['smug'], poor: ['neutral'] } },
   /** Die eigene Figur. */
   owner: { own: { big: ['cheer', 'good'], poor: ['sad', 'shake'] }, watch: { max: ['shocked', 'rub'], big: ['squint', 'shake'], solid: ['focus'], bust: ['grin'], missed: ['relief'], poor: ['smile'] } }
 };

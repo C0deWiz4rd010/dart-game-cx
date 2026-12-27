@@ -1,5 +1,5 @@
-import { ARCADE_RIVALS, GUEST_RIVALS, RIVALS, rivalById, type RivalSpec, type RivalTraits } from '../ai/roster';
-import { CUP_GUESTS, isOpponent, opponentAt, wornFactor, type Opponent } from '../career/ladder';
+import { ARCADE_RIVALS, GUEST_RIVALS, RIVALS, TOUR_RIVALS, rivalById, type RivalSpec, type RivalTraits } from '../ai/roster';
+import { CUP_GUESTS, TOUR, isOpponent, opponentAt, wornFactor, type Opponent } from '../career/ladder';
 import { MACHINE, LEAGUE, leagueWins } from '../career/league';
 import type { CareerMatch } from '../career/career';
 import { x01Format } from '../flow/matchSetup';
@@ -8,7 +8,7 @@ import type { SaveV2 } from '../save/schema';
 import { emptyRecord, type AlbumState, type RivalRecord } from './state';
 
 /** Alle Karten in der Reihenfolge des Albums. */
-export const CARD_IDS: readonly string[] = [...RIVALS.map(({ id }) => id), ...CUP_GUESTS, ...ARCADE_RIVALS.map(({ id }) => id)];
+export const CARD_IDS: readonly string[] = [...RIVALS.map(({ id }) => id), ...CUP_GUESTS, ...TOUR, ...ARCADE_RIVALS.map(({ id }) => id)];
 
 type AlbumSave = Pick<SaveV2, 'album' | 'career'>;
 
@@ -26,8 +26,8 @@ const seeded = ({ career }: Pick<SaveV2, 'career'>): AlbumState => {
 export const albumOf = (save: AlbumSave): AlbumState => save.album ?? seeded(save);
 export const recordOf = (save: AlbumSave, id: string): RivalRecord => albumOf(save).rivals[id] ?? emptyRecord();
 
-/** Wen man frei fordern kann, nach Stärke: die Stammgäste und jeden Turniergast, den man schon einmal getroffen hat. */
-export const knownRivals = (save: AlbumSave): RivalSpec[] => [...RIVALS, ...GUEST_RIVALS.filter(({ id }) => recordOf(save, id).met > 0)].sort((a, b) => a.strength - b.strength);
+/** Wen man frei fordern kann, nach Stärke: die Stammgäste und jeden Gast, den man schon einmal getroffen hat. */
+export const knownRivals = (save: AlbumSave): RivalSpec[] => [...RIVALS, ...[...GUEST_RIVALS, ...TOUR_RIVALS].filter(({ id }) => recordOf(save, id).met > 0)].sort((a, b) => a.strength - b.strength);
 
 const withRecord = (album: AlbumState, id: string, change: (old: RivalRecord) => RivalRecord): AlbumState =>
   CARD_IDS.includes(id) ? { ...album, rivals: { ...album.rivals, [id]: change(album.rivals[id] ?? emptyRecord()) } } : album;
@@ -120,8 +120,8 @@ export const rivalShare = (save: AlbumSave): number =>
   CARD_IDS.reduce((sum, id) => sum + knowledge(recordOf(save, id)) + rimOf(recordOf(save, id)), 0) / (6 * CARD_IDS.length);
 
 /** Wo man eine Figur trifft, die man noch nicht kennt. */
-export const whereToMeet = (id: string): 'kneipe' | 'verein' | 'turnier' | 'spielhalle' | 'liga' =>
-  id === MACHINE ? 'liga' : id === 'lotte' ? 'spielhalle' : CUP_GUESTS.includes(id) || id === 'rex' ? 'turnier' : ['bruno', 'selma'].includes(id) ? 'verein' : 'kneipe';
+export const whereToMeet = (id: string): 'kneipe' | 'verein' | 'turnier' | 'auswaerts' | 'krone' | 'spielhalle' | 'liga' =>
+  id === MACHINE ? 'liga' : id === 'lotte' ? 'spielhalle' : id === 'kron' || id === 'buchhalter' ? 'krone' : TOUR.includes(id) ? 'auswaerts' : CUP_GUESTS.includes(id) || id === 'rex' ? 'turnier' : ['bruno', 'selma'].includes(id) ? 'verein' : 'kneipe';
 
 export interface CardNews {
   id: string;

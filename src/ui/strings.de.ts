@@ -100,6 +100,12 @@ export const de = {
     joerg: { title: 'Trägt Klaviere, wirft Darts', text: 'Viel Kraft und viel Ruhe. Nur beim Absetzen auf dem Doppel wird er vorsichtig.' },
     gerda: { title: 'Hüterin der Vereinskasse', text: 'Rechnet nach, wirft gleichmäßig und regt sich nie auf.' },
     ronny: { title: 'Der nächste Rex, sagt er', text: 'Glänzt, wenn es läuft. Unter Druck denkt er zuerst an die Frisur.' },
+    willi: { title: 'Legende aus dem Festzelt', text: 'Zittert beim ersten Pfeil, beim zweiten auch. Wenn es zählt, plötzlich nicht mehr.' },
+    pia: { title: 'Immer auf Sendung', text: 'Wirft schnell und mit Gefühl. Mal ein Glanzlicht, mal ein Fall für die Pannenliste.' },
+    enno: { title: 'Wind und Wetter gewohnt', text: 'Wirft langsam, ruhig und immer gleich. Druck kennt Enno nur vom Barometer.' },
+    violetta: { title: 'Braucht nur einen Scheinwerfer', text: 'Je mehr zusehen, desto besser. Große Abende sind Violettas Zuhause.' },
+    buchhalter: { title: 'Kennt jedes Finish auswendig', text: 'Rechnet immer richtig. Nur wenn etwas dazwischenkommt, gerät die Bilanz ins Wackeln.' },
+    kron: { title: 'Der Champion', text: 'Fünf Titel, kein Lächeln. Lässt sich nichts anmerken, weil da nichts ist.' },
     lotte: { title: 'Chefin der Strike Zone', text: 'War dreimal Meisterin. Heute führt sie die Spielhalle und trainiert, wer sich traut.' },
     dartomat: { title: 'Der Automat persönlich', text: 'Wirft aus der Klappe, zählt selbst mit und hält sich für unschlagbar.' }
   } as Record<string, { title: string; text: string }>,

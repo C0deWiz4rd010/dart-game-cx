@@ -93,7 +93,13 @@ export const careerDe = {
     uwe: 'Kalles Kegelbruder. Kommt eigentlich nur wegen der Frikadellen.',
     joerg: 'Schleppt tagsüber Klaviere und wirft abends genauso.',
     gerda: 'Führt seit zwanzig Jahren die Vereinskasse und kein Dart fehlt.',
-    ronny: 'Hält sich für den nächsten Rex. Die Frisur stimmt schon.'
+    ronny: 'Hält sich für den nächsten Rex. Die Frisur stimmt schon.',
+    willi: 'Hat schon geworfen, als die Scheibe noch ein Fassboden war.',
+    pia: 'Überträgt jedes Match live. Du bist also gerade auf Sendung.',
+    enno: 'Kommt vom Hafen und hat Zeit. Sehr viel Zeit.',
+    violetta: 'Macht aus jeder Aufnahme eine Vorstellung.',
+    buchhalter: 'Hat dein Finish schon ausgerechnet, bevor du geworfen hast.',
+    kron: 'Fünfmal Kronenmeister. Schlagen konnte ihn hier noch niemand.'
   } as Record<string, string>,
   shop: {
     title: 'Freischalten',

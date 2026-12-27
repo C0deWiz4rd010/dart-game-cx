@@ -1,0 +1,115 @@
+{
+  "id": "kron",
+  "name": "Viktor Kron",
+  "legScale": 0.96,
+  "armScale": 1.07,
+  "handScale": 1.2,
+  "footScale": 1.24,
+  "torso": {
+    "chest": [
+      0.196,
+      0.136
+    ],
+    "chestZ": 1.13,
+    "waist": [
+      0.128,
+      0.106
+    ],
+    "hips": [
+      0.13,
+      0.112
+    ],
+    "neck": 0.058,
+    "shoulder": 0.081
+  },
+  "limbs": {
+    "upper": [
+      0.06,
+      0.048
+    ],
+    "fore": [
+      0.048,
+      0.033
+    ],
+    "thigh": [
+      0.079,
+      0.058
+    ],
+    "shin": [
+      0.056,
+      0.045
+    ]
+  },
+  "head": {
+    "r": [
+      0.12,
+      0.134,
+      0.142
+    ],
+    "jaw": [
+      0.104,
+      0.1,
+      0.1
+    ],
+    "nose": {
+      "len": 0.032,
+      "r": 0.0182,
+      "drop": 0
+    },
+    "ears": 0.95,
+    "chin": [
+      0.042,
+      0.036,
+      0.034
+    ],
+    "brow": 0.019
+  },
+  "waistline": 0.91,
+  "blush": 0.35,
+  "hair": "zurueck",
+  "face": [
+    "kinnbart"
+  ],
+  "outfit": "prunk",
+  "accessories": [],
+  "palette": {
+    "metal": "#f2cf6b",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#dfae8c",
+    "shirt": "#f4efe4",
+    "vest": "#1f1f29",
+    "trousers": "#17171f",
+    "shoes": "#0f0f14",
+    "hair": "#b9bcc4",
+    "trim": "#8c1f33",
+    "accent": "#d9b25e",
+    "iris": "#8fb4c9"
+  },
+  "height": 1.8,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 5,
+  "features": {
+    "eye": [
+      0.0232,
+      0.0222
+    ],
+    "iris": "#8fb4c9",
+    "brow": {
+      "w": 0.054,
+      "thick": 0.0135,
+      "y": 0.049,
+      "color": "#7f828a"
+    },
+    "wrinkles": true,
+    "mouthY": -0.067,
+    "mouthW": 0.07,
+    "eyeX": 0.0505
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather",
+  "detail": 0.91
+}

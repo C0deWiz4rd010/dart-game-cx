@@ -1,0 +1,115 @@
+{
+  "id": "buchhalter",
+  "name": "Der Buchhalter",
+  "legScale": 0.92,
+  "armScale": 1.04,
+  "handScale": 1.06,
+  "footScale": 1.16,
+  "torso": {
+    "chest": [
+      0.125,
+      0.098
+    ],
+    "waist": [
+      0.108,
+      0.09
+    ],
+    "hips": [
+      0.114,
+      0.098
+    ],
+    "neck": 0.04,
+    "shoulder": 0.05
+  },
+  "limbs": {
+    "upper": [
+      0.04,
+      0.034
+    ],
+    "fore": [
+      0.034,
+      0.025
+    ],
+    "thigh": [
+      0.066,
+      0.049
+    ],
+    "shin": [
+      0.049,
+      0.0395
+    ]
+  },
+  "head": {
+    "r": [
+      0.114,
+      0.132,
+      0.148
+    ],
+    "jaw": [
+      0.082,
+      0.088,
+      0.098
+    ],
+    "nose": {
+      "len": 0.035,
+      "r": 0.0162,
+      "drop": -0.002
+    },
+    "ears": 1.12,
+    "chin": [
+      0.03,
+      0.03,
+      0.032
+    ],
+    "brow": 0.012
+  },
+  "waistline": 0.918,
+  "blush": 0.22,
+  "hair": "scheitel",
+  "face": [],
+  "outfit": "anzug",
+  "accessories": [
+    "augenschirm",
+    "brille"
+  ],
+  "palette": {
+    "metal": "#c8ced6",
+    "dark": "#26221f",
+    "white": "#f4efe4",
+    "skin": "#e7c4a8",
+    "shirt": "#eef0f0",
+    "vest": "#4a5058",
+    "trousers": "#3a3f47",
+    "shoes": "#17181c",
+    "hair": "#1d1a1c",
+    "trim": "#2f6b4a",
+    "accent": "#2f8a5a",
+    "iris": "#6f7a80"
+  },
+  "height": 1.72,
+  "hand": "right",
+  "throwClip": "throwCalm",
+  "armSpread": 0,
+  "features": {
+    "eye": [
+      0.0218,
+      0.0208
+    ],
+    "iris": "#6f7a80",
+    "brow": {
+      "w": 0.043,
+      "thick": 0.0088,
+      "y": 0.0475,
+      "color": "#1d1a1c"
+    },
+    "mouthY": -0.07,
+    "mouthW": 0.054,
+    "eyeX": 0.049
+  },
+  "kinds": {
+    "trousers": "wool"
+  },
+  "shoe": "leather",
+  "glasses": 0.0026,
+  "detail": 0.89
+}
