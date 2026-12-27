@@ -111,7 +111,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 3. Man sieht es: Schweiß, Blick zur Seite, längeres Zögern, passender Spruch.
 4. Vor dem Match steht auf der Karte, wie nervenstark jemand ist.
 
-### J. Mimik und Gestik in den Ecken
+### ✅ J. Mimik und Gestik in den Ecken
 1. Deine Figur reagiert endlich mit. Live gezeichnet wird immer nur, wer gerade reagiert, das kostet nicht mehr als heute (`copyPortrait` in `BoardScene.ts`).
 2. Bilder größer. Bei großen Momenten springt das Porträt kurz als Karte heraus: Jubel, Schock, Wut, Grinsen, Schwitzen, Erleichterung.
 3. Alle 16 Gesichtsausdrücke nutzen, dazu Handgesten im Bild: Faust, Kopfschütteln, Stirnwischen, Klatschen, Augenreiben.
@@ -162,6 +162,22 @@ Regen am Fenster, schwankende Lampen, Netze, Bullaugen, Nebelhorn. Begehbar, Hei
 
 ### Q. Festzelt
 Lichterketten, Bierbänke, Blaskapelle, Lebkuchenherzen. Nur als Spielort, nicht begehbar. Lautes Publikum, das Druck macht oder trägt, je nach deinen letzten Würfen.
+
+### Q2. Die Spielhalle spielt mit (Wunsch von John, eigene große Phase)
+Heute stehen die Geräte in der „Strike Zone“ nur herum. Danach lässt sich jedes benutzen: hingehen, Münze rein, spielen. Jedes Gerät ist ein eigener Zwischenstand mit Commit und Push.
+
+1. **Grundgerüst** `src/game/arcade/`: ein Rahmen für alle Spiele (Einwurf, Anleitung in einem Bild, Pause, Ergebnis, Bestenliste), feste Schrittweite, eigener Zufall mit Startwert, Eingabe für Finger, Maus und Tasten. Die Regeln jedes Spiels sind reine Rechnung und einzeln prüfbar. Geladen wird ein Spiel erst, wenn man es startet.
+2. **Flipper „Kometenjagd“:** ein echter 3D-Tisch aus Blender. Eigene Kugelphysik mit zwei Flipperfingern, Abzug zum Ziehen, Schlagtürmen, Schleudern, Zielen und Rampe. Anstupsen geht, zu viel davon heißt Tilt. Aufgaben in Kapiteln (Sonde starten, Mond umrunden, Komet fangen), Mehrkugelspiel, Extrakugel, Punktanzeige in Leuchtpunkten.
+3. **Greifautomat „Greif zu!“:** Kran in 3D mit Schatten als Zielhilfe, pendelndem Seil und Greifer, der ehrlich zufasst. Zwölf Plüschtiere und Kuriositäten zum Sammeln, eigene Seite im Album, einige als Deko für die Kneipe. Kein Betrug: Wer mittig greift, gewinnt, und nach drei Fehlgriffen hilft Lotte nach.
+4. **Rennsitz „Turbo 3000“:** Pixelrennen durch die Stadt bei Nacht, am Hafen und in den Bergen, mit Kurven, Verkehr, Windschatten und Turbo. Lenken mit Daumen, Tasten oder Ziehen, gegen den eigenen Geist.
+5. **Lufthockey** in 3D gegen Lotte und die Gäste, jeder mit eigenem Stil und seiner Mimik aus J. Wer zuerst sieben Tore hat. Auch zu zweit an einem Gerät.
+6. **Vier Bildschirmautomaten** in echtem Pixellook: **„Weltraum“** (Formation abschießen, Endgegner), **„Keksklau“** (Labyrinth, Kekse und schlaue Krümelmonster), **„Faustkönig“** (Boxen mit Ausweichen und Kontern nach Ansage), **„Blocksturz“** (fallende Steine mit eigenen Formen und Dartbonus). Eigene Namen, Figuren und Regeln, keine Kopie bekannter Spiele.
+7. **Kleinkram:** Der Getränkeautomat klemmt manchmal und will einen Klaps, der Wechsler macht aus Münzen Spielmarken, die beiden Dartautomaten links und rechts zeigen Vorführrunden.
+8. **Lohn:** Spielmarken und Lose. An Lottes Gewinntheke gibt es dafür Plüsch, Neonfarben, einen Flight und eine Geste. Kein echtes Geld, keine Zufallskäufe. Tagesgrenze, damit die Münzen aus dem Dartspiel ihren Wert behalten.
+9. **Leben:** Gäste stehen an den Geräten, haben eigene Rekorde und meckern, wenn du sie schlägst. Aufträge, Bierdeckel und Orden für jedes Gerät. In der Geschichte (R bis U) bekommt die Halle ein Turnier.
+10. **Grenzen:** je Spiel höchstens 90 Zeichenaufrufe und 400 KB Nachladen, flüssig auf dem Handy, hoch, quer und Desktop. „Weniger Bewegung“ nimmt Blitze und Wackeln weg. Alle Spiele haben einen leichten Modus und lassen sich jederzeit verlassen.
+
+Geprüft wird jedes Spiel mit einem Testspieler, der es bis zum Ende spielt, dazu Physik (keine Kugel bleibt hängen oder fällt durch die Wand), Bestenliste, Belohnung und Klicks mit echten Zeigern.
 
 Für N bis Q: `RoomId`, `SiteId`, `ROOM_LIGHT`, `PULSE`, `SITES` und `venueOf` erweitern, dazu eigene Geräuschkulissen aus vorhandenem Material oder selbst erzeugt.
 

@@ -23,13 +23,14 @@ import { BoardMarks } from './BoardMarks';
 import { DartLayer } from './DartLayer';
 import { DrillProps } from './DrillProps';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
-import { Rival } from './Rival';
+import { PHOTO_HALF_M, PORTRAIT_HALF_M, Rival } from './Rival';
 import { Confetti } from './Confetti';
 import { Programs, releaseMaps, uploadMaps } from './programs';
 import { roomLight, studioLight } from './reflections';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
+import type { Expression } from '../characters/types';
 import { DUEL_X, RIVAL_Z, isPair, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard, SCREEN } from './LedBoard';
@@ -69,6 +70,8 @@ const ZOOM_MS = 220;
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
 const PORTRAIT_LEAST = 136;
+/** Kantenlänge des Fotos, das bei großen Momenten herausspringt. */
+const PHOTO_PX = 120;
 const siteOf = (id: RoomId): SiteId => id.replace('-bar', '') as SiteId;
 
 /** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
@@ -82,6 +85,10 @@ const SIGH_MS = 2600;
 const ARMS_MS = 1300;
 /** Jedes wievielte Bild das Porträt neu zeichnet. */
 const PORTRAIT_EVERY = { low: 30, medium: 10, high: 5 };
+/** Anteil des Fotos, den das Gesicht oben einnimmt. */
+const FACE_SHARE = PORTRAIT_HALF_M / PHOTO_HALF_M;
+/** Wer gerade reagiert, bewegt sich flüssiger. Dann wird nie gezielt. */
+const LIVE_EVERY = { low: 8, medium: 3, high: 2 };
 
 export class BoardScene {
   private readonly scene = new THREE.Scene();
@@ -121,6 +128,14 @@ export class BoardScene {
   readonly selfPortrait = document.createElement('canvas');
   private selfDrawn: unknown = null;
   portraitWanted = false;
+  /** Foto des Zuschauers bei großen Momenten. */
+  readonly snapshot = document.createElement('canvas');
+  private photoOf: Who | null = null;
+  private readonly liveMs: Record<Who, number> = { self: 0, rival: 0 };
+  private freshCorner: Who | null = null;
+  private lastCorner: Who = 'rival';
+  private selfMs = 0;
+  private selfRest: Expression = 'smile';
   /** Der Browser hat die Grafik weggenommen (`false`) oder zurückgegeben. */
   onGraphics: ((there: boolean) => void) | null = null;
   /** Noch kein Gesicht gezeichnet, seit der Gegner gewechselt hat. */
@@ -522,6 +537,26 @@ export class BoardScene {
     this.zoomAnchor = aim;
   }
 
+  /** So lange lebt das Bild in der Ecke. */
+  liveIn(who: Who, ms: number): void {
+    this.liveMs[who] = Math.max(this.liveMs[who], ms);
+    this.freshCorner = who;
+  }
+
+  /** Wer aufs Foto kommt, `null` räumt es weg. */
+  photograph(who: Who | null): void {
+    if (who && who !== this.photoOf) this.snapshot.getContext('2d')?.clearRect(0, 0, this.snapshot.width, this.snapshot.height);
+    this.photoOf = who;
+  }
+
+  /** Die eigene Figur beruhigt sich. Danach genügt wieder ein einziges Bild. */
+  restSelf(expression: Expression): void {
+    this.liveMs.self = 0;
+    this.selfRest = expression;
+    this.selfDrawn = null;
+    this.self.view?.play('idle', { fadeMs: 1 });
+  }
+
   /** Bis das neue Gesicht da ist, bleibt das Feld leer. */
   clearPortrait(): void {
     this.portraitInk?.clearRect(0, 0, this.portrait.width, this.portrait.height);
@@ -628,6 +663,7 @@ export class BoardScene {
     if (this.poseMs === 0) return;
     this.arm?.update(this.poseMs);
     if (this.isShown('self')) this.self.update(this.poseMs);
+    else if (this.liveMs.self > 0) this.selfMs += this.poseMs;
     this.poseMs = 0;
   }
 
@@ -801,6 +837,8 @@ export class BoardScene {
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
     this.poseMs += dtMs;
     this.shotMs += dtMs;
+    this.liveMs.self = Math.max(this.liveMs.self - dtMs, 0);
+    this.liveMs.rival = Math.max(this.liveMs.rival - dtMs, 0);
     this.kickMs = Math.max(this.kickMs - dtMs, 0);
     const target = this.zoomAnchor && !this.options.reducedMotion ? 1 : 0;
     const step = dtMs / ZOOM_MS;
@@ -816,16 +854,36 @@ export class BoardScene {
     return this.frames % PORTRAIT_EVERY[resolveQuality(this.options.quality)] === 0;
   }
 
-  /** Zeichnet das Porträt in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. */
-  private drawPortrait(): void {
-    if (this.copyPortrait(this.rival, this.portrait)) this.portraitEmpty = false;
+  /** Welche Ecke bekommt in diesem Bild ein neues Gesicht? Höchstens eine, wer reagiert geht vor. */
+  private get dueCorner(): Who | null {
+    const canLive = (who: Who): boolean => this.liveMs[who] > 0 && !this.zoomAnchor && !this.isShown(who) && this[who].view !== null && (who === 'self' || this.portraitWanted);
+    const live = (['self', 'rival'] as const).filter(canLive);
+    if (live.length === 0) return this.isPortraitDue ? 'rival' : null;
+    const fresh = this.freshCorner;
+    this.freshCorner = null;
+    if (fresh && live.includes(fresh)) return fresh;
+    if (this.frames % LIVE_EVERY[resolveQuality(this.options.quality)] !== 0) return null;
+    // Auf dem Foto stört Ruckeln am meisten. Sonst wechseln sich beide ab.
+    if (this.photoOf && live.includes(this.photoOf) && this.lastCorner !== this.photoOf) return this.photoOf;
+    return live.find((who) => who !== this.lastCorner) ?? live[0];
+  }
+
+  private drawCorner(who: Who): void {
+    this.lastCorner = who;
+    const own = who === 'self';
+    const canvas = own ? this.selfPortrait : this.portrait;
+    this.self.setShown(own);
+    this.rival.setShown(!own);
+    const drawn = this.copyPortrait(this[who], canvas, this.photoOf === who);
+    if (drawn && !own) this.portraitEmpty = false;
+    if (drawn && own) this.selfDrawn = this.self.view;
   }
 
   /** Ein Bild je Figur reicht. Es entsteht, sobald sie geladen ist und gerade nicht gezielt wird. */
   private drawSelf(): void {
     const { view } = this.self;
-    if (!view || view === this.selfDrawn || this.zoomAnchor || isPair(this.shot)) return;
-    view.setExpression('smile');
+    if (!view || view === this.selfDrawn || this.liveMs.self > 0 || this.zoomAnchor || isPair(this.shot)) return;
+    view.setExpression(this.selfRest);
     view.update(400);
     this.self.group.updateWorldMatrix(true, true);
     this.self.setShown(true);
@@ -833,16 +891,18 @@ export class BoardScene {
     if (this.copyPortrait(this.self, this.selfPortrait)) this.selfDrawn = view;
   }
 
-  private copyPortrait(figure: Rival, canvas: HTMLCanvasElement): boolean {
-    const camera = figure.aimPortrait();
+  /** Zeichnet in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. Vom Foto geht der Ausschnitt mit dem Gesicht auch ins kleine Bild. */
+  private copyPortrait(figure: Rival, canvas: HTMLCanvasElement, wide = false): boolean {
+    const camera = figure.aimPortrait(wide);
     const ink = canvas.getContext('2d');
     if (!camera || !ink) return false;
     const { domElement } = this.renderer;
     const ratio = this.renderer.getPixelRatio();
     // Kleinere Leinwände hält der Browser im Hauptspeicher. Dann wartet jede Kopie, bis die Grafikkarte fertig ist.
-    const px = Math.max(Math.floor(PORTRAIT_PX * ratio), PORTRAIT_LEAST);
+    const small = Math.max(Math.floor(PORTRAIT_PX * ratio), PORTRAIT_LEAST);
+    const px = wide ? Math.max(Math.floor(PHOTO_PX * ratio), PORTRAIT_LEAST) : small;
     const side = px / ratio;
-    if (canvas.width !== px) canvas.width = canvas.height = px;
+    if (canvas.width !== small) canvas.width = canvas.height = small;
     const size = this.renderer.getSize(new THREE.Vector2());
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(0, 0, side, side);
@@ -850,8 +910,15 @@ export class BoardScene {
     this.renderer.render(this.scene, camera);
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, size.x, size.y);
-    ink.clearRect(0, 0, px, px);
-    ink.drawImage(domElement, 0, domElement.height - px, px, px, 0, 0, px, px);
+    const top = domElement.height - px;
+    if (wide) {
+      const { snapshot } = this;
+      if (snapshot.width !== px) snapshot.width = snapshot.height = px;
+      snapshot.getContext('2d')?.drawImage(domElement, 0, top, px, px, 0, 0, px, px);
+    }
+    const cut = wide ? px * FACE_SHARE : px;
+    ink.clearRect(0, 0, small, small);
+    ink.drawImage(domElement, (px - cut) / 2, top, cut, cut, 0, 0, small, small);
     return true;
   }
 
@@ -884,12 +951,14 @@ export class BoardScene {
     this.isRunning = true;
     if (this.bar.isOpen) return this.bar.render(this.renderer);
     this.frames += 1;
-    const isDue = this.isPortraitDue;
-    this.updatePoses(isDue || this.isShown('rival'));
+    const corner = this.dueCorner;
+    this.updatePoses(corner === 'rival' || this.isShown('rival'));
+    if (corner === 'self' && this.selfMs > 0) {
+      this.self.update(this.selfMs);
+      this.selfMs = 0;
+    }
     this.drawSelf();
-    this.self.setShown(false);
-    this.rival.setShown(true);
-    if (isDue) this.drawPortrait();
+    if (corner) this.drawCorner(corner);
     this.self.setShown(this.isShown('self'));
     this.rival.setShown(this.isShown('rival'));
     this.selfShadow.visible = this.self.view !== null && this.isShown('self');

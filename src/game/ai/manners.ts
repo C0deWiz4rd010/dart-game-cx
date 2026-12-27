@@ -1,0 +1,47 @@
+import type { ClipId, Expression } from '../characters/types';
+import { FACES, ownMood, watchMood, type Mood, type VisitResult } from '../flow/turnShow';
+import type { NerveMood } from './nerves';
+
+type Beat = 'max' | 'big' | 'solid' | 'poor' | 'bust' | 'missed';
+type Look = readonly [Expression, ClipId?];
+interface Manner {
+  own?: Partial<Record<Beat, Look>>;
+  watch?: Partial<Record<Beat, Look>>;
+}
+
+const beatOf = ({ score, bust, missed }: VisitResult): Beat | null => (bust ? 'bust' : score === 180 ? 'max' : score >= 100 ? 'big' : missed ? 'missed' : score >= 60 ? 'solid' : score < 20 ? 'poor' : null);
+
+/** Gilt für alle, die es nicht anders halten. */
+const USUAL: Required<Manner> = {
+  own: { missed: ['sad', 'shake'] },
+  watch: { max: ['shocked', 'rub'], big: ['shocked'], bust: ['smug'], missed: ['relief'], poor: ['grin'] }
+};
+
+/** So reagiert jede Figur auf eigene und fremde Aufnahmen. */
+const MANNERS: Record<string, Manner> = {
+  heinz: { own: { max: ['relief', 'good'], big: ['smile', 'good'], poor: ['squint', 'rub'] }, watch: { big: ['smile', 'clap'], bust: ['relief'], poor: ['neutral'] } },
+  mia: { own: { big: ['cheer', 'good'], solid: ['grin', 'good'], poor: ['wink'] }, watch: { max: ['cheer', 'clap'], big: ['cheer', 'clap'], solid: ['smile'], bust: ['sad'], missed: ['shocked'] } },
+  kalle: { own: { big: ['smug', 'good'], poor: ['sad', 'shake'] }, watch: { big: ['grin', 'clap'], bust: ['wink'], poor: ['smile'] } },
+  bruno: { own: { big: ['cheer', 'good'], poor: ['angry', 'shake'], missed: ['nervous', 'shake'] }, watch: { max: ['shocked', 'shake'], big: ['nervous'], bust: ['relief'] } },
+  selma: { own: { max: ['smug', 'good'], big: ['smug'], solid: ['neutral'], poor: ['squint'], missed: ['squint', 'shake'] }, watch: { max: ['squint'], big: ['squint'], bust: ['smug'], missed: ['smug'], poor: ['neutral'] } },
+  rex: { own: { big: ['wink', 'good'], solid: ['smug'], poor: ['angry', 'shake'], missed: ['angry', 'shake'] }, watch: { max: ['angry', 'shake'], big: ['angry'], bust: ['wink'], poor: ['smug'] } },
+  lotte: { own: { big: ['wink', 'good'], poor: ['relief'] }, watch: { max: ['cheer', 'clap'], big: ['smile', 'clap'], bust: ['wink'], poor: ['squint'] } },
+  /** Die eigene Figur. */
+  owner: { own: { big: ['cheer', 'good'], poor: ['sad', 'shake'] }, watch: { max: ['shocked', 'rub'], big: ['squint', 'shake'], solid: ['focus'], bust: ['grin'], missed: ['relief'], poor: ['smile'] } }
+};
+
+const BIG: readonly (Beat | null)[] = ['max', 'big', 'bust', 'missed'];
+
+/** Reaktion auf eine Aufnahme, passend zum Charakter. Sieg und Niederlage sehen bei allen gleich groß aus. Druck verrät sich im Gesicht. */
+export const mannerOf = (id: string, result: VisitResult, own: boolean, nerves: NerveMood = 'calm'): Mood => {
+  const usual = own ? ownMood(result) : watchMood(result, nerves);
+  if (result.won) return usual;
+  const beat = beatOf(result);
+  const side = own ? 'own' : 'watch';
+  const look = beat && (MANNERS[id]?.[side]?.[beat] ?? USUAL[side][beat]);
+  if (!look) return usual;
+  const [expression, clip] = look;
+  // Wer nur zuschaut und zittert, freut sich nicht mit. Über Patzer des anderen atmet auch er auf.
+  const face = own || beat === 'bust' || beat === 'missed' || beat === 'poor' ? undefined : FACES[nerves];
+  return { clip: clip ?? (own ? usual.clip : null), expression: face ?? expression, big: usual.big || BIG.includes(beat) };
+};

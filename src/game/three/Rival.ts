@@ -8,7 +8,9 @@ import { RIVAL_Z, type Subject } from './shots';
 import { BULL_WORLD } from './units';
 
 const PORTRAIT_DISTANCE = 1;
-const PORTRAIT_HALF_M = 0.290;
+export const PORTRAIT_HALF_M = 0.27;
+/** Auf dem Foto sind auch die Hände zu sehen. */
+export const PHOTO_HALF_M = 0.37;
 
 /** Eine Figur an der Wurflinie: der Gegner, der Gast oder man selbst. Fehlt das Modell, steht dort die Ersatzfigur. */
 export class Rival {
@@ -133,15 +135,17 @@ export class Rival {
   }
 
   /** Kamera vor dem Gesicht. Sie folgt dem Kopf mit etwas Trägheit. */
-  aimPortrait(): THREE.PerspectiveCamera | null {
+  aimPortrait(wide = false): THREE.PerspectiveCamera | null {
     if (!this.head) return null;
+    this.portraitCamera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan((wide ? PHOTO_HALF_M : PORTRAIT_HALF_M) / PORTRAIT_DISTANCE));
+    this.portraitCamera.updateProjectionMatrix();
     const at = this.head.getWorldPosition(new THREE.Vector3());
     at.y += 0.14;
     if (this.face.lengthSq() === 0) this.face.copy(at);
     this.face.lerp(at, 0.35);
     const { side } = this.subject;
     this.portraitCamera.position.set(this.face.x - side * 0.4 * PORTRAIT_DISTANCE, this.face.y + 0.04, this.face.z - 0.92 * PORTRAIT_DISTANCE);
-    this.portraitCamera.lookAt(this.face);
+    this.portraitCamera.lookAt(this.face.x, this.face.y - (wide ? PHOTO_HALF_M - PORTRAIT_HALF_M : 0), this.face.z);
     return this.portraitCamera;
   }
 

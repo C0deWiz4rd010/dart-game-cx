@@ -2,6 +2,7 @@ import { guardTaps } from '../tapGuard';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
 import { BreathButton } from './breathButton';
+import { Photo } from './photo';
 import { PulseRing } from './pulseRing';
 import { SparkButton } from './sparkButton';
 import { de } from '../strings.de';
@@ -133,6 +134,7 @@ export class Hud {
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
   private strain = 0;
+  readonly photo = new Photo();
   private readonly quests: QuestSlip;
   private readonly deeds: DeedSlip;
   private knackName: string | null = null;
@@ -215,6 +217,7 @@ export class Hud {
     });
     this.bank.after(this.spark.el, this.breath.el, this.breath.note);
     this.root.prepend(this.edge);
+    this.bubble.before(this.photo.el);
     this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
     this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
     this.deeds = new DeedSlip(onDeed);

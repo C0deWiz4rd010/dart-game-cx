@@ -93,7 +93,7 @@ import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
-import { WINNER_MS, humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
+import { WINNER_MS, humanMood, playoffResult, type Mood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, hasHeadStart, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
@@ -148,7 +148,9 @@ import { STYLE_LEVEL, boostOf, fitsStyle, withBoost, type Boost } from './rpg/st
 import { planField } from './flow/rest';
 import { styleAt } from './flow/spark';
 import { HOT, canBreathe, feltBy, loadOf, underPressure } from './flow/pressure';
-import { nervesOf, type NerveMood } from './ai/nerves';
+import { mannerOf } from './ai/manners';
+import { nervesOf } from './ai/nerves';
+import { CornerShow, PHOTO_WAIT_MS } from './cornerShow';
 import { pressureFor } from './career/stage';
 import { PulseShow } from './pulseShow';
 import { pressureDe } from '../ui/texts/pressure.de';
@@ -164,6 +166,8 @@ const BELL_MS = 350;
 /** Takt der Taschenuhr am Handgelenk. */
 const WATCH_MS = 420;
 const HONOUR_MS = 900;
+/** Mit so viel Rest rechnet jeder mit dem Ende des Legs. */
+const CLOSE_REST = 60;
 const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
@@ -518,6 +522,8 @@ export class GameApp {
       vibration: () => this.save.settings.vibration,
       knows: () => this.save.tips?.includes('puls') === true
     });
+    this.corner = new CornerShow({ hud: this.ui.hud, scene: this.scene, clock: this.clock, calm: () => this.isCalm });
+    this.ui.hud.photo.use(this.scene.snapshot);
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
@@ -647,6 +653,7 @@ export class GameApp {
     this.runner?.send({ t: 'breathe' });
     if (this.match?.pulse?.breathed !== true) return;
     this.nerves.relieve();
+    this.corner.react(whoOf(match, match.seat), { clip: null, expression: 'relief' });
     this.knowPulse();
     buzz('land', this.save.settings.vibration);
     this.syncHud();
@@ -665,6 +672,7 @@ export class GameApp {
   }
 
   private readonly nerves: PulseShow;
+  private readonly corner: CornerShow;
   private feltMemo: { match: MatchState; assist: AssistId; felt: number } | null = null;
 
   private toggleSpark(): void {
@@ -910,6 +918,7 @@ export class GameApp {
     this.ui.hud.setMessage(this.messages.tick(nowMs));
     this.syncTime();
     this.nerves.step(dtMs, this.match);
+    if (this.match?.phase === 'aiming') this.corner.feel(this.feltAt(this.match, this.match.seats.findIndex(({ profile }) => profile === 'owner')));
   }
 
   /** Uhr und wandernde Lichter ändern sich auch ohne Wurf. */
@@ -1375,6 +1384,7 @@ export class GameApp {
     const hasFigure = rivalSeat >= 0 && !this.isMachine(seats[rivalSeat]);
     this.scene.portraitWanted = hasFigure;
     this.scene.clearPortrait();
+    this.corner.reset();
     begin(this.runner);
     if (this.runner.state) void this.scene.prepareDarts(this.dartsIn(this.runner.state));
     this.purse = this.store.gained;
@@ -1903,6 +1913,7 @@ export class GameApp {
         if (state.format.drill === 'nerven') this.crowd(0.7);
         break;
       case 'botAiming':
+        this.corner.hide('rival');
         this.withCast(state, state.seat, () => {
           this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
           if (state.dartInVisit > 0) return;
@@ -1917,11 +1928,14 @@ export class GameApp {
         this.applaud(state);
         this.speak(state, occasionOf(this.visitResult(state), bot));
         if (bot) {
-          this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
+          this.pace(this.show.visitEnd(this.mannerOf(state, state.seat)));
+          this.reactInCorners(state);
         } else {
-          this.show.react(watchMood(this.visitResult(state), this.castMood(state)));
+          this.show.react(this.mannerOf(state, this.castSeat));
           hud.setSkippable(true, true);
-          this.pace(this.ownMoment(state) || (state.seats.length > 1 ? PACE_MS.visitEnd : PACE_MS.visitEndAlone));
+          const moment = this.ownMoment(state);
+          const photo = !moment && this.reactInCorners(state);
+          this.pace(moment || (photo ? PHOTO_WAIT_MS : state.seats.length > 1 ? PACE_MS.visitEnd : PACE_MS.visitEndAlone));
         }
         break;
       case 'unitEnd':
@@ -1929,9 +1943,10 @@ export class GameApp {
         this.withCast(state, bot ? state.seat : this.castSeat, () => {
           let ms = PACE_MS.unitEnd;
           if (bot) {
-            this.show.visitEnd(ownMood(this.visitResult(state)));
+            this.show.visitEnd(this.mannerOf(state, state.seat));
+            this.reactInCorners(state);
           } else {
-            this.show.react(watchMood(this.visitResult(state), this.castMood(state)));
+            this.show.react(this.mannerOf(state, this.castSeat));
             ms = Math.max(this.ownMoment(state), ms);
           }
           this.pace(ms);
@@ -1947,7 +1962,7 @@ export class GameApp {
           });
           if (again) return this.speak(state, 'lose');
           const partyMs = party();
-          if (winner === null && this.castSeat >= 0) this.show.visitEnd((bot ? ownMood : watchMood)(this.visitResult(state)));
+          if (winner === null && this.castSeat >= 0) this.show.visitEnd(this.mannerOf(state, this.castSeat));
           this.speak(state, winner === null ? null : state.seats[winner].kind === 'bot' ? 'win' : 'lose');
           this.pace(partyMs || PACE_MS.result, () => this.showResult(state));
         });
@@ -1978,7 +1993,8 @@ export class GameApp {
     if (playoff && (mm !== null || playoff.round > 1)) return playoffResult(mm ?? MIDDLING_MM);
     const kind = state.outcome?.verdict.kind;
     const points = countsPoints(mode) ? state.visitDarts.reduce((sum, dart) => sum + dart.points, 0) : mode === 'finish' ? HIT_SCORES[0] : HIT_SCORES[this.visit.hits];
-    return { score: points, bust: kind === 'bust', won: (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout' };
+    const won = (state.outcome?.unitWonBy ?? null) !== null || kind === 'checkout';
+    return { score: points, bust: kind === 'bust', won, missed: !won && kind !== 'bust' && mode === 'x01' && (state.mode as X01State).rests[state.seat] + points <= CLOSE_REST };
   }
 
   /** Der Gegner sagt etwas, falls ihm danach ist. Gäste am selben Gerät reden selbst. */
@@ -1994,6 +2010,7 @@ export class GameApp {
     this.hush();
     this.ui.hud.setBubble(lines[choice]);
     this.show.talk(ms);
+    this.scene.liveIn('rival', ms);
     if (rivalId === MACHINE) this.arcade?.taunt(lines[choice], ms);
     this.hushBubble = this.clock.after(ms, () => this.hush());
   }
@@ -2072,9 +2089,29 @@ export class GameApp {
     this.runner?.send({ t: 'start' });
   }
 
-  /** Wie der Druck auf den wirkt, der gerade zuschaut. */
-  private castMood(state: MatchState): NerveMood {
-    return this.castSeat >= 0 ? nervesOf(state, this.castSeat).mood : 'calm';
+  /** Wie dieser Platz die letzte Aufnahme findet, die eigene oder die des anderen. */
+  private mannerOf(state: MatchState, seat: number): Mood {
+    const { rivalId = null } = state.seats[seat] ?? {};
+    return mannerOf(rivalId ?? 'owner', this.visitResult(state), seat === state.seat, seat >= 0 ? nervesOf(state, seat).mood : 'calm');
+  }
+
+  /** Beide Bilder in den Ecken reagieren. Zu zweit springt bei großen Momenten ein Foto heraus, dann `true`. */
+  private reactInCorners(state: MatchState): boolean {
+    const { seats, seat } = state;
+    const own = seats.findIndex(({ profile }) => profile === 'owner');
+    const isDuel = seats.length === 2;
+    const rival = this.castSeat;
+    // Dem Automaten sieht man nichts an, dann gehört das Foto dem Spieler.
+    const watcher = isDuel ? (seat === own && rival >= 0 && !this.isMachine(seats[rival]) ? rival : own) : -1;
+    let photo = false;
+    for (const place of new Set([own, rival])) {
+      if (place < 0) continue;
+      const mood = this.mannerOf(state, place);
+      const isPhoto = place === watcher && mood.big;
+      photo ||= isPhoto;
+      this.corner.react(whoOf(state, place), isDuel || place === seat ? mood : { ...mood, clip: null }, isPhoto ? seats[place].name : null);
+    }
+    return photo;
   }
 
   private styleInput(state: MatchState): StyleInput {

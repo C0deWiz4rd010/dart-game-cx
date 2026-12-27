@@ -595,6 +595,45 @@ CLIPS = {
     ], spring=0.2),
 }
 
+CLAP = dict(d=(0.3, -0.45, 0.9), n=(1, 0.1, 0.0), e=(-0.9, 0.25, -0.7), curl=(0.08, 0.1, 0.12, 0.16))
+EYE = dict(p=at_head(-0.095, -0.235, 1.475), d=(0.55, 0.1, 0.8), n=(0.25, 1, -0.1), e=(-1, -0.2, -0.5), curl="fist")
+
+
+def clapping(beats, start=9, every=6):
+    """Klatschen: Die Hände treffen sich vor der Brust, der Körper federt mit."""
+    keys = [(0, STAND)]
+    for i in range(beats):
+        at = start + i * every
+        tilt = 4 if i % 2 else -4
+        keys.append((at - 3, merged(both(p=(-0.155, -0.31, 1.2 + 0.01 * (i % 3)), **CLAP), {"chest": vec(-4, 0, 0), "head": vec(-5, 0, tilt)})))
+        keys.append((at, merged(both(p=(-0.036, -0.32, 1.215 + 0.01 * (i % 3)), **CLAP), {"chest": vec(-1, 0, 0), "head": vec(1, 0, tilt)})))
+    last = start + (beats - 1) * every
+    return clip(last + 16, [*keys, (last + 15, STAND)], spring=0.15)
+
+
+# Kleine Reaktionen für das Bild in der Ecke.
+CLIPS.update({
+    "shake": clip(48, [
+        (0, STAND),
+        (7, merged(arm("L", **HIP), arm("R", **HIP), {"head": vec(9, 0, 17), "chest": vec(4, 0, 3), "clavR": np.array([-4.0, 0]), "clavL": np.array([-4.0, 0])})),
+        (14, {"head": vec(11, 0, -17), "chest": vec(5, 0, -3)}),
+        (21, {"head": vec(12, 0, 14)}),
+        (28, {"head": vec(12, 0, -11), "chest": vec(5, 0, 0)}),
+        (35, {"head": vec(11, 0, 5)}),
+        (47, STAND),
+    ], spring=0.1),
+    "clap": clapping(6),
+    "rub": clip(54, [
+        (0, STAND),
+        (9, merged(both(**EYE), {"head": vec(9, 0, 0), "chest": vec(4, 0, 0), "clavR": np.array([5.0, 0]), "clavL": np.array([5.0, 0])})),
+        (15, merged(both(p=at_head(-0.105, -0.235, 1.488)), {"head": vec(10, 0, 4)})),
+        (21, merged(both(p=at_head(-0.09, -0.235, 1.468)), {"head": vec(9, 0, -4)})),
+        (27, merged(both(p=at_head(-0.105, -0.235, 1.488)), {"head": vec(10, 0, 3)})),
+        (37, merged(both(p=(-0.24, -0.3, 1.24), d=(0, -0.7, 0.7), n=(0.7, 0.2, 0.7), curl="open"), {"head": vec(-8, 0, 0), "chest": vec(-3, 0, 0), "neck": vec(-3, 0, 0)})),
+        (53, STAND),
+    ], spring=0.2),
+})
+
 CLIPS.update({
     "sit": clip(150, [
         (0, merged(STAND, SEATED, SIT_STILL)),

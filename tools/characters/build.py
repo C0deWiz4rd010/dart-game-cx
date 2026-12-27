@@ -246,7 +246,7 @@ def build_clips():
     party = {name for name, _ in GESTURES}
     # Gäste in der Bar bewegen sich gemächlich.
     guests = {"sit": 6, "hold": 6, "lean": 6, "polish": 3, "sitSip": 5, "sip": 5, "sitWave": 3, "wave": 3, "leanNod": 3}
-    glb.animations(solver.rig, frames, lambda name: guests[name] if name in guests else 3 if name in slow else 2 if name in party or name == "turn" else 1)
+    glb.animations(solver.rig, frames, lambda name: guests[name] if name in guests else 3 if name in slow else 2 if name in party or name in ("turn", "shake", "clap", "rub") else 1)
     path = os.path.join(ROOT, "public/assets/characters/clips.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     say("clips.glb", f"{len(CLIPS)} Clips", f"{glb.save(path) / 1024:.0f} KB")
@@ -329,6 +329,9 @@ GESTURES = [("capTip", 14), ("capTip", 32), ("airGuitar", 28), ("airGuitar", 36)
             ("bellyPat", 62), ("flex", 21), ("flex", 57), ("glasses", 22), ("glasses", 48), ("glasses", 83),
             ("bow", 14), ("bow", 45), ("bow", 72), ("bow", 104), ("flex", 95), ("bellyPat", 89)]
 
+
+#: Reaktionen für das Bild in der Ecke.
+MIMIK = [("good", 14), ("shake", 7), ("shake", 14), ("clap", 12), ("clap", 15), ("rub", 9), ("rub", 21), ("rub", 37)]
 
 #: Haltungen der Gäste. Das Glas liegt wie in src/game/three/BarGuest.ts in der Hand.
 BAR = [("sit", 0), ("sitSip", 24), ("sitSip", 48), ("sitWave", 19), ("hold", 50), ("sip", 24),
@@ -437,7 +440,7 @@ def avatar_sheet(scene, combos, path, angles=(20,), head=False, pose=("idle", 30
 
 
 def main():
-    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--bar", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}), ("--arm-grips", {"action": "store_true"}))
+    a = args(("--form", {"action": "store_true"}), ("--sheet", {"default": ""}), ("--out", {"default": "avatar"}), ("--angles", {"default": "20"}), ("--portrait", {"action": "store_true"}), ("--id", {"default": ""}), ("--clips", {"action": "store_true"}), ("--poses", {"action": "store_true"}), ("--gestures", {"action": "store_true"}), ("--bar", {"action": "store_true"}), ("--mimik", {"action": "store_true"}), ("--draft", {"action": "store_true"}), ("--head", {"action": "store_true"}), ("--fine", {"action": "store_true"}), ("--arm-grips", {"action": "store_true"}))
     scene = reset()
     use_gpu(scene, a.gpu)
     if a.clips:
@@ -461,16 +464,16 @@ def main():
             os.makedirs(BUILD, exist_ok=True)
             pickle.dump((m, rig), open(cache, "wb"))
         say(name, f"{len(m['faces'])} Dreiecke, Höhe {m['co'][:, 2].max():.2f} m, {time.time() - started:.1f} s")
-        if not a.portrait and not a.form and not a.gestures and not a.bar:
+        if not a.portrait and not a.form and not a.gestures and not a.bar and not a.mimik:
             export(name + suffix, spec, rig, m, solver)
             write_maps(name + suffix, m)
         row.append((name, spec, rig, m))
     if a.portrait:
         for name, spec, rig, m in row:
             portrait(scene, name, spec, rig, m)
-    elif a.poses or a.gestures or a.bar:
+    elif a.poses or a.gestures or a.bar or a.mimik:
         for name, spec, rig, m in row:
-            pose_sheet(scene, name, spec, rig, m, GESTURES if a.gestures else BAR if a.bar else SHEET)
+            pose_sheet(scene, name, spec, rig, m, GESTURES if a.gestures else MIMIK if a.mimik else BAR if a.bar else SHEET)
     elif a.preview and row and row[0][0] != "arm":
         views = [(0, 0), (35, 0.9), (90, 1.8), (180, 2.7)] if len(row) == 1 else [(18, 0)]
         x = 0.0

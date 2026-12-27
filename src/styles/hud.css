@@ -2245,3 +2245,68 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .hud > .edge { grid-row: 1 / -1; }
 }
+
+/* Foto des Zuschauers bei großen Momenten. Es steht in der freien Ecke über der Scheibe, quer am Handy in der Spalte links. */
+.photo {
+  position: absolute;
+  top: calc(0.5rem + var(--led-below, 0px));
+  right: 0.6rem;
+  z-index: 1;
+  box-sizing: border-box;
+  /* Unter der Punktanzeige ist weniger Platz bis zu den Zahlen. */
+  width: calc(112px - min(26px, var(--led-below, 0px)));
+  margin: 0;
+  padding: 6px 6px 2px;
+  border-radius: 4px;
+  background: linear-gradient(170deg, #fffaf0, #eadfc8);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  color: #3b2410;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(30%, -40%) rotate(14deg) scale(0.35);
+  transform-origin: 100% 0;
+  transition: transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 140ms ease-out;
+}
+
+.photo--on { opacity: 1; transform: rotate(3deg); }
+.photo--own.photo--on { transform: rotate(-3deg); }
+
+.photo__slot {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: radial-gradient(circle at 50% 35%, #3f7d5f, #15402e);
+}
+
+.photo__slot canvas { display: block; width: 100%; height: 100%; }
+
+.photo figcaption {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell[data-handedness='left'] .photo { right: auto; left: 0.6rem; transform-origin: 0 0; }
+[data-motion='reduced'] .photo { transition: none; }
+[data-motion='reduced'] .photo--on, [data-motion='reduced'] .photo--own.photo--on { transform: none; }
+
+/* Die Sprechblase kommt dann aus dem Foto. */
+@media (orientation: portrait) and (min-width: 360px), (orientation: landscape) and (min-height: 561px) {
+  .photo--on ~ .bubble { top: 5.4rem; right: 8.4rem; max-width: calc(100% - 9.4rem); }
+}
+
+/* Hier reichen die Zahlen bis fast an den Rand. Frei ist nur das Ende der Wurfleiste darüber. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .photo { top: -38px; right: 0.3rem; width: 64px; padding: 3px 3px 0; }
+  .photo figcaption { font-size: 0.72rem; }
+}
+
+/* Wo Platz ist, sind die Gesichter größer. */
+@media (min-width: 375px) and (min-height: 561px) {
+  .hud:not(.hud--crew) .portrait { width: 50px; height: 50px; }
+  .hud:not(.hud--crew) .pulse { width: 58px; height: 58px; }
+}

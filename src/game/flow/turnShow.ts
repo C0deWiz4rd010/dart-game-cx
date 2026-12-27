@@ -73,6 +73,8 @@ export interface VisitResult {
   score: number;
   bust: boolean;
   won: boolean;
+  /** Das Leg lag in Reichweite und wurde vergeben. */
+  missed?: boolean;
 }
 
 /** Im Stechen zählt nur der Abstand zur Mitte. Ein Dart im Bull fühlt sich an wie eine starke Aufnahme. */
