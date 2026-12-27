@@ -110,7 +110,8 @@ import { RivalShow, guestSpec } from './three/RivalShow';
 import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
-import { ASSISTS, type Assist } from './throw/assist';
+import { ASSISTS, type Assist, type AssistId } from './throw/assist';
+import { adviseAssist, endOf } from './throw/assistAdvice';
 import { throwParams } from './throw/dartStats';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { explainThrow, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
@@ -1083,6 +1084,7 @@ export class GameApp {
     this.runner?.dispose();
     this.runner = null;
     this.isBest = false;
+    this.advised = null;
     this.bustShown = false;
     this.visit = { fields: [], hits: 0, closed: false };
     this.before = null;
@@ -1314,6 +1316,17 @@ export class GameApp {
     this.keepHonours();
   }
 
+  /** Merkt sich klare Siege und Niederlagen und schlägt höchstens eine andere Wurfhilfe vor. */
+  private adviseAssist(state: MatchState): void {
+    const end = endOf(state);
+    if (!end) return;
+    this.store.update((save) => {
+      const { run, offer } = adviseAssist(save.assistRun, save.owner.assist, end);
+      save.assistRun = run;
+      this.advised = offer;
+    });
+  }
+
   /** Freie Spiele zählen fürs Album mit. */
   private bookMeeting(seats: readonly SeatConfig[], winner: number | null): void {
     const own = seats.findIndex(({ profile }) => profile === 'owner');
@@ -1444,7 +1457,7 @@ export class GameApp {
     this.store.batch(() => {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
       safely(() => this.extras.follow(effect, state).forEach((news) => this.announce([], 0, extrasDe.news(news))));
-      if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards]) safely(() => book.call(this, state));
+      if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards, this.adviseAssist]) safely(() => book.call(this, state));
     });
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
@@ -1701,6 +1714,9 @@ export class GameApp {
     this.ui.hud.setMessage(null);
     this.hush();
     this.scene.lowerArm();
+    const { advised } = this;
+    const { advice } = de.settings;
+    const hint = advised && (ASSISTS[advised].coins > ASSISTS[this.save.owner.assist].coins ? advice.normal : advice.easier(advice.names[advised]));
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
     const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
     const drill = format.mode === 'drill' ? (state.mode as DrillState) : null;
@@ -1718,7 +1734,8 @@ export class GameApp {
         ...(best ? [de.card.best] : []),
         ...careerLines(this.booking),
         ...(this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
-        ...this.news
+        ...this.news,
+        ...(hint ? [hint] : [])
       ],
       ...(tried && { picture: hitPicture(tried.hits, format.board) }),
       ...(drill && { picture: starRow(stars) }),
@@ -1747,6 +1764,22 @@ export class GameApp {
     };
     const again = this.againAction(state);
     if (again) card.actions[0] = again;
+    if (advised) {
+      const take: CardAction = {
+        label: advice.take(advice.names[advised]),
+        run: () => {
+          this.store.update((save) => void (save.owner.assist = advised));
+          this.applySave();
+          this.ui.tell(advice.taken(advice.names[advised]));
+          // Die Karte bleibt, nur das Angebot ist erledigt.
+          this.ui.hud.hideCard();
+          card.actions = card.actions.filter((action) => action !== take);
+          card.lines = card.lines?.filter((line) => line !== hint);
+          this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);
+        }
+      };
+      card.actions.push(take);
+    }
     const watch = drill ? null : this.watchAction(state, () => this.ui.hud.showCard(`ergebnis-${state.matchId}`, card));
     if (watch) card.actions.push(watch);
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);
@@ -1866,6 +1899,8 @@ export class GameApp {
   /** Lampen und Anzeige, nur am Automaten. */
   private arcade: ArcadeShow | null = null;
   private isBest = false;
+  /** Wurfhilfe, die die Ergebniskarte anbietet. */
+  private advised: AssistId | null = null;
   /** Die laufende Aufnahme. Beim Vorspulen ist der Stand des Matches schon weiter. */
   private visit: { fields: string[]; hits: number; closed: boolean } = { fields: [], hits: 0, closed: false };
   private before: MatchState | null = null;

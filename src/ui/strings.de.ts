@@ -197,6 +197,14 @@ export const de = {
     senses: 'Ton und Bild',
     assist: 'Wurfhilfe',
     assists: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig (ohne Timing)' },
+    assistNote: 'Weniger Hilfe, mehr Lohn: Siege bringen mit „Normal“ 15 % und mit „Profi“ 30 % mehr Münzen.',
+    advice: {
+      normal: 'Das läuft! Mit der Wurfhilfe „Normal“ zählt dein Timing mehr, und jeder Sieg bringt 15 % mehr Münzen.',
+      easier: (name: string) => `Gerade läuft es nicht. Die Wurfhilfe „${name}“ verzeiht mehr, du kannst jederzeit zurück.`,
+      take: (name: string) => `Auf „${name}“ umstellen`,
+      taken: (name: string) => `Wurfhilfe: ${name}`,
+      names: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig' }
+    },
     sound: 'Ton',
     music: 'Musik',
     vibration: 'Vibration',

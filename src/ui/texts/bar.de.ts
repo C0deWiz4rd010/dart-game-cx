@@ -72,7 +72,7 @@ export const barDe = {
     fresh: 'Neu hier? Komm, ich zeig dir, wie man wirft.',
     learn: 'Einführung',
     round: 'Lokalrunde',
-    roundText: (price: string, xp: number) => `Eine Runde für alle: ${price}, +${xp} Erfahrung`,
+    roundText: (price: string, xp: number, drills: number) => `Eine Runde für alle: ${price}, ${xp > 0 ? `+${xp} Erfahrung` : `${drills} Übungen mehr zählen heute voll`}`,
     shop: 'Einrichtung',
     shopText: (n: number, all: number) => (n === all ? 'Alles da' : `${n} von ${all} Stücken`)
   },

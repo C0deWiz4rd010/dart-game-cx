@@ -2,7 +2,7 @@ import { dartSetById } from '../../game/darts/catalogue';
 import { freePolish } from '../../game/rpg/gear';
 import { freePoints, playerLevel, rpgOf } from '../../game/rpg/player';
 import { RIVALS } from '../../game/ai/roster';
-import { cupCoins, isCupId, matchOf, nextUp, winCoins, type CareerMatch } from '../../game/career/career';
+import { cupCoins, isCupId, matchCoins, matchOf, nextUp, type CareerMatch } from '../../game/career/career';
 import { isNewcomer, pubNews } from '../../game/career/calls';
 import { CUP_ROUNDS } from '../../game/career/cup';
 import type { MatchState } from '../../game/flow/matchFlow';
@@ -68,10 +68,9 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
     else app.preview(rival().id);
   };
   /** Was ein Sieg einbringt, im letzten Match des Turniers mit dem Pokal. */
-  const prizeOf = ({ kind, opponent }: CareerMatch): number => {
-    const rpg = rpgOf(app.save);
-    const isFinal = kind === 'cup' && app.save.career.cup?.round === CUP_ROUNDS.length - 1;
-    return winCoins(rpg, opponent.strength) + (isFinal ? cupCoins(rpg) : 0);
+  const prizeOf = (match: CareerMatch): number => {
+    const isFinal = match.kind === 'cup' && app.save.career.cup?.round === CUP_ROUNDS.length - 1;
+    return matchCoins(app.save, match) + (isFinal ? cupCoins(rpgOf(app.save)) : 0);
   };
 
   /** Leiste über der Bühne und das Namensschild des Gegners. */

@@ -1,4 +1,4 @@
-import { COINS, canStartCup, cupCoins, winCoins, nextUp, openMatches, startCup, type CareerMatch } from '../../game/career/career';
+import { COINS, canStartCup, cupCoins, matchCoins, nextUp, openMatches, payFactor, startCup, type CareerMatch } from '../../game/career/career';
 import { CUP_ROUNDS, PLAYER, cupPairs } from '../../game/career/cup';
 import { TIER_IDS, isOpponent, opponentOf, tierProgress, tierReached, type TierId } from '../../game/career/ladder';
 import type { CareerState, CupState } from '../../game/save/schema';
@@ -111,14 +111,15 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
   const playText = ({ id, kind, opponent }: CareerMatch): string =>
     (kind === 'cup' && app.openMatches().some(({ matchId }) => matchId === id) ? t.goOn : t.play)(opponent.name);
 
-  const details = ({ kind, opponent, format }: CareerMatch): Node[] => {
+  const details = (match: CareerMatch): Node[] => {
+    const { kind, opponent, format } = match;
     const { career } = app.save;
     const round = career.cup?.round ?? 0;
     const lines = [
       t.opponents[opponent.id],
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
       t.rules(format.start ?? 0, de.hud.out[format.out ?? 'double'], format.legsToWin),
-      t.reward(winCoins(rpgOf(app.save), opponent.strength), COINS.loss),
+      t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
       kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(cupCoins(rpgOf(app.save))) : ''
     ];
     return [h('strong', {}, kind === 'cup' ? `${t.cup.rounds[round]}: ${opponent.name}` : opponent.name), ...lines.filter(Boolean).map((line) => h('p', {}, line))];

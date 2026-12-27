@@ -34,6 +34,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         { class: 'stack' },
         h('h2', {}, t.throwing(player.name)),
         selectField(t.assist, Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]])), player.assist, (value) => app.change((save) => void (save[who].assist = value as typeof player.assist))),
+        who === 'owner' ? h('p', { class: 'note' }, t.assistNote) : null,
         selectField(t.handedness, t.hands, player.handedness, (value) => app.change((save) => void (save[who].handedness = value as typeof player.handedness))),
         rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),

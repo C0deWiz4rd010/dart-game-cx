@@ -113,6 +113,28 @@ Siegchance für Werfer mit Schnitt 40 / 50 / 60 / 75 (`node tools/balance/firstS
 | Lotte, Gebietskampf | 7 / 18 / 42 / 72 | 20 / 40 / 61 / 85 |
 | DART-O-MAT, Stufe 1 | 13 / 38 / 67 / 92 | unverändert |
 
+### Wurfhilfe „Ruhig“
+
+Schwanken 0,75 statt 0,6. „Ruhig“ ist jetzt so stark wie „Locker“, nicht mehr stärker (schwach / mittel / gut).
+
+| | Ruhig vorher | Ruhig jetzt | Locker |
+|---|---|---|---|
+| Schnitt | 51,5 / 74,8 / 103,8 | 50,5 / 71,5 / 100,3 | 49,7 / 72,5 / 102,5 |
+| Dr. Frost | 38 / 91 / 100 % | 37 / 84 / 99 % | 32 / 84 / 100 % |
+| Drittes Finale | 7 / 67 / 99 % | 6 / 58 / 98 % | 5 / 60 / 99 % |
+
+### Fortschritt
+
+`node tools/balance/career.mjs 6 60`, eine Sitzung sind rund 20 Minuten. Längste Strecke hintereinander ohne etwas Neues, schwach / mittel / stark. Der simulierte Spieler holt sich jetzt auch die Revanchen aus dem Album und gibt Übriges in Lokalrunden aus, die Zahlen sind deshalb nur ungefähr vergleichbar.
+
+| | vorher | jetzt | Ziel |
+|---|---|---|---|
+| erste 45 Sitzungen | nicht gemessen | 2 / 2 / 2 | 4 |
+| alle 60 Sitzungen | 3 / 4 / 9 | 6 / 4 / 9 | 4 |
+| Münzen übrig nach 60 Sitzungen | 3.188 / 7.185 / 15.288 | 77 / 99 / 79 | – |
+
+Über 60 Sitzungen ist das Ziel nur für mittlere Spieler erreicht. Danach ist das meiste gefunden, mehr ginge nur mit neuem Inhalt.
+
 ## Leistung
 
 Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet dabei selbst, deshalb stecken in den Blockaden auch Wartezeiten, die ein Handy nicht hat. Verlässlich ist die Zahl der Shader, die in einem Abschnitt neu entstehen.

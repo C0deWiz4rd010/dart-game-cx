@@ -10,6 +10,7 @@ import { parseRpg, type RpgState } from '../rpg/state';
 import { DART_SETS } from '../darts/catalogue';
 import { parseSetStats, type SetStats } from '../darts/setStats';
 import { ASSIST_IDS, type AssistId } from '../throw/assist';
+import type { AssistRun } from '../throw/assistAdvice';
 import { BARREL_TYPES } from '../throw/dartStats';
 import type { InputKind } from '../throw/timing';
 import { parseChoice, type SetupChoice } from './setupChoice';
@@ -159,6 +160,8 @@ export interface SaveV2 {
   unseen?: Honoured[];
   /** Einführungen, die schon weggetippt sind. */
   tips?: TipId[];
+  /** Woran die Ergebniskarte merkt, dass eine andere Wurfhilfe besser passt. Fehlt in älteren Ständen. */
+  assistRun?: AssistRun;
   /** Zuletzt gewählte Regeln und Gegner im freien Spiel. Fehlt in älteren Ständen. */
   setup?: SetupChoice;
   /** Aufträge der Gäste, siehe `extras/`. Die vier folgenden fehlen in älteren Ständen. */
@@ -301,6 +304,11 @@ const parseProfile = (value: unknown, base: PlayerProfile): PlayerProfile => {
   };
 };
 
+const parseAssistRun = (value: unknown): AssistRun => {
+  const raw = asRecord(value);
+  return { assist: asOneOf(raw.assist, ASSIST_IDS, 'locker'), streak: Math.round(asNumber(raw.streak, -9, 9, 0)), offered: ASSIST_IDS.filter((id) => asList(raw.offered).includes(id)) };
+};
+
 const parseCup = (value: unknown): CupState | null => {
   const raw = asRecord(value);
   const slots = texts(raw.slots);
@@ -381,6 +389,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
     ...(raw.setup !== undefined && { setup: parseChoice(raw.setup) }),
     ...(Array.isArray(raw.tips) && { tips: TIP_IDS.filter((id) => (raw.tips as unknown[]).includes(id)) }),
+    ...(raw.assistRun !== undefined && { assistRun: parseAssistRun(raw.assistRun) }),
     ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
     ...(weekly && { weekly }),

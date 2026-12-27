@@ -250,7 +250,8 @@ describe('Münzen und Freischaltungen', () => {
   it('jede Freischaltung ist erreichbar', () => {
     let save = winCup(cityPlayer());
     save = { ...save, career: { ...save.career, league: { automat1: 1 } } };
-    for (let i = 0; i < 125; i += 1) save = win(save, 'heinz');
+    // Oft geschlagene Gegner zahlen weniger, es dauert, aber es reicht.
+    for (let i = 0; i < 350; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {
       if (price > 0) save = { ...save, wallet: buy(save, id) ?? save.wallet };
     }

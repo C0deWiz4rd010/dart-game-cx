@@ -36,6 +36,7 @@ export const careerDe = {
   beaten: (n: number) => (n === 1 ? 'Einmal geschlagen' : `${n}-mal geschlagen`),
   rules: (start: number, out: string, legs: number) => `${start}, ${out}, ${legs === 1 ? 'ein Leg' : `${legs} Legs zum Sieg`}`,
   reward: (win: number, loss: number) => `Sieg ${times(win, '1 Münze', 'Münzen')}, Niederlage ${loss}`,
+  worn: 'Oft geschlagen, deshalb gibt es weniger. Neue Gegner und das Turnier zahlen voll.',
   play: (name: string) => `Gegen ${name} antreten`,
   goOn: (name: string) => `Gegen ${name} weiterspielen`,
   spend: 'Deine Darts',

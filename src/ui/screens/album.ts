@@ -1,11 +1,10 @@
 import { ARCADE_RIVALS } from '../../game/ai/roster';
-import { CARD_IDS, STAGES, cardFactor, cardMatch, cardOpponent, isStageOpen, knowledge, quirksOf, recordOf, rimOf, rivalShare, whereToMeet, type Stage } from '../../game/album/rivals';
+import { CARD_IDS, STAGES, cardMatch, cardOpponent, isStageOpen, knowledge, quirksOf, recordOf, rimOf, rivalShare, whereToMeet, type Stage } from '../../game/album/rivals';
 import { isCollected, rarityOf, setShare, throwersOf } from '../../game/album/sets';
-import { winCoins } from '../../game/career/career';
+import { cardCoins } from '../../game/career/career';
 import { DART_SETS, dartSetById, type DartSet } from '../../game/darts/catalogue';
 import { emptySetStats, setQuotes } from '../../game/darts/setStats';
 import { dressedSet, statSources } from '../../game/rpg/gear';
-import { rpgOf } from '../../game/rpg/player';
 import { setLevel } from '../../game/rpg/setLevel';
 import { STAT_IDS } from '../../game/rpg/state';
 import { assetUrl } from '../../game/three/assets';
@@ -234,7 +233,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
         h('legend', {}, r.rematch),
         ...STAGES.map((n) => {
           const free = isStageOpen(record, n);
-          const coins = winCoins(rpgOf(app.save), cardOpponent(id, n).strength) * cardFactor(record, n);
+          const coins = cardCoins(app.save, id, n);
           return h(
             'label',
             { class: free ? 'options__item' : 'options__item options__item--far' },

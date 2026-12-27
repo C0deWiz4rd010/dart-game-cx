@@ -30,6 +30,9 @@ export const skillLevels = (rpg: RpgState): Record<SkillId, number> => Object.fr
 /** So viele Übungen zählen am Tag voll, danach die Hälfte. */
 export const FULL_PRACTICE = 5;
 
+/** So viele Übungen zählen heute noch voll. Eine Lokalrunde kann welche dazugeben. */
+export const fullDrillsLeft = ({ practice }: RpgState, day: string): number => (practice.day === day ? Math.max(0, FULL_PRACTICE + (practice.extra ?? 0) - practice.count) : FULL_PRACTICE);
+
 export interface PracticeResult {
   rpg: RpgState;
   points: number;
@@ -39,8 +42,8 @@ export interface PracticeResult {
 }
 
 export const practise = (rpg: RpgState, id: SkillId, stars: number, day: string): PracticeResult => {
-  const count = rpg.practice.day === day ? rpg.practice.count : 0;
-  const share = count < FULL_PRACTICE ? 1 : 0.5;
+  const today = rpg.practice.day === day ? rpg.practice : { day, count: 0 };
+  const share = fullDrillsLeft(rpg, day) > 0 ? 1 : 0.5;
   const points = stars * share;
   const xp = Math.round(stars * XP.star * share);
   const next: RpgState = {
@@ -48,7 +51,7 @@ export const practise = (rpg: RpgState, id: SkillId, stars: number, day: string)
     xp: rpg.xp + xp,
     skills: { ...rpg.skills, [id]: rpg.skills[id] + points },
     stars: { ...rpg.stars, [id]: Math.max(rpg.stars[id], stars) },
-    practice: { day, count: count + (stars > 0 ? 1 : 0) }
+    practice: { ...today, count: today.count + (stars > 0 ? 1 : 0) }
   };
   const level = skillLevel(next, id);
   return { rpg: next, points, xp, raised: level > skillLevel(rpg, id) ? level : null };

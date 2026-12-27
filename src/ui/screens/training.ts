@@ -1,6 +1,6 @@
 import { drillFormat, humanSeat } from '../../game/flow/matchSetup';
 import { DRILLS, advise } from '../../game/rpg/drills';
-import { FULL_PRACTICE, MAX_SKILL, rpgOf, skillLevel, skillProgress } from '../../game/rpg/player';
+import { MAX_SKILL, fullDrillsLeft, rpgOf, skillLevel, skillProgress } from '../../game/rpg/player';
 import { SKILL_IDS, type RpgState, type SkillId } from '../../game/rpg/state';
 import { localDay } from '../../game/systems/day';
 import { button, h } from '../dom';
@@ -41,7 +41,7 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
     const rpg = rpgOf(app.save);
     const advice = advise(rpg);
     let picked: SkillId = shown ?? advice?.id ?? 'auge';
-    const left = FULL_PRACTICE - (rpg.practice.day === localDay() ? rpg.practice.count : 0);
+    const left = fullDrillsLeft(rpg, localDay());
     const box = h('div', { class: 'league__about', 'aria-live': 'polite' });
     const start = button('', () => app.play({ format: drillFormat(picked), seats: [humanSeat(app.save.owner.name, 'owner')] }), 'primary');
     start.classList.add('sticky');

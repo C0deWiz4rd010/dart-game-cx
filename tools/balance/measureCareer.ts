@@ -2,7 +2,8 @@ import { botBanks, planBotDart } from '../../src/game/ai/botPlanner';
 import { settle } from '../../src/game/album/award';
 import { COASTERS, coastersOf } from '../../src/game/album/coasters';
 import { MEDALS } from '../../src/game/album/medals';
-import { bookById, bookRecord, buy, canStartCup, careerConfig, openMatches, priceOf, startCup, UNLOCKS, withDaily, type CareerMatch } from '../../src/game/career/career';
+import { CARD_IDS, STAGES, cardMatch, recordOf, rivalShare } from '../../src/game/album/rivals';
+import { bookById, bookRecord, buy, canStartCup, careerConfig, openMatches, payFactor, payRound, priceOf, pubRound, startCup, UNLOCKS, withDaily, type CareerMatch } from '../../src/game/career/career';
 import { leagueConfig, nextStep } from '../../src/game/career/league';
 import { emptied, isDue, record, startRecorder } from '../../src/game/career/stats';
 import { dartSetById } from '../../src/game/darts/catalogue';
@@ -31,7 +32,7 @@ const DRILLS = 2;
 const MODES = ARCADE_MODE_IDS.filter((id) => id !== 'bomb');
 const MARKS = [1, 2, 3, 5, 10, 20, 30, 45, 60];
 
-interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; tier: string; cups: number; news: number }
+interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; cards: number; tier: string; cups: number; news: number }
 
 const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sessions: number): Row[] => {
   const store = { data: save, update: (edit: (save: SaveV2) => void) => edit(store.data) };
@@ -69,7 +70,8 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
       skills: Object.values(skillLevels(rpgOf(data))).reduce((sum, n) => sum + n, 0),
       bought: data.wallet.unlocked.length,
       medals: MEDALS.filter(({ id }) => id in data.achievements).length,
-      coasters: Object.keys(coastersOf(data).found).length
+      coasters: Object.keys(coastersOf(data).found).length,
+      cards: Math.round(rivalShare(data) * 6 * CARD_IDS.length)
     };
   };
 
@@ -82,7 +84,10 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     for (let n = 0; n < MATCHES; n += 1) {
       if (canStartCup(store.data.career)) store.data = { ...store.data, career: startCup(store.data.career) };
       const list: CareerMatch[] = openMatches(store.data.career);
-      const match = list[0].kind === 'cup' ? list[0] : list[count % list.length];
+      const ladder = list[0].kind === 'cup' ? list[0] : list[count % list.length];
+      // Zahlt die Leiter weniger, lockt die nächste Stufe im Album, dort gibt es für den ersten Sieg das Doppelte.
+      const cards = payFactor(store.data.career, ladder) < 1 ? CARD_IDS.flatMap((id) => STAGES.flatMap((stage) => (recordOf(store.data, id).stages[stage - 1] === 0 ? (cardMatch(store.data, id, stage) ?? []) : []))) : [];
+      const match = cards.sort((a, b) => a.opponent.strength - b.opponent.strength)[0] ?? ladder;
       count += 1;
       run(careerConfig(match, own, hashInts(seed, session, n)), true);
     }
@@ -108,6 +113,8 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
       go = next !== undefined;
       if (next) store.data = { ...store.data, wallet: next };
     }
+    // Was übrig bleibt, geht in Lokalrunden, höchstens drei am Tag.
+    for (let n = 0; n < 3 && store.data.wallet.coins >= pubRound(store.data, day).price; n += 1) store.data = payRound(store.data, day);
     const after = summary();
     const news = (Object.keys(before) as (keyof typeof before)[]).filter((key) => after[key] > before[key]).length;
     rows.push({ ...after, coins: store.data.wallet.coins, earned, news, tier: store.data.career.tier, cups: store.data.career.cupsWon });
@@ -121,7 +128,7 @@ export const report = (count: number, sessions = 60) => PLAYERS.map((player) => 
   const mean = (at: number, key: Exclude<keyof Row, 'tier'>): number => all.reduce((sum, rows) => sum + rows[at][key], 0) / count;
   return {
     name: player.name,
-    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cups'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join('') })),
+    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cards', 'cups'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cards' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join('') })),
     /** Anteil der Sitzungen, in denen gar nichts Neues dazukam. */
     empty: all.flat().filter(({ news }) => news === 0).length / (count * sessions),
     /** Längste Strecke ohne Neues. */

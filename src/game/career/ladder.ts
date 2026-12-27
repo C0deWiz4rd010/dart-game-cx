@@ -114,6 +114,9 @@ export const cupOpponentAt = (id: string, timesBeaten: number, cups: number): Op
   return { ...opponentAt(id, timesBeaten), growth, strength: (isRex ? REX_IN_CUP.first : opponentAt(id, 0).strength) + growth };
 };
 
+/** Wer denselben Gegner immer wieder schlägt, bekommt weniger: dreimal voll, dreimal zwei Drittel, danach ein Drittel. */
+export const wornFactor = (wins: number): number => (wins < 3 ? 1 : wins < 6 ? 2 / 3 : 1 / 3);
+
 export const cupOpponentOf = (career: CareerState, id: string): Opponent => cupOpponentAt(id, career.beaten[id] ?? 0, career.cupsWon);
 
 /** Format eines Leitermatches gegen diesen Gegner. */

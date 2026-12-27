@@ -1,5 +1,5 @@
 import { ARCADE_RIVALS, RIVALS, rivalById, type RivalTraits } from '../ai/roster';
-import { CUP_GUESTS, isOpponent, opponentAt, type Opponent } from '../career/ladder';
+import { CUP_GUESTS, isOpponent, opponentAt, wornFactor, type Opponent } from '../career/ladder';
 import { MACHINE, LEAGUE, leagueWins } from '../career/league';
 import type { CareerMatch } from '../career/career';
 import { x01Format } from '../flow/matchSetup';
@@ -89,12 +89,15 @@ const FORMATS: Record<Stage, MatchFormat> = { 1: x01Format(301, 'single', 2), 2:
 const PREFIX = 'karte:';
 export const isCardId = (matchId: string): boolean => matchId.startsWith(PREFIX);
 
+/** Auf der ersten Stufe zählt die Karte auch andere Siege, hier nur die von der Karte aus. */
+const rematchWins = (record: RivalRecord, stage: Stage): number => (stage === 1 ? (record.rematches ?? 0) : record.stages[stage - 1]);
+
 /** Revanche von der Karte. Die Zahl der Revanche-Siege gehört zur Kennung, so zahlt ein Sieg auch mit zwei Tabs nur einmal und andere Siege stören eine offene Revanche nicht. */
 export const cardMatch = (save: AlbumSave, id: string, stage: Stage): CareerMatch | null => {
   const record = recordOf(save, id);
   if (!CARD_IDS.includes(id) || !isStageOpen(record, stage)) return null;
   const arcade = !isOpponent(id);
-  return { id: `${PREFIX}${id}:${stage}:${stage === 1 ? (record.rematches ?? 0) : record.stages[stage - 1]}`, kind: 'card', opponent: cardOpponent(id, stage), format: { ...FORMATS[stage], ...(arcade && { board: 'soft' as const }) } };
+  return { id: `${PREFIX}${id}:${stage}:${rematchWins(record, stage)}`, kind: 'card', opponent: cardOpponent(id, stage), format: { ...FORMATS[stage], ...(arcade && { board: 'soft' as const }) } };
 };
 
 /** Findet die Revanche zu einer `matchId` wieder. `null`, wenn sie schon entschieden ist. */
@@ -106,8 +109,8 @@ export const cardById = (save: AlbumSave, matchId: string): (CareerMatch & { sta
   return match && match.id === matchId ? { ...match, stage: wanted } : null;
 };
 
-/** Der erste Sieg auf jeder Stufe zahlt doppelt. */
-export const cardFactor = (record: RivalRecord, stage: Stage): number => (record.stages[stage - 1] === 0 ? 2 : 1);
+/** Der erste Sieg auf jeder Stufe zahlt doppelt, oft wiederholte zahlen weniger. */
+export const cardFactor = (record: RivalRecord, stage: Stage): number => (record.stages[stage - 1] === 0 ? 2 : wornFactor(rematchWins(record, stage)));
 
 /** Anteil an allem, was es über die Figuren zu erfahren und zu gewinnen gibt. */
 export const rivalShare = (save: AlbumSave): number =>

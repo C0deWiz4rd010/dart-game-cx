@@ -41,7 +41,9 @@ export interface RpgState {
   /** Beste Sterne je Übung. */
   stars: Record<SkillId, number>;
   /** Übungen an diesem Tag. */
-  practice: { day: string; count: number };
+  practice: { day: string; count: number; extra?: number };
+  /** Lokalrunden an diesem Tag. */
+  round?: { day: string; count: number };
   talents: string[];
   sets: Record<string, SetGear>;
   faults?: Faults;
@@ -88,14 +90,15 @@ const parseFaults = (value: unknown): Faults => {
 /** Jedes Feld wird für sich gelesen. Ein kaputtes nimmt die anderen nicht mit. */
 export const parseRpg = (value: unknown): RpgState => {
   const raw = asRecord(value);
-  const [skills, stars, practice] = [asRecord(raw.skills), asRecord(raw.stars), asRecord(raw.practice)];
+  const [skills, stars, practice, round] = [asRecord(raw.skills), asRecord(raw.stars), asRecord(raw.practice), asRecord(raw.round)];
   const sets: RpgState['sets'] = {};
   for (const [id, gear] of Object.entries(asRecord(raw.sets))) if (id !== '__proto__') sets[id] = parseGear(gear);
   return {
     xp: Math.round(asNumber(raw.xp, 1e9)),
     skills: bySkill((id) => asNumber(skills[id], 1e4)),
     stars: bySkill((id) => Math.round(asNumber(stars[id], 3))),
-    practice: { day: typeof practice.day === 'string' ? practice.day.slice(0, 10) : '', count: Math.round(asNumber(practice.count, 1e4)) },
+    practice: { day: typeof practice.day === 'string' ? practice.day.slice(0, 10) : '', count: Math.round(asNumber(practice.count, 1e4)), ...(practice.extra !== undefined && { extra: Math.round(asNumber(practice.extra, 1e4)) }) },
+    ...(raw.round !== undefined && { round: { day: typeof round.day === 'string' ? round.day.slice(0, 10) : '', count: Math.round(asNumber(round.count, 1e3)) } }),
     talents: [...new Set((Array.isArray(raw.talents) ? raw.talents : []).filter((id): id is string => typeof id === 'string'))].slice(0, 20),
     sets,
     ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) })
