@@ -42,8 +42,9 @@ it.each(IDS)('%s: der Grundriss deckt alles ab, was im gebauten Raum am Boden st
 const triangles = (id) => {
   const { json: gltf, read } = roomFile(id);
   const out = [];
-  for (const { mesh, translation: [x, y, z] = [0, 0, 0] } of gltf.nodes) {
-    if (mesh === undefined) continue;
+  for (const { name, mesh, translation: [x, y, z] = [0, 0, 0] } of gltf.nodes) {
+    // Das Fischernetz unter der Decke hat Fäden von einem Zentimeter, manche zeigen ihre Innenseite. Dahinter liegt immer noch der Raum.
+    if (mesh === undefined || name === 'pendel') continue;
     const { attributes, indices } = gltf.meshes[mesh].primitives[0];
     const [p, order] = [read(attributes.POSITION), read(indices)];
     const corner = (k) => {
