@@ -113,7 +113,7 @@ export const rpgDe = {
     traitBetter: 'Verstärkt seit Set-Stufe 9',
     from: (level: number) => `Ab Stufe ${level}`,
     master: 'Meisterschliff',
-    masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein eigener Klang.',
+    masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein goldener Glanz beim Einstecken.',
     test: 'Probewurf',
     testText: 'Fünf Pfeile mit Trefferbild'
   },

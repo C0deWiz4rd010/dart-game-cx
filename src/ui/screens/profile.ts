@@ -26,7 +26,7 @@ import { rpgDe } from '../texts/rpg.de';
 import { styleDe } from '../texts/style.de';
 import { roadDe } from '../texts/road.de';
 import { createKit } from './kit';
-import { comingUp, roadStrip } from './road';
+import { comingUp, roadStrip, wornList } from './road';
 import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { fameCard } from './season';
@@ -88,7 +88,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
   const pages: Record<Tab, (refresh: () => void) => (Node | null)[]> = {
     koennen: skills,
     talente: (refresh) => [talents(refresh)],
-    weg: () => [h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)), comingUp(app), fameCard(app.save)],
+    weg: () => [h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)), wornList(app.save), comingUp(app), fameCard(app.save)],
     pfeil: dart
   };
 

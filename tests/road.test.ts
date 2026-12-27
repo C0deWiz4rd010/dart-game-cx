@@ -13,6 +13,7 @@ import { isOwned, riseOf, withHanded, withWear, wornOf } from '../src/game/rpg/w
 import { LEVELS_PER_TALENT, talentPoints } from '../src/game/rpg/talents';
 import { STYLE_LEVEL } from '../src/game/rpg/style';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
+import type { WearKind } from '../src/game/rpg/road';
 import { roadDe } from '../src/ui/texts/road.de';
 
 const at = (level: number): SaveV2 => ({ ...defaultSave(), rpg: emptyRpg(PLAYER_LEVELS[level - 1]) });
@@ -106,5 +107,18 @@ describe('Prüfung Phase 3', () => {
     const rise = riseOf(at(3))!;
     const ahead = withHanded(at(5), riseOf(at(5))!);
     expect(withHanded(ahead, rise)).toBe(ahead);
+  });
+});
+
+describe('Man weiß immer, was man anlegt', () => {
+  it('jedes Stück sagt, was es tut und woran man es merkt', () => {
+    for (const [kind, items] of Object.entries(roadDe.names)) {
+      for (const [id, [name, text]] of Object.entries(items)) {
+        expect(text.length, name).toBeGreaterThan(8);
+        expect(roadDe.noticed(kind as WearKind, id), name).toBeTruthy();
+      }
+    }
+    // Was klingt oder etwas bringt, muss es auch sagen.
+    expect(['leder', 'uhr', 'bruno', 'mia', 'rex'].map((id) => roadDe.noticed('band', id))).toEqual(['Bringt Münzen', 'Kann man hören', 'Kann man hören', 'Nur fürs Auge', 'Nur fürs Auge']);
   });
 });

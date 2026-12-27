@@ -53,7 +53,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
     return 'level' in need ? t.fromLevel(need.level) : 'fame' in need ? t.fromFame(need.fame) : 'bets' in need ? betDe.band(betsOf(app.save).won, need.bets) : t.fromGift(rivalById(need.from).name, recordOf(app.save, need.from).won, need.wins);
   };
   const line = (kind: WearKind, id: string | null): (Node | string)[] =>
-    id === null ? [h('strong', {}, t.none[kind]), ` ${t.noneText[kind]}`] : [h('strong', {}, names(kind)[id][0]), ` ${isOwned(app.save, kind, id) ? names(kind)[id][1] : t.locked(how(kind, id))}`];
+    id === null ? [h('strong', {}, t.none[kind]), ` ${t.noneText[kind]}`] : [h('strong', {}, names(kind)[id][0]), ` ${names(kind)[id][1]} `, h('small', { class: 'kit__mark' }, t.noticed(kind, id) ?? ''), ...(isOwned(app.save, kind, id) ? [] : [h('small', { class: 'kit__how' }, t.locked(how(kind, id)))])];
 
   const slot = (kind: SlotKind): HTMLElement => {
     if (isHonour(kind)) {

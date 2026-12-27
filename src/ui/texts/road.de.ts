@@ -10,7 +10,7 @@ const names: Names = {
     uhr: ['Taschenuhr am Band', 'Von Heinz, sie tickt hörbar, wenn du ausmachen kannst'],
     bruno: ['Nietenband', 'Aus Brunos Werkstatt, die Nieten klirren beim Jubeln'],
     rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern'],
-    wette: ['Wettband', 'Rot und Gold geflochten, für gewonnene Wetten am Tresen']
+    wette: ['Wettband', 'Rot und Gold geflochten, Zeichen für drei gewonnene Wetten am Tresen']
   },
   sign: {
     daumen: ['Daumen hoch', 'Schlicht und herzlich'],
@@ -47,6 +47,10 @@ export const roadDe = {
   noneText: { band: 'Das Handgelenk bleibt frei', sign: 'Der Klassiker nach einem großen Wurf', entrance: 'Du nickst nur kurz in die Runde', glow: 'Treffer leuchten warm wie Messing' } as Record<WearKind, string>,
   close: 'Fertig',
   locked: (how: string) => `${how}. Nur zur Ansicht`,
+  worn: 'Das trägst du gerade',
+  /** Woran man merkt, dass man es trägt. Alles, was hier nicht steht, sieht man nur. */
+  noticed: (kind: WearKind, id: string | null): string | null => (id === null ? null : kind !== 'band' ? 'Nur fürs Auge' : id === 'leder' ? 'Bringt Münzen' : id === 'uhr' || id === 'bruno' ? 'Kann man hören' : 'Nur fürs Auge'),
+  textOf: (reward: Reward): string | null => (reward.kind === 'talent' || reward.kind === 'style' ? null : (names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][1]),
   fromLevel: (level: number) => `Ab Stufe ${level}`,
   fromFame: (fame: number) => `Ab ${fame.toLocaleString('de')} Ruhm`,
   fromGift: (from: string, have: number, wins: number) => `Geschenk von ${from} nach ${wins === 1 ? 'einem Sieg' : `${wins} Siegen`}, bisher ${have}`,

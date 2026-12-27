@@ -1,10 +1,11 @@
 import { recordOf } from '../../game/album/rivals';
+import type { SaveV2 } from '../../game/save/schema';
 import { rivalById } from '../../game/ai/roster';
 import { playerLevel, rpgOf } from '../../game/rpg/player';
 import { BET_BAND_WINS, betsOf } from '../../game/extras/bet';
-import { BET_BAND } from '../../game/rpg/wear';
+import { BET_BAND, wornOf } from '../../game/rpg/wear';
 import { betDe } from '../texts/bet.de';
-import { GIFTS, GLOW_COLOUR, ROAD, type BandId, type Reward } from '../../game/rpg/road';
+import { GIFTS, GLOW_COLOUR, ROAD, type BandId, type Reward, type WearKind } from '../../game/rpg/road';
 import { SKILL_IDS, type Handed } from '../../game/rpg/state';
 import type { Rise } from '../../game/rpg/wear';
 import { assetUrl } from '../../game/three/assets';
@@ -55,6 +56,17 @@ export const comingUp = ({ save }: AppPort): HTMLElement | null => {
   return notes.length === 0 ? null : h('div', {}, ...notes.map((text) => h('p', { class: 'note' }, text)));
 };
 
+/** Alles Angelegte mit dem, was es tut. So rätselt niemand, woher ein Klang oder eine Farbe kommt. */
+export const wornList = (save: SaveV2): HTMLElement => {
+  const worn = wornOf(save);
+  const kinds = Object.keys(t.kinds) as WearKind[];
+  return h('div', { class: 'worn' }, h('h3', {}, t.worn), h('ul', {}, ...kinds.map((kind) => {
+    const id = worn[kind] ?? null;
+    const [name, text] = id === null ? [t.none[kind], t.noneText[kind]] : (t.names[kind] as Record<string, readonly [string, string]>)[id];
+    return h('li', {}, h('small', {}, t.kinds[kind]), h('strong', {}, name), h('span', {}, text), id !== null && h('small', { class: 'kit__mark' }, t.noticed(kind, id)));
+  })));
+};
+
 const change = (label: string, before: string, after: string, isBetter = true): HTMLElement =>
   h('li', { class: isBetter ? 'is-better' : undefined }, h('span', {}, label), h('span', { class: 'sr-only' }, t.up.from), h('span', {}, before), h('i', { 'aria-hidden': 'true' }, '→'), h('span', { class: 'sr-only' }, t.up.now), h('b', {}, after));
 
@@ -72,7 +84,7 @@ const progress = (before: Handed | null, after: Handed): HTMLElement | null => {
 export const riseBody = ({ rewards, before, after }: Rise): (Node | null)[] => [
   h('ul', { class: 'rise__rewards' }, ...rewards.map(([level, reward]) => {
     const [name, kind] = t.rewardOf(reward);
-    return h('li', {}, badge(reward), h('span', {}, h('strong', {}, name), h('small', {}, `${rpgDe.level(level)} · ${kind}`)));
+    return h('li', {}, badge(reward), h('span', {}, h('strong', {}, name), h('small', {}, `${rpgDe.level(level)} · ${kind}`), t.textOf(reward) !== null && h('small', { class: 'rise__what' }, t.textOf(reward))));
   })),
   progress(before, after)
 ];
