@@ -193,9 +193,18 @@ export class BoardScene {
 
   /** Bild eines Darts für die Wurfleiste. Ist ein eigenes fertig geworden, meldet sich `onReady`. */
   stripPicture(set: DressedSet, onReady: () => void): string {
+    return this.photographer(onReady).of(set, this.scene.environment);
+  }
+
+  /** Derselbe Dart als Drehbilder untereinander, `null` solange sie fehlen. */
+  spinPicture(set: DressedSet, onReady: () => void): string | null {
+    return this.photographer(onReady).spinOf(set, this.scene.environment);
+  }
+
+  private photographer(onReady: () => void): StripPhoto {
     this.photo ??= new StripPhoto(this.renderer, this.darts);
     this.photo.onReady = onReady;
-    return this.photo.of(set, this.scene.environment);
+    return this.photo;
   }
 
   constructor(

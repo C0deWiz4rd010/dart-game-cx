@@ -20,6 +20,9 @@ const PATIENCE = 3;
  */
 export class FullView {
   private refused = 0;
+  private entering: Promise<void> | null = null;
+  /** Das Vollbild ging an oder aus, auch ohne den Schalter. */
+  onTurn: () => void = () => undefined;
 
   constructor(private readonly host: FullHost, private readonly choice: () => boolean | undefined) {}
 
@@ -32,15 +35,25 @@ export class FullView {
     return this.offered && this.choice() === true;
   }
 
+  /** Stellung des Schalters. Am Rechner zählt, was zu sehen ist, dort endet das Vollbild mit Escape. */
+  get shown(): boolean {
+    return this.host.touch ? this.wanted : this.offered && this.host.isFull();
+  }
+
   /** Bei jedem Tipp auf die Oberfläche. */
   tapped(): void {
     if (!this.host.touch || !this.wanted || this.host.isFull() || this.host.isBusy()) return;
     if (this.refused > 0) return void (this.refused -= 1);
-    void this.host.enter().catch(() => void (this.refused = PATIENCE));
+    this.entering = this.host
+      .enter()
+      .catch(() => void (this.refused = PATIENCE))
+      .then(() => void (this.entering = null));
   }
 
   /** Vom Schalter in den Optionen. */
   async set(on: boolean): Promise<void> {
+    // Derselbe Tipp kann das Vollbild gerade erst zurückgeholt haben.
+    if (this.entering) await this.entering;
     if (on === this.host.isFull()) return;
     this.refused = 0;
     await (on ? this.host.enter() : this.host.leave()).catch(() => undefined);
@@ -62,5 +75,6 @@ export const browserFull = (choice: () => boolean | undefined): FullView => {
   );
   // Erst wenn der Klick verarbeitet ist. Öffnet er einen Dialog, bleibt es beim alten Bild.
   document.addEventListener('click', () => view.tapped());
+  document.addEventListener('fullscreenchange', () => view.onTurn());
   return view;
 };

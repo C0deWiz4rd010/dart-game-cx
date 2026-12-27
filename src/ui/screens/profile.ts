@@ -55,7 +55,14 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
     const spec = adorned(avatarSpec(ownAvatar(app.save), app.save.owner.handedness, shirtStars(rpgOf(app.save))), app.save);
     return stage?.show({ ...spec, posture: app.save.owner.posture, ...(band && { band: band as BandId }) });
   };
-  const kit = createKit(app, { dress: (band) => void dress(band), present: (kind, id) => stage?.present(kind, id) }, () => router.go('avatar'));
+  let worn: HTMLElement | null = null;
+  const kit = createKit(app, { dress: (band) => void dress(band), present: (kind, id) => stage?.present(kind, id) }, () => router.go('avatar'), () => {
+    // Die Liste steht gleichzeitig auf dem Schirm.
+    if (!worn?.isConnected) return;
+    const next = wornList(app.save);
+    worn.replaceWith(next);
+    worn = next;
+  });
 
   /** Diagramm und Liste zeigen dieselben sechs Werte. */
   const skills = (): Node[] => {
@@ -88,7 +95,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
   const pages: Record<Tab, (refresh: () => void) => (Node | null)[]> = {
     koennen: skills,
     talente: (refresh) => [talents(refresh)],
-    weg: () => [h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)), wornList(app.save), comingUp(app), fameCard(app.save)],
+    weg: () => [h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)), (worn = wornList(app.save)), comingUp(app), fameCard(app.save)],
     pfeil: dart
   };
 

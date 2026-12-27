@@ -9,7 +9,6 @@ import { h } from '../dom';
 import { icon } from '../icons';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
-import { svg } from '../radar';
 import { careerDe } from '../texts/career.de';
 import { goalsDe as t } from '../texts/goals.de';
 import { face } from './face';
@@ -36,15 +35,8 @@ const line = ({ id, title, text, n, target, coins }: Row, action: HTMLElement | 
   return h('li', { class: ['slate__row', isMain && 'slate__row--main', isDone && 'is-done'].filter(Boolean).join(' ') },
     h('span', { class: 'slate__art', 'aria-hidden': 'true' }, doodle(id), isDone && bigTick()),
     h('div', { class: 'slate__words' }, h('strong', {}, title), h('span', {}, text),
-      isDone ? h('small', { class: 'slate__count' }, t.wiped) : h('small', { class: 'slate__count' }, target > 1 && tally(n, target), target > 1 ? t.progress(n, target) : t.open)),
+      isDone ? h('small', { class: 'slate__count' }, h('span', { 'aria-hidden': 'true' }, t.wiped), h('span', { class: 'sr-only' }, t.done)) : h('small', { class: 'slate__count' }, target > 1 && tally(n, target), target > 1 ? t.progress(n, target) : t.open)),
     h('b', { class: 'slate__pay' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins))), action);
-};
-
-/** Kreide ist nie ganz glatt. Der Filter raut Linien und Schrift auf. */
-const grit = (): SVGElement => {
-  const root = svg('svg', { width: 0, height: 0, class: 'slate__grit', 'aria-hidden': 'true' });
-  root.innerHTML = '<filter id="kreide" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="korn"/><feDisplacementMap in="SourceGraphic" in2="korn" scale="1.5" result="rau"/><feColorMatrix in="korn" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.5 4.15" result="luecken"/><feComposite in="rau" in2="luecken" operator="in"/></filter>';
-  return root;
 };
 
 /** Kalles Kreidetafel: das große Tagesziel und zwei kleine, darunter sein Senf dazu. */
@@ -55,10 +47,14 @@ const slate = (app: AppPort, goals: GoalState, refresh: () => void): HTMLElement
   const swap = hasTalent(rpgOf(save), 'nachschlag') && canSwapGoal(save.daily, localDay()) && h('button', { type: 'button', class: 'slate__swap', 'aria-label': `${careerDe.daily.title}: ${careerDe.daily.swap}`, onclick: () => {
     app.change((next) => void (next.daily = next.daily && swapGoal(next.daily)));
     refresh();
+    // Der Knopf ist weg. Der Fokus geht zum neuen Ziel, so wird es auch vorgelesen.
+    const fresh = [...document.querySelectorAll<HTMLElement>('.slate__row--main strong')].find((el) => el.offsetParent !== null);
+    fresh?.setAttribute('tabindex', '-1');
+    fresh?.focus({ preventScroll: true });
   } }, icon('dice'));
   const all = 1 + goals.today.length;
   const done = (daily.done ? 1 : 0) + goals.today.filter(isReached).length;
-  return h('section', { class: 'slate' }, grit(),
+  return h('section', { class: 'slate' },
     h('header', {}, h('h2', {}, h('small', {}, t.owner), t.board), h('span', { class: 'slate__day' }, t.weekday(goals.day), h('small', {}, t.boardNote(done, all)))),
     h('ul', {},
       line({ id: daily.id, title: t.nick(daily.id), text: daily.text, n: daily.done ? daily.target : daily.progress, target: daily.target, coins: dailyCoins(rpgOf(save)) }, swap, true),
@@ -93,5 +89,5 @@ const stampCard = (goals: GoalState, day: string): HTMLElement => {
 export const goalBoard = (app: AppPort, refresh: () => void): HTMLElement | null => {
   const { goals } = app.save;
   if (!goals) return null;
-  return h('div', { class: 'goals' }, slate(app, goals, refresh), stampCard(goals, goals.day));
+  return h('div', { class: 'goals' }, h('div', { class: 'goals__pair' }, slate(app, goals, refresh), stampCard(goals, goals.day)));
 };

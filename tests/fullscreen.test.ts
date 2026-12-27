@@ -35,6 +35,19 @@ describe('Vollbild', () => {
     }
   });
 
+  it('geht mit demselben Tipp aus, der es gerade zurückgeholt hat', async () => {
+    const { host, view } = setup();
+    view.tapped();
+    await view.set(false);
+    expect(host.leave).toHaveBeenCalledTimes(1);
+    expect(host.isFull()).toBe(false);
+  });
+
+  it('zeigt am Rechner, was zu sehen ist, und am Handy die Wahl', () => {
+    expect(setup({ touch: false }).view.shown).toBe(false);
+    expect(setup().view.shown).toBe(true);
+  });
+
   it('lässt die Leisten des Handys von Haus aus stehen', () => {
     const { host } = setup();
     const view = new FullView(host, () => undefined);

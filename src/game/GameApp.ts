@@ -2725,7 +2725,9 @@ export class GameApp {
     this.ui.hud.render(hudModel(this.match));
     this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
     this.nerves.hint(true);
-    this.ui.hud.setDart(this.scene.stripPicture(this.dartOf(this.match.seats[this.match.seat].kind === 'bot'), () => this.syncHud()));
+    const dart = this.dartOf(this.match.seats[this.match.seat].kind === 'bot');
+    const again = () => this.syncHud();
+    this.ui.hud.setDart(this.scene.stripPicture(dart, again), this.match.seat, this.scene.spinPicture(dart, again));
     const bet = openBet(this.save, this.match.matchId);
     this.ui.hud.setQuests([...(bet ? [betQuest(this.save, bet)] : []), ...questsOf(this.save, this.counting)]);
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');

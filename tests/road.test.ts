@@ -120,5 +120,7 @@ describe('Man weiß immer, was man anlegt', () => {
     }
     // Was klingt oder etwas bringt, muss es auch sagen.
     expect(['leder', 'uhr', 'bruno', 'mia', 'rex'].map((id) => roadDe.noticed('band', id))).toEqual(['Bringt Münzen', 'Kann man hören', 'Kann man hören', 'Nur fürs Auge', 'Nur fürs Auge']);
+    // Bei diesen beiden Auftritten jubelt der Raum.
+    expect(['spot', 'neon'].map((id) => roadDe.noticed('entrance', id))).toEqual(['Kann man hören', 'Kann man hören']);
   });
 });

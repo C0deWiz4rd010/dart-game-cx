@@ -69,6 +69,8 @@ interface SideView {
   note: HTMLElement;
   units: HTMLElement;
   open: HTMLButtonElement;
+  /** Der Dart, der über dem Werfer schwebt. */
+  dart: HTMLElement;
 }
 
 /** So lange nach dem Wechsel zählt ein Tipp noch nicht als Vorspulen. */
@@ -78,6 +80,7 @@ const QUIET_SKIP_AFTER_MS = 150;
 
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
+  <span class="whose" aria-hidden="true"><i></i></span>
   <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
@@ -181,7 +184,8 @@ export class Hud {
       score: side.querySelector('.side-card__score') as HTMLElement,
       note: side.querySelector('.side-card__note') as HTMLElement,
       units: side.querySelector('.side-card__units') as HTMLElement,
-      open: side.querySelector('.side-card__open') as HTMLButtonElement
+      open: side.querySelector('.side-card__open') as HTMLButtonElement,
+      dart: side.querySelector('.whose') as HTMLElement
     }));
     this.sides.forEach(({ open }, i) => open.addEventListener('click', () => onPlayer(i)));
     this.sides[0].root.after(this.plaque.root);
@@ -373,8 +377,14 @@ export class Hud {
   }
 
   /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
-  setDart(url: string): void {
+  setDart(url: string, seat: number, frames: string | null): void {
     this.strip.setDart(url);
+    const dart = this.sides[seat]?.dart;
+    const picture = `url("${frames ?? url}")`;
+    if (!dart || dart.dataset.picture === picture) return;
+    dart.dataset.picture = picture;
+    dart.classList.toggle('whose--spin', frames !== null);
+    dart.style.setProperty('--dart', picture);
   }
 
   /** Laufende Aufträge und das Tagesziel. */

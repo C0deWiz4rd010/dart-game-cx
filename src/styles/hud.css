@@ -58,19 +58,92 @@
   display: none;
 }
 
-/* Wer dran ist, zeigen Balken und helle Schrift, nicht die Farbe allein. */
+/* Wer dran ist, zeigt der Dart über dem Bild. Dazu steht der Platz im Lampenlicht. */
 .side-card::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 4px;
-  border-radius: 4px 4px 0 0;
-  background: var(--brass);
+  z-index: -1;
+  inset: 0 -0.4rem 3px -0.6rem;
+  background: radial-gradient(75% 130% at var(--lamp, 24%) -10%, rgba(255, 226, 158, 0.62), rgba(255, 196, 104, 0.2) 55%, transparent 78%);
   opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.side-card--right {
+  --lamp: 76%;
 }
 
 .side-card--active::after {
   opacity: 1;
+}
+
+.whose {
+  --lap: 720deg;
+  --from: 130px;
+  position: relative;
+  z-index: 2;
+  grid-area: portrait;
+  place-self: center;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.side-card--right .whose {
+  --lap: -720deg;
+  --from: -130px;
+}
+
+/* Die Spitze zeigt zur Mitte, also zur Scheibe. */
+.whose i {
+  position: absolute;
+  top: -38px;
+  left: -25px;
+  width: 50px;
+  height: 22px;
+  background: var(--dart) center / contain no-repeat;
+  filter: drop-shadow(0 2px 1px rgba(20, 8, 0, 0.75));
+  transform: scaleX(-1);
+}
+
+.side-card--right .whose i {
+  transform: none;
+}
+
+.whose--spin i {
+  background-position: 0 0;
+  background-size: 100% 800%;
+}
+
+.side-card--active .whose {
+  opacity: 1;
+  animation: whose-lap 1.5s cubic-bezier(0.3, 0.1, 0.25, 1);
+}
+
+.side-card--active .whose--spin i {
+  animation: whose-spin 0.75s steps(8) infinite;
+}
+
+@keyframes whose-lap {
+  from { opacity: 0; transform: translateX(var(--from)) rotate(0); }
+  22% { opacity: 1; transform: translateX(0) rotate(0); }
+  to { transform: translateX(0) rotate(var(--lap)); }
+}
+
+@keyframes whose-in {
+  from { opacity: 0; transform: translateX(var(--from)); }
+  40% { opacity: 1; transform: none; }
+}
+
+/* Acht Bilder untereinander: 8 / 7 führt genau eines über das letzte hinaus. */
+@keyframes whose-spin {
+  to { background-position-y: 114.2857%; }
+}
+
+[data-motion='reduced'] .side-card--active .whose,
+[data-motion='reduced'] .side-card--active .whose i {
+  animation: none;
 }
 
 .portrait {
@@ -98,6 +171,10 @@
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
+}
+
+.bar:not(.bar--solo) .side-card:not(.side-card--active) .portrait > * {
+  filter: brightness(0.78) saturate(0.85);
 }
 
 .side-card--active .portrait {
@@ -1176,7 +1253,12 @@
   --seat: #ffffff;
 }
 
+/* Oben an der Kachel, unten läge der Streifen auf der Messingkante. */
 .hud--crew .side-card::after {
+  z-index: auto;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 8px 8px 0 0;
   background: var(--seat);
   opacity: 0.45;
 }
@@ -1186,7 +1268,7 @@
 }
 
 .hud--crew .side-card--active::after {
-  height: 6px;
+  height: 5px;
   opacity: 1;
 }
 
@@ -1213,6 +1295,20 @@
 
   .hud--crew .portrait {
     display: none;
+  }
+
+  /* Ohne Bild liegt der Dart unter den Punkten und kreist nicht. */
+  .hud--crew .whose {
+    grid-area: score;
+    align-self: end;
+  }
+
+  .hud--crew .whose i {
+    top: -7px;
+  }
+
+  .hud--crew .side-card--active .whose {
+    animation-name: whose-in;
   }
 }
 
@@ -1283,10 +1379,25 @@
   }
 
   .side-card::after {
-    inset: 6px auto 6px -0.6rem;
-    width: 4px;
-    height: auto;
-    border-radius: 0 4px 4px 0;
+    inset: 0 -0.6rem;
+  }
+
+  .side-card--right {
+    --lamp: 24%;
+  }
+
+  /* Beide Karten stehen untereinander, die Scheibe liegt rechts. */
+  .side-card--right .whose {
+    --lap: 720deg;
+    --from: 130px;
+  }
+
+  .side-card--right .whose i {
+    transform: scaleX(-1);
+  }
+
+  .whose i {
+    top: -33px;
   }
 
   .hud--crew .bar {
@@ -1326,6 +1437,21 @@
 
   .hud--crew .portrait {
     display: none;
+  }
+
+  /* Hinter dem Namen, am Ende der Zeile */
+  .hud--crew .whose {
+    grid-area: name;
+    place-self: center end;
+  }
+
+  .hud--crew .whose i {
+    top: -11px;
+    left: -52px;
+  }
+
+  .hud--crew .side-card--active .whose {
+    animation-name: whose-in;
   }
 
   .strip {
@@ -1572,7 +1698,7 @@
   gap: 0.3rem;
 }
 
-.side-card--right .side-card__name {
+.hud:not(.hud--crew) .side-card--right .side-card__name {
   flex-direction: row-reverse;
 }
 
@@ -2331,6 +2457,7 @@
 .hud--crew .pulse { width: 46px; height: 46px; }
 
 @media (orientation: portrait) and (max-width: 359px) {
+  .whose i { top: -31px; left: -22px; width: 44px; height: 19px; }
   .pulse { width: 42px; height: 42px; }
 }
 

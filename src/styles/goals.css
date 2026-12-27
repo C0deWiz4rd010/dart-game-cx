@@ -1,9 +1,12 @@
 /* Tagestafel und Stempelkarte */
 .goals {
-  display: grid;
-  gap: 0.9rem;
   margin-top: 0.6rem;
   container-type: inline-size;
+}
+
+.goals__pair {
+  display: grid;
+  gap: 0.9rem;
 }
 
 .goals h2,
@@ -24,10 +27,11 @@
   padding: 2.15rem 2.1rem 3.2rem;
   border-image: var(--kalletafel) 96 160 100 216 fill / 48px 80px 50px 108px;
   color: var(--chalk);
+  text-align: left;
   filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.5));
 }
 
-.slate__grit {
+.chalk-grit {
   position: absolute;
 }
 
@@ -47,6 +51,7 @@
 }
 
 .slate h2 {
+  display: block;
   color: var(--yellow);
   font: 700 1.75rem/0.95 var(--font-display);
   letter-spacing: 0.02em;
@@ -86,7 +91,7 @@
 /* Das große Ziel hat Kalle eingekringelt. */
 .slate__row--main {
   grid-template-columns: 66px minmax(0, 1fr) auto;
-  margin: 0 -0.5rem 0.2rem;
+  margin: 0 -0.2rem 0.2rem;
   padding: 0.55rem 0.5rem;
 }
 
@@ -152,11 +157,14 @@
 
 .slate__words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.12rem;
   min-width: 0;
 }
 
 .slate__words strong {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font: 700 1.16rem/1.1 var(--font-display);
   letter-spacing: 0.01em;
 }
@@ -170,6 +178,12 @@
   color: #e4e7da;
   font-size: 0.88rem;
   line-height: 1.22;
+}
+
+.slate__count .tallymarks {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
 }
 
 .slate__count {
@@ -211,7 +225,14 @@
 }
 
 /* Geschafft: einmal mit dem feuchten Schwamm darüber, die Schrift schimmert noch durch. */
-.slate__row.is-done > :is(.slate__words, .slate__pay),
+.slate__row.is-done {
+  isolation: isolate;
+}
+
+.slate__row.is-done > :is(.slate__words, .slate__pay) {
+  opacity: 0.82;
+}
+
 .slate__row.is-done .doodle {
   opacity: 0.6;
 }
@@ -219,6 +240,7 @@
 .slate__row.is-done::after {
   content: '';
   position: absolute;
+  z-index: -1;
   inset: 8% -2% 4% 9%;
   background:
     radial-gradient(60% 26% at 42% 30%, rgba(236, 240, 226, 0.3), transparent 75%),
@@ -425,17 +447,11 @@
   text-align: center;
 }
 
-/* Breit genug: Tafel und Karte nebeneinander, alle fünf Felder in einer Reihe */
+/* Breit genug: Tafel und Karte nebeneinander */
 @container (min-width: 760px) {
-  .slate,
-  .stamps {
-    float: left;
-    box-sizing: border-box;
-    width: calc(50% - 0.5rem);
-  }
-
-  .stamps {
-    float: right;
+  .goals__pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }
 
@@ -446,8 +462,29 @@
     gap: 0.5rem;
   }
 
+  /* Der Rahmen wird mit schmaler, sonst stünde die Schrift auf dem Holz. */
   .slate {
-    padding: 1.9rem 1.45rem 3.3rem;
+    padding: 1.75rem 1.6rem 2.7rem;
+    border-image-width: 38px 64px 40px 86px;
+  }
+
+  .slate__row--main {
+    margin-inline: 0;
+    padding-inline: 0.3rem;
+  }
+
+  /* Der Würfel rückt unter die Münze. */
+  .slate__row:has(.slate__swap) {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+
+  .slate__row:has(.slate__swap) > :is(.slate__art, .slate__words) {
+    grid-row: span 2;
+  }
+
+  .slate__swap {
+    grid-column: 3;
   }
 
   .slate__row,
