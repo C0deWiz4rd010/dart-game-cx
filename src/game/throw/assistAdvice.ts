@@ -31,10 +31,12 @@ export const endOf = ({ format, seats, winner, unitsWon, stats }: MatchState): M
 
 /** Zählt weiter und sagt, ob jetzt eine andere Wurfhilfe passt. Umgestellt wird hier nichts. */
 export const adviseAssist = (before: AssistRun | undefined, assist: AssistId, end: MatchEnd): { run: AssistRun; offer: AssistId | null } => {
-  const offered = before?.offered ?? [];
+  const known = before?.offered ?? [];
   const old = before?.assist === assist ? before.streak : 0;
   const streak = end === 'close' ? 0 : end === 'clear' ? Math.max(0, old) + 1 : Math.min(0, old) - 1;
   const next = streak >= STREAK ? HARDER[assist] : streak <= -STREAK ? EASIER[assist] : undefined;
-  if (!next || offered.includes(next)) return { run: { assist, streak, offered }, offer: null };
-  return { run: { assist, streak: 0, offered: [...offered, next] }, offer: next };
+  return { run: { assist, streak, offered: known }, offer: next && !known.includes(next) ? next : null };
 };
+
+/** Das Angebot stand auf der Karte. Danach wird neu gezählt. */
+export const offered = (run: AssistRun, offer: AssistId): AssistRun => ({ ...run, streak: 0, offered: [...run.offered.filter((id) => id !== offer), offer] });

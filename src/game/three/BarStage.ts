@@ -709,7 +709,7 @@ export class BarStage {
     this.replan();
     // War das Ziel eben noch verstellt, geht es jetzt vielleicht bis ganz hin.
     const goal = this.wanted && this.walker.goal && this.goalOf(this.wanted);
-    if (goal) this.walker.goTo(goal.stand, goal.at);
+    if (goal) this.walker.redirect(goal.stand, goal.at);
   }
 
   /** Wie laut und von welcher Seite man etwas hört. */

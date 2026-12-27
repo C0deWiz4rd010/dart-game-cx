@@ -1,7 +1,7 @@
 import { dartSetById } from '../darts/catalogue';
 import { emptySetStats, mergeSetStats } from '../darts/setStats';
 import { botSeat, matchConfig } from '../flow/matchSetup';
-import type { MatchConfig, SeatConfig } from '../flow/matchFlow';
+import type { MatchConfig, MatchState, SeatConfig } from '../flow/matchFlow';
 import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
@@ -93,6 +93,16 @@ export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number
   const { name, baseId, strength } = match.opponent;
   const rival = botSeat(name, baseId, strength - rivalById(baseId).strength);
   return { ...matchConfig(match.format, [owner, rival], seed), matchId: match.id };
+};
+
+/**
+ * Plätze eines aufgehobenen Matches, mit der Stärke von heute. Zwischen Aufhören und Weiterspielen kann der Gegner
+ * stärker oder schwächer geworden sein, angezeigt und bezahlt wird immer der heutige.
+ */
+export const seatsToday = (save: Pick<SaveV2, 'career' | 'album'>, { matchId, seats }: Pick<MatchState, 'matchId' | 'seats'>): SeatConfig[] => {
+  const match = matchOf(save, matchId);
+  const offset = match ? match.opponent.strength - rivalById(match.opponent.baseId).strength : stepByMatch(save.career, matchId)?.offset;
+  return offset === undefined ? seats : seats.map((seat) => (seat.kind === 'bot' ? { ...seat, strengthOffset: offset } : seat));
 };
 
 export const canStartCup = (career: CareerState): boolean => tierReached(career, 'stadt') && cupMatch(career) === null;
@@ -218,7 +228,7 @@ export const payRound = (save: SaveV2, day: string): SaveV2 => {
   return {
     ...save,
     wallet: { ...save.wallet, coins: save.wallet.coins - price },
-    rpg: { ...rpg, xp: rpg.xp + xp, round: { day, count: roundsOn(rpg, day) + 1 }, ...(drills > 0 && { practice: { ...today, extra: (today.extra ?? 0) + drills } }) }
+    rpg: { ...rpg, xp: rpg.xp + xp, round: { day, count: roundsOn(rpg, day) + 1 }, ...(drills > 0 && { practice: { ...today, extra: Math.max(today.extra ?? 0, today.count - FULL_PRACTICE) + drills } }) }
   };
 };
 

@@ -21,7 +21,7 @@ import { starsFor, withFault } from './rpg/drills';
 import { rpgDe } from '../ui/texts/rpg.de';
 import { stepName } from '../ui/screens/league';
 import { leagueDe } from '../ui/texts/league.de';
-import { LEAGUE, MACHINE, isLeagueId, isOpenStep, leagueConfig, nextStep, stepByMatch, type LeagueStep } from './career/league';
+import { LEAGUE, MACHINE, isLeagueId, isOpenStep, leagueConfig, nextStep, stepByMatch, stepOf, type LeagueStep } from './career/league';
 import { barWanted } from '../ui/screens/bar';
 import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
@@ -59,7 +59,7 @@ import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, nextUp, openMatches, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, isCupId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
 import { tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
@@ -74,7 +74,7 @@ import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, ownMood, playoffResult, watchMood, type StyleInput, type VisitResult } from './flow/turnShow';
-import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
+import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, hasHeadStart, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
 import type { X01State } from './flow/modes/x01Mode';
@@ -111,7 +111,7 @@ import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist, type AssistId } from './throw/assist';
-import { adviseAssist, endOf } from './throw/assistAdvice';
+import { adviseAssist, endOf, offered } from './throw/assistAdvice';
 import { throwParams } from './throw/dartStats';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { explainThrow, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
@@ -951,8 +951,9 @@ export class GameApp {
   }
 
   private resume(matchId: string): void {
-    const state = this.saved.find(matchId);
-    if (!state) return;
+    const found = this.saved.find(matchId);
+    if (!found) return;
+    const state = { ...found, seats: seatsToday(this.save, found) };
     this.open(state.format, state.seats, (runner) => {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
@@ -1060,7 +1061,7 @@ export class GameApp {
   private playWeekly(): void {
     // Dieselbe Woche wie auf der Kachel, auch wenn die Uhr zurückgestellt wurde.
     const { week } = weeklyOf(this.save, weekOf(localDay()));
-    const cfg = { ...matchConfig(taskOf(week).format, [humanSeat(this.save.owner.name, 'owner')], weeklySeed(week)), matchId: weeklyMatchId(week) };
+    const cfg = { ...matchConfig(taskOf(week).format, [humanSeat(this.save.owner.name, 'owner')], weeklySeed(week)), matchId: weeklyMatchId(week), run: newMatchSeed() };
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)));
   }
 
@@ -1324,6 +1325,7 @@ export class GameApp {
       const { run, offer } = adviseAssist(save.assistRun, save.owner.assist, end);
       save.assistRun = run;
       this.advised = offer;
+      // Als angeboten gilt es erst, wenn die Karte wirklich erscheint.
     });
   }
 
@@ -1766,6 +1768,7 @@ export class GameApp {
     const again = this.againAction(state);
     if (again) card.actions[0] = again;
     if (advised) {
+      this.store.update((save) => void (save.assistRun = save.assistRun && offered(save.assistRun, advised)));
       const take: CardAction = {
         label: advice.take(advice.names[advised]),
         run: () => {
@@ -1883,9 +1886,9 @@ export class GameApp {
   }
 
   /** Nach einem Sieg geht es zum Nächsten, sonst gibt es Revanche. */
-  private leagueActions({ seats, winner }: MatchState): CardAction[] {
+  private leagueActions({ matchId, winner }: MatchState): CardAction[] {
     const { career } = this.save;
-    const played = LEAGUE.find(({ rivalId, offset }) => rivalId === seats[1].rivalId && offset === seats[1].strengthOffset);
+    const played = stepOf(matchId);
     const fresh = winner === 0 ? nextStep(career) : null;
     const step = fresh ?? played;
     const back: CardAction = { label: leagueDe.back, run: () => this.ui.router.backTo('league') };
@@ -1912,7 +1915,7 @@ export class GameApp {
   private bustShown = false;
 
   private recordBest(seat: number, darts: number, state: MatchState): void {
-    const key = bestKey(state.format);
+    const key = hasHeadStart(state, seat) ? null : bestKey(state.format);
     if (key === null || state.seats[seat].profile !== 'owner') return;
     const old = this.save.bests[key];
     if (typeof old === 'number' && darts >= old) return;

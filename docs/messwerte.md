@@ -160,6 +160,19 @@ Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet da
 
 Im Profil steckt der Rest fast ganz im Zeichnen ohne Grafikkarte, die eigene Rechenarbeit liegt je Abschnitt unter 150 ms.
 
+### Schlussmessung (27.12.2026)
+
+Drei Läufe von `?messen` am fertigen Stand, gleicher Rechner ohne Grafikkarte. Die Blockaden schwanken so stark, dass sie weder Erfolg noch Rückschritt belegen. **Die Zeitziele aus dem Plan sind damit nicht nachgewiesen**, das kann nur die Messung auf einem echten Gerät.
+
+| Wert | Ziel | Lauf 1 / 2 / 3 |
+|---|---|---|
+| Match öffnen, Summe der Blockaden | unter 400 ms | 603 / 810 / 1.871 ms |
+| Kneipe, 1. Mal | unter 400 ms | 1.004 / 813 / 716 ms |
+| Kneipe, 2. Mal | unter 200 ms | 768 / 2.694 / 416 ms |
+| Neue Shader beim ersten Wurf, beim 2. Match und beim 2. Besuch der Kneipe | 0 | 0 |
+| Bildspeicher, höchster Wert über vier Runden | 96 MB | 96 MB, ab Runde 2 unverändert |
+| Zeichenaufrufe / Dreiecke | 90 / 120.000 | 16 / 79.000 |
+
 ### Bildspeicher
 
 Gerechnet aus allen Bildern auf der Grafikkarte, Stufe „Mittel“, nach mehreren Runden Übung, Automat, Bar und Match. Die Grenze ist 96 MB.

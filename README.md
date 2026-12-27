@@ -12,6 +12,8 @@ Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und T
 
 Wer zu früh drückt, hält einfach weiter: Ausgeholt wird, sobald der nächste Dart bereitliegt. Ein kurzer Tipp auf die Scheibe spult den Wurf des Gegners vor.
 
+Vier Wurfhilfen stehen in den Optionen: „Locker“ verzeiht am meisten, „Normal“ bringt 15 % und „Profi“ 30 % mehr Münzen, „Ruhig“ kommt ohne Ring aus. Nach drei klaren Siegen oder drei Niederlagen schlägt die Ergebniskarte einmal eine andere vor.
+
 Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten kann, schaltet in den Einstellungen „Tippen statt Halten“ ein. Das Tutorial auf der Startseite zeigt alles in fünf kurzen Lektionen.
 
 ## So gehst du herum
@@ -20,7 +22,7 @@ Kneipe, Spielhalle und ab der Stadtmeisterschaft die Stadthalle sind begehbar, E
 
 | | Tastatur und Maus | Handy |
 |---|---|---|
-| Gehen | WASD, schneller mit Umschalttaste, oder Klick auf den Boden | Knopf unten links oder Tipp auf den Boden |
+| Gehen | WASD, schneller mit Umschalttaste, oder Klick auf den Boden | Knopf unten links, ganz geschoben schneller, oder Tipp auf den Boden |
 | Umsehen | ziehen mit linker, mittlerer oder rechter Maustaste, Pfeil links und rechts | mit dem anderen Daumen ziehen |
 | Kamera zurück hinter die Figur | Klick mit der mittleren Taste oder R | – |
 | Näher oder weiter | Mausrad, bis zur eigenen Sicht | – |
@@ -97,7 +99,16 @@ node tools/balance/dartSets.mjs    # Dart-Sets im Vergleich
 node tools/balance/growth.mjs      # wie viel Training und Aufstieg ausmachen
 node tools/balance/drills.mjs      # Sterne der Übungen
 node tools/balance/weekly.mjs      # Ziele des Automaten der Woche
+node tools/balance/ladder.mjs normal 300   # Siegchancen in der Karriere mit dem echten Wurfmodell
+node tools/balance/firstSeat.mjs   # was der Anwurf am Automaten ausmacht, mit `liga` die Arcade-Liga
 ```
+
+### Auf dem Gerät messen
+
+- `?messen` an der Adresse misst rund 90 Sekunden lang Bildzeiten, Blockaden und Bildspeicher.
+- `?messen=wurf` schreibt 50 eigene Würfe mit.
+
+Beides endet mit einem Text zum Kopieren und verschickt nichts. Die bisherigen Zahlen stehen in [messwerte.md](docs/messwerte.md).
 
 ### Aufbau
 
@@ -109,7 +120,7 @@ node tools/balance/weekly.mjs      # Ziele des Automaten der Woche
 | `src/ui` | Menüs, Anzeige und alle Texte |
 | `tools` | Bauen der Modelle mit Blender |
 
-Mehr dazu: [Konzept](docs/concept.md), [Architektur](docs/architektur.md), Pläne ([Spiel](docs/plan.md), [Bar](docs/plan-bar.md), [E-Dart und RPG](docs/plan-edart-rpg.md)), [Entscheidungen und offene Prüfungen](docs/entscheidungen.md).
+Mehr dazu: [Konzept](docs/concept.md), [Architektur](docs/architektur.md), Pläne ([Spiel](docs/plan.md), [Bar](docs/plan-bar.md), [E-Dart und RPG](docs/plan-edart-rpg.md), [Polish](docs/plan-polish.md)), [Entscheidungen und offene Prüfungen](docs/entscheidungen.md).
 
 ### Zweige
 

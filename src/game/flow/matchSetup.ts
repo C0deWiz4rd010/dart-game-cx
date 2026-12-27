@@ -92,6 +92,9 @@ export const bestKey = ({ mode, start, out, in: opening, board }: MatchFormat): 
   return mode === 'x01' && start && out ? `${mode}:${start}:${out}${end}` : null;
 };
 
+/** In „Leiter und Rutsche“ startet weiter vorn, wer nicht beginnt. Ein Bestwert damit wäre allein nicht mehr zu schlagen. */
+export const hasHeadStart = ({ format, starter }: Pick<MatchState, 'format' | 'starter'>, seat: number): boolean => format.mode === 'ladder' && starter !== seat;
+
 /** Schlüssel für das höchste Ergebnis, `null` in Modi ohne Punktzahl. */
 export const scoreKey = ({ mode, board }: MatchFormat): string | null =>
   engineFor(mode).score ? `${mode}${board === 'soft' ? ':soft' : ''}` : null;

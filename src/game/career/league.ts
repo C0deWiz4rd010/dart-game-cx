@@ -47,6 +47,9 @@ export const isLeagueId = (matchId: string): boolean => matchId.startsWith(PREFI
 const idOf = (career: CareerState, { id }: LeagueStep): string => `${PREFIX}${id}:${leagueWins(career, id)}`;
 
 /** `null` für freie Spiele und für alles, was schon entschieden ist. */
+/** Schritt zu einer Kennung, auch wenn das Match schon entschieden ist. */
+export const stepOf = (matchId: string): LeagueStep | undefined => LEAGUE.find(({ id }) => id === matchId.split(':')[1]);
+
 export const stepByMatch = (career: CareerState, matchId: string): LeagueStep | null =>
   LEAGUE.find((step) => idOf(career, step) === matchId && isOpenStep(career, step)) ?? null;
 

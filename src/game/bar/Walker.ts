@@ -73,6 +73,13 @@ export class Walker {
     return this.goal;
   }
 
+  /** Neues Ziel unterwegs. Das Tempo bleibt, auch wenn der Rest kurz ist. */
+  redirect(to: Spot, face: number | Spot | null): void {
+    const { hurry } = this;
+    this.goTo(to, face);
+    this.hurry = hurry;
+  }
+
   /** Bleibt stehen und dreht sich zu einem Punkt. */
   turnTo(face: Spot): void {
     this.path = [];

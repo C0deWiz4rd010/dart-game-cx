@@ -5,7 +5,7 @@ import { createMatch, type MatchState } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import { PLAYER_LEVELS, fullDrillsLeft, practise, rpgOf } from '../src/game/rpg/player';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
-import { adviseAssist, endOf, type AssistRun, type MatchEnd } from '../src/game/throw/assistAdvice';
+import { adviseAssist, endOf, offered, type AssistRun, type MatchEnd } from '../src/game/throw/assistAdvice';
 import type { AssistId } from '../src/game/throw/assist';
 
 const DAY = '2026-12-27';
@@ -14,7 +14,7 @@ describe('Wurfhilfe, die mitwächst', () => {
   const play = (assist: AssistId, ends: MatchEnd[], run?: AssistRun): { offers: (AssistId | null)[]; run?: AssistRun } => {
     const offers = ends.map((end) => {
       const step = adviseAssist(run, assist, end);
-      ({ run } = step);
+      run = step.offer ? offered(step.run, step.offer) : step.run;
       return step.offer;
     });
     return { offers, run };
@@ -31,6 +31,13 @@ describe('Wurfhilfe, die mitwächst', () => {
     expect(play('profi', ['lost', 'lost', 'lost']).offers[2]).toBe('normal');
     expect(play('normal', ['lost', 'lost', 'lost']).offers[2]).toBe('locker');
     for (const assist of ['locker', 'ruhig'] as const) expect(play(assist, ['lost', 'lost', 'lost', 'lost']).offers).toEqual([null, null, null, null]);
+  });
+
+  it('bietet es noch einmal an, wenn die Karte nie zu sehen war', () => {
+    const { run } = play('locker', ['clear', 'clear']);
+    const missed = adviseAssist(run, 'locker', 'clear');
+    expect(missed.offer).toBe('normal');
+    expect(adviseAssist(missed.run, 'locker', 'clear').offer).toBe('normal');
   });
 
   it('beginnt nach einem Wechsel der Hilfe von vorn', () => {
@@ -101,6 +108,11 @@ describe('Lohn', () => {
     expect(fullDrillsLeft(save.rpg!, DAY)).toBe(5);
     expect(practise(save.rpg!, 'auge', 2, DAY).points).toBe(2);
     expect(fullDrillsLeft(save.rpg!, '2026-12-28')).toBe(5);
+    // Auch wer schon viele halbe Übungen hinter sich hat, bekommt fünf ganze.
+    for (let n = 0; n < 6; n += 1) ({ rpg } = practise(rpg, 'auge', 3, DAY));
+    const late = payRound({ ...save, rpg, wallet: { coins: 300, unlocked: [] } }, DAY);
+    expect(fullDrillsLeft(late.rpg!, DAY)).toBe(5);
+    expect(fullDrillsLeft(payRound(late, DAY).rpg!, DAY)).toBe(10);
     expect(parseSave(JSON.parse(JSON.stringify(save)))?.rpg).toEqual(save.rpg);
   });
 });

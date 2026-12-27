@@ -1,6 +1,6 @@
 import { addDart, addLeg, addVisit, emptySetStats, type SetStats } from '../darts/setStats';
 import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
-import { bestKey } from '../flow/matchSetup';
+import { bestKey, hasHeadStart } from '../flow/matchSetup';
 import type { X01State } from '../flow/modes/x01Mode';
 import type { ModeId, ModeVerdict } from '../flow/modeEngine';
 import { boardOf, type BoardSpec } from '../rules/board';
@@ -192,7 +192,7 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
     mode: state.format.mode,
     duel: others.length > 0,
     board: boardOf(state.format),
-    bestKey: key,
+    bestKey: hasHeadStart(state, own) ? null : key,
     closed: false,
     legBase: {
       day: setup.day,

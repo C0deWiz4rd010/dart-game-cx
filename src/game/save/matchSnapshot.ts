@@ -105,7 +105,7 @@ export class OpenMatches {
   /** Beim Verlassen. Hat inzwischen ein anderer Tab weitergespielt, aufgehört oder neu begonnen, gilt dessen Stand. */
   keep(matchId: string, state: MatchState): void {
     const there = (isCupId(matchId) ? this.cup : this.free).load();
-    if (there && there.seed === state.seed && there.matchId === state.matchId && there.throwId <= state.throwId) this.save(matchId, state);
+    if (there && there.seed === state.seed && there.run === state.run && there.matchId === state.matchId && there.throwId <= state.throwId) this.save(matchId, state);
   }
 
   /** Setzt aufgehobene Matches wieder ein, was nicht mehr lesbar ist, fällt weg. */

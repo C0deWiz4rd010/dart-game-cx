@@ -294,8 +294,9 @@ export const de = {
       ['Loslassen', 'Lass los, wenn der Ring das Fadenkreuz berührt. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'],
       ['Abbrechen', 'Zieh den Finger weg, lass sofort wieder los oder drück Escape. Der Dart bleibt in der Hand.'],
       ['Vorspulen', 'Ein kurzer Tipp auf die Scheibe überspringt den Wurf des Gegners. Hältst du schon gedrückt, holst du aus, sobald du dran bist.'],
+      ['Wurfhilfe', 'In den Optionen: „Locker“ verzeiht am meisten, „Profi“ am wenigsten. Dafür bringen Siege mit „Normal“ und „Profi“ mehr Münzen. „Ruhig“ kommt ganz ohne Ring aus.'],
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft.'],
-      ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, egal mit welcher Taste. Das Mausrad zoomt bis zur eigenen Sicht, ein Klick darauf oder R stellt die Kamera wieder hinter dich, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links und drehst mit dem anderen Daumen.']
+      ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, egal mit welcher Taste. Das Mausrad zoomt bis zur eigenen Sicht, ein Klick darauf oder R stellt die Kamera wieder hinter dich, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links, ganz geschoben geht es schneller. Mit dem anderen Daumen drehst du den Blick.']
     ] as const
   },
   card: {

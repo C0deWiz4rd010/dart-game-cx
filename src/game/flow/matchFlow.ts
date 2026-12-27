@@ -34,6 +34,8 @@ export interface MatchConfig {
   /** Ein bis vier Plätze. */
   seats: SeatConfig[];
   starter: Seat;
+  /** Unterscheidet zwei Starts mit gleichem Seed, etwa am Automaten der Woche. */
+  run?: number;
 }
 
 /** Über das ganze Match. Jeder geworfene Dart zählt, eine überworfene Aufnahme bringt 0 Punkte. */
@@ -68,6 +70,8 @@ export interface MatchState<S = unknown> {
   v: 1;
   matchId: string;
   seed: number;
+  /** Siehe `MatchConfig`. Fehlt in älteren Ständen. */
+  run?: number;
   format: MatchFormat;
   seats: SeatConfig[];
   phase: Phase;
@@ -198,6 +202,7 @@ export const createMatch = (cfg: MatchConfig, deps: FlowDeps): MatchState => ({
   v: 1,
   matchId: cfg.matchId,
   seed: cfg.seed,
+  ...(cfg.run !== undefined && { run: cfg.run }),
   format: cfg.format,
   seats: cfg.seats,
   phase: 'intro',

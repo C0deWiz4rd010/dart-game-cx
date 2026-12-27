@@ -1,5 +1,6 @@
 import { hasMedal, MEDALS } from '../../game/album/medals';
-import { COINS } from '../../game/career/career';
+import { rpgOf } from '../../game/rpg/player';
+import { dailyCoins } from '../../game/career/career';
 import { threeDartAverage } from '../../game/rules/average';
 import { button, facts, h } from '../dom';
 import { medalPicture } from '../medalPicture';
@@ -55,7 +56,7 @@ export const dailyCard = (app: AppPort): HTMLElement | null => {
     { class: done ? 'daily daily--done' : 'daily' },
     h('h2', {}, careerDe.daily.title),
     h('p', {}, done ? careerDe.daily.done : text),
-    h('span', { class: 'daily__value' }, done ? `+${careerDe.coins(COINS.daily)}` : careerDe.daily.progress(progress, target)),
+    h('span', { class: 'daily__value' }, done ? `+${careerDe.coins(dailyCoins(rpgOf(app.save)))}` : careerDe.daily.progress(progress, target)),
     h('progress', { max: target, value: progress, 'aria-label': careerDe.daily.title })
   );
 };

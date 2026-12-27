@@ -69,7 +69,7 @@ describe('Offene Matches', () => {
     saved.save('', mine);
     saved.keep('', { ...mine, phaseMs: 777 });
     expect(saved.list()[0].phaseMs).toBe(777);
-    for (const other of [{ ...mine, throwId: mine.throwId + 1 }, { ...mine, seed: mine.seed + 1 }, null]) {
+    for (const other of [{ ...mine, throwId: mine.throwId + 1 }, { ...mine, seed: mine.seed + 1 }, { ...mine, run: 7, throwId: 0 }, null]) {
       saved.save('', other);
       saved.keep('', mine);
       expect(saved.list()).toEqual(other ? [other] : []);

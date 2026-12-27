@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RIVALS } from '../src/game/ai/roster';
-import { bookById, bookRecord, buy, careerConfig, forfeitCup, matchById, nextMatch, openMatches, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
+import { bookById, bookRecord, buy, careerConfig, forfeitCup, matchById, nextMatch, openMatches, seatsToday, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
+import { LEAGUE, leagueConfig, stepOf } from '../src/game/career/league';
 import { CUP_GUESTS, opponentAt, opponentOf, tierProgress } from '../src/game/career/ladder';
 import { emptied, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
 import { FIGURES, dressed } from '../src/game/characters/figures';
@@ -9,7 +10,7 @@ import { DART_SETS } from '../src/game/darts/catalogue';
 import { GameClock } from '../src/game/flow/GameClock';
 import type { MatchState } from '../src/game/flow/matchFlow';
 import { MatchRunner } from '../src/game/flow/matchRunner';
-import { engineFor, humanSeat, x01Format } from '../src/game/flow/matchSetup';
+import { arcadeModeFormat, engineFor, hasHeadStart, humanSeat, x01Format } from '../src/game/flow/matchSetup';
 import type { X01State } from '../src/game/flow/modes/x01Mode';
 import { aimPoint, fieldById } from '../src/game/rules/board';
 import { bestRoute } from '../src/game/rules/checkout';
@@ -165,6 +166,28 @@ describe('Ergebniskarte', () => {
     for (let i = 0; i < 2; i += 1) cup = book(cup, openMatches(cup.career)[0].id, [2, 0]).save;
     expect(careerLines(book(cup, openMatches(cup.career)[0].id, [2, 0]))).toEqual(['Du bist Stadtmeister!', 'Neues Dart-Set: Thronfolger']);
     expect(careerLines(null)).toEqual([]);
+  });
+});
+
+describe('Weiterspielen nach einer Änderung', () => {
+  it('nimmt die Stärke, die auch angezeigt und bezahlt wird', () => {
+    const save = city();
+    const [match] = openMatches(save.career);
+    const seats = careerConfig(match, humanSeat('Du', 'owner'), 1).seats;
+    const old = seats.map((seat) => (seat.kind === 'bot' ? { ...seat, strengthOffset: 40 } : seat));
+    expect(seatsToday(save, { matchId: match.id, seats: old })).toEqual(seats);
+    const free = { matchId: '', seats: old };
+    expect(seatsToday(save, free)).toBe(old);
+    const lotte = LEAGUE.find(({ id }) => id === 'lotte')!;
+    const [me, bot] = leagueConfig(save.career, lotte, humanSeat('Du', 'owner'), 1).seats;
+    expect(stepOf('liga:lotte:3')).toBe(lotte);
+    expect(bot.strengthOffset).toBe(lotte.offset);
+    expect(me.strengthOffset).toBe(0);
+  });
+
+  it('zählt in „Leiter und Rutsche“ nur Bestwerte ohne Starthilfe', () => {
+    const format = arcadeModeFormat('ladder');
+    expect([hasHeadStart({ format, starter: 0 }, 0), hasHeadStart({ format, starter: 1 }, 0)]).toEqual([false, true]);
   });
 });
 

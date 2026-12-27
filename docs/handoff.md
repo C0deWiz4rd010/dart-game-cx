@@ -2,7 +2,7 @@
 
 Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für eine neue Session und die technischen Details, die im Plan nur zusammengefasst sind.
 
-**Stand 26.12.2026:** Alle drei Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md) sowie [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
+**Stand 27.12.2026:** Alle vier Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md), [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md) sowie [Leistung, Fehler und Gameplay](plan-polish.md). Zahlen vorher und nachher stehen in [messwerte.md](messwerte.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
 
 Danach dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, Ergebnis als Kneipenzettel, Gäste mit Gedächtnis und der Umzug des Spielstands. Gründe und offene Prüfungen stehen am Ende von [entscheidungen.md](entscheidungen.md).
 
@@ -10,6 +10,8 @@ Danach dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, 
 - Klicks im Raum immer mit echten Zeigern prüfen, siehe Abschnitt „Bar“ in [architektur.md](architektur.md).
 - Der Spielstand bleibt bei Version 2, neue Felder sind optional und werden in `save/schema.ts` einzeln geprüft.
 - Niemand wirft durch das RPG schlechter als ohne, am Ende höchstens 10 % besser. `tools/balance/growth.mjs` misst das.
+- Änderungen an Wurf, Gegnern oder Lohn vorher und nachher messen: `ladder.mjs`, `firstSeat.mjs` und `career.mjs` in `tools/balance/`. Die Musterspieler darin sind Annahmen, bis ein Wurfprotokoll vom echten Gerät (`?messen=wurf`) vorliegt.
+- `RUNDEN=1000 npx vitest run tests/randomPlayer.test.ts` spielt jeden Modus tausendmal mit Abbrechen und Fortsetzen durch.
 - Neue Modelle baut `tools/blender/build.mjs` und packt sie gleich.
 
 ---
@@ -72,7 +74,7 @@ Zahlen mit (A) beruhen auf Annahmen und werden im Spieltest nachjustiert.
 
 ### Wurf (Schritt D)
 - **Schwanken:** `x = A·E(t)·[0.7·sin(2π·0.43t) + 0.3·sin(2π·1.07t + 1.3)]`, `y = A·E(t)·[0.7·sin(2π·0.31t + 2.1) + 0.3·sin(2π·0.89t + 0.4)]`. `E(t) = 1 + 1.2·e^(−t/0.35)`, nach 4 s plus 0,25 pro Sekunde, höchstens 2,2. Phasen je Wurf aus dem Seed. (A)
-- **Timing:** `e` = Loslassen minus nächster Ringschluss minus Kalibrierung. Wirksam ist `sign(e)·min(max(|e| − Fenster, 0), 120 ms)`. Kalibrierung: Median der letzten 20 Fehler unter 150 ms, höchstens ±60 ms.
+- **Timing:** `e` = Loslassen minus nächster Ringschluss minus Kalibrierung. Wirksam ist `sign(e)·min(max(|e| − Fenster, 0), 120 ms)`, was darüber liegt, erhöht die Streuung. Kalibrierung: Median der letzten 9 Fehler unter 150 ms, höchstens ±40 ms, und nie zum Nachteil.
 - **Flug:** Abstand 2,0 m, Winkel für das Ziel lösen, dann `Δθ = −8e-5 rad/ms·e` und `Δv/v = −3e-4 /ms·e`. Landung `y = d·tanθ − g·d²/(2v²cos²θ)`. Flugzeit ca. 270 bis 390 ms.
 - **Darstellung:** `P(t) = lerp(Hand, Landung, t/T) + oben·0.6·½g·t·(T−t)`, ohne Abbremsen am Ende.
 - **Draht:** innerhalb 0,8 mm 20 % Abpraller (0 Punkte), sonst 1 mm wegschieben. Darts halten 5 mm Abstand.
@@ -84,11 +86,12 @@ Zahlen mit (A) beruhen auf Annahmen und werden im Spieltest nachjustiert.
 | Tempo sp | `v = [5.6 + 0.04·(sp − 40)]·√(23/Gewicht)` m/s |
 | Verzeihen f | Fenster `8 + 0.28·(f − 40)` ms |
 
-| Hilfe | Fenster | Timing | Schwanken | Abpraller |
-|---|---|---|---|---|
-| Locker | ×2 | ×0,5 | ×0,6 | aus |
-| Normal | ×1 | ×1 | ×1 | an |
-| Profi | ×0,7 | ×1,15 | ×1,2 | an |
+| Hilfe | Fenster | Timing | Schwanken | Abpraller | Münzen |
+|---|---|---|---|---|---|
+| Locker | ×2 | ×0,5 | ×0,6 | aus | ×1 |
+| Normal | ×1 | ×1 | ×1 | an | ×1,15 |
+| Profi | ×0,7 | ×1,15 | ×1,2 | an | ×1,3 |
+| Ruhig | – | ×0 | ×0,75 | aus | ×1 |
 
 **Fallstricke**
 - Fingerposition von 30 ms vor dem Abheben nehmen, Schwanken vom zuletzt gezeigten Bild, Zeitfehler aus `event.timeStamp`.

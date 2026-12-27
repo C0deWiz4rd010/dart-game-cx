@@ -118,10 +118,13 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 ## Leistung und Offline
 
 - `QualityGovernor` bekommt im Match jede Bildzeit und wird vor dem ersten Dart einer Aufnahme gefragt. `resolveQuality` liefert danach überall die gemessene Stufe.
+- `ui/frameLoop.ts` zeichnet. Ein einzelner Fehler hält das Spiel nicht an, erst mehrere hintereinander melden sich. `systems/FramePacer.ts` drosselt: Menüs zeigen rund 30 Bilder, sonst sind es bei 120 Hz nur 60. Zielen und Flug laufen so schnell wie der Bildschirm.
+- `systems/deviceTier.ts` merkt sich die gemessene Stufe je Gerät, getrennt vom Spielstand.
+- `three/programs.ts` hält Shader über Raumwechsel hinweg fest. Neue Materialien vor dem ersten Wurf mit anmelden, sonst stockt er.
 - `index.html` enthält den Ladebildschirm samt Fehlermeldung, `src/ui/loading.ts` blendet ihn aus. Nach einem Grafikverlust baut `BoardScene` nur das Umgebungslicht neu, alles andere lädt Three.js selbst.
 - `src/sw.js` ist eine Vorlage. `vite.config.ts` schreibt beim Bauen die Liste aller Dateien mit Fingerabdruck hinein. Im Dev-Server gibt es keinen Offline-Speicher.
 - `src/appInstall.ts` weiß, ob das Spiel als App läuft und wie es sich ablegen lässt, und hält im Match den Bildschirm an. Android und Rechner liefern ein Angebot des Browsers, auf iPhone und iPad erscheint eine Anleitung. Die Bildschirme fragen `app.install`.
-- `sw.js` meldet beim Auffüllen seinen Stand an die Seite, die Optionen zeigen ihn. Als installierte App füllt es sofort auf, im Browser nach zwölf Sekunden.
+- `sw.js` meldet beim Auffüllen seinen Stand an die Seite, die Optionen zeigen ihn. Als installierte App füllt es gleich nach dem Laden auf, im Browser nach zwölf Sekunden, und nur in Menüs, nie im Match oder in der Bar.
 - `./?start=karriere`, `modi` und `gegner` öffnen gleich den passenden Bildschirm, für die Kurzbefehle am App-Symbol.
 - Die Bilder für den Installationsdialog in `public/vorschau/` nimmt `node tools/vorschau.mjs` im Dev-Server auf. Sie gehören nicht zum Offline-Speicher.
 - Prüfen lässt sich das Update nur mit Grafikeinheit oder gedrosselter Bildrate: Zeichnet Chrome ohne Fenster mit dem Prozessor, fragt es `sw.js` nicht neu ab.
@@ -136,6 +139,9 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 ## Karriere
 
 - Ein Karriere-Match erkennt man an seiner `matchId` (`ladder:heinz:0`, `cup:7:1`). `matchById` findet es damit auch nach dem Neuladen wieder. Nach einem Sieg und nach jeder Turnierrunde ist die Kennung verbraucht, `bookById` zahlt deshalb nie zweimal.
+- Im Turnier wachsen die Gegner mit `cupsWon`, in der Leiter mit den Siegen gegen sie (`cupOpponentAt`, `opponentAt`). Messen mit `tools/balance/ladder.mjs`.
+- Was ein Sieg bringt, steht nur in `matchCoins`, `cardCoins` und `leagueWinCoins`. Anzeige und Buchung nutzen dieselben Funktionen.
+- Beim Verlassen schreibt `OpenMatches.keep` den Stand nur, wenn kein anderer Tab weiter ist.
 - Gestartet wird nur über `openMatches` und `careerConfig`. `rematchConfig` vergibt eine neue Kennung und gilt für freie Spiele.
 - `GameApp` bucht in der Phase `result`: erst `bookRecord` für das letzte Leg, dann `bookById`. Die Ergebniskarte kommt später und zeigt nur an.
 - Turniergäste und Rückkehrer sind Figuren in anderen Farben (`Guise` mit `baseId` und `palette`). `dressed` mischt sie mit den Grundfarben. Im Match steht als `rivalId` die Grundfigur, Name und Stärke stehen am Platz.
@@ -182,6 +188,7 @@ Erreichbar über „Reingehen“ auf der Startseite, zum Testen auch direkt mit 
 ## Spiele am Automaten
 
 - Jeder Modus ist eine `ModeEngine` in `flow/modes/`, eingetragen in `modes/arcadeModes.ts`. Runden, Punkte und Gleichstand kommen aus `modes/rounds.ts`.
+- Starthilfen gegen den Vorteil des Anwurfs vergibt `beginVisit`, solange `isOpening` gilt, also genau einmal vor der allerersten Aufnahme.
 - `worth` sagt, was ein Feld gerade wert ist. Mehr braucht die KI nicht, `ai/planWorth.ts` sucht damit den besten Zielpunkt.
 - `lights` liefert Ziele und Farben für die Lampen. `tick` läuft nur, solange ein Mensch zielt oder sein Dart fliegt.
 - Anzeige, Tipps und Meldungen stehen je Modus in `ui/hud/arcadeViews.ts`, Texte in `ui/texts/arcadeModes.de.ts`.
