@@ -27,6 +27,11 @@ export class ExtrasKeeper {
     this.set = state.seats.find(({ profile }) => profile === 'owner')?.gear?.set ?? '';
   }
 
+  /** Zählt dieses Match für Aufträge? */
+  get counts(): boolean {
+    return this.errands !== null;
+  }
+
   /** Danach zählt nichts mehr, etwa im Tutorial. */
   end(): void {
     this.errands = null;

@@ -42,6 +42,7 @@ export const barDe = {
   enterText: 'Durch die Kneipe gehen, Gegner treffen',
   places,
   close: 'Schließen',
+  pick: 'Bierdeckel aufheben',
   skip: 'Auf geht’s zur Scheibe. Tippen überspringt den Weg.',
   where: 'Wohin?',
   whereText: 'Du stehst sofort dort.',

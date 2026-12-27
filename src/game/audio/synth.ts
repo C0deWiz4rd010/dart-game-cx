@@ -14,6 +14,7 @@ export type SoundId =
   | 'pull'
   | 'ui'
   | 'good'
+  | 'errand'
   | 'oneEighty'
   | 'bust'
   | 'win'
@@ -509,6 +510,14 @@ const win = melody(1.6, 0.36, [
 ]);
 
 /** Kalles Messingglocke: zwei Schläge mit schwebenden Obertönen. */
+/** Auftrag erledigt: drei Münzen auf die Theke, dann ein kleiner Dreiklang nach oben. */
+const errand = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.4);
+  for (const [at, level] of [[0, 0.5], [0.07, 0.42], [0.13, 0.5]] as const) addMetal(track, at + rng.next() * 0.012, level, [[3420, 0.5, 0.05], [5230, 0.4, 0.035], [7900, 0.25, 0.02]]);
+  for (const [at, hz, level, tau] of [[0.2, 659.25, 0.6, 0.12], [0.31, 783.99, 0.7, 0.13], [0.42, 1046.5, 0.85, 0.16], [0.56, 1318.5, 1, 0.42], [0.56, 783.99, 0.6, 0.4], [0.56, 523.25, 0.55, 0.4]] as const) addBar(track, at, hz, level, tau);
+  return finish(track, 0.36, { fadeOut: 0.08 });
+};
+
 const bell = melody(2.4, 0.34, [0, 0.42].flatMap((at): Note[] => [[at, 1244.5, 1, 0.62], [at, 1249.2, 0.7, 0.55], [at, 2489, 0.45, 0.4], [at, 3372, 0.36, 0.24], [at, 5230, 0.2, 0.1], [at, 622.3, 0.35, 0.7]]));
 
 const applause = (rng: Rng, sr: number): Track => {
@@ -759,7 +768,7 @@ export interface SoundSpec {
   arcade?: true;
   /** Nur in den Übungen der Trainingsecke. */
   drill?: true;
-  /** Erst zur Feier eines Aufstiegs. */
+  /** Erst wenn es etwas zu feiern geben kann. */
   feast?: true;
   create: (rng: Rng, sr: number) => Track;
 }
@@ -803,7 +812,8 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   tin: { rate: SOFT_RATE, variants: 3, room: true, drill: true, create: tin },
   pop: { rate: SOFT_RATE, variants: 3, room: true, drill: true, create: pop },
   splash: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: splash },
-  tick: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: tick }
+  tick: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: tick },
+  errand: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: errand }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

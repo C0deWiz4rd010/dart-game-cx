@@ -47,6 +47,9 @@ const FAR_M = 3.6;
 const FAR_EVERY = 3;
 /** So nah an der Kamera oder an ihrer Sichtlinie zur eigenen Figur würde ein Gast das Bild verstellen. */
 const TOO_CLOSE_M = 0.5;
+/** Tiefer reicht der Arm im Stehen nicht. */
+const REACH_LOW = 0.6;
+const REACH_MS = 420;
 const IN_LINE_M = 0.42;
 /** Weiter weg grüßt niemand, etwa wenn der Weg versperrt war. */
 const GREET_M = 1.7;
@@ -182,6 +185,7 @@ export class BarStage {
   private markMs = 0;
   /** So lange jubelt die eigene Figur noch. */
   private gestureMs = 0;
+  private reachMs = 0;
   private wanted: TargetId | null = null;
   private size = { w: 1, h: 1 };
   private readonly ray = new THREE.Raycaster();
@@ -359,13 +363,34 @@ export class BarStage {
   /** Tipp an einer Stelle des Bildes, gemessen von links oben. */
   tap(at: Pixel): void {
     if (this.duel) return this.hurry();
+    const found = this.findAt(at);
+    const { mat } = this;
+    // Steht man schon davor, geht er vor, auch wenn gleich dahinter jemand steht.
+    if (found && mat && mat.x === found.x && mat.z === found.z) return void this.pick();
     const target = pickTarget(this.targets(), at);
     if (target) return this.walkTo(target);
     this.forget();
-    const found = this.findAt(at);
     if (found) return this.go(found, found, null);
     const spot = this.floorAt(at);
     if (spot) this.go(spot, null, null);
+  }
+
+  /** Wo der Bierdeckel liegt, den man jetzt aufheben könnte. */
+  get mat(): Spot | null {
+    if (this.walker.goal || this.duel || this.host !== null) return null;
+    return this.finds.near(this.walker.at)?.at ?? null;
+  }
+
+  /** Hebt den Bierdeckel auf, vor dem man steht. */
+  pick(): boolean {
+    const at = this.mat && this.finds.take(this.walker.at)?.at;
+    if (!at) return false;
+    this.forget();
+    this.stroll.face(at);
+    if (this.calm || at.y < REACH_LOW) return true;
+    this.self?.reach({ side: 'R', touch: 'palm', of: 'world', at: new THREE.Vector3(at.x, at.y + 0.05, at.z), along: new THREE.Vector3(at.x - this.walker.at.x, -0.3, at.z - this.walker.at.z), thumb: new THREE.Vector3(0, 1, 0), curl: 0.4 });
+    this.reachMs = REACH_MS;
+    return true;
   }
 
   /** Ein liegender Bierdeckel unter dem Finger. */
@@ -707,6 +732,10 @@ export class BarStage {
     self.root.position.set(walker.at.x, 0, walker.at.z);
     self.root.rotation.y = walker.heading;
     this.shadow.position.set(walker.at.x, 0.008, walker.at.z);
+    if (this.reachMs > 0) {
+      this.reachMs -= dtMs;
+      if (this.reachMs <= 0) self.reach(null);
+    }
     this.gestureMs = walker.gait === 'stand' ? Math.max(this.gestureMs - dtMs, 0) : 0;
     if (this.gestureMs === 0) this.play(self, GAIT_CLIP[walker.gait]);
     const pace = walker.gait === 'walk' ? Math.max(walkPace(walker.speed, self.spec.legScale), 0.45) : null;

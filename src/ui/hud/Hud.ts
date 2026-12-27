@@ -1,4 +1,5 @@
 import { guardTaps } from '../tapGuard';
+import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { SparkButton } from './sparkButton';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
@@ -120,6 +121,8 @@ export class Hud {
   private readonly hit: HTMLElement;
   private readonly knack: HTMLElement;
   private readonly spark: SparkButton;
+  private readonly quests: QuestSlip;
+  private readonly deeds: DeedSlip;
   private knackName: string | null = null;
   private knackUntil = 0;
   private tallyKey = '';
@@ -127,7 +130,7 @@ export class Hud {
   private cardKey: string | null = null;
   private readonly onNewCard: () => void;
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -195,6 +198,15 @@ export class Hud {
       onSpark();
     });
     this.bank.after(this.spark.el);
+    this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
+    this.deeds = new DeedSlip(onDeed);
+    this.spark.el.after(this.quests.tab, this.quests.panel, this.deeds.el);
+    find('.side').append(this.quests.board);
+    // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
+    this.stage.addEventListener('pointerdown', () => {
+      if (!this.quests.panel.hidden) this.quests.toggle(false, false);
+      this.deeds.hurry();
+    });
     this.hit.addEventListener('animationend', () => {
       this.hit.hidden = true;
     });
@@ -338,6 +350,21 @@ export class Hud {
     this.toast.classList.add('toast-pop');
   }
 
+  /** Laufende Aufträge und das Tagesziel. */
+  setQuests(quests: readonly Quest[]): void {
+    this.root.classList.toggle('hud--quests', quests.length > 0);
+    this.quests.set(quests);
+  }
+
+  /** Auftrag oder Tagesziel geschafft: groß und mit Klang. */
+  showDeed(deed: Deed): void {
+    this.deeds.push(deed);
+  }
+
+  clearDeeds(): void {
+    this.deeds.clear();
+  }
+
   /** Karte mit der Bilanz vor dem Match. Sie verdeckt nichts Bedienbares, ein Tipp geht hindurch. */
   setDuel(card: HTMLElement | null): void {
     this.duel?.remove();
@@ -385,6 +412,8 @@ export class Hud {
     if (this.cardKey === key) return;
     this.cardKey = key;
     this.onNewCard();
+    this.deeds.hurry();
+    this.quests.toggle(false, false);
     this.card.classList.toggle('card--low', content.low === true);
     this.card.classList.toggle('card--slip', content.slip !== undefined);
     const parts: HTMLElement[] = [];

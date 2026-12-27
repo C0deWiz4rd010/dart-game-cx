@@ -116,6 +116,7 @@ export const careerDe = {
   },
   daily: {
     title: 'Tagesziel',
+    cheer: 'Tagesziel geschafft!',
     reached: (coins: number) => `Tagesziel geschafft: +${coins} Münzen`,
     done: 'Geschafft! Morgen wartet das nächste.',
     swap: 'Neu würfeln',

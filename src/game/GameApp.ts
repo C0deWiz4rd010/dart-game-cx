@@ -39,6 +39,7 @@ import { runLoop } from '../ui/frameLoop';
 import { tellBroken, tellLost } from '../ui/trouble';
 import { countsPoints, isStrongVisit, restOf, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
+import { dailyDeed, deedOf, questsOf } from '../ui/hud/quests';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
@@ -382,6 +383,12 @@ export class GameApp {
         center: () => this.scene.bar.center(),
         address: (id) => this.scene.bar.address(id),
         approach: (id) => this.scene.bar.walkTo(id),
+        get mat() {
+          return app.scene.bar.mat !== null;
+        },
+        pick: () => {
+          if (this.scene.bar.pick()) this.audio.play('ui');
+        },
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),
         onReady: () => undefined
@@ -429,6 +436,7 @@ export class GameApp {
       onSkip: () => this.skip(),
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
+      onDeed: () => this.audio.play('errand'),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
       hasMatch: () => this.runner !== null
@@ -1242,6 +1250,8 @@ export class GameApp {
     this.strongStreak = 0;
     this.messages.clear();
     this.ui.hud.setMessage(null);
+    this.ui.hud.clearDeeds();
+    this.ui.hud.setQuests([]);
     this.ui.hud.hideCard();
     this.ui.hud.setSkippable(false);
     this.history = [];
@@ -1299,6 +1309,7 @@ export class GameApp {
     this.story = this.runner.state && startStory(this.runner.state);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     if (this.runner.state) this.extras.begin(this.runner.state);
+    if (questsOf(this.save, this.counting).length > 0) this.audio.prepareFeast();
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
@@ -1460,14 +1471,15 @@ export class GameApp {
   }
 
   private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly string[] = []): void {
-    const daily = [...(dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups];
-    const lines = [...achievements.map(medalDe.unlocked), ...daily];
+    const lines = [...achievements.map(medalDe.unlocked), ...ups];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
     // Auf der Ergebniskarte stehen alle Orden in einer Zeile. Verliehen werden sie danach.
     this.feats.push(...achievements);
     this.honours.push(...achievements.map((id) => ({ kind: 'medal' as const, id })));
-    this.news.push(...daily);
+    this.news.push(...(dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups);
+    // Das Tagesziel bekommt seinen eigenen Zettel.
+    if (dailyCoins > 0 && this.save.daily) this.ui.hud.showDeed(dailyDeed(this.save.daily.goalId, dailyCoins));
   }
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
@@ -1662,7 +1674,11 @@ export class GameApp {
     const isResult = effect.t === 'phase' && effect.phase === 'result';
     this.store.batch(() => {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
-      safely(() => this.extras.follow(effect, state).forEach((news) => this.announce([], 0, extrasDe.news(news))));
+      safely(() => this.extras.follow(effect, state).forEach((news) => {
+        if (news.t !== 'errand') return this.announce([], 0, extrasDe.news(news));
+        this.news.push(...extrasDe.news(news));
+        this.ui.hud.showDeed(deedOf(news.done));
+      }));
       if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards, this.noteMatch, this.adviseAssist]) safely(() => book.call(this, state));
     });
     const now = this.clock.nowMs;
@@ -2436,9 +2452,15 @@ export class GameApp {
     this.scene.wearArm(this.armOf(this.throwerId));
   }
 
+  /** Was in diesem Match für Aufträge und Tagesziel zählt. */
+  private get counting(): { errands: boolean; daily: boolean } {
+    return { errands: this.extras.counts, daily: this.recorder !== null };
+  }
+
   private syncHud(): void {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
+    this.ui.hud.setQuests(questsOf(this.save, this.counting));
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);

@@ -994,3 +994,132 @@
     margin-left: 1rem;
   }
 }
+
+/* --- Arcade-Liga und Training: Leuchtschrift hinter dunklem Glas ------------------------------- */
+:is(.screen--league, .screen--training) {
+  --muted: #e6defa;
+  --brass: #57e6ff;
+  --neon: #57e6ff;
+}
+
+:is(.screen--league, .screen--training) .screen__head h1 {
+  color: #ff9ad4;
+  text-shadow: 0 0 14px rgba(255, 79, 158, 0.75), 0 2px 3px #000;
+}
+
+/* Jedes Spiel behält seine Farbe, die drei Automaten am Ende teilen sich Rot. */
+.league__item:nth-of-type(2) { --neon: #ff9ad4; }
+.league__item:nth-of-type(3) { --neon: #ffd84d; }
+.league__item:nth-of-type(4) { --neon: #ffad5c; }
+.league__item:nth-of-type(5) { --neon: #7dffa8; }
+.league__item:nth-of-type(6) { --neon: #cdb2ff; }
+.league__item:nth-of-type(n + 7) { --neon: #ff8f8f; }
+
+.league__card {
+  position: relative;
+  padding-left: 0.85rem;
+  overflow: hidden;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.09), transparent 42%), #0b0615;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--neon) 34%, #0b0615), 0 3px 0 #05020c;
+}
+
+/* Leuchtröhre an der Kante */
+.league__card::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px 5px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--neon);
+  box-shadow: 0 0 9px var(--neon);
+}
+
+.league__card strong {
+  color: var(--neon);
+  font-size: 1.28rem;
+}
+
+.league__card small {
+  color: #f1ebff;
+  font-size: 0.9rem;
+}
+
+.league__state {
+  color: #fff;
+}
+
+.league__item input:checked + .league__card {
+  box-shadow: inset 0 0 0 3px var(--neon), 0 0 20px color-mix(in srgb, var(--neon) 55%, transparent);
+}
+
+/* Noch gesperrt: Die Röhre glimmt nur, lesen kann man es trotzdem. */
+.league__item.is-locked .league__card strong {
+  color: color-mix(in srgb, var(--neon) 62%, #8d84a8);
+}
+
+.league__item.is-locked .league__card::before {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.league__item.is-locked .face {
+  filter: saturate(0.55) brightness(0.72);
+}
+
+.league__about {
+  background: rgba(8, 4, 18, 0.9);
+  color: #fbf8ff;
+  line-height: 1.45;
+}
+
+.league__about strong,
+.league__about p:first-child {
+  color: #fff;
+}
+
+/* Hier gibt es Leuchttaster statt Holzschildern. */
+:is(.screen--league, .screen--training) button.primary {
+  border-radius: 999px;
+  background: radial-gradient(130% 90% at 50% 0, rgba(255, 255, 255, 0.4), transparent 55%), linear-gradient(#e0348a, #a5145c);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 4px 0 #4d0a2c, 0 0 0 4px #0b0615, 0 0 22px 4px rgba(255, 79, 158, 0.55);
+}
+
+:is(.screen--league, .screen--training) button.primary::before {
+  content: none;
+}
+
+:is(.screen--league, .screen--training) button.primary:active:not(:disabled) {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 1px 0 #4d0a2c, 0 0 0 4px #0b0615, 0 0 14px 2px rgba(255, 79, 158, 0.55);
+}
+
+:is(.screen--league, .screen--training) .screen__panel {
+  background: linear-gradient(rgba(8, 4, 22, 0.35), rgba(8, 4, 22, 0.62)) padding-box, var(--flaeche-teppich) padding-box 0 0 / 260px, linear-gradient(#1f1440, #1f1440) padding-box, var(--wood) border-box;
+}
+
+/* Die Stile gehören zur selben Leuchttafel. */
+:is(.screen--league, .screen--training) .options__item span {
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.09), transparent 42%), #0b0615;
+  box-shadow: inset 0 0 0 2px #4b3a80;
+  color: #fff;
+}
+
+:is(.screen--league, .screen--training) .options__item strong {
+  color: #ffd84d;
+  font-size: 1.1rem;
+}
+
+:is(.screen--league, .screen--training) .options__item small {
+  color: #f1ebff;
+  font-size: 0.88rem;
+}
+
+:is(.screen--league, .screen--training) .options__item input:checked + span {
+  box-shadow: inset 0 0 0 3px #ffd84d, 0 0 18px rgba(255, 216, 77, 0.45);
+}
+
+/* Vor einem Bierdeckel wird der Knopf golden, damit man ihn nicht für den nächsten Ort hält. */
+.bar__use--mat {
+  background: linear-gradient(#ffdc8e, #dfa03a);
+  box-shadow: 0 3px 0 #7d4f12, 0 0 16px rgba(255, 205, 95, 0.6);
+  color: #2b1808;
+}

@@ -49,7 +49,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const fade = h('div', { class: 'bar__fade is-on', 'aria-hidden': 'true' });
   const signs = h('div', { class: 'bar__signs', 'aria-hidden': 'true' });
   const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true });
-  const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => near && address(near) });
+  const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => useIt() });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
   const title = h('h1', { class: 'sr-only' });
@@ -88,6 +88,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   /** Der Gegner geht gerade mit zur Scheibe. */
   let walking = false;
   let near: TargetId | null = null;
+  /** Vor einem liegt ein Bierdeckel. Der geht vor, er ist ja gleich weg. */
+  let mat = false;
+  const useIt = (): void => {
+    if (mat) app.bar.pick();
+    else if (near) address(near);
+  };
   /** Was die Karte gerade zeigt. */
   let shown: CardId | null = null;
   const view = { w: 0, h: 0, top: 0 };
@@ -199,6 +205,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     boards.clear();
     // Sonst behielte der Knopf den Namen des vorigen Gegners, wenn der nächste dieselbe Figur hat.
     near = null;
+    mat = false;
     use.hidden = true;
     listen();
   };
@@ -364,9 +371,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       return steer();
     }
     const uses = event.code === 'KeyE' || (event.code === 'Enter' && !isControl(event.target));
-    if (event.type === 'keydown' && uses && near && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
+    if (event.type === 'keydown' && uses && (near || mat) && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
       event.preventDefault();
-      return address(near);
+      return useIt();
     }
     if (event.code === 'KeyR' && event.type === 'keydown' && !event.repeat && ready && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) return app.bar.center();
     if (!(event.code in KEYS)) return;
@@ -409,12 +416,14 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     });
   };
   app.bar.onSigns = (list, now) => {
-    if (now !== near) {
+    if (now !== near || app.bar.mat !== mat) {
       near = now;
-      use.textContent = now ? nameOf(app, now) : '';
+      mat = app.bar.mat;
+      use.textContent = mat ? barDe.pick : now ? nameOf(app, now) : '';
+      use.classList.toggle('bar__use--mat', mat);
       if (now && !saying) quiet();
     }
-    use.hidden = !ready || near === null || shown !== null || walking;
+    use.hidden = !ready || (near === null && !mat) || shown !== null || walking;
     // Auch eine Ehrung hält an, die sich mitten im Gehen öffnet.
     const isAsking = document.querySelector('dialog[open]') !== null;
     if (isAsking) letGo();

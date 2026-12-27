@@ -10,7 +10,9 @@ export interface Find {
 }
 
 /** So nah muss man kommen, um ihn einzustecken. */
-export const PICK_M = 0.75;
+export const PICK_M = 0.55;
+/** Erst aus dieser Nähe blitzt er auf. */
+export const GLINT_M = 2.2;
 
 const find = (id: string, site: SiteId, x: number, y: number, z: number, turn: number): Find => ({ id, site, at: { x, y, z }, turn });
 
@@ -22,7 +24,7 @@ export const FINDS: readonly Find[] = [
   find('spiegel', 'kneipe', 3.35, 0, 0.3, 12),
   find('fass', 'kneipe', -3.08, 0.736, 1.13, -18),
   find('buehne', 'halle', 0.35, 0, 0.38, 25),
-  find('pult', 'halle', 4.9, 0, 2.98, -40),
+  find('pult', 'halle', 4.87, 0, 2.8, -40),
   find('tribuene', 'halle', -2.9, 0, 3.48, 8),
   find('vorhang', 'halle', 3.9, 0.486, 0.32, 30),
   find('ausgang', 'halle', -6.3, 0.991, 0.62, -12),
@@ -30,5 +32,5 @@ export const FINDS: readonly Find[] = [
   find('greifer', 'spielhalle', -3.9, 0, 2.55, -25),
   find('rennsitz', 'spielhalle', 2.98, 0.121, 1.6, 40),
   find('wechsler', 'spielhalle', 4.55, 0, 2.35, -8),
-  find('hockey', 'spielhalle', 2.55, 0.821, 2.95, 33)
+  find('hockey', 'spielhalle', 2.46, 0.821, 2.86, 33)
 ];

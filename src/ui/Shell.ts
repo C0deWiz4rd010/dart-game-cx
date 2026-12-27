@@ -33,6 +33,8 @@ export interface ShellEvents {
   onBank(): void;
   /** Kniff des Spielstils zünden oder zurücknehmen. */
   onSpark(): void;
+  /** Ein Auftrag oder das Tagesziel ist geschafft. */
+  onDeed(): void;
   /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
   onScreen(id: ScreenId, view: HTMLElement): void;
   hasMatch(): boolean;
@@ -60,7 +62,7 @@ export class Shell {
   readonly forget: () => void;
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
-    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark());
+    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark(), () => events.onDeed());
     const choice = parseChoice(app.save.setup);
     let kept = JSON.stringify(choice);
     /** Mit jedem Spiel merkt sich der Spielstand die Auswahl. */

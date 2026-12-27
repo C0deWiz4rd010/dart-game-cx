@@ -97,6 +97,10 @@ export interface BarPort {
   turn(yaw: number, pitch: number): void;
   /** Kamera heran (unter 1) oder weg (über 1). */
   zoom(by: number): void;
+  /** Ein Bierdeckel liegt in Reichweite. */
+  readonly mat: boolean;
+  /** Hebt ihn auf. */
+  pick(): void;
   /** Kamera zurück hinter die Figur. */
   center(): void;
   /** Wendet sich dem zu, was man schon vor sich hat. Danach kommt `onArrive`. */
