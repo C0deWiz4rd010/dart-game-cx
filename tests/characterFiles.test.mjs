@@ -27,7 +27,7 @@ describe('Gebaute Figuren', () => {
       const end = Math.max(...a.samplers.map((s) => clips.accessors[s.input].max[0]));
       expect(end, a.name).toBeCloseTo((plan.clips[a.name].frames - (plan.clips[a.name].loop ? 0 : 1)) / plan.fps, 2);
     }
-    // Siebzehn Grundbewegungen, sechs Jubel und neun Haltungen für die Bar. Die Datei wird einmal geladen und gilt für alle Figuren.
+    // Grundbewegungen, sechs Jubel, Reaktionen und Haltungen für die Bar, zusammen 39. Die Datei wird einmal geladen und gilt für alle Figuren.
     expect(statSync(at(`${folder}clips.glb`)).size).toBeLessThan(600 * 1024);
   });
 

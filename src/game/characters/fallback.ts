@@ -139,7 +139,11 @@ const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   polish: [FOLD, { ...FOLD, foreArm_R: [-100, 0, 0] }, FOLD],
   shake: [HANG, { ...HANG, head: [10, 14, 0] }, HANG],
   clap: [HANG, FOLD, HANG],
-  rub: [HANG, { ...HANG, foreArm_R: [-130, 0, 0], foreArm_L: [-130, 0, 0], head: [10, 0, 0] }, HANG]
+  rub: [HANG, { ...HANG, foreArm_R: [-130, 0, 0], foreArm_L: [-130, 0, 0], head: [10, 0, 0] }, HANG],
+  toast: [HOLD, { ...HOLD, upperArm_R: [-50, 0, 0] }, HOLD],
+  sitToast: [{ ...HOLD, ...LEGS }, { ...HOLD, ...LEGS, upperArm_R: [-50, 0, 0] }, { ...HOLD, ...LEGS }],
+  towel: [HANG, { ...HANG, foreArm_R: [-130, 0, 0], foreArm_L: [-130, 0, 0] }, HANG],
+  march: [HANG, { ...HANG, upperArm_L: [0, 0, 105] }, HANG]
 };
 
 /** Ganz einfache Bewegungen, falls auch die Clip-Datei fehlt. Dauer und Loslassen stimmen trotzdem. */

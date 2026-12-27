@@ -60,18 +60,19 @@ const fogged = (colour: string): string => `#${[1, 3, 5].map((at, i) => Math.rou
 /** Dieselbe Figur, blass wie ein Geist. */
 export const ghostSpec = (spec: FigureSpec): FigureSpec => ({ ...spec, palette: Object.fromEntries(Object.entries(spec.palette).map(([slot, colour]) => [slot, /^#[0-9a-f]{6}$/i.test(colour) ? fogged(colour) : colour])) });
 
-const CAP = data.accessories.indexOf('kappe');
+/** Was oben auf dem Kopf sitzt. Beide enden auf derselben Linie. */
+const HATS = ['kappe', 'strickmuetze'].map((name) => data.accessories.indexOf(name));
 
-/** Dateien eines Avatars. Unter der Kappe trägt jede Frisur eine flache Fassung. */
+/** Dateien eines Avatars. Unter Kappe und Mütze trägt jede Frisur eine flache Fassung. */
 export const pieceFiles = ({ head, hair, outfit, accessory }: Pick<AvatarConfig, 'head' | 'hair' | 'outfit' | 'accessory'>): { head: string; outfit: string; hair: string; accessory: string | null } => ({
   head: `avatar-kopf-${head}`,
   outfit: `avatar-outfit-${outfit}`,
-  hair: `avatar-haar-${hair}${accessory === CAP ? '-kappe' : ''}`,
+  hair: `avatar-haar-${hair}${accessory !== null && HATS.includes(accessory) ? '-kappe' : ''}`,
   accessory: accessory === null ? null : `avatar-zubehoer-${accessory}`
 });
 
 /** Zu jedem Outfit gehört ein Ärmel. */
-export const ARM_FILES: readonly string[] = ['arm-trikot', 'arm', 'arm-college'];
+export const ARM_FILES: readonly string[] = ['arm-trikot', 'arm', 'arm-college', 'arm-flanell', 'arm-jeans', 'arm-shirt'];
 
 /** Der sichtbare eigene Arm in den Farben des Avatars. */
 export const armSpec = (avatar: AvatarConfig): FigureSpec => ({ ...(arm as unknown as FigureSpec), armSpread: 0, id: ARM_FILES[avatar.outfit], palette: paletteOf(avatar) });

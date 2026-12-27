@@ -7,12 +7,12 @@ from sdf import surface
 
 # Stoffarten: Relief (Stärke, Größe) und Farbunterschiede
 KINDS = {
-    "skin": dict(bump=0.10, vary=0.05, edge=0.35),
-    "cotton": dict(bump=0.09, vary=0.06, edge=0.6, weave=720),
-    "knit": dict(bump=0.12, vary=0.08, edge=0.7, weave=620),
-    "denim": dict(bump=0.13, vary=0.24, edge=1.3, weave=700),
-    "wool": dict(bump=0.14, vary=0.14, edge=0.8, weave=560),
-    "leather": dict(bump=0.1, vary=0.16, edge=0.7, cells=150),
+    "skin": dict(bump=0.10, vary=0.05, edge=0.35, wash=0.035),
+    "cotton": dict(bump=0.09, vary=0.06, edge=0.7, weave=720, wash=0.05),
+    "knit": dict(bump=0.12, vary=0.08, edge=0.8, weave=620, wash=0.05),
+    "denim": dict(bump=0.13, vary=0.24, edge=1.5, weave=700, wash=0.16),
+    "wool": dict(bump=0.14, vary=0.14, edge=0.9, weave=560, wash=0.07),
+    "leather": dict(bump=0.1, vary=0.16, edge=0.9, cells=150, wash=0.12),
     "hair": dict(bump=0.25, vary=0.32, edge=1.2),
     "metal": dict(bump=0.03, vary=0.03, edge=1.5),
     "plain": dict(bump=0.0, vary=0.0, edge=0.3),
@@ -69,6 +69,11 @@ def material(kind, woven):
     # Kanten heller, Vertiefungen dunkler: wirkt wie leicht abgenutzt.
     edge = math("MULTIPLY", math("SUBTRACT", geometry.outputs["Pointiness"], 0.5), 5.0 * k["edge"])
     vary = math("MULTIPLY", math("SUBTRACT", math("ADD", math("MULTIPLY", noise.outputs["Fac"], 0.7), math("MULTIPLY", fine.outputs["Fac"], 0.3)), 0.5), 3.0 * k["vary"])
+    if k.get("wash"):
+        # Großflächig ausgewaschen und getragen, nicht überall gleich.
+        cloud = node("ShaderNodeTexNoise", Scale=7.0, Detail=2.0, Roughness=0.5)
+        link.new(coords, cloud.inputs["Vector"])
+        vary = math("ADD", vary, math("MULTIPLY", math("SUBTRACT", cloud.outputs["Fac"], 0.5), 2.4 * k["wash"]))
     level = math("ADD", math("ADD", 0.86, vary), edge)
     level = math("MINIMUM", math("MAXIMUM", level, 0.25), 1.0)
     tint = n.new("ShaderNodeAttribute")

@@ -245,8 +245,8 @@ def build_clips():
     # Jeder Jubel läuft einmal je Match und verträgt halb so viele Bilder.
     party = {name for name, _ in GESTURES}
     # Gäste in der Bar bewegen sich gemächlich.
-    guests = {"sit": 6, "hold": 6, "lean": 6, "polish": 3, "sitSip": 5, "sip": 5, "sitWave": 3, "wave": 3, "leanNod": 3}
-    glb.animations(solver.rig, frames, lambda name: guests[name] if name in guests else 3 if name in slow else 2 if name in party or name in ("turn", "shake", "clap", "rub") else 1)
+    guests = {"sit": 6, "hold": 6, "lean": 6, "polish": 3, "sitSip": 5, "sip": 5, "sitWave": 3, "wave": 3, "leanNod": 3, "toast": 3, "sitToast": 3}
+    glb.animations(solver.rig, frames, lambda name: guests[name] if name in guests else 3 if name in slow else 2 if name in party or name in ("turn", "shake", "clap", "rub", "towel") else 1)
     path = os.path.join(ROOT, "public/assets/characters/clips.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     say("clips.glb", f"{len(CLIPS)} Clips", f"{glb.save(path) / 1024:.0f} KB")
@@ -331,10 +331,10 @@ GESTURES = [("capTip", 14), ("capTip", 32), ("airGuitar", 28), ("airGuitar", 36)
 
 
 #: Reaktionen für das Bild in der Ecke.
-MIMIK = [("good", 14), ("shake", 7), ("shake", 14), ("clap", 12), ("clap", 15), ("rub", 9), ("rub", 21), ("rub", 37)]
+MIMIK = [("good", 14), ("shake", 7), ("shake", 14), ("clap", 12), ("clap", 15), ("rub", 9), ("rub", 21), ("rub", 37), ("toast", 19), ("toast", 30), ("sitToast", 19), ("towel", 11), ("towel", 20), ("march", 0), ("march", 7), ("march", 15)]
 
 #: Haltungen der Gäste. Das Glas liegt wie in src/game/three/BarGuest.ts in der Hand.
-BAR = [("sit", 0), ("sitSip", 24), ("sitSip", 48), ("sitWave", 19), ("hold", 50), ("sip", 24),
+BAR = [("toast", 19), ("toast", 30), ("sitToast", 19), ("sit", 0), ("sitSip", 24), ("sitSip", 48), ("sitWave", 19), ("hold", 50), ("sip", 24),
        ("sip", 48), ("wave", 26), ("lean", 0), ("leanNod", 19), ("polish", 0), ("polish", 6)]
 GLASS_HAND = {"polish": "L", "lean": None, "leanNod": None}
 
@@ -417,7 +417,7 @@ def avatar_sheet(scene, combos, path, angles=(20,), head=False, pose=("idle", 30
     top = 1.72
     for combo in combos:
         head_, hair, outfit, extra = combo.split("-")
-        names = [f"avatar-kopf-{head_}", f"avatar-haar-{hair}" + ("-kappe" if extra == "1" else ""), f"avatar-outfit-{outfit}"] + ([] if extra == "n" else [f"avatar-zubehoer-{extra}"])
+        names = [f"avatar-kopf-{head_}", f"avatar-haar-{hair}" + ("-kappe" if extra in ("1", "3") else ""), f"avatar-outfit-{outfit}"] + ([] if extra == "n" else [f"avatar-zubehoer-{extra}"])
         loaded = [(name, *pickle.load(open(os.path.join(BUILD, name + ".pickle"), "rb"))) for name in names]
         rig = loaded[0][2]
         g, shift = sample(Solver(rig, Solver().pinch_pose), CLIPS[pose[0]])[pose[1]]

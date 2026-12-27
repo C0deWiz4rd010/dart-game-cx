@@ -108,11 +108,65 @@
         "lidShade": 0.03,
         "bag": 0.0002
       }
+    },
+    {
+      "blush": 0.5,
+      "deepest": 0.84,
+      "head": {
+        "r": [0.126, 0.138, 0.14],
+        "jaw": [0.108, 0.1, 0.092],
+        "nose": { "len": 0.032, "r": 0.0205, "drop": -0.004 },
+        "cheeks": [0.032, 0.026, 0.024],
+        "ears": 1.16,
+        "chin": [0.038, 0.032, 0.028],
+        "brow": 0.016
+      },
+      "features": {
+        "eye": [0.0255, 0.0245],
+        "iris": "#5b7fa6",
+        "brow": { "w": 0.051, "thick": 0.0142, "y": 0.052, "color": "#4a3020", "dark": 0.85 },
+        "wrinkles": true,
+        "ageSpots": 0.35,
+        "mouthY": -0.069,
+        "mouthW": 0.073,
+        "stubble": 0.12,
+        "eyeX": 0.051,
+        "socket": 0.06,
+        "socketSize": 0.93,
+        "lidShade": 0.05,
+        "bag": 0.0014
+      }
+    },
+    {
+      "blush": 0.95,
+      "deepest": 0.84,
+      "head": {
+        "r": [0.126, 0.138, 0.14],
+        "jaw": [0.121, 0.106, 0.09],
+        "nose": { "len": 0.018, "r": 0.0205, "drop": 0.004 },
+        "cheeks": [0.052, 0.042, 0.043],
+        "ears": 0.92,
+        "chin": [0.05, 0.032, 0.026],
+        "brow": 0.011
+      },
+      "features": {
+        "eye": [0.0255, 0.0275],
+        "iris": "#7a5a30",
+        "brow": { "w": 0.046, "thick": 0.0108, "y": 0.056, "color": "#4a3020", "dark": 0.8 },
+        "freckles": 0.75,
+        "mouthY": -0.067,
+        "mouthW": 0.075,
+        "eyeX": 0.051,
+        "socket": 0.02,
+        "socketSize": 0.93,
+        "lidShade": 0.03,
+        "bag": 0.0002
+      }
     }
   ],
-  "hairs": ["kurz", "locken", "bob", "zopf", "tolle"],
-  "outfits": ["trikot", "hoodie", "college"],
-  "accessories": ["brille", "kappe", "schal"],
+  "hairs": ["kurz", "locken", "bob", "zopf", "tolle", "dutt", "undercut", "rasta", "wellen"],
+  "outfits": ["trikot", "hoodie", "college", "flanell", "jeansjacke", "latzhose"],
+  "accessories": ["brille", "kappe", "schal", "strickmuetze", "sonnenbrille", "kopfhoerer"],
   "maps": { "kopf": 512, "haar": 512, "outfit": 768, "zubehoer": 256 },
   "preview": {
     "skin": "#d9a07a", "hair": "#4a3020", "shirt": "#2f7f79", "vest": "#ece6d8", "trousers": "#33405c", "shoes": "#e6e0d2",

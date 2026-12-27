@@ -120,7 +120,7 @@ describe('Eigener Arm', () => {
     }
   });
 
-  it.each(['arm', 'arm-trikot', 'arm-college'])('%s: beim Öffnen und Ballen bleibt keine Haut zwischen den Fingern hängen', async (file) => {
+  it.each(['arm', 'arm-trikot', 'arm-college', 'arm-flanell', 'arm-jeans', 'arm-shirt'])('%s: beim Öffnen und Ballen bleibt keine Haut zwischen den Fingern hängen', async (file) => {
     const data = readFileSync(`public/assets/characters/${file}.glb`);
     const gltf = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
     let skin!: THREE.SkinnedMesh;

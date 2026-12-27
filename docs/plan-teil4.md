@@ -122,7 +122,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 
 ## Block 4: Neue Leute
 
-### K. Figurenwerkstatt verbessern
+### ✅ K. Figurenwerkstatt verbessern
 1. Mehr Vielfalt in `tools/characters`: neue Frisuren, Bärte, Hüte, Jacken, Körperformen, Altersfalten.
 2. Feinere Stoffe und Haut beim Backen, bessere Kleiderfalten.
 3. Neue Bewegungen im gemeinsamen Skelett: Faust, Kopfschütteln, Handtuch, Zuprosten, Einmarsch, Klatschen. `clips.glb` bleibt unter 600 KB.
@@ -140,6 +140,17 @@ Paul, Jule, Uwe, Jörg, Gerda und Ronny sind heute umgefärbte Kopien. Jede Pers
 6. **Viktor Kron**, amtierender Champion und Endgegner im Palast.
 
 Dazu Nebenfiguren aus vorhandenen Teilen, etwa Reporter und Schiedsrichter. Je Modell unter 900 KB, geladen erst bei Bedarf.
+
+### M2. „Wohin?“ wird ein gezeichneter Lageplan (Wunsch von John)
+Heute ist „Wohin?“ in der begehbaren Bar eine graue Liste aus Knöpfen. Der Platz vor den neuen Orten ist Absicht: Jeder neue Ort bekommt seinen Plan dann gleich mit.
+
+1. **Der Raum von oben:** In Blender gerendert aus dem echten Raummodell, als kleines Puppenhaus ohne Decke, auf einem Holzbrett mit Messingrahmen. Ein Bild je Ort, unter 120 KB, geladen beim ersten Öffnen.
+2. **Orte als Messingnadeln** mit den vorhandenen Blender-Zeichen, genau dort, wo das Ding steht (`BAR_PLACES`, `HALL_PLACES`, `ARCADE_PLACES`). Antippen hebt die Nadel an und zeigt Name, einen Satz und „Hingehen“.
+3. **Gäste als kleine runde Porträts** an ihrem wirklichen Platz. Wer etwas von dir will, hat die Marke dabei (Auftrag, Ligaspiel, Turnier).
+4. **Du bist auch drauf:** eigenes Gesicht mit Blickrichtung. Beim Wählen läuft eine Kreidelinie den echten Weg entlang (`floor.ts`), dann geht die Figur los.
+5. **Stadtplan:** Eine zweite Seite zeigt Kneipe, Spielhalle und Stadthalle als gemalte Häuser bei Nacht, später Palast, Hafen und Festzelt. Was noch zu ist, steht im Nebel und sagt, wann es aufgeht.
+6. **Hoch, quer, Desktop:** hoch der Plan oben und die Auswahl darunter, quer und am Desktop nebeneinander. Tippflächen mindestens 44 px, eng stehende Nadeln rücken auseinander.
+7. **Tastatur und Vorlesen** behalten die Liste mit denselben Namen, „Weniger Bewegung“ zeigt die Linie sofort.
 
 ---
 

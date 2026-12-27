@@ -20,6 +20,38 @@ def rot_gl(r):
     return FLIP @ r @ FLIP.T
 
 
+#: So weit darf ein Knochen beim Überblenden vom gerechneten Bild abweichen, dazu die Hüfte in Metern.
+DRIFT = np.radians(0.55)
+DRIFT_M = 0.0007
+
+
+def needed(frames, step, longest=8):
+    """Bilder, auf die es ankommt. Dazwischen blendet das Spiel über, ohne dass man es sieht."""
+    last = len(frames) - 1
+    bones = [b for b in frames[0][0] if not b.startswith(("lid", "eye", "brow"))]
+    turn = np.array([[f[0][b] for b in bones] for f in frames])
+    shift = np.array([f[1] for f in frames])
+    limit = np.cos(DRIFT) * 2 + 1
+
+    def fits(a, b):
+        for i in range(a + 1, b):
+            t = (i - a) / (b - a)
+            m = turn[a] * (1 - t) + turn[b] * t
+            m = m / np.linalg.norm(m, axis=1, keepdims=True)
+            if np.einsum("nij,nij->n", m, turn[i]).min() < limit or np.abs(shift[a] * (1 - t) + shift[b] * t - shift[i]).max() > DRIFT_M:
+                return False
+        return True
+
+    keep = [0]
+    while keep[-1] < last:
+        a = keep[-1]
+        b = min(a + step, last)
+        while b < min(a + max(longest, step), last) and fits(a, b + 1):
+            b += 1
+        keep.append(b)
+    return keep
+
+
 class Glb:
     def __init__(self):
         self.json = {"asset": {"version": "2.0", "generator": "dart-strike"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "accessors": [], "bufferViews": []}
@@ -122,10 +154,7 @@ class Glb:
         still_view = self.view(b"")
         zero = self.accessor(np.zeros(1, np.float32), "SCALAR", minmax=True)
         for name, frames in clips.items():
-            step = step_for(name)
-            keep = list(range(0, len(frames), step))
-            if keep[-1] != len(frames) - 1:
-                keep.append(len(frames) - 1)
+            keep = needed(frames, step_for(name))
             times = np.array(keep, np.float32) / FPS
             time_acc = self.accessor(times, "SCALAR", minmax=True)
             tracks, order = [], []

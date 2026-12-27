@@ -670,6 +670,51 @@ CLIPS.update({
         {"head": vec(10 + 1.5 * np.sin(i * np.pi / 4), 0, 4), "chest": vec(3, 0, 1.5 * np.cos(i * np.pi / 2))})) for i in range(9)], loop=True),
 })
 
+
+
+def toast(base, still):
+    """Zuprosten: Glas heben, dem anderen zunicken, wieder absetzen."""
+    h, c = base["head"], base["chest"]
+    high = grip((-0.12, -0.46, 1.2), (0, -0.08, 1), (0.5, -0.86, 0), (-0.8, 0.4, -0.8))
+    return clip(62, [
+        (0, merged(base, still)),
+        (13, merged(arm("R", **grip((-0.13, -0.44, 1.17), (0, -0.05, 1), (0.5, -0.86, 0), (-0.8, 0.4, -0.8))), {"head": h + vec(-4, 0, 3), "chest": c + vec(2, 0, 2), "clavR": np.array([4.0, 5])})),
+        (19, merged(arm("R", **high), {"head": h + vec(7, 0, 3)})),
+        (30, {"head": h + vec(-3, 0, 2)}),
+        (40, arm("R", **high)),
+        (61, merged(base, still)),
+    ], spring=0.15)
+
+
+TOWEL = dict(d=(0.1, -0.35, 0.95), n=(0.35, 0.9, 0.2), e=(-1, 0.1, -0.6), curl="fist")
+CLIPS.update({
+    "toast": toast(merged(STAND, {"shift": vec(0.016, 0, -0.01), "hips": vec(0, 1.5, 0)}), HOLD_STILL),
+    "sitToast": toast(merged(STAND, SEATED), SIT_STILL),
+    # Beide Enden greifen und den Nacken trocken reiben.
+    "towel": clip(66, [
+        (0, STAND),
+        (11, merged(both(p=(-0.105, -0.225, 1.17), **TOWEL), {"head": vec(4, 0, 0)})),
+        (20, merged(arm("R", p=(-0.105, -0.235, 1.11), **TOWEL), arm("L", p=(-0.105, -0.215, 1.23), **TOWEL), {"head": vec(6, 7, -4), "chest": vec(2, 0, -3)})),
+        (30, merged(arm("R", p=(-0.105, -0.215, 1.23), **TOWEL), arm("L", p=(-0.105, -0.235, 1.11), **TOWEL), {"head": vec(6, -7, 4), "chest": vec(2, 0, 3)})),
+        (40, merged(arm("R", p=(-0.105, -0.235, 1.11), **TOWEL), arm("L", p=(-0.105, -0.215, 1.23), **TOWEL), {"head": vec(6, 7, -4), "chest": vec(2, 0, -3)})),
+        (50, merged(both(p=(-0.105, -0.225, 1.17), **TOWEL), {"head": vec(-3, 0, 0), "chest": vec(-1, 0, 0)})),
+        (65, STAND),
+    ], spring=0.15),
+})
+
+
+def march(frames, stride):
+    """Einmarsch: gehen und dabei mit der linken Hand ins Publikum winken."""
+    gait = walk(frames, stride)
+    keys = []
+    for i, pose in gait["keys"]:
+        w = 4 * np.pi * i / frames
+        keys.append((i, merged(pose, arm("L", p=(-0.35 - 0.045 * np.sin(w), -0.12, 1.51), d=(-0.12 - 0.24 * np.sin(w), -0.1, 1), n=(0.15, -1, 0), e=(-1, 0.3, -0.5), curl="open"), {"clavL": np.array([5.0, 0]), "head": pose["head"] + vec(-4, 0, -5)})))
+    return {**gait, "keys": keys}
+
+
+CLIPS["march"] = march(30, STRIDE)
+
 CHANNELS = [k for k in merged(STAND, STANCE) if k != "space"]
 
 

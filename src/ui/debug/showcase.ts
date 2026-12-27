@@ -135,7 +135,7 @@ export const openShowcase = async (root: HTMLElement): Promise<void> => {
     next.object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const geometry = child.geometry as THREE.BufferGeometry;
-        triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+        triangles += (geometry.index?.count ?? geometry.attributes.position?.count ?? 0) / 3;
         meshes += 1;
       }
     });

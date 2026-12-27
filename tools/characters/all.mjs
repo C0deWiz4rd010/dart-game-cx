@@ -13,7 +13,7 @@ const avatar = [
   ...outfits.map((_, i) => `avatar-outfit-${i}`),
   ...accessories.map((_, i) => `avatar-zubehoer-${i}`)
 ];
-all.push('arm', 'arm-trikot', 'arm-college', ...avatar);
+all.push('arm', 'arm-trikot', 'arm-college', 'arm-flanell', 'arm-jeans', 'arm-shirt', ...avatar);
 const args = process.argv.slice(2);
 const names = args.filter((a) => !a.startsWith('--')).flatMap((name) => (name === 'avatar' ? avatar : [name]));
 const flags = args.filter((a) => a.startsWith('--') && a !== '--clips');

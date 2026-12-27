@@ -6,7 +6,7 @@ const FADE_MS = 180;
 /** Von hier an ruht die Figur nach einem einmaligen Clip. */
 const REST: Partial<Record<ClipId, ClipId>> = {
   throwCalm: 'stance', throwHard: 'stance', throwLob: 'stance', reload: 'aim', good: 'idle', c180: 'idle', miss: 'idle', bust: 'idle', intro: 'idle',
-  sitSip: 'sit', sitWave: 'sit', sip: 'hold', wave: 'hold', leanNod: 'lean'
+  sitSip: 'sit', sitWave: 'sit', sitToast: 'sit', sip: 'hold', wave: 'hold', toast: 'hold', leanNod: 'lean'
 };
 
 const STANDING: ReadonlySet<ClipId> = new Set<ClipId>(['idle', 'watch', 'hold']);

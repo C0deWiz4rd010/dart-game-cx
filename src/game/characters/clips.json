@@ -35,6 +35,10 @@
     "wave": {"frames": 60, "loop": false},
     "lean": {"frames": 130, "loop": true},
     "leanNod": {"frames": 40, "loop": false},
-    "polish": {"frames": 48, "loop": true}
+    "polish": {"frames": 48, "loop": true},
+    "toast": {"frames": 62, "loop": false},
+    "sitToast": {"frames": 62, "loop": false},
+    "towel": {"frames": 66, "loop": false},
+    "march": {"frames": 30, "loop": true, "stride": 1.1}
   }
 }

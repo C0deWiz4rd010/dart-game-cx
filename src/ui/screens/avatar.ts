@@ -265,7 +265,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         const outfits = Array.from({ length: AVATAR_COUNTS.outfit }, (_, i) => i).filter(owned);
         const any = (count: number): number => pickOne(Array.from({ length: count }, (_, i) => i));
         const colors = Object.fromEntries((Object.keys(SWATCHES) as ColourKey[]).map((key) => [key, pickOne(SWATCHES[key])])) as AvatarConfig['colors'];
-        set({ head: any(AVATAR_COUNTS.head), hair: any(AVATAR_COUNTS.hair), outfit: pickOne(outfits), accessory: pickOne([null, null, 0, 1, 2]), logo: pickOne([null, ...LOGOS.map(({ id }) => id)]), colors });
+        set({ head: any(AVATAR_COUNTS.head), hair: any(AVATAR_COUNTS.hair), outfit: pickOne(outfits), accessory: pickOne([null, null, ...Array.from({ length: AVATAR_COUNTS.accessory }, (_, i) => i)]), logo: pickOne([null, ...LOGOS.map(({ id }) => id)]), colors });
         stage?.play('good');
         fill();
       }, 'ghost');

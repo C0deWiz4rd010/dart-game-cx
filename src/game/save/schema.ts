@@ -1,4 +1,5 @@
 import { parseAlbum, type AlbumState } from '../album/state';
+import { AVATAR_COUNTS } from '../characters/avatar';
 import { OWN_POSTURES, type OwnPosture } from '../characters/posture';
 import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
@@ -319,10 +320,10 @@ const parseAvatar = (value: unknown): AvatarConfig | null => {
   const colors = asRecord(raw.colors);
   return {
     version: 1,
-    head: Math.round(asNumber(raw.head, 0, 2, 0)),
-    hair: Math.round(asNumber(raw.hair, 0, 4, 0)),
-    outfit: Math.round(asNumber(raw.outfit, 0, 2, 0)),
-    accessory: raw.accessory === null ? null : Math.round(asNumber(raw.accessory, 0, 2, 0)),
+    head: Math.round(asNumber(raw.head, 0, AVATAR_COUNTS.head - 1, 0)),
+    hair: Math.round(asNumber(raw.hair, 0, AVATAR_COUNTS.hair - 1, 0)),
+    outfit: Math.round(asNumber(raw.outfit, 0, AVATAR_COUNTS.outfit - 1, 0)),
+    accessory: raw.accessory === null ? null : Math.round(asNumber(raw.accessory, 0, AVATAR_COUNTS.accessory - 1, 0)),
     colors: {
       skin: asColour(colors.skin, '#d9a07a'),
       hair: asColour(colors.hair, '#4a3020'),

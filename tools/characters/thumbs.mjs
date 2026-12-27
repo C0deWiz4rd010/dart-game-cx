@@ -55,7 +55,7 @@ const render = async () => {
   await each(AVATAR_COUNTS.hair, (i) => shoot(`haar-${i}`, { hair: i }, [1.46, 0.31, 0.6]));
   await each(AVATAR_COUNTS.outfit, (i) => shoot(`outfit-${i}`, { outfit: i }, [1.04, 0.38, 0.35]));
   await shoot('zubehoer-ohne', {}, [1.44, 0.3, 0.35]);
-  await each(AVATAR_COUNTS.accessory, (i) => shoot(`zubehoer-${i}`, { accessory: i }, [i === 2 ? 1.33 : 1.46, i === 2 ? 0.34 : 0.3, 0.35]));
+  await each(AVATAR_COUNTS.accessory, (i) => shoot(`zubehoer-${i}`, { accessory: i }, [i === 2 ? 1.33 : i === 3 ? 1.5 : 1.46, i === 2 || i === 3 ? 0.34 : 0.3, 0.35]));
   return images;
 };
 

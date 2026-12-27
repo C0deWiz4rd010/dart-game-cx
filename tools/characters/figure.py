@@ -5,6 +5,7 @@ import numpy as np
 
 import hand
 from detail import EMBLEMS, bumps, groove, inside_polygon, limit, ring, stitches, total
+from mehr import More
 from sdf import BIG, Field, Prim, ball, cone, euler, plane, unit, vec
 
 #: Augen sind bewusst größer als in echt: Aus zwei Metern Abstand trägt sie das ganze Gesicht.
@@ -47,7 +48,7 @@ def close_hand(spec, rig):
     return hand.Shape(rig.head["hand_R"], axes, spec.get("handScale", 1.0), spec["limbs"]["fore"][1])
 
 
-class Body:
+class Body(More):
     def __init__(self, spec, rig):
         self.s, self.rig = spec, rig
         self.lift = rig.head["hips"][2] - 0.8
@@ -367,6 +368,13 @@ class Body:
             for k in range(3):
                 z = 0.075 + 0.014 * k
                 folds.append(groove([c + (x, -ry * 1.0 * np.sqrt(max(1 - (x / rx) ** 2 - (z / rz) ** 2, 0.05)), z + 0.004 * np.sin(x * 60 + k)) for x in np.linspace(-0.055, 0.055, 7)], 0.0042, 0.0016))
+            for sx in (-1, 1):
+                # Krähenfüße und eine Falte unter dem Wangenknochen
+                o, r = self.eye(sx)
+                for dz in (0.35, 0.0, -0.35):
+                    q = [o + (sx * r * k, -r * 0.42 + r * (k - 1.2) * 0.9, r * dz * (k - 0.6) * 1.5) for k in (1.22, 1.5, 1.72)]
+                    folds.append(groove(q, 0.0034, 0.0011))
+                folds.append(groove([c + (sx * rx * x, -ry * y, z) for x, y, z in ((0.62, 0.8, -0.045), (0.7, 0.66, -0.08), (0.62, 0.62, -0.115))], 0.006, 0.0012))
         if self.s["features"].get("lip"):
             folds.append(self.lips())
 
@@ -393,6 +401,16 @@ class Body:
             if stubble:
                 zone = smooth(-0.045, -0.075, p[:, 2] - c[2]) * smooth(0.03, -0.02, p[:, 1]) * smooth(-0.2, -0.17, p[:, 2] - c[2]) * (1 - lip)
                 out *= 1 - stubble * zone[:, None] * np.array([0.5, 0.42, 0.34])
+            freckles = self.s["features"].get("freckles", 0)
+            if freckles:
+                # Unregelmäßige Punkte auf Nase und Wangen, zum Rand hin weniger
+                dots = np.sin(p[:, 0] * 830 + 3 * np.sin(p[:, 2] * 410)) * np.sin(p[:, 2] * 790 + 3 * np.sin(p[:, 0] * 370))
+                zone = np.exp(-((p[:, 2] - c[2] + 0.052) / 0.026) ** 2) * smooth(-0.03, -0.08, p[:, 1]) * smooth(rx * 0.95, rx * 0.5, np.abs(p[:, 0]))
+                out *= 1 - freckles * (zone * smooth(0.5, 0.72, dots))[:, None] * np.array([0.32, 0.5, 0.58])
+            spots = self.s["features"].get("ageSpots", 0)
+            if spots:
+                blot = np.sin(p[:, 0] * 210 + 2 * np.sin(p[:, 2] * 130)) * np.sin(p[:, 2] * 190 + 2 * np.sin(p[:, 1] * 150))
+                out *= 1 - spots * smooth(0.72, 0.92, blot)[:, None] * np.array([0.2, 0.34, 0.4])
             scalp = self.s["features"].get("scalp", 0)
             if scalp:
                 zone = smooth(0.02, 0.06, p[:, 2] - c[2] + 0.35 * p[:, 1])
@@ -862,7 +880,7 @@ class Body:
         return tint
 
     # -- Oberteile ------------------------------------------------------------
-    def shirt(self, slot, grow, sleeve, hem, neck=0.02, detail=(), tris=1000, tucked=False, fine=None):
+    def shirt(self, slot, grow, sleeve, hem, neck=0.02, detail=(), tris=1000, tucked=False, fine=None, tint=None):
         """sleeve: 0..1 am Oberarm, 1..2 am Unterarm. Ohne `tucked` fällt der Saum über die Hose."""
         prims = self.torso(min(sleeve, 1.0)) + self.skirt()
         clips = [plane(self.at(0, 0, hem), (0, 0, -1), 0.012)]
@@ -879,7 +897,7 @@ class Body:
         nr = self.s["torso"]["neck"]
         clips.append(self.hole(self.at(0, -0.012, 1.31 - neck), nr * 1.18 + 0.004, 0.09))
         spots = self.sleeve_folds() + list(detail)
-        self.add("shirt", slot, Field(prims, grow, clips, self.folds(spots)), 0.005, tris, 0.022, kind=self.kind(slot), fine=total(self.creases(), fine, *seams))
+        self.add("shirt", slot, Field(prims, grow, clips, self.folds(spots)), 0.005, tris, 0.022, tint, kind=self.kind(slot), fine=total(self.creases(), fine, *seams))
 
     def sleeve_end(self, side, sleeve):
         a, b, w = self.j(f"upperArm_{side}"), self.j(f"foreArm_{side}"), self.j(f"hand_{side}")
@@ -996,7 +1014,7 @@ class Body:
             rib = lambda p, a=a, u=u, v=v: 0.0014 * np.sin(np.arctan2((p - a) @ v, (p - a) @ u) * 30)
             self.add(f"cuff_{side}", slot, Field([cone(s, e, r, r * 0.96, f"foreArmTwist_{side}")], 0, [plane(s, -axis, 0.004), plane(e, axis, 0.004)]), 0.0045, tris, 0.03, kind=kind or self.kind(slot, "knit"), fine=rib)
 
-    def jacket(self, slot, hem, sleeve, grow=0.022, gap=0.035, flare=0.11, pads=False, long=False, kind="wool", tris=1500, crease=1.2):
+    def jacket(self, slot, hem, sleeve, grow=0.022, gap=0.035, flare=0.11, pads=False, long=False, kind="wool", tris=1500, crease=1.2, tint=None, fine=None):
         """Offene Jacke. `long` reicht als Mantel über die Oberschenkel."""
         prims = self.torso(1.0) + self.skirt(0.018 if long else 0.0)
         clips = [plane(self.at(0, 0, hem), (0, 0, -1), 0.012), self.hole(self.at(0, 0.0, 1.28), self.s["torso"]["neck"] * 1.4, 0.1)]
@@ -1021,7 +1039,7 @@ class Body:
             seams.append(groove(line, 0.006, 0.0035))
             seams.append(groove([q + (0, 0, -0.018) for q in line], 0.004, 0.002))
         seams.append(groove([self.at(0, t, z) for t, z in ((self.s["torso"]["chest"][1] + grow, 1.24), (self.s["torso"]["waist"][1] + grow, 0.98), (self.s["torso"]["hips"][1] + grow, 0.86))], 0.004, 0.002))
-        self.add("jacket", slot, Field(prims, grow, clips, self.folds(self.sleeve_folds())), 0.005, tris, 0.022, kind=kind, fine=total(self.creases(crease), edge, *seams))
+        self.add("jacket", slot, Field(prims, grow, clips, self.folds(self.sleeve_folds())), 0.005, tris, 0.022, tint, kind=kind, fine=total(self.creases(crease), edge, fine, *seams))
         return shell
 
     def lapels(self, slot, grow, spots, kind="wool"):
