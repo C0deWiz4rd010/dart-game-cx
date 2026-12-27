@@ -80,7 +80,7 @@ Die Hilfe im Match erklärt zuerst das laufende Spiel: Ziel, Zählweise, Schluss
 
 ## Block 3: Druck und Nerven
 
-### G. Der Puls (Regeln)
+### ✅ G. Der Puls (Regeln)
 Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. Fortsetzen und Vorspulen ergeben immer dasselbe.
 
 | Quelle | Druck (Startwerte, werden gemessen) |

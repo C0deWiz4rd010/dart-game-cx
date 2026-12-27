@@ -56,6 +56,8 @@ export interface RpgState {
   faults?: Faults;
   /** Angelegtes und Gezeigtes. */
   wear?: Wear;
+  /** Legs, die man unter großem Druck zugemacht hat. */
+  iced?: number;
   /** Stand bei der letzten Feier. Daran sieht man, was seitdem besser geworden ist. */
   handed?: Handed;
 }
@@ -131,6 +133,7 @@ export const parseRpg = (value: unknown): RpgState => {
     ...(style && { style }),
     ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) }),
     ...(raw.wear !== undefined && { wear: parseWear(raw.wear) }),
+    ...(raw.iced !== undefined && { iced: Math.round(asNumber(raw.iced, 1e6)) }),
     ...(raw.handed !== undefined && { handed: parseHanded(raw.handed) })
   };
 };

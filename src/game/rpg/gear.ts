@@ -4,7 +4,7 @@ import type { Field } from '../rules/board';
 import type { SaveV2 } from '../save/schema';
 import type { DartStats } from '../throw/dartStats';
 import { PART_SHIFT, partsOf, type Parts } from './parts';
-import { rpgOf, skillLevels, styleOf } from './player';
+import { playerLevel, rpgOf, skillLevels, styleOf } from './player';
 import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, TRAIT_UP_LEVEL, polishPoints, setLevel } from './setLevel';
 import { STYLE_IDS, type StyleId } from './style';
 import { STAT_IDS, TRAIT_IDS, emptyGear, type FinishId, type RpgState, type SetGear, type SkillId, type StatId, type TraitId } from './state';
@@ -20,6 +20,8 @@ export interface Gear {
   nerve: number;
   stamina: number;
   trait: TraitId | null;
+  /** Bühnenerfahrung, 0 bis 1. Fehlt in älteren Ständen. */
+  cool?: number;
   /** Ab Set-Stufe 9 wirkt die Eigenart stärker. */
   traitUp?: true;
   /** Spielstil, ab Spielerstufe 5. */
@@ -80,6 +82,13 @@ export const totals = (sources: Record<StatId, StatSource>): Record<StatId, numb
 export const trialGear = (save: SaveV2, setId: string, parts: Parts): Gear =>
   ownGear({ ...save, owner: { ...save.owner, dart: { ...save.owner.dart, barrelId: setId } }, rpg: withGear(save, setId, { parts }) });
 
+/** Bühnenerfahrung: Spielerstufe, gewonnene Turniere und Treffer, als es heiß wurde. */
+export const coolOf = (save: Pick<SaveV2, 'rpg' | 'stats' | 'career'>): number => {
+  const rpg = rpgOf(save);
+  const part = (have: number, goal: number): number => Math.min(have / goal, 1);
+  return Math.round(100 * (0.5 * part(playerLevel(rpg).level - 1, 24) + 0.3 * part(save.career.cupsWon, 3) + 0.2 * part(rpg.iced ?? 0, 10))) / 100;
+};
+
 /** Ausrüstung des Besitzers für ein Match. */
 export const ownGear = (save: SaveV2): Gear => {
   const style = styleOf(rpgOf(save));
@@ -92,6 +101,7 @@ export const ownGear = (save: SaveV2): Gear => {
     stats: { ...set.stats, ...Object.fromEntries(STAT_IDS.map((id) => [id, sources[id].total])) },
     nerve: skills.nerven,
     stamina: skills.ausdauer,
+    ...(coolOf(save) > 0 && { cool: coolOf(save) }),
     trait: level >= TRAIT_LEVEL ? gearFor(save, set.id).trait : null,
     ...(level >= TRAIT_UP_LEVEL && { traitUp: true as const }),
     ...(style && { style })
@@ -115,6 +125,7 @@ export const isGear = (value: unknown): value is Gear => {
     within(stats.weightG, 10, 40) &&
     within(raw.nerve, 0, 6) &&
     within(raw.stamina, 0, 6) &&
+    (raw.cool === undefined || within(raw.cool, 0, 1)) &&
     (raw.trait === null || TRAIT_IDS.includes(raw.trait as TraitId)) &&
     (raw.traitUp === undefined || raw.traitUp === true) &&
     (raw.style === undefined || STYLE_IDS.includes(raw.style as StyleId))

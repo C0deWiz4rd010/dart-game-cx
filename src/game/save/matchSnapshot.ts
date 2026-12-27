@@ -2,6 +2,7 @@ import { isCupId } from '../career/career';
 import { isPractice } from '../ai/practice';
 import { isFeudId } from '../career/feud';
 import { isSeasonId } from '../career/season';
+import { isPulse } from '../flow/pressure';
 import { engineFor } from '../flow/matchSetup';
 import { MAX_SEATS, type MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
@@ -45,7 +46,8 @@ export const parseMatch = (value: unknown): MatchState | null => {
     (raw.visitDarts as unknown[]).length <= 3 &&
     isCount(raw.unitsToWin) &&
     (raw.playoff === undefined || isPlayoff(raw.playoff, n)) &&
-    (raw.spark === undefined || isSpark(raw.spark));
+    (raw.spark === undefined || isSpark(raw.spark)) &&
+    (raw.pulse === undefined || isPulse(raw.pulse, n));
   if (!valid) return null;
   try {
     const fresh = asRecord(engineFor(format.mode as never).init(format as never, n, 0));

@@ -78,6 +78,8 @@ export interface SettingsV2 {
   lookSpeed?: number;
   /** Meistersterne neben den Zahlen der Scheibe. Fehlt, solange sie an sind. */
   stars?: false;
+  /** Druck bei großen Matches. Fehlt, solange er an ist. */
+  pressure?: false;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
   pixels?: boolean;
 }
@@ -407,6 +409,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...(settings.flipY === true && { flipY: true }),
       ...(settings.lookSpeed !== undefined && { lookSpeed: asNumber(settings.lookSpeed, 0.5, 2, 1) }),
       ...(settings.stars === false && { stars: false as const }),
+      ...(settings.pressure === false && { pressure: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },
     tutorialVersion: ([0, 1, 2] as const).find((v) => v === raw.tutorialVersion) ?? 0,

@@ -1,5 +1,6 @@
 import { guardTaps } from '../tapGuard';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
+import { BreathButton } from './breathButton';
 import { SparkButton } from './sparkButton';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
@@ -125,6 +126,7 @@ export class Hud {
   private readonly hit: HTMLElement;
   private readonly knack: HTMLElement;
   private readonly spark: SparkButton;
+  readonly breath: BreathButton;
   private readonly quests: QuestSlip;
   private readonly deeds: DeedSlip;
   private knackName: string | null = null;
@@ -134,7 +136,7 @@ export class Hud {
   private cardKey: string | null = null;
   private readonly onNewCard: () => void;
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -201,10 +203,14 @@ export class Hud {
       this.stage.focus({ preventScroll: true });
       onSpark();
     });
-    this.bank.after(this.spark.el);
+    this.breath = new BreathButton(() => {
+      this.stage.focus({ preventScroll: true });
+      onBreath();
+    });
+    this.bank.after(this.spark.el, this.breath.el);
     this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
     this.deeds = new DeedSlip(onDeed);
-    this.spark.el.after(this.quests.tab, this.quests.panel, this.deeds.el);
+    this.breath.el.after(this.quests.tab, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
     // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
     this.stage.addEventListener('pointerdown', () => {

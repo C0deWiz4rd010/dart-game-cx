@@ -18,6 +18,8 @@ export interface ThrowInputPort {
   /** Taste S: Punkte der Aufnahme sichern. */
   onBank(): void;
   onSpark(): void;
+  /** Taste zum Luftholen, gedrückt oder losgelassen. */
+  onBreath(down: boolean): void;
   onAbort(reason: 'early' | 'cancel'): void;
 }
 
@@ -250,6 +252,10 @@ export class ThrowInput {
       this.port.onSpark();
       return true;
     }
+    if (event.key.toLowerCase() === 'e') {
+      if (!event.repeat) this.port.onBreath(true);
+      return true;
+    }
     if (!this.keyboard.keydown(event.key, event.shiftKey, event.repeat, event.timeStamp)) return false;
     this.hover = null;
     this.device = 'key';
@@ -259,6 +265,7 @@ export class ThrowInput {
   private keyUp(event: KeyboardEvent): boolean {
     this.keyboard.keyup(event.key);
     if (this.grip?.id === event.key) this.grip = null;
+    if (event.key.toLowerCase() === 'e') this.port.onBreath(false);
     if (event.key !== this.throwKey) return false;
     this.throwKey = null;
     this.early = false;

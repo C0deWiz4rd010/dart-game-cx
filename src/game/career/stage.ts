@@ -1,0 +1,34 @@
+import type { SeatConfig } from '../flow/matchFlow';
+import { isTraining } from '../flow/matchSetup';
+import type { MatchFormat, ModeId } from '../flow/modeEngine';
+import { STAGE, type RoundId } from '../flow/pressure';
+import type { CareerState, SaveV2 } from '../save/schema';
+import { venueOf, type CareerMatch } from './career';
+import { CUP_ROUNDS } from './cup';
+import { TO_WIN, feudOf } from './feud';
+import { DAYS, twistAt } from './season';
+
+/** Nur wo gegeneinander auf Punkte oder Marken geworfen wird. An den Automaten geht es um Spaß. */
+const SERIOUS: readonly ModeId[] = ['x01', 'cricket'];
+
+const roundOf = (match: CareerMatch, career: CareerState): RoundId | undefined => {
+  if (match.kind === 'cup') {
+    const left = CUP_ROUNDS.length - 1 - (career.cup?.round ?? 0);
+    return left === 0 ? 'final' : left === 1 ? 'semi' : undefined;
+  }
+  if (match.kind === 'feud') {
+    const { duel } = feudOf(career);
+    return duel && duel.won === TO_WIN - 1 && duel.lost === TO_WIN - 1 ? 'final' : undefined;
+  }
+  const { season } = career;
+  return match.kind === 'season' && season && twistAt(season.no) === 'finale' && season.results.length === DAYS - 1 ? 'final' : undefined;
+};
+
+/** Wie viel an diesem Match hängt. Freies Spiel in der Kneipe wiegt nichts, trotzdem kann ein Matchdart nervös machen. */
+export const pressureFor = ({ career, settings }: Pick<SaveV2, 'career' | 'settings'>, match: CareerMatch | null, { mode }: Pick<MatchFormat, 'mode'>, seats: readonly SeatConfig[]): MatchFormat['pressure'] => {
+  if (settings.pressure === false || seats.length < 2 || isTraining(mode) || !SERIOUS.includes(mode) || seats.some(({ trial, ghost }) => trial || ghost)) return undefined;
+  if (!match) return { stage: STAGE.kneipe };
+  const stage = venueOf(match) === 'halle' ? STAGE.halle : match.kind === 'season' || match.kind === 'feud' || (match.kind === 'ladder' && career.tier !== 'kneipe') ? STAGE.verein : STAGE.kneipe;
+  const round = roundOf(match, career);
+  return { stage, ...(round && { round }) };
+};

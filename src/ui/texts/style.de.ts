@@ -10,7 +10,7 @@ export const styleDe = {
   open: (level: number) => `Stufe ${level}: Bei Lotte im Training kannst du dir jetzt einen Spielstil aussuchen!`,
   key: 'Taste Q',
   list: {
-    ruhepol: { name: 'Ruhepol', trick: 'Durchatmen', text: 'Ein Dart, bei dem die Hand nur halb so stark schwankt.', charge: 'Lädt, wenn du die Hand ruhig hältst.' },
+    ruhepol: { name: 'Ruhepol', trick: 'Ruhige Hand', text: 'Ein Dart, bei dem die Hand nur halb so stark schwankt.', charge: 'Lädt, wenn du die Hand ruhig hältst.' },
     showman: { name: 'Showman', trick: 'Ansage', text: 'Du sagst Triple, Doppel oder Bull an und wirfst genauer. Triffst du, ist der Kniff sofort wieder voll.', charge: 'Lädt mit jedem Triple, Doppel und Bull.' },
     kracher: { name: 'Kracher', trick: 'Vollgas', text: 'Ein schneller Pfeil mit doppelt so viel Zeit zum Loslassen. Dafür streut er etwas mehr.', charge: 'Lädt, wenn du im richtigen Moment loslässt.' },
     rechner: { name: 'Rechner', trick: 'Plan B', text: 'Ein deutlich genauerer Dart auf das Feld, das oben vorgeschlagen wird. Steht dort nichts, gilt er überall.', charge: 'Lädt, wenn du genau das Feld triffst, auf das du zielst.' }

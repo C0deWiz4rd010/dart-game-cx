@@ -300,6 +300,17 @@ def m_aufwaerts():
     flat([(0, 0.3), (0.21, 0.07), (0.085, 0.07), (0.085, -0.12), (-0.085, -0.12), (-0.085, 0.07), (-0.21, 0.07)]), rect(0.34, 0.055, at=(0, -0.2)), rect(0.2, 0.04, at=(0, -0.28))
 
 
+def m_flocke():
+    for k in range(6):
+        a = math.radians(60 * k + 30)
+        across, up = math.cos(a), math.sin(a)
+        line([(0, 0), (across * 0.29, up * 0.29)], 0.02)
+        for s in (-1, 1):
+            b = a + s * math.radians(55)
+            line([(across * 0.16, up * 0.16), (across * 0.16 + math.cos(b) * 0.1, up * 0.16 + math.sin(b) * 0.1)], 0.015)
+    disc(0.05, n=18)
+
+
 WORDS = {"100": 0.33, "180": 0.33, "x10": 0.33, "150": 0.33, "50": 0.42}
 
 

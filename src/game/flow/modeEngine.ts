@@ -4,6 +4,8 @@ import type { SettledThrow } from '../throw/settleLanding';
 import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 
 /** Modi, die es nur am Automaten gibt. */
+import type { RoundId } from './pressure';
+
 export type ArcadeModeId =
   | 'cutthroat' | 'shanghai' | 'split' | 'killer' | 'highscore'
   | 'runner' | 'memory' | 'territory' | 'tictac'
@@ -43,6 +45,8 @@ export interface MatchFormat {
   fair?: true;
   /** Talente des Spielers. Sie geben Zeit oder eine zweite Chance, keine Punkte. */
   perks?: { time?: true; glow?: true; second?: true };
+  /** Druck des Orts und der Runde. Fehlt, wo es um nichts geht oder der Spieler ihn abgeschaltet hat. */
+  pressure?: { stage: number; round?: RoundId };
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

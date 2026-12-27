@@ -5,6 +5,7 @@ import { button, h, rangeField, selectField, toggleField } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { pressureDe } from '../texts/pressure.de';
 import { buzz, canVibrate } from '../../game/systems/haptics';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
@@ -38,6 +39,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         selectField(t.handedness, t.hands, player.handedness, (value) => app.change((save) => void (save[who].handedness = value as typeof player.handedness))),
         rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
+        toggleField(pressureDe.option, settings.pressure !== false, (value) => app.change((save) => void (value ? delete save.settings.pressure : (save.settings.pressure = false)))),
         h('h2', {}, t.looking),
         rangeField(t.lookSpeed, { min: 0.5, max: 2, step: 0.1 }, settings.lookSpeed ?? 1, set('lookSpeed')),
         toggleField(t.flipX, settings.flipX === true, set('flipX')),

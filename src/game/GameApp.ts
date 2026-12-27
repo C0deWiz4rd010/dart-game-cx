@@ -147,6 +147,9 @@ import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { STYLE_LEVEL, boostOf, fitsStyle, withBoost, type Boost } from './rpg/style';
 import { planField } from './flow/rest';
 import { styleAt } from './flow/spark';
+import { HOT, canBreathe, feltBy, loadOf, underPressure } from './flow/pressure';
+import { pressureFor } from './career/stage';
+import { pressureDe } from '../ui/texts/pressure.de';
 import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
@@ -445,6 +448,7 @@ export class GameApp {
       onSkip: () => this.skip(),
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
+      onBreath: () => this.breathe(),
       onDeed: () => this.audio.play('errand'),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
@@ -511,6 +515,7 @@ export class GameApp {
       onThrow: (aim, holdMs, kind, from) => this.throwDart(aim, holdMs, kind, from),
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
+      onBreath: (down) => this.ui.hud.breath.hold(down),
       canSkip: () => !this.clock.paused && this.ui.hud.isSkippable,
       onSkip: () => this.skip(),
       onAbort: (reason) => {
@@ -568,7 +573,9 @@ export class GameApp {
       ...(hasTalent(rpg, 'nachgluehen') && { glow: true as const }),
       ...(hasTalent(rpg, 'zweiteChance') && { second: true as const })
     };
-    const { perks: _old, ...plain } = format;
+    const { perks: _old, pressure: _was, ...bare } = format;
+    const pressure = pressureFor(this.save, matchOf(this.save, cfg.matchId), format, seats);
+    const plain: MatchFormat = { ...bare, ...(pressure && { pressure }) };
     const alone = seats.filter(({ profile }) => profile !== null).length === 1;
     return { ...cfg, seats, format: alone && !format.fair && Object.keys(perks).length > 0 ? { ...plain, perks } : plain };
   }
@@ -599,7 +606,24 @@ export class GameApp {
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
     const tweak = tweakOf(gear, this.momentAt(match, aim, strain?.finishing ?? this.isFinishing(match)));
-    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(tweak, this.boostAt(match, aim));
+    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(underPressure(tweak, this.feltIn(match)), this.boostAt(match, aim));
+  }
+
+  /** Druck auf den, der hier gerade wirft, 0 bis 1. Wird in jedem Bild gebraucht, darum gemerkt. */
+  private feltIn(match: MatchState): number {
+    const { assist } = this.thrower;
+    if (this.feltMemo?.match !== match || this.feltMemo.assist !== assist) this.feltMemo = { match, assist, felt: match.seats[match.seat].kind === 'human' ? feltBy(match, match.seat, assist) : 0 };
+    return this.feltMemo.felt;
+  }
+
+  private breathe(): void {
+    const { match } = this;
+    if (!match || !canBreathe(match, this.feltIn(match))) return;
+    this.runner?.send({ t: 'breathe' });
+    if (this.match?.pulse?.breathed !== true) return;
+    this.audio.play('whoosh', { gain: 0.35, rate: 0.45 });
+    buzz('land', this.save.settings.vibration);
+    this.syncHud();
   }
 
   /** Der Kniff, falls er scharf ist und zu diesem Ziel passt. */
@@ -613,6 +637,8 @@ export class GameApp {
     const names = [match.spark?.armed ? sparkLabel(match, boardOf(match.format).fieldAt(aim)) : null, this.isKnackOn(match, aim) ? this.knackName : null];
     return names.filter((name) => name !== null).join(' · ') || null;
   }
+
+  private feltMemo: { match: MatchState; assist: AssistId; felt: number } | null = null;
 
   private toggleSpark(): void {
     const armed = this.match?.spark?.armed;
@@ -1613,13 +1639,16 @@ export class GameApp {
   /** Merkt sich für Lottes Rat, woran eigene Würfe scheitern. In den Übungen selbst zählt das nicht. */
   private learnFrom({ settled, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>, { format, seats }: MatchState): void {
     const { breakdown } = settled;
+    // Wie heiß es war, steht im Stand vor dem Dart.
+    const iced = verdict.kind === 'checkout' && this.before !== null && (loadOf(this.before, seat)?.raw ?? 0) >= HOT;
     if (!breakdown || isTraining(format.mode) || seats[seat].profile !== 'owner') return;
     const { finishing, tiredMs } = this.lastTweak;
     this.store.update((save) => {
       const rpg = rpgOf(save);
-      save.rpg = { ...rpg, faults: withFault(rpg.faults, breakdown, { finishing: finishing && verdict.kind !== 'checkout', tired: heldMs(settled) > tiredMs }) };
+      save.rpg = { ...rpg, ...(iced && { iced: (rpg.iced ?? 0) + 1, skills: { ...rpg.skills, nerven: rpg.skills.nerven + 1 } }), faults: withFault(rpg.faults, breakdown, { finishing: finishing && verdict.kind !== 'checkout', tired: heldMs(settled) > tiredMs }) };
       save.grouping = withOffset(save.grouping, offTarget(breakdown), localDay());
     });
+    if (iced) this.ui.hud.flashKnack(pressureDe.iced);
   }
 
   private noteHit({ settled, breakdown }: SettledThrow): void {
@@ -2490,6 +2519,7 @@ export class GameApp {
   private syncHud(): void {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
+    this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
     this.ui.hud.setDart(this.scene.stripPicture(this.dartOf(this.match.seats[this.match.seat].kind === 'bot'), () => this.syncHud()));
     this.ui.hud.setQuests(questsOf(this.save, this.counting));
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');

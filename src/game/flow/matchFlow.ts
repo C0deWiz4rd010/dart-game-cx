@@ -10,6 +10,7 @@ import type { Parts } from '../rpg/parts';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
+import { firstPulse, pulseAfterDart, pulseAfterVisit, withBreath, type Pulse } from './pressure';
 import { firstSpark, sparkStep, styleAt } from './spark';
 
 /** Platz ab 0, höchstens `MAX_SEATS`. */
@@ -114,6 +115,8 @@ export interface MatchState<S = unknown> {
   playoff?: Playoff;
   /** Ladung für den Kniff, wenn jemand am Tisch einen Spielstil hat. */
   spark?: Spark;
+  /** Druck je Platz, siehe `pressure.ts`. */
+  pulse?: Pulse;
 }
 
 /**
@@ -131,6 +134,8 @@ export type FlowEvent =
   | { t: 'bank' }
   /** Kniff für den nächsten Dart scharf machen oder wieder zurücknehmen. */
   | { t: 'spark' }
+  /** Einmal je Aufnahme durchatmen. */
+  | { t: 'breathe' }
   | { t: 'landed'; throwId: number }
   | { t: 'pause' }
   | { t: 'resume' }
@@ -240,7 +245,8 @@ export const createMatch = (cfg: MatchConfig, deps: FlowDeps): MatchState => ({
   mode: unitMode(deps.engine, cfg, 0),
   stats: cfg.seats.map(() => ({ darts: 0, points: 0, busts: 0, bounces: 0, visits: 0 })),
   winner: null,
-  ...(firstSpark(cfg) && { spark: firstSpark(cfg) })
+  ...(firstSpark(cfg) && { spark: firstSpark(cfg) }),
+  ...(firstPulse(cfg) && { pulse: firstPulse(cfg) })
 });
 
 const enter = (state: MatchState, phase: Phase, effects: FlowEffect[]): FlowStep => ({
@@ -283,7 +289,8 @@ const openVisit = (state: MatchState, seat: Seat, deps: FlowDeps): FlowStep => {
     visitDarts: [],
     stuck: [],
     outcome: null,
-    mode: state.playoff ? state.mode : deps.engine.beginVisit(state.mode, seat)
+    mode: state.playoff ? state.mode : deps.engine.beginVisit(state.mode, seat),
+    ...(state.pulse && { pulse: { ...state.pulse, breathed: false } })
   };
   return handover ? enter(open, 'handover', effects) : beginDart(open, deps, effects);
 };
@@ -351,6 +358,7 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   const scored: MatchState = {
     ...withResult(state, result),
     ...(kniff && { spark: kniff.spark }),
+    ...(state.pulse && { pulse: pulseAfterDart(state.pulse, seat, result.verdict, result.couldFinish ?? false) }),
     pending: null,
     visitDarts: [...state.visitDarts, dart],
     stuck: settled.settled.kind === 'stuck' ? [...state.stuck, settled.settled.point] : state.stuck,
@@ -393,10 +401,11 @@ const follow = (state: MatchState, deps: FlowDeps, effects: FlowEffect[]): FlowS
 
   const bust = outcome.verdict.kind === 'bust';
   const thrown = visitDarts.length > 0;
-  const closed: MatchState = thrown ? { ...state, stats: addStats(state, { visits: 1 }) } : state;
-  const all: FlowEffect[] = thrown
-    ? [...effects, { t: 'visitClosed', seat, score: bust ? 0 : (outcome.visitPoints ?? sum(visitDarts)), bust }]
-    : effects;
+  const score = bust ? 0 : (outcome.visitPoints ?? sum(visitDarts));
+  // Punkte anderer Modi sagen nichts über eine starke Aufnahme.
+  const pulse = state.pulse && pulseAfterVisit(state.pulse, seat, state.format.mode === 'x01' ? score : 0, unitWonBy === seat);
+  const closed: MatchState = thrown ? { ...state, stats: addStats(state, { visits: 1 }), ...(pulse && { pulse }) } : state;
+  const all: FlowEffect[] = thrown ? [...effects, { t: 'visitClosed', seat, score, bust }] : effects;
   if (sessionOver && tied && tied.length > 1) return startPlayoff(closed, tied, all);
   return ends ? endUnit(closed, unitWonBy, sessionOver, all) : enter(closed, 'visitEnd', all);
 };
@@ -498,6 +507,8 @@ export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowSt
       return phase === 'aiming' && !state.holding && !state.playoff ? (bank(state, deps, []) ?? ignored) : ignored;
     case 'spark':
       return phase === 'aiming' && !state.holding && state.spark && styleAt(state) ? { state: { ...state, spark: toggleSpark(state.spark) }, effects: [] } : ignored;
+    case 'breathe':
+      return phase === 'aiming' && !state.holding && state.pulse && !state.pulse.breathed ? { state: { ...state, pulse: withBreath(state.pulse, state.seat) }, effects: [] } : ignored;
     case 'landed':
       return phase === 'flight' && ev.throwId === state.throwId ? land(state, deps) : ignored;
     case 'pause':

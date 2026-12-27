@@ -2039,3 +2039,58 @@
   .deed { margin-bottom: 0.5rem; }
   .deed__paper { padding: 0.6rem 0.9rem; }
 }
+
+/* --- Durchatmen ---------------------------------------------------------------------------------- */
+@property --air {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.breath {
+  --air: 0;
+  position: relative;
+  z-index: 1;
+  grid-area: stage;
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 0 0.8rem 0.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #173643 79%, transparent 80%), conic-gradient(#9fdcf0 calc(var(--air) * 1turn), rgba(8, 20, 15, 0.8) 0);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #d5eef7;
+  font-size: 0.66rem;
+  line-height: 1.1;
+  touch-action: none;
+  transition: --air 0.2s;
+}
+
+.breath[hidden] { display: none; }
+.breath .icon { width: 26px; height: 26px; }
+.breath small { opacity: 0.75; font-size: 0.6rem; }
+.breath--held { --air: 1; transition: --air var(--breath) linear; }
+.spark:not([hidden]) + .breath { margin-bottom: calc(0.8rem + 88px); }
+.shell[data-handedness='left'] .breath { justify-self: end; margin-right: 0.8rem; margin-left: 0; }
+
+/* Auf ganz kleinen Handys stünde er über den Zahlen, oben in der Ecke ist Platz. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .spark + .breath,
+  .spark:not([hidden]) + .breath {
+    align-self: start;
+    justify-self: end;
+    width: 64px;
+    height: 64px;
+    margin: 0.4rem 0.4rem 0 0;
+    font-size: 0.55rem;
+  }
+  .breath .icon { width: 20px; height: 20px; }
+  .breath small { font-size: 0.52rem; }
+  .shell[data-handedness='left'] .spark + .breath { justify-self: start; margin: 0.4rem 0 0 0.4rem; }
+}

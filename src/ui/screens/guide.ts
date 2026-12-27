@@ -4,6 +4,7 @@ import type { SaveV2 } from '../../game/save/schema';
 import { h } from '../dom';
 import { picture, type PictureId } from '../picture';
 import { de } from '../strings.de';
+import { pressureDe } from '../texts/pressure.de';
 import { fieldsDe } from '../texts/fields.de';
 import { guideDe } from '../texts/guide.de';
 import { trainingDe } from '../texts/training.de';
@@ -69,6 +70,11 @@ export const starGuide = (save: SaveV2): HTMLElement => {
         : h('p', {}, t.none),
       h('p', {}, t.where))
   );
+};
+
+export const nerveGuide = (): HTMLElement => {
+  const { title, text, breathe, tough, fair } = pressureDe.help;
+  return h('details', { class: 'guide' }, h('summary', {}, picture('letzter'), h('strong', {}, title)), h('div', { class: 'guide__body' }, ...[text, breathe, tough, fair].map((line) => h('p', {}, line))));
 };
 
 export const boardGuide = (): HTMLElement =>

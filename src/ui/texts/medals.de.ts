@@ -41,7 +41,8 @@ const list: Record<string, Entry> = {
   sparfuchs: ['Sparfuchs', 'Du hattest 2.000 Münzen auf einmal', 'Sparfuchs'],
   treu: ['Treue Seele', 'Du hast 5.000 Darts mit demselben Set geworfen', 'Treue Seele'],
   stehauf: ['Stehauf', 'Du hast nach fünf Niederlagen doch noch gewonnen', 'Stehaufmännchen'],
-  scheibenmeister: ['Scheibenmeister', 'Bring alle zwanzig Zahlen und das Bull auf Gold', 'Scheibenmeister']
+  scheibenmeister: ['Scheibenmeister', 'Bring alle zwanzig Zahlen und das Bull auf Gold', 'Scheibenmeister'],
+  eiskalt: ['Eiskalt', 'Mach zehnmal ein Leg unter großem Druck aus', 'Eiskalt']
 };
 
 /** Mehr verrät ein geheimer Orden vorher nicht. */
