@@ -7,6 +7,7 @@ import './styles/wide.css';
 import './styles/shop.css';
 import './styles/bench.css';
 import './styles/notes.css';
+import './styles/guide.css';
 import './styles/touch.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';

@@ -3,6 +3,7 @@ import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { MatchState } from '../game/flow/matchFlow';
+import type { MatchFormat } from '../game/flow/modeEngine';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
 import type { BoardId, Field } from '../game/rules/board';
 import type { Pixel } from '../game/bar/TapGesture';
@@ -29,6 +30,8 @@ export interface AppPort {
   learn(): void;
   /** Startet ein Match aus `openMatches`. */
   playCareer(matchId: string): void;
+  /** Format des laufenden Matches, `null` im Menü. */
+  playing(): MatchFormat | null;
   /** Startet einen Schritt der Arcade-Liga, Kennung aus `career/league.ts`. */
   playLeague(stepId: string): void;
   /** Startet den Automaten der Woche. */

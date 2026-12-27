@@ -320,6 +320,7 @@ export class GameApp {
         return app.save;
       },
       change: (edit) => this.change(edit),
+      playing: () => this.match?.format ?? null,
       play: (request) => void this.unlessOpen(() => this.withRival(request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
       learn: () => this.learn(),
       playCareer: (matchId) => {

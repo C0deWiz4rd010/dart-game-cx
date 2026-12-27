@@ -88,7 +88,7 @@ interface Step {
 }
 
 /** Was eine Zahl für Bronze, Silber und Gold braucht. */
-const STEPS: readonly Step[] = [{ task: 'hits', goal: 10 }, { task: 'triples', goal: 5 }, { task: 'doubles', goal: 3 }];
+export const STAR_STEPS: readonly Step[] = [{ task: 'hits', goal: 10 }, { task: 'triples', goal: 5 }, { task: 'doubles', goal: 3 }];
 /** Das Bull hat kein Triple. */
 const BULL_STEPS: readonly Step[] = [{ task: 'hits', goal: 10 }, { task: 'bulls', goal: 5 }, { task: 'bulls', goal: 15 }];
 
@@ -114,7 +114,7 @@ export interface Mastery {
 
 /** Jede Stufe setzt die vorige voraus. */
 export const masteryOf = (stats: FieldStats, number: number): Mastery => {
-  const steps = number === 25 ? BULL_STEPS : STEPS;
+  const steps = number === 25 ? BULL_STEPS : STAR_STEPS;
   const open = steps.findIndex(({ task, goal }) => countOf(stats, number, task) < goal);
   if (open < 0) return { rank: 3, next: null };
   const { task, goal } = steps[open];

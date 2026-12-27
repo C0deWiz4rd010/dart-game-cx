@@ -59,7 +59,7 @@ Beim Spielen auf dem Handy kamen viele Punkte zusammen: mehr Orte, Gegner, Perso
 5. Vorher und nachher nebeneinander, Probewurf mit einem Fingertipp.
 6. Dateien: `workshop.ts` und `bench.ts` aufteilen, `DartStage.ts`, `dartFactory.ts`, `src/game/rpg/parts.ts`.
 
-### D2. Spielhilfe (Wunsch von John)
+### ✅ D2. Spielhilfe (Wunsch von John)
 Die Hilfe im Match erklärt zuerst das laufende Spiel: Ziel, Zählweise, Schluss, Tipps, was auf der Anzeige steht, und die Bronze-, Silber- und Goldsterne. Alle übrigen Spiele zum Nachschlagen darunter.
 
 ### E. Mehr Teile und eigene Flights

@@ -5,7 +5,7 @@ import { LEAGUE } from '../../game/career/league';
 import { ARCADE_NEEDS, isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { BoardId } from '../../game/rules/board';
 import { button, centreChecked, chips, h } from '../dom';
-import { picture, type PictureId } from '../picture';
+import { picture } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
@@ -14,6 +14,7 @@ import { leagueDe } from '../texts/league.de';
 import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
 import { leagueWon } from './league';
+import { guide, MODE_PICTURES } from './guide';
 import { fairField, opponentPicker } from './opponents';
 import { tip } from './tip';
 import { weeklyTile } from './weeklyTile';
@@ -22,12 +23,6 @@ import { arcadeFormat, crewFor, crewSeats, fairly, namesOf, seatsOf, type CrewNe
 /** Das Lichterduell gibt es nur in der Arcade-Liga, die Übungen haben einen eigenen Bildschirm. */
 type Entry = Exclude<ModeId, 'boss' | 'drill'>;
 
-const PICTURES: Record<Entry, PictureId> = {
-  x01: 'duell', countup: 'pokal', cricket: 'kreide', clock: 'uhr', finish: 'ziel', challenge: 'blitz', practice: 'scheibe',
-  cutthroat: 'gabel', shanghai: 'laterne', split: 'halbe', killer: 'herz', highscore: 'podest',
-  runner: 'lauflicht', memory: 'farben', territory: 'turm', tictac: 'dreier',
-  bomb: 'bombe', jackpot: 'schatz', lucky: 'klee', ladder: 'leiter'
-};
 /** Gruppen mit Überschrift, eine leere Überschrift bleibt weg. */
 const ENTRIES: Record<BoardId, readonly (readonly [string, readonly Entry[]])[]> = {
   steel: [['', ['cricket', 'clock', 'finish', 'challenge', 'practice']]],
@@ -91,7 +86,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
           stage();
           box.querySelector<HTMLInputElement>('.rivals input:checked')?.focus({ preventScroll: true });
         };
-        box.replaceChildren(...(against ? [opponentPicker(opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []), fairField(choice, against && choice.opponent === 'guest' ? 2 : 1));
+        box.replaceChildren(...(against ? [opponentPicker(opponent(), pick, against.solo)] : []), ...(shown() ? [strengthChips()] : []), fairField(choice, against && choice.opponent === 'guest' ? 2 : 1), guide(mode()));
         centreChecked(box.querySelector<HTMLElement>('.rivals'));
       };
       const fillSoft = (): void => {
@@ -113,7 +108,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
           chips('out', de.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], choice.arcade.out, (value) => void (choice.arcade.out = value)),
           chips('legs', de.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(choice.arcade.legs), (value) => void (choice.arcade.legs = Number(value)))
         ];
-        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, choice.arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []));
+        box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, choice.arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []), guide(mode()));
       };
       const fill = (): void => (isSoft() ? fillSoft() : fillSteel());
       const board = chips('board', t.board, [['steel', t.boards.steel], ['soft', t.boards.soft]], choice.board, (id) => {
@@ -135,7 +130,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
               stage();
             }
           }),
-          h('span', { class: 'modes__card' }, picture(PICTURES[id]), h('strong', {}, t.list[id].name), h('span', {}, t.list[id].text))
+          h('span', { class: 'modes__card' }, picture(MODE_PICTURES[id]), h('strong', {}, t.list[id].name), h('span', {}, t.list[id].text))
         );
       const cards = h(
         'fieldset',

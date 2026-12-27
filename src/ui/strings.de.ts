@@ -299,7 +299,6 @@ export const de = {
       ['Tastatur', 'Pfeiltasten zielen, mit Umschalttaste ganz fein. Leertaste halten und loslassen wirft. Q zündet den Kniff deines Spielstils.'],
       ['Spielstil und Kniff', 'Ab Stufe 5 suchst du dir bei Lotte im Training einen Stil aus. Sein Kniff lädt sich beim Spielen auf. Ist der Knopf neben der Scheibe voll, tipp ihn an, dann gilt er für den nächsten Dart.'],
       ['Karriere, Liga, Erzrivale', 'Nach deinem ersten Turnier öffnet in der Karriere die Kneipenliga: sieben Spieltage, die ersten zwei steigen auf. Wer dir dort oft knapp begegnet, fordert dich zu drei Abenden heraus. Ablehnen kostet nichts.'],
-      ['Meistersterne', 'Triffst du eine Zahl oft genug, bekommt sie Sterne: einen aus Bronze, zwei aus Silber, drei aus Gold. Sie sind eine Auszeichnung und ändern nichts am Spiel. Was noch fehlt, steht in der Statistik unter „Würfe“, abschalten kannst du sie in den Optionen.'],
       ['Deine Zahlen', 'Die Statistik zeigt, welche Felder und Doppel dir liegen, und führt Buch über deine Matches. Auf dem Zettel nach dem Match kannst du die Kurve antippen.'],
       ['In den Räumen', 'Mit WASD gehst du, mit Umschalttaste schneller. Maus ziehen dreht den Blick, egal mit welcher Taste. Das Mausrad zoomt bis zur eigenen Sicht, ein Klick darauf oder R stellt die Kamera wieder hinter dich, E benutzt, was vor dir ist. Am Handy läufst du mit dem Knopf unten links, ganz geschoben geht es schneller. Mit dem anderen Daumen drehst du den Blick.']
     ] as const
