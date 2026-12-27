@@ -76,9 +76,12 @@ const fill = async (tell) => {
   const mine = (round += 1);
   const cache = await caches.open(CACHE);
   const paths = Object.keys(FILES);
-  let ready = 0;
-  let step = -1;
-  for (const path of paths) {
+  const missing = [];
+  for (const path of paths) if (!(await cache.match(keyOf(path)))) missing.push(path);
+  let ready = paths.length - missing.length;
+  let step = Math.floor((ready / paths.length) * 10);
+  tell({ bereit: ready / paths.length });
+  for (const path of missing) {
     if (mine !== round) return;
     const error = await store(cache, path).then(() => void (ready += 1), (reason) => reason);
     // Jede weitere Datei käme umsonst.

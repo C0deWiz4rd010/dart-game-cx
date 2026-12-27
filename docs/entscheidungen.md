@@ -288,3 +288,12 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 3P | Kommt die App nach Mitternacht wieder nach vorn, stimmen Ziel und Kacheln sofort | Bisher erst nach einem Bildschirmwechsel | `checkDay` in `GameApp.ts` | – |
 | 3Q | Nach einem Schritt zurück wartet der Router auf den Browser, höchstens 0,7 s. Ein zweiter Tipp verfällt | Ein Doppeltipp sprang zwei Schritte oder verließ das Spiel | `step` in `ui/router.ts` | Fühlt sich Zurück am Handy richtig an? |
 | 3Q | Die Zurück-Geste schließt zuerst den offenen Dialog. Die Ehrung ist vor zu frühen Tipps geschützt wie die Ergebniskarte | Beides übersprang sonst etwas ungewollt | `ui/Shell.ts`, `ui/tapGuard.ts` | – |
+| 3R | Neue Werte erneuern den Bildschirm, ohne ihn neu zu betreten: Rollstand und Vorschau bleiben. Unter einem liegenden Finger wird gewartet | Startseite und Optionen sprangen nach jedem Start bis zu elfmal nach oben | `refresh` in `ui/router.ts`, `whenFree` in `ui/Shell.ts` | – |
+| 3R | Beim Verlassen sichert sich das Match noch einmal mit dem Stand von genau jetzt | Uhr und Merkfolge begannen beim Fortsetzen wieder ab dem letzten Dart | `keep` in `flow/matchRunner.ts` | – |
+| 3R | „Alles zurücksetzen“ schließt zuerst das laufende Match | Die neue Sicherung hätte es sonst gleich wieder angelegt | `reset` in `GameApp.ts` | – |
+| 3R | Wer eine Figur verlangt, die schon lädt, wartet auf sie. Eine überholte Vorschau tritt nicht mehr auf | Schneller Gegnerwechsel vor dem Start | `three/Rival.ts`, `three/RivalShow.ts` | – |
+| 3S | Ist die Seite vergrößert, gehören zwei Finger auch in Match und Bar dem Browser. Beim Betreten wird der Zoom zurückgesetzt, wo der Browser das erlaubt | Dort fing die Bühne jede Geste ab | `ui/zoom.ts` | Am Handy hineinzoomen und Bar betreten |
+| 3S | Tafel und Bühne stehen bei jedem niedrigen Querformat nebeneinander, unter 640 px mit eigener Aufteilung | Bei 568×320 blieben der Tafel rund 78 px | `styles/screens.css` | – |
+| 3S | „Vibration“ steht nur, wo das Gerät sie kann, und lässt sich beim Einschalten spüren | Auf dem iPhone wirkungslos | `canVibrate` in `systems/haptics.ts` | – |
+| 3S | iPhone: Vor dem Ablegen bietet das Spiel an, den Spielstand zu kopieren | Die abgelegte App hat vermutlich einen eigenen, leeren Speicher | `ui/screens/install.ts` | Auf einem iPhone, falls greifbar |
+| 3S | Treffer, Aufnahme, Rest und Sprüche stehen in festen, unsichtbaren Statusfeldern | Eingeblendete Felder liest nicht jedes Vorleseprogramm | `ui/hud/Hud.ts` | TalkBack |

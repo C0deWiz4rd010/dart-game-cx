@@ -20,6 +20,7 @@ export class Rival {
   private dart: DartView | null = null;
   private wanted: string | null = null;
   private request = 0;
+  private loading: Promise<void> = Promise.resolve();
 
   private x = 0;
 
@@ -48,10 +49,15 @@ export class Rival {
   }
 
   /** `null` schickt den Gegner weg. Eine überholte Anfrage ändert nichts mehr. */
-  async load(spec: FigureSpec | null): Promise<void> {
+  load(spec: FigureSpec | null): Promise<void> {
     // Dieselbe Figur in anderen Farben ist ein anderer Gegner.
     const key = spec && JSON.stringify([spec.id, spec.palette, spec.hand]);
-    if (key === this.wanted && !this.view?.isFallback) return;
+    // Lädt sie noch, wartet auch der zweite, der sie haben will.
+    if (key !== this.wanted || this.view?.isFallback) this.loading = this.change(spec, key);
+    return this.loading;
+  }
+
+  private async change(spec: FigureSpec | null, key: string | null): Promise<void> {
     // Der Ersatz bleibt stehen, bis die echte Figur da ist.
     const isRetry = key === this.wanted;
     this.wanted = key;

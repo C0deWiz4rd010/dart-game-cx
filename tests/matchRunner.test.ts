@@ -52,6 +52,23 @@ describe('MatchRunner', () => {
     expect(effects.filter((e) => e.t === 'matchWon')).toHaveLength(1);
   });
 
+  it('sichert beim Verlassen den Stand von jetzt, nach dem Ende nicht mehr', () => {
+    const { runner, run, snapshots } = setup();
+    runner.start(matchConfig(FORMAT, [LENA, BOT], 1));
+    runner.send({ t: 'start' });
+    run(1500);
+    runner.send({ t: 'holdStart' });
+    const { state } = runner;
+    expect(state).toMatchObject({ phase: 'aiming', holding: true });
+    runner.dispose();
+    expect(snapshots[snapshots.length - 1]).toMatchObject({ phase: 'aiming', holding: false, phaseMs: state?.phaseMs });
+    const over = setup();
+    over.runner.start(matchConfig(FORMAT, [BOT, BOT], 1));
+    over.run(40000);
+    over.runner.dispose();
+    expect(over.snapshots[over.snapshots.length - 1]).toBeNull();
+  });
+
   it('räumt das gesicherte Match erst weg, wenn alles gebucht ist', () => {
     let atBooking: number | null = null;
     const made = setup((effect) => {

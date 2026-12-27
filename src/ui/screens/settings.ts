@@ -5,6 +5,7 @@ import { button, h, rangeField, selectField, toggleField } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { buzz, canVibrate } from '../../game/systems/haptics';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
 import { transferPart } from './transfer';
@@ -43,7 +44,14 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         h('h2', {}, t.senses),
         toggleField(t.sound, settings.sound, set('sound')),
         toggleField(t.music, settings.music, set('music')),
-        toggleField(t.vibration, settings.vibration, set('vibration')),
+        ...(canVibrate()
+          ? [
+              toggleField(t.vibration, settings.vibration, (value) => {
+                set('vibration')(value);
+                buzz('land', value);
+              })
+            ]
+          : []),
         selectField(t.palette, t.palettes, settings.palette, set('palette')),
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),

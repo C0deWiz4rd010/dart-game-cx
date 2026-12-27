@@ -45,7 +45,15 @@ export class MatchRunner {
     this.run((state) => state && skipToHuman(state, this.deps));
   }
 
+  /** Sichert den Stand genau jetzt, etwa beim Verlassen. Sonst liefe eine Uhr beim Weiterspielen noch einmal ab dem letzten Dart. */
+  keep(): void {
+    const { current } = this;
+    if (!current || this.disposed || current.phase === 'result' || current.phase === 'aborted') return;
+    this.guard(() => this.snapshot(reduce(current, { t: 'holdCancel' }, this.deps).state));
+  }
+
   dispose(): void {
+    this.keep();
     this.disposed = true;
     this.queue = [];
     this.current = null;

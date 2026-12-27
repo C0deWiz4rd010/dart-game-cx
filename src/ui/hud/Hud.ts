@@ -93,6 +93,9 @@ export class Hud {
   private readonly sum: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly spoken: HTMLElement;
+  /** Treffer, Aufnahme und Rest für Vorleseprogramme. Beide Felder sind immer da, eingeblendete liest nicht jedes vor. */
+  private readonly voice: HTMLElement;
+  private readonly chatter: HTMLElement;
   private readonly toast: HTMLElement;
   private readonly toastText: HTMLElement;
   private readonly toastSub: HTMLElement;
@@ -120,19 +123,21 @@ export class Hud {
       <div class="bar">${side()}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${side(' side-card--right')}${side()}${side()}</div>
       <div class="strip">
         <span class="slot"></span><span class="slot"></span><span class="slot"></span>
-        <span class="strip__sum" aria-label="${de.hud.sum}"></span>
+        <span class="sr-only">${de.hud.sum}</span><span class="strip__sum"></span>
         <span class="strip__tip" aria-hidden="true"></span>
       </div>
       <p class="spoken sr-only" role="status"></p>
+      <p class="voice sr-only" role="status"></p>
+      <p class="chatter sr-only" role="status"></p>
       <ol class="tally" hidden></ol>
       <section class="coach" aria-label="${tutorialDe.tile}" hidden>
         <div aria-live="polite"><small></small><strong></strong><p></p></div>
         <button type="button" class="ghost">${tutorialDe.skip}</button>
       </section>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
-        <div class="toast" data-ui="toast" role="status" hidden><strong></strong><span></span></div>
+        <div class="toast" data-ui="toast" aria-hidden="true" hidden><strong></strong><span></span></div>
         <strong class="hit" aria-hidden="true" hidden></strong>
-        <p class="bubble" role="status" hidden></p>
+        <p class="bubble" aria-hidden="true" hidden></p>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
       <button type="button" class="bank primary" aria-keyshortcuts="S" hidden></button>
@@ -158,6 +163,8 @@ export class Hud {
     this.sum = find('.strip__sum');
     this.tip = find('.strip__tip');
     this.spoken = find('.spoken');
+    this.voice = find('.voice');
+    this.chatter = find('.chatter');
     this.toast = find('.toast');
     this.toastText = find('.toast strong');
     this.toastSub = find('.toast span');
@@ -286,6 +293,9 @@ export class Hud {
     this.toast.dataset.kind = message.kind;
     this.toastText.textContent = message.text;
     this.toastSub.textContent = message.sub ?? '';
+    const text = [message.text, message.sub].filter(Boolean).join(', ');
+    // Dreimal dasselbe Feld sind drei Treffer. Unveränderter Text würde nur einmal gelesen.
+    this.voice.textContent = this.voice.textContent === text ? `${text}\u00a0` : text;
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
@@ -295,6 +305,7 @@ export class Hud {
   setBubble(text: string | null): void {
     this.bubble.hidden = text === null;
     put(this.bubble, text ?? '');
+    put(this.chatter, text ?? '');
   }
 
   /** Lektion des Tutorials. Sie bekommt eigenen Platz, damit die Scheibe frei bleibt. */

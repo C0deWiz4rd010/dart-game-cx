@@ -350,6 +350,8 @@ export class GameApp {
         this.recorder = null;
         this.extras.end();
         this.honours = [];
+        // Beim Schließen sichert sich das Match noch einmal. Danach wird gelöscht.
+        this.closeMatch();
         this.store.reset();
         this.saved.clear();
         this.ui.forget();
@@ -566,6 +568,7 @@ export class GameApp {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.input.cancel();
+        this.runner?.keep();
         this.clock.pause('tab');
         this.audio.suspend();
       } else {
@@ -583,7 +586,8 @@ export class GameApp {
     if (first) this.ui.router.go(first);
     else if (barWanted()) this.ui.router.go('bar');
     this.install.onChange(() => this.ui.refreshInstall());
-    if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
+    // Die Tafel im Match ist hier noch nicht zu sehen.
+    if (this.saveStatus !== 'ok') this.ui.tell(de.msg[this.saveStatus]);
     this.offline = setupOffline((apply) => {
       this.newVersion = apply;
       if (this.ui.router.current === 'home') this.ui.refreshHome();
@@ -634,7 +638,7 @@ export class GameApp {
   }
 
   /** Ein Bild. Prüfskripte rufen das unter ?debug im Zeitraffer direkt auf. */
-  tick(now: number): void {
+  tick(now: number): boolean {
     const pace = this.paceNow();
     const isDue = this.pacer.due(now, pace);
     if (isDue) this.debug?.begin();
@@ -661,9 +665,10 @@ export class GameApp {
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
     }
-    if (!isDue) return;
+    if (!isDue) return false;
     this.scene.render();
     this.debug?.end(now);
+    return true;
   }
 
   /** Wie oft gerade gezeichnet werden muss. */

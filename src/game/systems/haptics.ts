@@ -10,8 +10,11 @@ export const HAPTICS: Record<HapticId, number | number[]> = {
   win: [30, 50, 30, 50, 120]
 };
 
+/** iPhones können es im Browser nicht. */
+export const canVibrate = (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator;
+
 export const vibrate = (enabled: boolean, pattern: number | number[]): void => {
-  if (!enabled || typeof navigator === 'undefined' || !('vibrate' in navigator)) {
+  if (!enabled || !canVibrate()) {
     return;
   }
 

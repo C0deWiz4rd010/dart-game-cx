@@ -110,3 +110,8 @@ h3 {
   animation: none !important;
   transition: none !important;
 }
+
+/* Die Seite ist vergrößert: Zwei Finger verkleinern sie überall wieder, einer spielt weiter. */
+.is-zoomed :is(.stage, .bar__stage, .joystick) {
+  touch-action: pinch-zoom;
+}

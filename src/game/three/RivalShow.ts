@@ -25,6 +25,8 @@ export const guestSpec = (who: Guest): FigureSpec | null => (who === null ? null
 export class RivalShow {
   private style: TurnStyle = 'compact';
   private cues: (() => void)[] = [];
+  /** Zählt, wer an der Linie stehen soll. Wer zu spät geladen ist, tritt nicht mehr auf. */
+  private guest = 0;
   /** Schon gezeigte Reaktion dieser Aufnahme, damit Leg- und Matchende sie nicht neu starten. */
   private reacted = false;
   private kept: (() => void)[] = [];
@@ -45,6 +47,7 @@ export class RivalShow {
   }
 
   async load(rival: FigureSpec | null, self: FigureSpec): Promise<void> {
+    this.guest += 1;
     await Promise.all([this.scene.rival.load(rival), this.loadSelf(self)]);
     this.scene.rival.watch(null);
   }
@@ -57,6 +60,7 @@ export class RivalShow {
 
   /** Der Nächste tritt an die Linie. */
   async swap(rival: FigureSpec): Promise<void> {
+    this.guest += 1;
     this.cancel();
     this.scene.rivalDart(null);
     await this.scene.rival.load(rival);
@@ -73,11 +77,14 @@ export class RivalShow {
   /** Bild hinter den Menüs: der Gegner an der Linie oder ohne Gegner die Scheibe. */
   async present(who: Guest): Promise<void> {
     this.cancel();
+    const guest = (this.guest += 1);
     this.scene.rivalDart(null);
     const spec = guestSpec(who);
     this.scene.setShot({ kind: spec ? 'lounge' : 'board' });
     const before = this.scene.rival.view;
     await this.scene.rival.load(spec);
+    // Inzwischen hat ein Match begonnen oder ein anderer ist dran.
+    if (guest !== this.guest) return;
     const { view, subject } = this.scene.rival;
     // Im Menü gilt der Blick dir, nicht der Scheibe.
     this.scene.rival.watch(viewOf({ kind: 'lounge' }, subject).eye);

@@ -4,6 +4,8 @@ export interface Screen {
   readonly el: HTMLElement;
   /** Baut den Inhalt frisch aus dem Spielstand auf. */
   enter?(): void;
+  /** Nur neue Werte, Platz in der Liste und Vorschau bleiben. */
+  refresh?(): void;
   leave?(): void;
   /** Bekommt nach dem Öffnen den Fokus, sonst die Überschrift. */
   initialFocus?(): HTMLElement | null;
@@ -172,7 +174,9 @@ export class Router {
 
   /** Baut den sichtbaren Bildschirm neu auf. */
   refresh(): void {
-    this.screens.get(this.entry.id)?.enter?.();
+    const screen = this.screens.get(this.entry.id);
+    if (screen?.refresh) screen.refresh();
+    else screen?.enter?.();
   }
 
   /** Wie viele Schritte `id` zurückliegt, 0 wenn man nicht von dort kam. */

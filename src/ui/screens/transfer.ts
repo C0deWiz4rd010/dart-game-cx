@@ -72,7 +72,7 @@ const area = (value: string, isFixed = false): HTMLTextAreaElement => {
   return box;
 };
 
-const copy = async (app: AppPort): Promise<void> => {
+export const copy = async (app: AppPort): Promise<void> => {
   const text = packed(app);
   try {
     await navigator.clipboard.writeText(text);

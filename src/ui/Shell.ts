@@ -21,6 +21,7 @@ import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
 import { icon, type IconId } from './icons';
+import { resetZoom, watchZoom } from './zoom';
 import { forgetTalks } from './texts/memory.de';
 
 const footButton = (id: IconId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', onclick }, icon(id), h('span', {}, label));
@@ -51,6 +52,7 @@ export class Shell {
   );
 
   private told: HTMLElement | null = null;
+  private isPressed = false;
 
   /** Nach dem Zurücksetzen oder Einlesen gilt die Auswahl aus dem neuen Stand. */
   readonly forget: () => void;
@@ -77,6 +79,7 @@ export class Shell {
       (id) => (id === 'match' && !events.hasMatch() ? 'home' : id),
       (id) => {
         if (id === 'match') keep();
+        if (id === 'match' || id === 'bar') resetZoom();
         events.onScreen(id, views.get(id) as HTMLElement);
       },
       () => {
@@ -116,6 +119,9 @@ export class Shell {
       router.register(id, screen);
     }
     host.append(this.root);
+    window.addEventListener('pointerdown', () => void (this.isPressed = true), { capture: true, passive: true });
+    for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => void (this.isPressed = false), { capture: true, passive: true });
+    watchZoom(this.root);
   }
 
   setHand(hand: 'left' | 'right'): void {
@@ -124,12 +130,18 @@ export class Shell {
 
   /** Zeigt auf der offenen Startseite, dass eine neue Fassung bereitliegt. */
   refreshHome(): void {
-    this.home.enter?.();
+    this.whenFree(() => void (this.router.current === 'home' && this.router.refresh()));
+  }
+
+  /** Wartet, bis kein Finger mehr auf dem Bildschirm liegt. Sonst verschwände der Knopf unter ihm und der Tipp mit. */
+  private whenFree(run: () => void): void {
+    if (!this.isPressed) return run();
+    window.addEventListener('pointerup', () => window.setTimeout(() => this.whenFree(run), 60), { once: true });
   }
 
   /** Ein neuer Tag hat begonnen, Ziele und Kacheln stimmen nicht mehr. */
   refreshDay(): void {
-    if (!document.querySelector('dialog[open]')) this.router.refresh();
+    this.whenFree(() => void (document.querySelector('dialog[open]') || this.router.refresh()));
   }
 
   /** Kurze Meldung über jedem Bildschirm. Die Tafel im Match zeigt nur dort etwas. */
@@ -148,7 +160,7 @@ export class Shell {
     const { current } = this.router;
     if (current !== 'home' && current !== 'settings') return;
     if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, button')) return;
-    this.router.refresh();
+    this.whenFree(() => this.router.refresh());
   }
 
   /** Der Browser hat die Grafik weggenommen oder zurückgegeben. */

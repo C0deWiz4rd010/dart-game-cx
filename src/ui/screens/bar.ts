@@ -15,7 +15,7 @@ import { coinChip } from '../picture';
 import { barDe } from '../texts/bar.de';
 import { callAt, marksOf, wishesOf } from './callMarks';
 import { cardOf, nameOf, shopItems } from './barCards';
-import type { FramedScreen } from './frame';
+import { backOnce, type FramedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
 import type { SetupChoice } from './setup';
 
@@ -62,7 +62,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const top = h(
     'header',
     { class: 'bar__top' },
-    h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => router.back() }, icon('left')),
+    h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => backOnce(router) }, icon('left')),
     title,
     where,
     round('gear', de.nav.settings, () => router.go('settings')),
@@ -435,6 +435,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     el,
     view: stage,
     initialFocus: () => stage,
+    // Karten entstehen beim Öffnen, hier gibt es nichts zu erneuern.
+    refresh: () => undefined,
     enter: () => {
       arrive();
       sizes.observe(stage);

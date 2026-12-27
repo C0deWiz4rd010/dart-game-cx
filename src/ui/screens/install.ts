@@ -1,13 +1,16 @@
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import type { AppPort } from '../port';
+import { copy } from './transfer';
 import { de } from '../strings.de';
 
 const t = de.app;
 
 const run = async (app: AppPort): Promise<void> => {
-  if (app.install.way === 'ios') await openDialog({ title: t.title, text: t.ios, actions: [{ label: t.understood, value: true, kind: 'primary' }], cancelValue: true });
-  else await app.install.install();
+  if (app.install.way !== 'ios') return void (await app.install.install());
+  // Auf dem iPhone hat die abgelegte App einen eigenen Speicher und beginnt vermutlich leer.
+  const taking = await openDialog({ title: t.title, text: t.ios, actions: [{ label: t.takeAlong, value: true, kind: 'primary' }, { label: t.understood, value: false }], cancelValue: false });
+  if (taking) await copy(app);
 };
 
 /** Einladung auf der Startseite, erst wenn jemand das Spiel schon kennt. */

@@ -117,6 +117,14 @@ describe('Offline-Spiel', () => {
     expect(net).toHaveLength(1);
   });
 
+  it('meldet nur einmal, wenn längst alles da ist', async () => {
+    const worker = boot(V1, saved, net);
+    await worker.wait('message', { data: 'auffuellen' });
+    const told = [];
+    await worker.wait('message', { data: 'auffuellen', source: { postMessage: (stand) => told.push(stand.bereit) } });
+    expect(told).toEqual([1]);
+  });
+
   it('hält das Nachladen im Match an und macht danach weiter', async () => {
     const worker = boot({ ...V1, 'b.png': '1', 'c.png': '2' }, saved, net);
     const first = worker.wait('message', { data: 'auffuellen' });
