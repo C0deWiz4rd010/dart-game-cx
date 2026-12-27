@@ -78,8 +78,10 @@
 }
 
 .whose {
-  --lap: 720deg;
-  --from: 130px;
+  /* Im Flug wie in der Runde fliegt die Spitze voran. */
+  --lap: -360deg;
+  --dx: 130px;
+  --dy: 0px;
   position: relative;
   z-index: 2;
   grid-area: portrait;
@@ -91,49 +93,106 @@
 }
 
 .side-card--right .whose {
-  --lap: -720deg;
-  --from: -130px;
+  --lap: 360deg;
+  --dx: -130px;
 }
 
-/* Die Spitze zeigt zur Mitte, also zur Scheibe. */
 .whose i {
   position: absolute;
   top: -38px;
   left: -25px;
   width: 50px;
   height: 22px;
+}
+
+.whose :is(.whose__is, .whose__was) {
   background: var(--dart) center / contain no-repeat;
   filter: drop-shadow(0 2px 1px rgba(20, 8, 0, 0.75));
-  transform: scaleX(-1);
 }
 
 .side-card--right .whose i {
-  transform: none;
+  transform: scaleX(-1);
 }
 
-.whose--spin i {
+.whose--spin .whose__is,
+.whose .whose__was {
   background-position: 0 0;
   background-size: 100% 800%;
 }
 
-.side-card--active .whose {
-  opacity: 1;
-  animation: whose-lap 1.5s cubic-bezier(0.3, 0.1, 0.25, 1);
+.whose .whose__was {
+  background-image: var(--was);
 }
 
-.side-card--active .whose--spin i {
+.whose :is(.whose__was, .whose__gleam) {
+  display: none;
+}
+
+.side-card--active .whose {
+  opacity: 1;
+  animation: whose-come 1.7s both;
+}
+
+.side-card--active .whose--morph {
+  animation-name: whose-fly, whose-lap;
+  animation-duration: 1.35s, 0.9s;
+  animation-delay: 0s, 1.35s;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.4, 1), cubic-bezier(0.25, 0.3, 0.3, 1);
+  animation-fill-mode: none;
+}
+
+.side-card--active .whose--spin .whose__is {
   animation: whose-spin 0.75s steps(8) infinite;
 }
 
-@keyframes whose-lap {
-  from { opacity: 0; transform: translateX(var(--from)) rotate(0); }
-  22% { opacity: 1; transform: translateX(0) rotate(0); }
-  to { transform: translateX(0) rotate(var(--lap)); }
+/* Ein Lichtstreifen läuft von der Spitze zum Flight. Hinter ihm ist es schon der andere Dart. */
+.side-card--active .whose--morph .whose__was {
+  display: block;
+  -webkit-mask: linear-gradient(90deg, transparent 46%, #000 54%) 100% 0 / 300% 100%;
+  mask: linear-gradient(90deg, transparent 46%, #000 54%) 100% 0 / 300% 100%;
+  animation: whose-spin 0.75s steps(8) infinite, whose-turn 0.7s 0.32s linear both;
 }
 
-@keyframes whose-in {
-  from { opacity: 0; transform: translateX(var(--from)); }
-  40% { opacity: 1; transform: none; }
+.side-card--active .whose--morph .whose__is {
+  -webkit-mask: linear-gradient(90deg, #000 46%, transparent 54%) 0 0 / 300% 100%;
+  mask: linear-gradient(90deg, #000 46%, transparent 54%) 0 0 / 300% 100%;
+  animation: whose-spin 0.75s steps(8) infinite, whose-turn 0.7s 0.32s linear both;
+}
+
+.side-card--active .whose--morph .whose__gleam {
+  display: block;
+  background: radial-gradient(closest-side, #fff, rgba(255, 224, 130, 0.9) 35%, rgba(255, 176, 46, 0.35) 65%, transparent) 0 50% / 22px 30px no-repeat;
+  opacity: 0;
+  animation: whose-gleam 0.7s 0.32s linear;
+}
+
+@keyframes whose-turn {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+@keyframes whose-gleam {
+  from { opacity: 0; background-position: -14px 50%; }
+  20%, 80% { opacity: 1; }
+  to { opacity: 0; background-position: 42px 50%; }
+}
+
+/* Leichter Bogen, damit er nicht am oberen Rand klebt */
+@keyframes whose-fly {
+  from { transform: translate(var(--dx), var(--dy)); }
+  50% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 + 9px)) scale(1.18); }
+  to { transform: none; }
+}
+
+@keyframes whose-lap {
+  from { transform: rotate(0); }
+  to { transform: rotate(var(--lap)); }
+}
+
+@keyframes whose-come {
+  from { opacity: 0; transform: translateX(var(--dx)) rotate(0); }
+  30% { opacity: 1; transform: translateX(0) rotate(0); }
+  to { transform: translateX(0) rotate(var(--lap)); }
 }
 
 /* Acht Bilder untereinander: 8 / 7 führt genau eines über das letzte hinaus. */
@@ -142,8 +201,14 @@
 }
 
 [data-motion='reduced'] .side-card--active .whose,
-[data-motion='reduced'] .side-card--active .whose i {
+[data-motion='reduced'] .side-card--active .whose .whose__is {
+  -webkit-mask: none;
+  mask: none;
   animation: none;
+}
+
+[data-motion='reduced'] .side-card--active .whose :is(.whose__was, .whose__gleam) {
+  display: none;
 }
 
 .portrait {
@@ -1307,8 +1372,8 @@
     top: -7px;
   }
 
-  .hud--crew .side-card--active .whose {
-    animation-name: whose-in;
+  .hud--crew .side-card--active .whose--morph {
+    animation-name: whose-fly;
   }
 }
 
@@ -1388,12 +1453,12 @@
 
   /* Beide Karten stehen untereinander, die Scheibe liegt rechts. */
   .side-card--right .whose {
-    --lap: 720deg;
-    --from: 130px;
+    --lap: -360deg;
+    --dx: 130px;
   }
 
   .side-card--right .whose i {
-    transform: scaleX(-1);
+    transform: none;
   }
 
   .whose i {
@@ -1450,8 +1515,8 @@
     left: -52px;
   }
 
-  .hud--crew .side-card--active .whose {
-    animation-name: whose-in;
+  .hud--crew .side-card--active .whose--morph {
+    animation-name: whose-fly;
   }
 
   .strip {
@@ -1698,8 +1763,12 @@
   gap: 0.3rem;
 }
 
-.hud:not(.hud--crew) .side-card--right .side-card__name {
+.side-card--right .side-card__name {
   flex-direction: row-reverse;
+}
+
+.hud--crew .side-card--right .side-card__name {
+  flex-direction: row;
 }
 
 .side-card__name > span:first-child {

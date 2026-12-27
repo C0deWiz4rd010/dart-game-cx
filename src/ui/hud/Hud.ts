@@ -80,7 +80,7 @@ const QUIET_SKIP_AFTER_MS = 150;
 
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
-  <span class="whose" aria-hidden="true"><i></i></span>
+  <span class="whose" aria-hidden="true"><i class="whose__was"></i><i class="whose__is"></i><i class="whose__gleam"></i></span>
   <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
@@ -138,6 +138,8 @@ export class Hud {
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
   private strain = 0;
+  /** Über wem der Dart gerade schwebt. */
+  private dartAt = -1;
   readonly photo = new Photo();
   private readonly quests: QuestSlip;
   private readonly deeds: DeedSlip;
@@ -380,11 +382,28 @@ export class Hud {
   setDart(url: string, seat: number, frames: string | null): void {
     this.strip.setDart(url);
     const dart = this.sides[seat]?.dart;
+    if (!dart) return;
+    if (seat !== this.dartAt) this.flyDart(this.sides[this.dartAt], this.sides[seat]);
+    this.dartAt = seat;
     const picture = `url("${frames ?? url}")`;
-    if (!dart || dart.dataset.picture === picture) return;
+    if (dart.dataset.picture === picture) return;
     dart.dataset.picture = picture;
     dart.classList.toggle('whose--spin', frames !== null);
     dart.style.setProperty('--dart', picture);
+  }
+
+  /** Er startet als Dart des Vorgängers an dessen Platz. Unterwegs wird er zum neuen. */
+  private flyDart(before: SideView | undefined, { root, dart }: SideView): void {
+    const old = before?.dart.dataset.picture;
+    const isMorph = old !== undefined && before?.dart.classList.contains('whose--spin') === true;
+    dart.classList.toggle('whose--morph', isMorph);
+    if (!before || !isMorph) return;
+    // Ohne die laufende Bewegung gemessen
+    const across = before.root.offsetLeft + before.dart.offsetLeft - root.offsetLeft - dart.offsetLeft;
+    const down = before.root.offsetTop + before.dart.offsetTop - root.offsetTop - dart.offsetTop;
+    dart.style.setProperty('--was', old);
+    dart.style.setProperty('--dx', `${across}px`);
+    dart.style.setProperty('--dy', `${down}px`);
   }
 
   /** Laufende Aufträge und das Tagesziel. */

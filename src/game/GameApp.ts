@@ -2727,6 +2727,8 @@ export class GameApp {
     this.nerves.hint(true);
     const dart = this.dartOf(this.match.seats[this.match.seat].kind === 'bot');
     const again = () => this.syncHud();
+    // Der Dart des anderen soll fertig sein, wenn er hinüberfliegt.
+    if (this.match.seats.some(({ kind }) => kind === 'bot')) for (const bot of [false, true]) this.scene.spinPicture(this.dartOf(bot), again);
     this.ui.hud.setDart(this.scene.stripPicture(dart, again), this.match.seat, this.scene.spinPicture(dart, again));
     const bet = openBet(this.save, this.match.matchId);
     this.ui.hud.setQuests([...(bet ? [betQuest(this.save, bet)] : []), ...questsOf(this.save, this.counting)]);
