@@ -105,6 +105,10 @@ export interface BarPort {
   travel(site: SiteId): void;
   /** Beginnt ein Turnier. Die Gegner kommen dazu auf die Bühne, also ebenfalls nur im Dunkeln. */
   startCup(): void;
+  /** Am Hafen: eine Welle hebt den Boden. */
+  heave(): void;
+  /** Am Hafen: das Nebelhorn. */
+  toot(): void;
   /** Dem Publikum zuwinken. */
   wave(): void;
   /** Wer heute da ist. */

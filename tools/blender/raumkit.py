@@ -109,8 +109,8 @@ def wood(name, dark, mid, light, along="x", rough=0.45, planks=None):
     return mat
 
 
-def seams(mat, width, length, gap=0.0045):
-    """Dunkle Fugen zwischen Dielen, die von der Scheibe zur Theke laufen, dazu versetzte Stöße."""
+def seams(mat, width, length, gap=0.0045, axes=(0, 1)):
+    """Dunkle Fugen zwischen Dielen, dazu versetzte Stöße. `axes` sind die Blender-Achsen quer und längs, sonst laufen sie von der Scheibe zur Theke."""
     n, links = nodes_of(mat)
 
     def math_(kind, a, b=None, extra=None):
@@ -127,7 +127,7 @@ def seams(mat, width, length, gap=0.0045):
 
     split = n.new("ShaderNodeSeparateXYZ")
     links.new(position(n, links), split.inputs[0])
-    x, y = split.outputs[0], split.outputs[1]
+    x, y = (split.outputs[axis] for axis in axes)
     across = math_("DIVIDE", x, width)
     white = n.new("ShaderNodeTexWhiteNoise")
     white.noise_dimensions = "1D"
@@ -278,8 +278,8 @@ def hoop(x, y, profile, mat, steps=64, atlas="wand", detail=1.0):
     return keep(ob, atlas, detail)
 
 
-def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y"):
-    """Drehkörper aus (Radius, Höhe). `axis="z"` legt ihn mit der Achse zur Scheibe."""
+def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y", caps=True):
+    """Drehkörper aus (Radius, Höhe), ohne `caps` bleibt er an beiden Enden offen. `axis="z"` legt ihn mit der Achse zur Scheibe."""
     vs, fs = [], []
     for r, h in profile:
         for i in range(steps):
@@ -293,7 +293,7 @@ def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y"):
             a, b = k * steps + i, k * steps + (i + 1) % steps
             fs.append((a, b, b + steps, a + steps))
     for ring, r in ((0, profile[0][0]), (len(profile) - 1, profile[-1][0])):
-        if r > 1e-4:
+        if caps and r > 1e-4:
             fs.append(tuple(ring * steps + i for i in range(steps)))
     ob = c.mesh_object("dreh", vs, fs, M[mat] if isinstance(mat, str) else mat)
     bm = bmesh.new()

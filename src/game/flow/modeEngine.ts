@@ -47,6 +47,8 @@ export interface MatchFormat {
   perks?: { time?: true; glow?: true; second?: true };
   /** Druck des Orts und der Runde. Fehlt, wo es um nichts geht oder der Spieler ihn abgeschaltet hat. */
   pressure?: { stage: number; round?: RoundId };
+  /** In der Hafenkneipe wiegt sich der Boden, siehe `swell.ts`. */
+  swell?: true;
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

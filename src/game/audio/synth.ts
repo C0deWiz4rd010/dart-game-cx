@@ -48,7 +48,9 @@ export type SoundId =
   // Luftgitarre
   | 'strum'
   | 'chug'
-  | 'strumEnd';
+  | 'strumEnd'
+  | 'horn'
+  | 'creak';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -885,6 +887,50 @@ const strumEnd = (rng: Rng, sr: number): Track => {
   return finish(track, 0.36, { fadeOut: 0.5 });
 };
 
+// --- Hafenkneipe ---------------------------------------------------------------
+
+/** Nebelhorn: zwei Zungen dicht nebeneinander, die Luft braucht einen Moment und sackt am Ende ab. */
+const horn = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.9);
+  const { out, jobs } = track;
+  jobs.push(() => {
+    let [phase, low, air] = [0, 0, 0];
+    for (let i = 0; i < out.length; i += 1) {
+      const t = i / sr;
+      const blow = Math.min(1, t / 0.16) * Math.min(1, Math.max(0, 1.75 - t) / 0.28);
+      phase += (TAU * 116.5 * (0.94 + 0.06 * Math.min(1, t / 0.12) - 0.05 * Math.max(0, t - 1.45))) / sr;
+      let sum = 0;
+      for (let k = 1; k <= 12; k += 1) sum += (Math.sin(phase * k) + 0.8 * Math.sin(phase * k * 1.189)) / k ** 0.9;
+      air += 0.2 * (rng.next() * 2 - 1 - air);
+      low += 0.2 * (Math.tanh(sum * 0.7) + air * 0.25 - low);
+      out[i] = low * blow;
+    }
+  });
+  return finish(track, 0.4, { fadeOut: 0.1 });
+};
+
+/** Altes Holz unter Last: viele kleine Rucke, die schneller und wieder langsamer kommen. */
+const creak = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.5);
+  const { out, jobs } = track;
+  const base = 190 + 90 * rng.next();
+  jobs.push(() => {
+    let at = 0.02;
+    for (let k = 0; k < 34 && at < 1.4; k += 1) {
+      const u = k / 34;
+      const hz = base * (1 + 0.35 * Math.sin(u * Math.PI)) * (0.97 + 0.06 * rng.next());
+      const start = Math.round(at * sr);
+      const loud = Math.sin((u + 0.03) * Math.PI) * (0.6 + 0.4 * rng.next());
+      for (let i = 0; i < 0.06 * sr && start + i < out.length; i += 1) {
+        const t = i / sr;
+        out[start + i] += loud * Math.exp(-t * 80) * (Math.sin(TAU * hz * t) + 0.6 * Math.sin(TAU * hz * 2.31 * t) + 0.3 * Math.sin(TAU * hz * 4.1 * t));
+      }
+      at += 0.02 + 0.05 * Math.abs(u - 0.5) + 0.012 * rng.next();
+    }
+  });
+  return finish(track, 0.2, { fadeOut: 0.1 });
+};
+
 /** Nachhallzeit in Sekunden und Anteil des Halls. */
 export const SPACES = { pub: { rt60: 0.45, wet: 0.4 }, arena: { rt60: 1.6, wet: 0.32 } } as const;
 
@@ -904,6 +950,8 @@ export interface SoundSpec {
   bench?: true;
   /** Nur zur Luftgitarre. */
   guitar?: true;
+  /** Nur in der Hafenkneipe. */
+  harbour?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -953,7 +1001,9 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   exhale: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: exhale },
   strum: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strum },
   chug: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: chug },
-  strumEnd: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strumEnd }
+  strumEnd: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strumEnd },
+  horn: { rate: SOFT_RATE, variants: 1, room: true, harbour: true, create: horn },
+  creak: { rate: SOFT_RATE, variants: 2, room: true, harbour: true, create: creak }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

@@ -1,0 +1,24 @@
+/* Blick durchs Fernrohr: rundes Glas mit Messingrand, das Bild schwenkt darin. */
+.scope {
+  position: relative;
+  width: min(100%, 15rem);
+  aspect-ratio: 1;
+  margin: 0.25rem auto;
+  border-radius: 50%;
+  background: #0a1730 var(--x) var(--y) / auto 215% no-repeat;
+  box-shadow: 0 0 0 0.35rem #b98a3a, 0 0 0 0.5rem #6d4a17, 0 0.75rem 1.5rem rgb(0 0 0 / 45%);
+}
+
+.scope::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, rgb(255 255 255 / 20%), transparent 26%), radial-gradient(circle, transparent 56%, rgb(4 8 18 / 82%) 72%);
+  content: '';
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .scope {
+    width: 8.5rem;
+  }
+}

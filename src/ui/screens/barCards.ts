@@ -18,7 +18,7 @@ import { coinChip, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
-import { canStartSeason, seasonMatch, startSeason, type SeasonMatch } from '../../game/career/season';
+import { canStartSeason, isAway, seasonMatch, startSeason, type SeasonMatch } from '../../game/career/season';
 import { comingLine, seasonLines, seasonTable } from './season';
 import { seasonDe } from '../texts/season.de';
 import { eveningOf, feudMatch, feudOf } from '../../game/career/feud';
@@ -27,6 +27,7 @@ import { feudDe } from '../texts/feud.de';
 import { newGoods } from '../../game/career/shop';
 import { shopDe } from '../texts/shop.de';
 import { barDe } from '../texts/bar.de';
+import { harbourDe } from '../texts/harbour.de';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { medalDe } from '../texts/medals.de';
@@ -38,6 +39,7 @@ import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { errandOffer, noteBoard } from './errandCard';
 import { latestGhost } from './ghostList';
+import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { bestLeg } from './statsView';
 
@@ -94,8 +96,8 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 /** Beiname und Bilanz unter dem Namen. */
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
-const seasonAction = (app: AppPort, { id, opponent }: SeasonMatch): BarCard['actions'][number] => ({
-  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: `${seasonDe.title}, ${barDe.guest.level(opponent.strength)}`, kind: 'match', picture: 'podest', run: () => app.playCareer(id)
+const seasonAction = (app: AppPort, match: SeasonMatch, { id, opponent } = match): BarCard['actions'][number] => ({
+  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: [seasonDe.title, isAway(match) && app.bar.site !== 'hafen' && harbourDe.away, barDe.guest.level(opponent.strength)].filter(Boolean).join(', '), kind: 'match', picture: 'podest', run: () => app.playCareer(id)
 });
 
 const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: CardContext): BarCard => {
@@ -122,7 +124,7 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
   const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: (ask === id ? feudDe.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
-  if (id === 'kalle') {
+  if (id === 'kalle' && app.bar.site === 'kneipe') {
     const { save } = app;
     const fresh = isNewcomer(save);
     const pub = pubRound(save, localDay());
@@ -231,6 +233,7 @@ const ghostActions = (app: AppPort): BarCard['actions'] => {
 
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ...ARCADE_CARDS,
+  ...HARBOUR_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : context.app.bar.site === 'palast' ? palaceCard(context) : boardCard(context)),
   laufsteg: ({ parade }) => ({ title: barDe.places.laufsteg, text: barDe.palace.walk, actions: [{ label: barDe.palace.walkGo, text: barDe.palace.walkText, run: parade }] }),
   pokale: ({ app, router }) => {
@@ -289,7 +292,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return {
       title: barDe.places.tuer,
       text: open ? t.text : t.locked,
-      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), ...(siteOpen(app.save.career, 'palast') ? [{ label: t.palace, text: t.palaceText, run: () => travel('palast') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
+      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), ...(siteOpen(app.save.career, 'palast') ? [{ label: t.palace, text: t.palaceText, run: () => travel('palast') }] : []), ...(siteOpen(app.save.career, 'hafen') ? [{ label: harbourDe.door[0], text: harbourDe.door[1], run: () => travel('hafen') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
     };
   },
   turnierplan: (context) => {

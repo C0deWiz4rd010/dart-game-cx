@@ -4,18 +4,18 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRng } from '../../src/game/rules/rng.ts';
 
-const SR = 48000;
-const TAU = 2 * Math.PI;
-const hz = (note) => 440 * 2 ** ((note - 69) / 12);
+export const SR = 48000;
+export const TAU = 2 * Math.PI;
+export const hz = (note) => 440 * 2 ** ((note - 69) / 12);
 
 /** Klingt am Ende etwas nach, steht es wieder am Anfang. So hat die Schleife keine Naht. */
-const ring = (seconds) => {
+export const ring = (seconds) => {
   const size = Math.round(seconds * SR);
   return { size, l: new Float64Array(size), r: new Float64Array(size) };
 };
 
 /** Obertöne nur bis zur halben Abtastrate, sonst pfeift es. */
-const saw = (phase, top) => {
+export const saw = (phase, top) => {
   let sum = 0;
   for (let k = 1; k <= top; k += 1) sum += Math.sin(phase * k) / k;
   return sum * 0.6;
@@ -26,7 +26,7 @@ const square = (phase, top) => {
   return sum * 1.1;
 };
 
-const add = (bus, at, seconds, gain, pan, tone) => {
+export const add = (bus, at, seconds, gain, pan, tone) => {
   const start = Math.round(at * SR);
   const n = Math.round(seconds * SR);
   const [left, right] = [gain * Math.cos(((pan + 1) * Math.PI) / 4), gain * Math.sin(((pan + 1) * Math.PI) / 4)];
@@ -39,7 +39,7 @@ const add = (bus, at, seconds, gain, pan, tone) => {
 };
 
 /** Tiefpass über die Schleife, zwei Runden, damit der Anfang schon eingeschwungen ist. */
-const lowpass = (data, cutoff) => {
+export const lowpass = (data, cutoff) => {
   const a = 1 - Math.exp((-TAU * cutoff) / SR);
   let [x, y] = [0, 0];
   for (let i = 0; i < data.length * 2; i += 1) {
@@ -50,7 +50,7 @@ const lowpass = (data, cutoff) => {
   }
 };
 
-const mixInto = (to, from, gain) => {
+export const mixInto = (to, from, gain) => {
   for (let i = 0; i < to.size; i += 1) {
     to.l[i] += from.l[i] * gain;
     to.r[i] += from.r[i] * gain;
@@ -58,7 +58,7 @@ const mixInto = (to, from, gain) => {
 };
 
 /** Hall aus Kammfiltern, links und rechts verschieden lang. */
-const reverb = (bus, seconds, gain, damp) => {
+export const reverb = (bus, seconds, gain, damp) => {
   const out = { size: bus.size, l: new Float64Array(bus.size), r: new Float64Array(bus.size) };
   for (const [side, spread] of [['l', 0], ['r', 37]]) {
     for (const length of [1687, 1601, 2053, 2251, 1423, 1187]) {
@@ -78,7 +78,7 @@ const reverb = (bus, seconds, gain, damp) => {
   mixInto(bus, out, gain);
 };
 
-const wav = (path, bus, rounds) => {
+export const wav = (path, bus, rounds) => {
   const n = Math.round(bus.size * rounds);
   let peak = 0;
   for (const side of [bus.l, bus.r]) for (const v of side) peak = Math.max(peak, Math.abs(v));

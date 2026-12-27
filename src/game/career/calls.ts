@@ -1,11 +1,11 @@
 import { FIGURES, type FigureId } from '../characters/figures';
 import type { TargetId } from '../bar/places';
 import type { SiteId } from '../bar/sites';
-import { guestsOf } from '../bar/guests';
+import { HARBOUR_REGULARS, guestsOf } from '../bar/guests';
 import { isFull, offerOf } from '../extras/errands';
 import type { SaveV2 } from '../save/schema';
 import { cupAt, isStage } from './venues';
-import { nextUp, openMatches, type CareerMatch } from './career';
+import { nextUp, openMatches, venueOf, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
 
 /** Was jemand im Raum gerade von einem will. */
@@ -26,6 +26,7 @@ export const isNewcomer = ({ stats, tutorialVersion }: Pick<SaveV2, 'stats' | 't
 const matchFor = ({ career }: Known, site: SiteId, id: TargetId): CareerMatch | null => {
   const open = openMatches(career);
   if (isStage(site)) return open.find(({ cup, opponent }) => cup === cupAt(site) && opponent.baseId === id) ?? null;
+  if (site === 'hafen') return open.find((match) => match.opponent.id === id && venueOf(match) === 'hafen') ?? null;
   return site === 'kneipe' ? (open.find(({ kind, opponent }) => opponent.id === id && (kind === 'season' || kind === 'feud' || (kind === 'ladder' && !career.beaten[id]))) ?? null) : null;
 };
 
@@ -41,10 +42,24 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   return match || league || errand ? { match, league, errand } : null;
 };
 
-/** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere und der letzte sind immer dabei. */
+/** Wer am nächsten Spieltag am Hafen wartet, `null` wenn es nicht dorthin geht. */
+const awayNext = (career: SaveV2['career']): FigureId | null => {
+  const next = nextUp(career);
+  return next && venueOf(next) === 'hafen' && next.opponent.id in FIGURES ? (next.opponent.id as FigureId) : null;
+};
+
+/** Wer heute in der Hafenkneipe ist. Der nächste Gegner auswärts wartet dort immer. */
+export const harbourGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | 'career' | 'stats'>): FigureId[] => {
+  const next = awayNext(career);
+  const guests = guestsOf(stats.legsWon + stats.legsLost, next === 'enno' || next === 'kalle' ? null : next, album?.last?.id, HARBOUR_REGULARS);
+  return next === 'kalle' ? [next, ...guests].slice(0, guests.length) : guests;
+};
+
+/** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere und der letzte sind immer dabei, außer er wartet am Hafen. */
 export const pubGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | 'career' | 'stats'>): FigureId[] => {
-  const next = nextUp(career)?.opponent.id;
-  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id);
+  const away = awayNext(career);
+  const next = away ? null : nextUp(career)?.opponent.id;
+  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id).filter((id) => id !== away);
 };
 
 /** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. `guests` sind alle, die man dort trifft. */

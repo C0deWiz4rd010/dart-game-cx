@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SiteId } from '../bar/sites';
 import { ArcadeScreens } from './arcadeScreens';
 import { Crowd } from './Crowd';
+import { HarbourSea } from './HarbourSea';
 import { mapScale } from '../systems/responsive';
 import { loadGltf, loadTexture, shrink } from './assets';
 import type { Rgb } from './stageLight';
@@ -12,7 +13,7 @@ const TIMEOUT_MS = 10000;
 export type RoomId = SiteId | `${SiteId}-bar`;
 
 /** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in den begehbaren Räumen dazu die ganze Scheibenseite. */
-const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'], palast: ['wand', 'raum'], 'palast-bar': ['wand', 'raum', 'vorn'] };
+const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'], palast: ['wand', 'raum'], 'palast-bar': ['wand', 'raum', 'vorn'], hafen: ['wand', 'raum'], 'hafen-bar': ['wand', 'raum', 'vorn'] };
 
 export interface RoomLight {
   key: string;
@@ -27,6 +28,7 @@ const PUB: RoomLight = { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7, sky: '#f
 const HALL: RoomLight = { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2, sky: '#efe6ff', ground: '#3d2f70' };
 const ARCADE: RoomLight = { key: '#ffe3f4', rim: '#38d6ff', rimPower: 2.2, sky: '#ffe0f2', ground: '#23407a' };
 const PALACE: RoomLight = { key: '#fff0d6', rim: '#ffab52', rimPower: 1.9, sky: '#ffeed8', ground: '#5a2634' };
+const HARBOUR: RoomLight = { key: '#ffe6c2', rim: '#6fb4ff', rimPower: 1.3, sky: '#ffeccf', ground: '#26404f' };
 
 /** Licht auf Figuren, Hand und Darts, passend zum gebackenen Licht des Raums. */
 export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
@@ -37,7 +39,9 @@ export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
   spielhalle: ARCADE,
   'spielhalle-bar': { ...ARCADE, rimPower: 1.4 },
   palast: PALACE,
-  'palast-bar': { ...PALACE, rimPower: 1.4 }
+  'palast-bar': { ...PALACE, rimPower: 1.4 },
+  hafen: HARBOUR,
+  'hafen-bar': { ...HARBOUR, rimPower: 1 }
 };
 
 export interface Room {
@@ -45,6 +49,8 @@ export interface Room {
   readonly isFallback: boolean;
   /** Die Ränge der Halle, die Fans im Palast oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
   readonly crowd: Crowd | null;
+  /** Nur in der Hafenkneipe: Wetter und Seegang. */
+  readonly sea: HarbourSea | null;
   /** In der Spielhalle flimmern die Bildschirme, `cheer` 0..1. */
   animate(dtMs: number, cheer: number): void;
   /** Nimmt die gebackenen Bilder mit dieser Farbe mal. */
@@ -74,10 +80,10 @@ const createFallbackRoom = (): Room => {
   const floor = panel(9, 6.6, '#1c120b', '#120c08');
   floor.position.set(0, 0, 3.2);
   floor.rotation.x = -Math.PI / 2;
-  return { group, isFallback: true, crowd: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
+  return { group, isFallback: true, crowd: null, sea: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
 };
 
-/** Färbt alle Bilder einer Gruppe. Leuchtende Bildschirme bleiben, wie sie sind. */
+/** Färbt alle Bilder einer Gruppe. Leuchtende Bildschirme und das Wetter bleiben, wie sie sind. */
 const painter = (group: THREE.Group, except?: THREE.Object3D): Room['paint'] => {
   const materials = new Set(group.children.flatMap((child) => (child instanceof THREE.Mesh && child !== except ? [child.material as THREE.MeshBasicMaterial] : [])));
   return ([r, g, b]) => materials.forEach(({ color }) => color.setRGB(r, g, b));
@@ -142,12 +148,25 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
     if (atlas !== 'raum') return;
     const people = gltf.scene.getObjectByName('publikum');
     if (!(people instanceof THREE.Mesh)) return;
-    crowd = new Crowd(people, map, id === 'kneipe');
+    crowd = new Crowd(people, map, id === 'kneipe' || id === 'hafen');
     group.add(people);
   });
+  let sea: HarbourSea | null = null;
+  if (id.startsWith('hafen')) {
+    // Lampen und Netz teilen sich das Bild des Raums, hängen aber in einem eigenen Netz.
+    const swinging = gltf.scene.getObjectByName('pendel');
+    const room = group.getObjectByName('raum');
+    if (swinging instanceof THREE.Mesh && room instanceof THREE.Mesh) {
+      (swinging.material as THREE.Material).dispose();
+      swinging.material = room.material;
+      group.add(swinging);
+    }
+    sea = new HarbourSea(swinging ?? null);
+    group.add(sea.window);
+  }
   const arcade = id.startsWith('spielhalle');
   const face = arcade ? gltf.scene.getObjectByName('schirme') : undefined;
   if (face) group.add(face);
   const screens = await ArcadeScreens.load(face, TIMEOUT_MS);
-  return { group, isFallback: false, crowd, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face), dispose: () => disposeGroup(group) };
+  return { group, isFallback: false, crowd, sea, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face ?? sea?.window), dispose: () => disposeGroup(group) };
 };

@@ -1,3 +1,4 @@
+import { siteOpen } from '../../game/career/venues';
 import { button, chips, h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -5,7 +6,7 @@ import { de } from '../strings.de';
 import { guideDe } from '../texts/guide.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { createFrame, type FramedScreen } from './frame';
-import { boardGuide, currentGuide, guide, MODE_ORDER, modeName, nerveGuide, starGuide } from './guide';
+import { boardGuide, currentGuide, guide, MODE_ORDER, modeName, nerveGuide, starGuide, swellGuide } from './guide';
 
 /** Im Match steht oben, was man für dieses Spiel wissen muss. Alles andere bleibt zum Nachschlagen darunter. */
 export const createHelp = (router: Router, app: AppPort): FramedScreen => {
@@ -22,6 +23,7 @@ export const createHelp = (router: Router, app: AppPort): FramedScreen => {
         !format && button(tutorialDe.start, () => app.learn(), 'primary'),
         starGuide(app.save),
         nerveGuide(),
+        siteOpen(app.save.career, 'hafen') && swellGuide(),
         boardGuide(),
         chips('hand', de.settings.handedness, [['right', hands.right], ['left', hands.left]] as const, app.save[app.turn].handedness, (hand) => {
           const who = app.turn;

@@ -120,8 +120,8 @@ export const rivalShare = (save: AlbumSave): number =>
   CARD_IDS.reduce((sum, id) => sum + knowledge(recordOf(save, id)) + rimOf(recordOf(save, id)), 0) / (6 * CARD_IDS.length);
 
 /** Wo man eine Figur trifft, die man noch nicht kennt. */
-export const whereToMeet = (id: string): 'kneipe' | 'verein' | 'turnier' | 'auswaerts' | 'krone' | 'spielhalle' | 'liga' =>
-  id === MACHINE ? 'liga' : id === 'lotte' ? 'spielhalle' : id === 'kron' || id === 'buchhalter' ? 'krone' : TOUR.includes(id) ? 'auswaerts' : CUP_GUESTS.includes(id) || id === 'rex' ? 'turnier' : ['bruno', 'selma'].includes(id) ? 'verein' : 'kneipe';
+export const whereToMeet = (id: string): 'kneipe' | 'verein' | 'turnier' | 'auswaerts' | 'krone' | 'spielhalle' | 'liga' | 'hafen' =>
+  id === MACHINE ? 'liga' : id === 'lotte' ? 'spielhalle' : id === 'kron' || id === 'buchhalter' ? 'krone' : id === 'enno' || id === 'pia' ? 'hafen' : TOUR.includes(id) ? 'auswaerts' : CUP_GUESTS.includes(id) || id === 'rex' ? 'turnier' : ['bruno', 'selma'].includes(id) ? 'verein' : 'kneipe';
 
 export interface CardNews {
   id: string;

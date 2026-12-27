@@ -8,7 +8,7 @@ import { restOf } from './rest';
 // Druck: Wie laut es im Kopf ist, wenn es um etwas geht. Reine Rechnung aus dem Match, Fortsetzen und Vorspulen ändern nichts.
 
 /** Grundlast eines Orts. */
-export const STAGE = { kneipe: 0, verein: 5, halle: 15, palast: 30 } as const;
+export const STAGE = { kneipe: 0, verein: 5, hafen: 5, halle: 15, palast: 30 } as const;
 /** Kommt in den letzten Runden eines Turniers oder am entscheidenden Abend dazu. */
 export const ROUND = { semi: 8, final: 15 } as const;
 export type RoundId = keyof typeof ROUND;

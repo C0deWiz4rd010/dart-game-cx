@@ -2,17 +2,17 @@ import type { Outlets } from './AudioBus';
 import clips from './clips.json';
 
 /** Schleifen, die durchlaufen, und einzelne Aufnahmen. Alles andere berechnet `synth.ts`. */
-export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten';
+export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten' | 'shanty' | 'meer';
 export type ShotId = 'jubel' | 'glas';
 type ClipId = LoopId | ShotId;
 
-export type Venue = 'kneipe' | 'halle' | 'spielhalle' | 'palast';
+export type Venue = 'kneipe' | 'halle' | 'spielhalle' | 'palast' | 'hafen';
 /** `menu` außerhalb des Matches, `show` bei Auftritt und Ergebnis, `play`, solange geworfen wird. */
 export type Mood = 'menu' | 'show' | 'play';
 
-export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'neon', 'stimmen', 'automaten'];
+export const LOOP_IDS: readonly LoopId[] = ['kneipe', 'finale', 'neon', 'stimmen', 'automaten', 'shanty', 'meer'];
 /** Klänge des Orts selbst. Sie bleiben, wenn die Musik aus ist. */
-const PLACE_IDS: readonly LoopId[] = ['stimmen', 'automaten'];
+const PLACE_IDS: readonly LoopId[] = ['stimmen', 'automaten', 'meer'];
 const SHOT_IDS: readonly ShotId[] = ['jubel', 'glas'];
 
 /** Beim Werfen tritt die Musik zurück, damit Einschlag und Ring die Hauptrolle behalten. */
@@ -20,7 +20,8 @@ const LEVELS: Record<Venue, Record<Mood, Partial<Record<LoopId, number>>>> = {
   kneipe: { menu: { kneipe: 0.4, stimmen: 0.18 }, show: { kneipe: 0.3, stimmen: 0.32 }, play: { kneipe: 0.13, stimmen: 0.2 } },
   halle: { menu: { finale: 0.35, stimmen: 0.18 }, show: { finale: 0.45, stimmen: 0.4 }, play: { finale: 0.09, stimmen: 0.28 } },
   spielhalle: { menu: { neon: 0.36, stimmen: 0.08, automaten: 0.42 }, show: { neon: 0.4, stimmen: 0.2, automaten: 0.36 }, play: { neon: 0.13, stimmen: 0.08, automaten: 0.24 } },
-  palast: { menu: { finale: 0.35, stimmen: 0.26 }, show: { finale: 0.5, stimmen: 0.5 }, play: { finale: 0.08, stimmen: 0.34 } }
+  palast: { menu: { finale: 0.35, stimmen: 0.26 }, show: { finale: 0.5, stimmen: 0.5 }, play: { finale: 0.08, stimmen: 0.34 } },
+  hafen: { menu: { shanty: 0.34, stimmen: 0.1, meer: 0.4 }, show: { shanty: 0.34, stimmen: 0.28, meer: 0.3 }, play: { shanty: 0.1, stimmen: 0.12, meer: 0.32 } }
 };
 
 /** Welche Schleife wie laut laufen soll. */

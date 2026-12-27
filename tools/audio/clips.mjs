@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runBlender } from '../blender/build.mjs';
+import { MEER_S, SHANTY_S, composeHarbour } from './hafen.mjs';
 import { AUTOMATEN_S, NEON_S, composeArcade } from './spielhalle.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -25,13 +26,17 @@ const ALL = {
   glas: { url: 'https://bigsoundbank.com/cheers-table-glass-1-s1323.html', sha: 'e8b5102e474c', from: 0, seconds: 0.43, fade: 0.05, rate: 44100, channels: 1, kbit: 64, peak: 0.8 },
   // Selbst gerechnet, siehe spielhalle.mjs
   neon: { own: true, from: 0, loop: NEON_S, blend: 0.02, rate: 24000, channels: 2, kbit: 64, db: -18 },
-  automaten: { own: true, from: 0, loop: AUTOMATEN_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 }
+  automaten: { own: true, from: 0, loop: AUTOMATEN_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 },
+  // Ebenso, siehe hafen.mjs
+  shanty: { own: true, from: 0, loop: SHANTY_S, blend: 0.02, rate: 24000, channels: 2, kbit: 48, db: -19 },
+  meer: { own: true, from: 0, loop: MEER_S, blend: 0.02, rate: 22050, channels: 1, kbit: 40, db: -25 }
 };
 const names = process.argv.slice(2);
 const CLIPS = Object.fromEntries(Object.entries(ALL).filter(([id]) => names.length === 0 || names.includes(id)));
 
 mkdirSync(FROM, { recursive: true });
-if (Object.values(CLIPS).some(({ own }) => own)) composeArcade(FROM);
+if (CLIPS.neon || CLIPS.automaten) composeArcade(FROM);
+if (CLIPS.shanty || CLIPS.meer) composeHarbour(FROM);
 for (const [id, { url, sha, own }] of Object.entries(CLIPS)) {
   if (own) continue;
   const file = join(FROM, `${id}.mp3`);

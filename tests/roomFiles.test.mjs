@@ -43,7 +43,7 @@ const see = (meshes, eye, to) => {
 const EYE = [-0.8, 1.5, 0.39];
 
 describe('Gebaute Räume', () => {
-  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']], ['halle-bar', ['raum', 'vorn', 'wand']], ['spielhalle', ['raum', 'wand']], ['spielhalle-bar', ['raum', 'vorn', 'wand']], ['palast', ['raum', 'wand']], ['palast-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
+  it.each([['kneipe', ['raum', 'wand']], ['halle', ['raum', 'wand']], ['kneipe-bar', ['raum', 'vorn', 'wand']], ['halle-bar', ['raum', 'vorn', 'wand']], ['spielhalle', ['raum', 'wand']], ['spielhalle-bar', ['raum', 'vorn', 'wand']], ['palast', ['raum', 'wand']], ['palast-bar', ['raum', 'vorn', 'wand']], ['hafen', ['raum', 'wand']], ['hafen-bar', ['raum', 'vorn', 'wand']]])('%s hält das Budget ein und hat alle Bilder', (id, atlases) => {
     const meshes = load(id);
     const triangles = meshes.reduce((sum, { index }) => sum + index.length / 3, 0);
     expect(triangles).toBeLessThan(48000);
@@ -57,7 +57,7 @@ describe('Gebaute Räume', () => {
     expect(see(load('halle'), EYE, [3.9, 4.4, 10.22])).toBeCloseTo(1, 1);
   });
 
-  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5], ['palast', 30], ['palast-bar', 30]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
+  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5], ['palast', 30], ['palast-bar', 30], ['hafen', 5]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
     const [crowd, ...more] = load(id).filter(({ name }) => name.startsWith('publikum'));
     expect(more).toEqual([]);
     const { index, point, attributes, read } = crowd;
@@ -82,7 +82,7 @@ describe('Gebaute Räume', () => {
     }
   });
 
-  it.each(['kneipe-bar', 'spielhalle', 'spielhalle-bar'])('%s hat kein gebackenes Publikum', (id) => expect(load(id).some(({ name }) => name.startsWith('publikum'))).toBe(false));
+  it.each(['kneipe-bar', 'spielhalle', 'spielhalle-bar', 'hafen-bar'])('%s hat kein gebackenes Publikum', (id) => expect(load(id).some(({ name }) => name.startsWith('publikum'))).toBe(false));
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');

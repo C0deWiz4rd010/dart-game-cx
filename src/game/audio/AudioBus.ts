@@ -28,6 +28,9 @@ export interface AudioBusOptions {
   nowMs?: () => number;
 }
 
+type Group = 'arcade' | 'drill' | 'feast' | 'bench' | 'guitar' | 'harbour';
+const GROUPS: readonly Group[] = ['arcade', 'drill', 'feast', 'bench', 'guitar', 'harbour'];
+
 interface Task {
   id: SoundId | 'room';
   track: Track;
@@ -65,7 +68,7 @@ export class AudioBus {
   private enabled = true;
   private readonly queued = new Set<SoundId>();
   /** Welche Klänge nur auf Wunsch geladen werden und schon verlangt sind. */
-  private readonly wanted = { arcade: false, drill: false, feast: false, bench: false, guitar: false };
+  private readonly wanted: Record<Group, boolean> = { arcade: false, drill: false, feast: false, bench: false, guitar: false, harbour: false };
   private held = false;
   /** Zuletzt wurde Anhalten verlangt. `ctx.state` meldet das erst verspätet. */
   private asleep = false;
@@ -243,11 +246,16 @@ export class AudioBus {
     this.prepare('guitar');
   }
 
+  /** Nebelhorn und Knarren, sobald man am Hafen ist. */
+  prepareHarbour(): void {
+    this.prepare('harbour');
+  }
+
   prepareBench(): void {
     this.prepare('bench');
   }
 
-  private prepare(group: 'arcade' | 'drill' | 'feast' | 'bench' | 'guitar'): void {
+  private prepare(group: Group): void {
     if (this.wanted[group]) return;
     this.wanted[group] = true;
     if (this.graph) this.enqueueAll();
@@ -255,7 +263,7 @@ export class AudioBus {
 
   private enqueueAll(): void {
     for (const id of SOUND_IDS) {
-      if (this.queued.has(id) || (SOUNDS[id].arcade && !this.wanted.arcade) || (SOUNDS[id].drill && !this.wanted.drill) || (SOUNDS[id].feast && !this.wanted.feast) || (SOUNDS[id].bench && !this.wanted.bench) || (SOUNDS[id].guitar && !this.wanted.guitar)) continue;
+      if (this.queued.has(id) || GROUPS.some((group) => SOUNDS[id][group] && !this.wanted[group])) continue;
       this.queued.add(id);
       this.enqueue(id);
     }

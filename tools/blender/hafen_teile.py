@@ -13,8 +13,8 @@ import hafen_bilder as see  # noqa: E402
 M.update({
     "hull": wood("rumpf", "#174a55", "#23697a", "#3a8894", along="x", rough=0.55, planks=("y", 0.16)),
     "hull_side": wood("rumpf-seite", "#174a55", "#23697a", "#3a8894", along="z", rough=0.55, planks=("y", 0.16)),
-    "tar": wood("teer", "#1a1310", "#33241a", "#4c3626", along="x", rough=0.5, planks=("y", 0.18)),
-    "tar_side": wood("teer-seite", "#1a1310", "#33241a", "#4c3626", along="z", rough=0.5, planks=("y", 0.18)),
+    "tar": wood("teer", "#2a1c14", "#4d3524", "#6e4d33", along="x", rough=0.5, planks=("y", 0.18)),
+    "tar_side": wood("teer-seite", "#2a1c14", "#4d3524", "#6e4d33", along="z", rough=0.5, planks=("y", 0.18)),
     "deck": wood("deck", "#5c3b20", "#8a5e36", "#ad7f4e", along="z", rough=0.5, planks=("x", 0.13)),
     "sky_planks": wood("deckenplanken", "#4a3222", "#6b4a30", "#8a6442", along="z", rough=0.7, planks=("x", 0.17)),
     "rib": wood("spant", "#3a2415", "#5d3b22", "#7a5232", along="y", rough=0.5),
@@ -128,7 +128,6 @@ def boat_counter(atlas, half=2.5):
         z = beam(x / half) * 0.93
         lathe(x, 0.62, z, [(0.12, 0), (0.125, 0.02), (0.1, 0.035), (0.09, 0.02)], "brass", 18, atlas, 1.3, axis="z")
         lathe(x, 0.62, z, [(0.092, 0.018), (0, 0.024)], "gleam", 18, atlas, 1.0, axis="z")
-    say("KLABAUTER", 0, 0.8, beam(0) * 1.0 - 0.005, 0.12, "b_red", atlas, 2.0)
 
 
 def solid_open(vs, fs, mat, atlas, detail):
@@ -145,8 +144,9 @@ def barrel(x, y, z, r, h, atlas, axis="y", detail=1.0, tap=False):
     lathe(x, y, z, [(0, 0.015), (r * 0.76, 0.015), *bulge, (r * 0.76, h - 0.015), (0, h - 0.015)], mat, 16, atlas, detail, axis=axis)
     for t in (0.06, 0.26, 0.74, 0.94):
         rr = r * (0.8 + 0.2 * math.sin(math.pi * t)) + 0.004
-        lathe(x, y, z, [(rr - 0.004, h * t - 0.02), (rr, h * t - 0.02), (rr, h * t + 0.02), (rr - 0.004, h * t + 0.02)], "iron", 16, atlas, 0.7, axis=axis)
+        lathe(x, y, z, [(rr - 0.004, h * t - 0.02), (rr, h * t - 0.02), (rr, h * t + 0.02), (rr - 0.004, h * t + 0.02)], "iron", 16, atlas, 0.7, axis=axis, caps=False)
     if tap:
+        lathe(x, y, z, [(0, 0.004), (r * 0.75, 0.004), (r * 0.75, 0.016)], "stave", 16, atlas, 1.2, axis="z")
         lathe(x, y - r * 0.45, z + 0.01, [(0.02, 0), (0.016, -0.1), (0, -0.11)], "brass", 8, atlas, 1.2, axis="z")
         rod((x, y - r * 0.45, z - 0.07), (x, y - r * 0.45 + 0.06, z - 0.07), 0.009, "brass", atlas, 6, 1.2)
         box(x, y - r * 0.45 + 0.065, z - 0.07, 0.07, 0.014, 0.014, "brass", atlas, 1.2, 0.003)
@@ -155,7 +155,7 @@ def barrel(x, y, z, r, h, atlas, axis="y", detail=1.0, tap=False):
 def barrel_table(atlas):
     barrel(0, 0, 0, 0.25, 0.98, atlas)
     lathe(0, 0.98, 0, [(0, 0), (0.31, 0), (0.32, 0.014), (0.32, 0.034), (0.31, 0.045), (0, 0.045)], "oak", 22, atlas, 1.4)
-    lathe(0, 0.985, 0, [(0.322, 0.0), (0.328, 0.008), (0.328, 0.028), (0.322, 0.036)], "rope", 22, atlas, 0.9)
+    lathe(0, 0.985, 0, [(0.322, 0.0), (0.328, 0.008), (0.328, 0.028), (0.322, 0.036)], "rope", 22, atlas, 0.9, caps=False)
     # Windlicht
     lathe(-0.08, 1.026, 0.08, [(0.04, 0), (0.045, 0.01), (0.03, 0.025), (0.034, 0.06), (0.03, 0.1), (0.02, 0.11)], "gleam", 10, atlas, 1.3)
 
@@ -169,7 +169,7 @@ def keg_stool(atlas):
 def mug(x, y, z, atlas):
     lathe(x, y, z, [(0.042, 0), (0.044, 0.01), (0.038, 0.06), (0.04, 0.105)], "white", 10, atlas, 1.4)
     lathe(x, y + 0.1, z, [(0.04, 0), (0.044, 0.018), (0.03, 0.03), (0, 0.032)], "foam", 10, atlas, 1.4)
-    lathe(x, y + 0.045, z, [(0.0405, 0), (0.0405, 0.016)], "b_teal", 10, atlas, 1.2)
+    lathe(x, y + 0.045, z, [(0.0405, 0), (0.0405, 0.016)], "b_teal", 10, atlas, 1.2, caps=False)
     rope([(x + 0.038, y + 0.085, z), (x + 0.07, y + 0.07, z), (x + 0.07, y + 0.035, z), (x + 0.038, y + 0.02, z)], 0.007, "white", atlas, 5, detail=1.0)
 
 
@@ -233,7 +233,7 @@ def lantern(x, z, y, ceil, atlas):
         a = (k + 0.5) / 4 * math.tau
         u = Vector((math.cos(a), 0, math.sin(a)))
         rope([Vector((x, y + 0.02, z)) + u * 0.088, Vector((x, y + 0.125, z)) + u * 0.098, Vector((x, y + 0.215, z)) + u * 0.088], 0.005, "brass", atlas, 4, detail=0.8)
-    lathe(x, y + 0.115, z, [(0.095, 0), (0.1, 0.006), (0.095, 0.012), (0.09, 0.006), (0.095, 0)], "brass", 14, atlas, 0.8)
+    lathe(x, y + 0.115, z, [(0.095, 0), (0.1, 0.006), (0.095, 0.012), (0.09, 0.006), (0.095, 0)], "brass", 14, atlas, 0.8, caps=False)
     rod((x, y + 0.33, z), (x, ceil, z), 0.008, "rope_dark", atlas, 5, 0.6)
 
 

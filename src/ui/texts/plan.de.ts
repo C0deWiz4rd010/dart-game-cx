@@ -19,7 +19,11 @@ const places: Record<PlaceId, string> = {
   gewinne: 'Plüsch, Pokale und Lottes strenger Blick.',
   training: 'Übungen für Auge, Ruhe und Arm.',
   laufsteg: 'Der Weg, den alle Großen gegangen sind.',
-  bestenliste: 'Wer hier oben steht, hat zu viel Kleingeld.'
+  bestenliste: 'Wer hier oben steht, hat zu viel Kleingeld.',
+  steuerrad: 'Von einem echten Kutter. Dreht sich noch.',
+  nebelhorn: 'Laut. Sehr laut.',
+  fernrohr: 'Zeigt den ganzen Hafen, wenn es nicht regnet. Also selten.',
+  klabauter: 'Der gute Geist des Hauses, mit roter Nase.'
 };
 
 /** Name und ein Satz zu jedem Haus. */
@@ -46,7 +50,7 @@ export const planDe = {
   places,
   town,
   /** Warum es dort noch nicht hingeht. */
-  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
+  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', hafen: 'Den Weg über die Stege zeigen dir erst die Leute aus dem Verein. Gewinn dich dorthin.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
   map: (name: string) => `Lageplan: ${name}`,
   townMap: 'Stadtplan'
 } as const;
