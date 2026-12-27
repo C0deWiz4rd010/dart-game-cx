@@ -41,16 +41,16 @@ const paletteOf = ({ colors }: AvatarConfig): FigureSpec['palette'] => ({
 });
 
 /** Beschreibung wie bei jeder anderen Figur. Nur Teile und Logo stehen in der Kennung, Farben brauchen kein neues Modell. */
-export const avatarSpec = (avatar: AvatarConfig, hand: Handedness): FigureSpec => {
+export const avatarSpec = (avatar: AvatarConfig, hand: Handedness, stars = 0): FigureSpec => {
   const { head, hair, outfit, accessory, logo } = avatar;
   const look = data.heads[head];
   return {
     ...(data.base as unknown as FigureSpec),
-    id: ['avatar', head, hair, outfit, accessory ?? 'ohne', logo ?? 'ohne'].join('-'),
+    id: ['avatar', head, hair, outfit, accessory ?? 'ohne', logo ?? 'ohne', ...(logo && stars > 0 ? [`s${stars}`] : [])].join('-'),
     hand,
     features: look.features as FigureSpec['features'],
     palette: { ...paletteOf(avatar), iris: look.features.iris },
-    parts: { head, hair, outfit, accessory, logo }
+    parts: { head, hair, outfit, accessory, logo, ...(logo && stars > 0 && { stars }) }
   };
 };
 

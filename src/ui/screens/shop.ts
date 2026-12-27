@@ -1,3 +1,5 @@
+import { shirtStars } from '../../game/rpg/lift';
+import { rpgOf } from '../../game/rpg/player';
 import { DECOR, type DecorId } from '../../game/bar/decor';
 import { UNLOCKS, buy } from '../../game/career/career';
 import { SHELF_IDS, goodOf, newGoods, seenShelf, shelf, type Good, type ShelfId } from '../../game/career/shop';
@@ -73,7 +75,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       const look = avatarOf('owner', avatar);
       const stage = figure;
       stage.focus(good.shelf === 'geste' ? 'party' : 'body', isNew);
-      void stage.show(banded({ ...avatarSpec(good.shelf === 'outfit' ? { ...look, outfit: Number(good.key) } : look, handedness), posture }, app.save)).then(() => {
+      void stage.show(banded({ ...avatarSpec(good.shelf === 'outfit' ? { ...look, outfit: Number(good.key) } : look, handedness, shirtStars(rpgOf(app.save))), posture }, app.save)).then(() => {
         if (stage === figure) stage.play(good.shelf === 'geste' ? winClip(good.key) : 'good');
       });
     } else {

@@ -44,6 +44,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 const SIGN_YAW = -1.2;
 const BRASS = '#ffdb8f';
 /** Welche Finger ein Handzeichen ausstreckt. */
+const STILL = { x: 0, y: 0 };
+/** So weit schwankt eine ungeübte Hand. */
+const FULL_SWAY_MM = 24;
 const SIGNS: Record<SignId, RegExp> = { daumen: /^thumb/, victory: /^(index|middle)/, eins: /^index/, rock: /^(index|pinky)/ };
 
 export interface ArmLook {
@@ -90,6 +93,8 @@ export class FirstPersonArm {
   private breathMs = 0;
   /** Wie stark die Hand gerade schwankt, 0 bis 1. */
   private shake = 0;
+  /** Richtung des Schwankens, 1 = so weit wie eine ungeübte Hand. */
+  private readonly drift = new THREE.Vector2();
   private glowOn = false;
   private power = 0;
 
@@ -191,10 +196,11 @@ export class FirstPersonArm {
     this.tint();
   }
 
-  /** Zielpunkt in Bildkoordinaten −1..1, `draw` 0..1 = wie weit ausgeholt ist, `shake` 0..1 = wie stark die Hand schwankt. */
-  setAim(ndc: { x: number; y: number }, draw: number, shake = 0): void {
+  /** Zielpunkt in Bildkoordinaten −1..1, `draw` 0..1 = wie weit ausgeholt ist, `sway` = wie weit die Hand gerade danebenliegt, in Millimetern an der Scheibe. */
+  setAim(ndc: { x: number; y: number }, draw: number, sway: { x: number; y: number } = STILL): void {
     this.aim.set(ndc.x, ndc.y);
-    this.shake = shake;
+    this.drift.set(sway.x / FULL_SWAY_MM, sway.y / FULL_SWAY_MM);
+    this.shake = Math.min(this.drift.length(), 1);
     if (this.state.kind === 'ready') this.state = { kind: 'ready', draw };
   }
 
@@ -296,7 +302,9 @@ export class FirstPersonArm {
     const { draw } = this.state;
     const breath = Math.sin((2 * Math.PI * this.breathMs) / BREATH_MS) * Math.max(0, 1 - 4 * draw);
     const loose = 0.1 * this.shake;
-    return { ...pose, up: pose.up + 0.0022 * breath, pitch: pose.pitch + 0.012 * breath, pinch: pose.pinch - loose, open: pose.open + loose };
+    // Die Hand geht dem Schwanken nach, bei ruhiger Hand also kaum. Die Spitze zeigt weiter genau zum Zielpunkt.
+    const { x, y } = this.drift;
+    return { ...pose, right: pose.right + 0.007 * x * this.sign, up: pose.up + 0.0022 * breath + 0.007 * y, pitch: pose.pitch + 0.012 * breath + 0.03 * y, pinch: pose.pinch - loose, open: pose.open + loose };
   }
 
   private solve(): void {

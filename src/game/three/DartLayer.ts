@@ -27,6 +27,9 @@ const streakGeometry = (): THREE.BufferGeometry => {
   return geometry;
 };
 
+/** Länge der Luftspur gegen die Leuchtspur, von träge bis flott. */
+const airLength = (speed: number): number => 0.25 + 0.9 * Math.min(Math.max((speed - 50) / 40, 0), 1);
+
 /** Bis hierhin reicht ein Dart hinter seiner Spitze. */
 const TAIL_M = 0.14;
 /** So lange braucht ein Abpraller, bis er flach liegt. */
@@ -65,6 +68,7 @@ export class DartLayer {
   private readonly ahead = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
   private streak: THREE.Mesh | null = null;
+  private air: THREE.MeshBasicMaterial | null = null;
   /** Darts dieses Matches, unsichtbar in der Szene. So sind Bilder und Shader schon da, wenn der erste fliegt. */
   private ready: DartView[] = [];
 
@@ -89,7 +93,7 @@ export class DartLayer {
     const before = this.ready;
     this.ready = darts.flatMap(({ set, own }) => {
       const flying = this.cache.acquire(set);
-      if (set.look?.engraved) flying.root.add(this.trail());
+      flying.root.add(this.trail(set));
       return own ? [this.cache.acquire(set, 'hand'), flying] : [flying];
     });
     for (const { root } of this.ready) {
@@ -104,16 +108,22 @@ export class DartLayer {
     this.removeFlight(id);
     const view = this.cache.acquire(set);
     this.flying.set(id, { view, feel: set.stats });
-    if (set.look?.engraved) view.root.add(this.trail());
+    if (set.look?.engraved || !this.calm) view.root.add(this.trail(set));
     this.scene.add(view.root);
     return view.root;
   }
 
-  /** Leuchtspur des Meisterschliffs, zwei gekreuzte Streifen hinter dem Flight. */
-  private trail(): THREE.Mesh {
+  /** Leuchtspur des Meisterschliffs, zwei gekreuzte Streifen hinter dem Flight. Alle anderen ziehen einen Hauch Luft nach, je schneller, desto länger. */
+  private trail({ look, stats }: DressedSet): THREE.Mesh {
     this.streak ??= new THREE.Mesh(streakGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     const trail = this.streak.clone();
     trail.name = TRAIL;
+    if (look?.engraved) return trail;
+    this.air ??= Object.assign((this.streak.material as THREE.MeshBasicMaterial).clone(), { color: new THREE.Color(0.14, 0.085, 0.075) });
+    trail.material = this.air;
+    trail.scale.set(0.7, 0.7, airLength(stats.speed));
+    // Der Anfang bleibt gleich hinter dem Flight, egal wie lang die Spur ist.
+    trail.position.z = TRAIL_START * (trail.scale.z - 1);
     return trail;
   }
 

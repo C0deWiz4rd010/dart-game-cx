@@ -1,3 +1,5 @@
+import { shirtStars } from '../../game/rpg/lift';
+import { rpgOf } from '../../game/rpg/player';
 import { banded } from '../../game/rpg/wear';
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
@@ -71,7 +73,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
   };
   const show = (): void => {
     const { handedness, posture } = app.save[who];
-    const spec = { ...avatarSpec(draft, handedness), posture };
+    const spec = { ...avatarSpec(draft, handedness, who === 'owner' ? shirtStars(rpgOf(app.save)) : 0), posture };
     void stage?.show(who === 'owner' ? banded(spec, app.save) : spec);
   };
   const store = (): void => {

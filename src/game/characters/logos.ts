@@ -52,3 +52,14 @@ export const drawLogo = (ctx: CanvasRenderingContext2D, logo: Logo, x: number, y
   }
   ctx.restore();
 };
+
+/** Bis zu sechs Sterne im flachen Bogen über dem Zeichen, wie auf dem Trikot eines Meisters. */
+export const drawStars = (ctx: CanvasRenderingContext2D, count: number, x: number, y: number, size: number): void => {
+  const star = LOGOS.find(({ id }) => id === 'stern') as Logo;
+  const wide = size * 0.19;
+  const step = Math.min(size * 0.155, (size * 0.8) / Math.max(count, 1));
+  for (let i = 0; i < count; i += 1) {
+    const off = i - (count - 1) / 2;
+    drawLogo(ctx, star, x + size / 2 + off * step - wide / 2, y + size * 0.03 + off * off * size * 0.014, wide);
+  }
+};

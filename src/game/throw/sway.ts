@@ -18,6 +18,13 @@ export const swayPhases = (rng: Rng): SwayPhases => {
 /** Anfangs unruhig, dann ruhig, nach vier Sekunden wird der Arm müde. */
 const envelope = (t: number, tired: number): number => Math.min(1 + 1.2 * Math.exp(-t / 0.35) + Math.max(t - tired, 0) * 0.25, 2.2);
 
+/** So weit zurück reicht die Spur am Fadenkreuz. */
+const TRAIL_MS = 750;
+
+/** Wo die Hand zuletzt war, neueste zuerst. Gerechnet statt mitgeschrieben, also immer genau das echte Schwanken. */
+export const swayTrail = (holdMs: number, amplitudeMm: number, p: SwayPhases, tiredMs = 4000, points = 26): PointMm[] =>
+  Array.from({ length: points }, (_, i) => swayAt(holdMs - (i * TRAIL_MS) / (points - 1), amplitudeMm, p, tiredMs));
+
 export const swayAt = (holdMs: number, amplitudeMm: number, p: SwayPhases, tiredMs = 4000): PointMm => {
   const t = Math.max(holdMs, 0) / 1000;
   const k = Math.min(Math.max(holdMs, 0) / FADE_IN_MS, 1);

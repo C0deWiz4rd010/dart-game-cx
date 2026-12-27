@@ -27,7 +27,7 @@ export interface Gear {
 }
 
 /** Diese Fertigkeiten heben je einen Wert. Nerven und Ausdauer wirken nur im passenden Augenblick. */
-const SKILL_FOR: Record<StatId, SkillId> = { precision: 'auge', stability: 'ruhe', speed: 'arm', forgiveness: 'timing' };
+export const SKILL_FOR: Record<StatId, SkillId> = { precision: 'auge', stability: 'ruhe', speed: 'arm', forgiveness: 'timing' };
 
 export interface StatSource {
   set: number;

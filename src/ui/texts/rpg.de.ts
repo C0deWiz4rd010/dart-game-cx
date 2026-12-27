@@ -11,6 +11,8 @@ const versus = (now: number, before: number, digits: number): string => {
   return a === b ? a : `${a} statt ${b}`;
 };
 
+const number = (n: number, digits: number): string => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 /** Texte für Stufen, Werkbank, Training und Talente. */
 export const rpgDe = {
   level: (n: number) => `Stufe ${n}`,
@@ -145,6 +147,25 @@ export const rpgDe = {
   },
 
   /** Was die Werte in Millimetern und Millisekunden bedeuten. */
+  /** Vergleich nach einer gestiegenen Fertigkeit. */
+  lift: {
+    what: {
+      auge: 'Zwei von drei Darts landen in diesem Kreis.', ruhe: 'So weit wandert dein Zielpunkt beim Halten.', arm: 'So viel tiefer landet ein Dart, der 20 ms zu spät kommt.',
+      timing: 'So weit darfst du neben dem richtigen Moment liegen.', nerven: 'So weit schwankst du, wenn der Dart das Leg beenden kann.', ausdauer: 'So lange bleibt dein Arm frisch.'
+    } as Record<SkillId, string>,
+    unit: {
+      auge: (n: number) => `${number(n, 1)}\u00a0mm`, ruhe: (n: number) => `${number(n, 1)}\u00a0mm`, arm: (n: number) => `${number(n, 1)}\u00a0mm`,
+      timing: (n: number) => `${number(n, 1)}\u00a0ms`, nerven: (n: number) => `${number(n, 1)}\u00a0mm`, ausdauer: (n: number) => `${number(n, 1)}\u00a0s`
+    } as Record<SkillId, (n: number) => string>,
+    whole: (all: string) => `Ein Schritt ist klein. Alle sechs zusammen machen ${all} aus.`
+  },
+  patches: {
+    title: 'Aufnäher',
+    name: (skill: string, rank: number) => `${skill} in ${['Bronze', 'Silber', 'Gold'][rank - 1]}`,
+    fresh: 'Neuer Aufnäher!',
+    where: 'Hängt im Spielerbogen. Auf dem Shirt gibt es dafür einen Stern.',
+    hint: 'Aufnäher gibt es ab Stufe 2, 4 und 6. Für jede Fertigkeit mit Aufnäher bekommt das Zeichen auf deinem Shirt einen Stern.'
+  },
   lens: {
     spread: (now: number, before: number) => `Zwei von drei Darts landen im Umkreis von ${versus(now, before, 1)}\u00a0mm`,
     explain: 'wenn die Hand ruhig ist und du im richtigen Moment loslässt.',

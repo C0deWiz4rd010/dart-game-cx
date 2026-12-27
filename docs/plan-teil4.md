@@ -69,7 +69,7 @@ Die Hilfe im Match erklärt zuerst das laufende Spiel: Ziel, Zählweise, Schluss
 4. Vier neue Sets, eins je neuem Ort und eins als Schlusspreis der Geschichte, alle mit gleichem Wertebudget.
 5. Eigene Kreationen erscheinen in Hand, Scheibe, Wurfleiste und Porträt (`lookKey`).
 
-### F. Werte, die man sieht
+### ✅ F. Werte, die man sieht
 1. **Ruhe:** Hand und Dart zittern sichtbar weniger, das Fadenkreuz zieht beim Zielen eine feine Spur, die mit Ruhe kürzer wird (`FirstPersonArm.setAim`, `Reticle.ts`). Gezeigt wird genau das echte Schwanken.
 2. **Präzision:** feiner Streukreis im Probewurf. **Tempo:** gestreckte Flugbahn und Luftspur. **Nachsicht:** breiteres grünes Fenster am Ring.
 3. Nach jeder Stufe eine Vergleichsszene: links alt, rechts neu, dieselbe Hand, daneben die echten Zahlen („schwankt 14,9 statt 15,1 mm“).

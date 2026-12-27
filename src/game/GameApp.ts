@@ -10,7 +10,8 @@ import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, gearFor, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
-import { playerLevel, practise, rpgOf, styleOf } from './rpg/player';
+import { liftOf, shirtStars, type Lift } from './rpg/lift';
+import { playerLevel, practise, rpgOf, skillLevels, styleOf } from './rpg/player';
 import { freePoints, hasTalent } from './rpg/talents';
 import type { EntranceId } from './rpg/road';
 import type { BandId } from './rpg/road';
@@ -22,6 +23,8 @@ import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
 import { trainingDe } from '../ui/texts/training.de';
+import { h } from '../ui/dom';
+import { skillLift } from '../ui/screens/skillLift';
 import { starRow } from '../ui/screens/training';
 import { starsFor, withFault } from './rpg/drills';
 import { shopDe } from '../ui/texts/shop.de';
@@ -83,7 +86,7 @@ import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
 import { allFields, ranksOf } from './career/fieldStats';
-import { offTarget, withOffset } from './career/grouping';
+import { TWO_THIRDS, offTarget, withOffset } from './career/grouping';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -147,8 +150,8 @@ import { styleAt } from './flow/spark';
 import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
-import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
-import { Calibration, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
+import { swayAt, swayPhases, swayTrail, type SwayPhases } from './throw/sway';
+import { Calibration, FIRST_RING_MS, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 /** So lange steht das Ergebnis allein da, bevor ein Orden verliehen wird. */
@@ -259,6 +262,8 @@ export class GameApp {
   private story: MatchStory | null = null;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
+  /** Die Fertigkeit, die in dieser Übung gestiegen ist. */
+  private lift: Lift | null = null;
   private feats: string[] = [];
   /** Was noch feierlich überreicht wird, sobald kein Pfeil mehr fliegt. */
   private honours: Honoured[] = [...(this.store.data.unseen ?? [])];
@@ -652,7 +657,7 @@ export class GameApp {
 
   private figureOf(who: ProfileId): FigureSpec {
     const { avatar, handedness, posture } = this.save[who];
-    const spec = { ...avatarSpec(who === 'owner' ? ownAvatar(this.save) : avatarOf(who, avatar), handedness), posture };
+    const spec = { ...avatarSpec(who === 'owner' ? ownAvatar(this.save) : avatarOf(who, avatar), handedness, who === 'owner' ? shirtStars(rpgOf(this.save)) : 0), posture };
     return who === 'owner' ? banded(spec, this.save) : spec;
   }
 
@@ -831,7 +836,11 @@ export class GameApp {
         ring: holding && assist.showRing ? ringProgress(holdMs) : null,
         inWindow,
         dimmed: !this.canHold,
-        shake: swayMm > 0 ? Math.min(Math.hypot(this.swayShown.x, this.swayShown.y) / swayMm, 1) : 0
+        sway: this.swayShown,
+        ...(holding && this.sway && { trail: swayTrail(holdMs, swayMm, this.sway.phases, tweak.tiredMs) }),
+        window: assist.timing > 0 ? (params.windowMs * tweak.window * assist.window) / FIRST_RING_MS : 0,
+        // Beim Probewurf sieht man auch, wie eng die Darts zusammenbleiben.
+        ...(match.seats[match.seat].trial && this.canHold && { spreadMm: TWO_THIRDS * params.residualMm * tweak.residual })
       },
       holding ? Math.min(holdMs / 1000, 1) : 0
     );
@@ -1241,6 +1250,7 @@ export class GameApp {
     this.featCoins = 0;
     this.bigVisit = 0;
     this.news = [];
+    this.lift = null;
     this.feats = [];
     this.runner?.dispose();
     this.runner = null;
@@ -1589,8 +1599,10 @@ export class GameApp {
     const stars = starsFor(drill, score);
     this.store.update((save) => {
       const before = playerLevel(rpgOf(save)).level;
+      const was = skillLevels(rpgOf(save))[drill];
       const { rpg, points, raised } = practise(rpgOf(save), drill, stars, localDay());
       save.rpg = rpg;
+      if (raised !== null) this.lift = liftOf(save, drill, was);
       const { level } = playerLevel(rpg);
       const [name] = rpgDe.skills[drill];
       this.announce([], 0, [...(raised !== null ? [trainingDe.raised(name, raised)] : []), ...(level > before ? [rpgDe.levelUp(level)] : [])]);
@@ -2042,7 +2054,7 @@ export class GameApp {
         ...(hint ? [hint] : [])
       ],
       ...(tried && { picture: hitPicture(this.ownHits ?? tried.hits, format.board) }),
-      ...(drill && { picture: starRow(stars) }),
+      ...(drill && { picture: this.lift ? h('div', { class: 'lifted' }, starRow(stars), skillLift(this.lift, this.save.owner.assist, this.save.settings.reducedMotion)) : starRow(stars) }),
       ...(!tried && { slip: this.slip(state) }),
       table: {
         head: values((i) => (duel ? seats[i].name : '')),

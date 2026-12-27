@@ -4,6 +4,8 @@ import { ownAvatar } from '../../game/characters/jersey';
 import { dartSetById } from '../../game/darts/catalogue';
 import { ownGear, statSources } from '../../game/rpg/gear';
 import { MAX_SKILL, playerLevel, rpgOf, skillLevels, styleOf } from '../../game/rpg/player';
+import { patchRank, shirtStars } from '../../game/rpg/lift';
+import { patch } from './patch';
 import { freePoints } from '../../game/rpg/talents';
 import { SKILL_IDS } from '../../game/rpg/state';
 import { AvatarStage } from '../../game/three/AvatarStage';
@@ -61,7 +63,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
           fameCard(save),
           h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)),
           wearPicker(app, refresh),
-          h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL)))), h('p', { class: 'profile__style' }, h('strong', {}, styleDe.title), `: ${style ? `${styleDe.list[style].name}, ${styleDe.list[style].trick}` : styleDe.none}`), button(trainingDe.title, () => router.go('training'))),
+          h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL), patch(id, patchRank(levels[id]))))), h('p', { class: 'note' }, rpgDe.patches.hint), h('p', { class: 'profile__style' }, h('strong', {}, styleDe.title), `: ${style ? `${styleDe.list[style].name}, ${styleDe.list[style].trick}` : styleDe.none}`), button(trainingDe.title, () => router.go('training'))),
           talents(refresh),
           h('div', {}, h('h3', {}, `${t.values}: ${set.name}`), radar({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total }, set.stats), statLens({ now: ownGear(save).stats, before: set.stats, versus: rpgDe.lens.stock, assist: save.owner.assist })),
           h(
@@ -81,7 +83,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
         // Wer einen Punkt frei hat, kommt meist deswegen.
         if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.scrollIntoView();
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
-        void stage.show(banded(avatarSpec(ownAvatar(app.save), app.save.owner.handedness), app.save));
+        void stage.show(banded(avatarSpec(ownAvatar(app.save), app.save.owner.handedness, shirtStars(rpgOf(app.save))), app.save));
       },
       onLeave: () => {
         stage?.dispose();

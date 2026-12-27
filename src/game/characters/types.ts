@@ -43,6 +43,8 @@ export interface AvatarParts {
   outfit: number;
   accessory: number | null;
   logo: string | null;
+  /** Sterne über dem Logo, einer je Fertigkeit mit Aufnäher. */
+  stars?: number;
 }
 
 export interface FigureSpec {

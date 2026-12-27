@@ -682,7 +682,7 @@ export class BoardScene {
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
   setAim(state: ReticleState, pull: number): void {
     this.reticle.set(state);
-    this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull, state.shake);
+    this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull, state.sway);
   }
 
   /** Haltung der Wurfhand nach dem Spielstil. */
