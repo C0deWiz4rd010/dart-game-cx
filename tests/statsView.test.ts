@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { emptyFields } from '../src/game/career/fieldStats';
 import { DAILY_GOALS } from '../src/game/career/dailyGoal';
 import { defaultSave, type LegLog } from '../src/game/save/schema';
-import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendStarts, trendTop } from '../src/ui/screens/statsView';
+import { bestRows, dailyView, gaugesOf, modeBars, ringBars, trendOf, trendStarts, trendTop } from '../src/ui/screens/statsView';
 import { careerDe } from '../src/ui/texts/career.de';
 
 const leg = (points: number, darts: number, won = true): LegLog => ({ day: '2026-12-25', mode: 'x01:301:single', assist: 'locker', opponent: 'heinz', offset: 0, darts, points, won });
@@ -25,16 +26,28 @@ describe('Statistikseite', () => {
 
   it('kommt mit einem leeren Stand zurecht', () => {
     const save = defaultSave();
-    expect(lifetimeRows(save)[0]).toEqual(['Finish-Quote', '–']);
-    expect([bestRows(save), modeRows(save), dailyView(save)]).toEqual([[], [], null]);
+    expect(gaugesOf(save).map(({ value, text }) => [value, text])).toEqual([[0, '0,0'], [null, '–'], [null, '–']]);
+    expect([bestRows(save), modeBars(save), dailyView(save)]).toEqual([[], [], null]);
+    expect(ringBars(emptyFields()).bars.map(({ value }) => value)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('stellt die Skala so, dass kein Zeiger anschlägt', () => {
+    const save = defaultSave();
+    Object.assign(save.stats, { darts: 3, points: 140, legsWon: 3, legsLost: 1, checkouts: 6, checkoutDarts: 10 });
+    expect(gaugesOf(save).map(({ value, top, note }) => [Math.round(value ?? -1), top, note])).toEqual([[140, 180, undefined], [60, 100, '6 von 10 Darts'], [75, 100, '3 von 4']]);
+  });
+
+  it('zählt das Bull als eigenen Ring', () => {
+    const { all, bars } = ringBars({ ...emptyFields(), hits: { S20: 5, T20: 2, D16: 1, S25: 1, D25: 1 } });
+    expect([all, ...bars.map(({ label, value }) => `${label} ${value}`)]).toEqual([10, 'Einfach 5', 'Triple 2', 'Doppel 1', 'Bull 2']);
   });
 
   it('nennt Bestwerte in der passenden Einheit', () => {
     const save = defaultSave();
     save.bests = { 'x01:501:double': 21, clock: 40, finish: 6, 'x01:301:single': null };
-    save.stats.perMode = { cricket: { played: 3, won: 1 }, unbekannt: { played: 2, won: 0 } };
+    save.stats.perMode = { cricket: { played: 3, won: 1 }, clock: { played: 5, won: 0 }, unbekannt: { played: 2, won: 0 } };
     expect(bestRows(save)).toEqual([['Rund um die Uhr', '40 Darts'], ['Finish-Training', '6 von 10 geschafft'], ['501 Doppel-Out', '21 Darts']]);
-    expect(modeRows(save)).toEqual([['Cricket', '3-mal gespielt, 1-mal gewonnen']]);
+    expect(modeBars(save).map(({ label, text }) => [label, text])).toEqual([['Rund um die Uhr', '5-mal'], ['Cricket', '3-mal, 1 gewonnen']]);
   });
 
   it('hat zu jedem Ziel einen Text', () => {

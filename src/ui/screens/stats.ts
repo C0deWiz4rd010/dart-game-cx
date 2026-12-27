@@ -1,10 +1,10 @@
 import { hasMedal, MEDALS } from '../../game/album/medals';
 import { localDay } from '../../game/systems/day';
+import { allFields } from '../../game/career/fieldStats';
 import { canSwapGoal, swapGoal } from '../../game/career/dailyGoal';
 import { rpgOf } from '../../game/rpg/player';
 import { hasTalent } from '../../game/rpg/talents';
 import { dailyCoins } from '../../game/career/career';
-import { threeDartAverage } from '../../game/rules/average';
 import type { LegLog } from '../../game/save/schema';
 import { button, facts, h } from '../dom';
 import { medalPicture } from '../medalPicture';
@@ -20,38 +20,24 @@ import { groupCard } from './groupPicture';
 import { chronicleView } from './chronicle';
 import { hitMap } from './hitMap';
 import { createFrame, type FramedScreen } from './frame';
-import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
+import { bars, counters, gauges } from './gauges';
+import { paperChart } from './paperChart';
+import { bestRows, counterRows, dailyView, gaugesOf, modeBars, ringBars, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
 
 const t = careerDe.stats;
-const SVG = 'http://www.w3.org/2000/svg';
-const W = 320;
-const H = 110;
-const PAD = { left: 28, right: 8, top: 10, bottom: 8 };
 
-const shape = (tag: string, attrs: Record<string, string | number>, text = ''): SVGElement => {
-  const el = document.createElementNS(SVG, tag);
-  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
-  el.textContent = text;
-  return el;
-};
-
-/** Verlauf des Schnitts. Gewonnene Legs sind gefüllt, verlorene hohl. */
-const chart = (points: TrendPoint[], start: number): HTMLElement => {
-  const top = trendTop(points);
-  const x = (i: number): number => PAD.left + (i * (W - PAD.left - PAD.right)) / Math.max(points.length - 1, 1);
-  const y = (value: number): number => H - PAD.bottom - (value / top) * (H - PAD.top - PAD.bottom);
-  const svg = shape('svg', { viewBox: `0 0 ${W} ${H}`, class: 'trend__chart', role: 'img', 'aria-label': t.trendText(points.map(({ average }) => Math.round(average))) });
-  for (const value of [0, top / 2, top]) {
-    svg.append(shape('line', { x1: PAD.left, x2: W - PAD.right, y1: y(value), y2: y(value), class: 'trend__grid' }), shape('text', { x: PAD.left - 6, y: y(value) + 3.5, 'text-anchor': 'end', class: 'trend__label' }, String(value)));
-  }
-  svg.append(shape('polyline', { points: points.map(({ average }, i) => `${x(i).toFixed(1)},${y(average).toFixed(1)}`).join(' '), class: 'trend__line' }));
-  points.forEach(({ average, won }, i) => {
-    const dot = shape('circle', { cx: x(i).toFixed(1), cy: y(average).toFixed(1), r: 3.6, class: won ? 'trend__dot' : 'trend__dot trend__dot--lost' });
-    dot.append(shape('title', {}, `${de.number(average)}, ${won ? t.won : t.lost}`));
-    svg.append(dot);
-  });
-  return h('figure', { class: 'trend' }, svg, h('figcaption', { class: 'note' }, t.trend(points.length, start)));
-};
+/** Verlauf des Schnitts. Verlorene Legs sind hohl. */
+const chart = (points: TrendPoint[], start: number): HTMLElement =>
+  paperChart(
+    {
+      points: points.map(({ average, won }, i) => ({ at: i, value: average, hollow: !won, text: t.leg(points.length - 1 - i, de.number(average), won) })),
+      top: trendTop(points),
+      scale: String,
+      label: t.trendText(points.map(({ average }) => Math.round(average))),
+      slider: `${t.trendOf} ${start}`
+    },
+    h('figcaption', { class: 'note' }, t.trend(points.length, start))
+  );
 
 /** Kurve je Startzahl. Zur Wahl stehen nur Formate mit mindestens zwei Legs. */
 const trend = (log: readonly LegLog[]): HTMLElement | null => {
@@ -105,14 +91,15 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
       const { stats } = save;
       // Die jüngsten zuerst
       const medals = MEDALS.filter(({ id }) => hasMedal(save, id)).sort((a, b) => save.achievements[b.id].localeCompare(save.achievements[a.id]));
+      const modes = modeBars(save);
       const block = (title: string, entries: [string, string][]): (Node | null)[] => (entries.length > 0 ? [h('h2', {}, title), facts(entries)] : []);
       const numbers =
         stats.darts === 0
           ? [h('p', { class: 'note' }, t.empty), button(t.start, () => router.go('opponents'), 'primary')]
           : [
-              h('p', { class: 'big' }, h('strong', {}, de.number(threeDartAverage([{ points: stats.points, dartsThrown: stats.darts }]))), h('span', {}, t.averageText)),
-              trend(save.tuningLog),
-              facts(lifetimeRows(save))
+              gauges(gaugesOf(save)),
+              counters(counterRows(save)),
+              trend(save.tuningLog)
             ];
       const tabs = h(
         'fieldset',
@@ -127,19 +114,22 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
           } }), h('span', {}, t.tabs[id]))
         )
       );
-      if (tab === 'throws') return [h('div', { class: 'stack' }, tabs, ...groupCard(save.grouping), save.fields?.steel || save.fields?.soft ? hitMap(app) : h('p', { class: 'note' }, t.empty))];
+      if (tab === 'throws') {
+        const rings = ringBars(allFields(save.fields));
+        return [h('div', { class: 'stack' }, tabs, ...(save.fields?.steel || save.fields?.soft ? [hitMap(app)] : [h('p', { class: 'note' }, t.empty)]), ...(rings.all > 0 ? [h('h2', {}, t.ringTitle), bars(rings.bars, t.ringText(rings.all))] : []), ...groupCard(save.grouping))];
+      }
       if (tab === 'chronicle') return [h('div', { class: 'stack' }, tabs, ...chronicleView(save))];
       return [
         h(
           'div',
           { class: 'stack' },
           tabs,
+          ...numbers,
           dailyCard(app, refresh),
           errandList(app, refresh),
-          ...numbers,
           ...block(t.bests, bestRows(save)),
           ghostList(app),
-          ...block(t.modes, modeRows(save)),
+          ...(modes.length > 0 ? [h('h2', {}, t.modes), bars(modes, modes.some(({ part }) => part) ? t.modesText : undefined)] : []),
           h('h2', {}, medalDe.title, h('small', {}, medalDe.count(medals.length, MEDALS.length))),
           medals.length > 0
             ? h('ul', { class: 'awards' }, ...medals.slice(0, 4).map(({ id }) => h('li', { class: 'awards__item' }, medalPicture(id), h('strong', {}, medalDe.nameOf(id)), h('small', {}, medalDe.since(save.achievements[id])))))

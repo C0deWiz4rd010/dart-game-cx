@@ -1,4 +1,5 @@
 import { goalById } from '../../game/career/dailyGoal';
+import type { FieldStats } from '../../game/career/fieldStats';
 import { finishRate } from '../../game/career/stats';
 import { threeDartAverage } from '../../game/rules/average';
 import type { LegLog, SaveV2 } from '../../game/save/schema';
@@ -36,12 +37,42 @@ export const trendOf = (log: readonly LegLog[], start: number): TrendPoint[] =>
 /** Obere Grenze der Kurve, damit kleine Schwankungen klein aussehen. */
 export const trendTop = (points: readonly TrendPoint[]): number => Math.max(60, Math.ceil(Math.max(...points.map(({ average }) => average), 0) / 20) * 20);
 
-export const lifetimeRows = ({ stats }: SaveV2): [string, string][] => {
+/** Ein rundes Instrument. Ohne Wert bleibt der Zeiger weg. */
+export interface Gauge {
+  label: string;
+  value: number | null;
+  /** Rechter Anschlag. */
+  top: number;
+  text: string;
+  note?: string;
+  unit: string;
+}
+
+/** Ein waagerechter Balken, `part` ist sein dunkler Teil. */
+export interface Bar {
+  label: string;
+  value: number;
+  part?: number;
+  text: string;
+}
+
+export const gaugesOf = ({ stats }: SaveV2): Gauge[] => {
   const t = careerDe.stats;
-  const rate = finishRate(stats);
+  const average = threeDartAverage([{ points: stats.points, dartsThrown: stats.darts }]);
+  const finish = finishRate(stats);
+  const legs = stats.legsWon + stats.legsLost;
+  const share = legs > 0 ? stats.legsWon / legs : null;
   return [
-    [t.finishRate, rate === null ? '–' : de.percent(rate)],
-    [t.legs, t.ofLegs(stats.legsWon, stats.legsWon + stats.legsLost)],
+    { label: t.gauges.average, value: average, top: average > 100 ? 180 : 100, text: de.number(average), unit: t.units.points },
+    // Die Hälfte aller Finish-Darts ist schon meisterlich, deshalb geht die Skala nur dann weiter.
+    { label: t.gauges.finish, value: finish === null ? null : finish * 100, top: (finish ?? 0) > 0.5 ? 100 : 50, text: finish === null ? '–' : de.percent(finish), note: finish === null ? undefined : t.ofFinishes(stats.checkouts, stats.checkoutDarts), unit: t.units.percent },
+    { label: t.gauges.legs, value: share === null ? null : share * 100, top: 100, text: share === null ? '–' : de.percent(share), note: share === null ? undefined : t.ofLegs(stats.legsWon, legs), unit: t.units.percent }
+  ];
+};
+
+export const counterRows = ({ stats }: SaveV2): [string, string][] => {
+  const t = careerDe.stats;
+  return [
     [t.count180, String(stats.count180)],
     [t.highestVisit, String(stats.highestVisit)],
     [t.highestCheckout, stats.highestCheckout > 0 ? String(stats.highestCheckout) : '–'],
@@ -49,6 +80,14 @@ export const lifetimeRows = ({ stats }: SaveV2): [string, string][] => {
     [t.busts, String(stats.busts)],
     [t.bounces, String(stats.bounces)]
   ];
+};
+
+/** Anteil der Ringe an allen Treffern. */
+export const ringBars = ({ hits }: FieldStats): { all: number; bars: Bar[] } => {
+  const sums = { S: 0, T: 0, D: 0, B: 0 };
+  for (const [id, n] of Object.entries(hits)) sums[id.endsWith('25') ? 'B' : (id[0] as 'S' | 'T' | 'D')] += n;
+  const all = sums.S + sums.T + sums.D + sums.B;
+  return { all, bars: (Object.keys(sums) as (keyof typeof sums)[]).map((ring) => ({ label: careerDe.stats.rings[ring], value: sums[ring], text: de.percent(all > 0 ? sums[ring] / all : 0) })) };
 };
 
 /** Bestwerte aller Formate. Beim Finish-Training zählen die gelösten Aufgaben, sonst die Darts. */
@@ -67,10 +106,12 @@ export const bestLeg = ({ bests }: SaveV2): { start: number; darts: number } | n
   return null;
 };
 
-export const modeRows = ({ stats }: SaveV2): [string, string][] =>
+/** Gespielte Matches je Spielart, die häufigste zuerst. */
+export const modeBars = ({ stats }: SaveV2): Bar[] =>
   Object.entries(stats.perMode)
     .filter(([mode, { played }]) => played > 0 && mode in de.modeNames)
-    .map(([mode, { played, won }]) => [de.modeNames[mode as keyof typeof de.modeNames], careerDe.stats.played(played, won)]);
+    .sort(([, a], [, b]) => b.played - a.played)
+    .map(([mode, { played, won }]) => ({ label: de.modeNames[mode as keyof typeof de.modeNames], value: played, part: won, text: careerDe.stats.played(played, won) }));
 
 export const dailyView = ({ daily }: SaveV2): { text: string; progress: number; target: number; done: boolean } | null => {
   const goal = daily && goalById(daily.goalId);

@@ -318,7 +318,7 @@
   display: grid;
   justify-items: center;
   align-content: end;
-  padding: 0.1rem 0.2rem 0.5rem;
+  padding: 0.15rem 0.2rem 0.85rem;
 }
 
 .pick .picture {
@@ -335,6 +335,8 @@
 }
 
 .screen__body {
+  /* Sonst ragen unsichtbare Vorlesetexte aus dem Rollbereich und die ganze Seite lässt sich verschieben. */
+  position: relative;
   padding: 0.4rem 1rem calc(1rem + var(--safe-b));
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -742,7 +744,9 @@
     grid-area: panel;
     border-top: 0;
     border-right: 14px solid transparent;
-    background: var(--felt) padding-box, linear-gradient(90deg, #98582b, #6d3a1a 55%, #4a2410) border-box;
+    /* Die Leiste steht hier senkrecht. */
+    --wood: linear-gradient(90deg, #98582b, #6d3a1a 55%, #4a2410);
+    background: var(--felt) padding-box, var(--wood) border-box;
     box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
   }
 
@@ -813,7 +817,7 @@
   padding: 1.4rem;
   border: 10px solid transparent;
   border-radius: 20px;
-  background: var(--felt) padding-box, var(--wood) border-box;
+  background: linear-gradient(rgba(6, 24, 16, 0.1), rgba(6, 24, 16, 0.45)) padding-box, var(--flaeche-filz) padding-box 0 0 / 200px, var(--felt) padding-box, var(--wood) border-box;
   box-shadow: inset 0 0 0 2px var(--brass), 0 18px 40px rgba(0, 0, 0, 0.6);
   color: var(--text);
 }
@@ -1800,22 +1804,6 @@
 }
 
 /* Statistik */
-.big {
-  display: flex;
-  align-items: baseline;
-  gap: 0.7rem;
-  margin: 0;
-  color: var(--muted);
-}
-
-.big strong {
-  color: var(--brass);
-  font-family: var(--font-display);
-  font-size: 3.4rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
 .trend {
   display: grid;
   gap: 0.3rem;
@@ -1823,6 +1811,8 @@
 }
 
 .trend__chart {
+  cursor: pointer;
+  touch-action: manipulation;
   width: 100%;
   height: auto;
   overflow: visible;
@@ -1842,16 +1832,49 @@
   stroke: var(--brass);
   stroke-width: 2;
   stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.trend__area {
+  fill: var(--brass);
+  opacity: 0.12;
+}
+
+.trend__hair {
+  stroke: var(--text);
+  opacity: 0.35;
 }
 
 .trend__dot {
   fill: var(--brass);
   stroke: var(--brass);
-  stroke-width: 1.6;
+  stroke-width: 1.8;
 }
 
-.trend__dot--lost {
-  fill: var(--ink);
+.trend__dot--hollow {
+  fill: #f3e6c6;
+}
+
+.trend__mark {
+  stroke: var(--muted);
+  stroke-dasharray: 2 3;
+}
+
+.trend__sign {
+  fill: var(--brass);
+  font-size: 11px;
+}
+
+.trend__text {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.trend:has(.trend__slider:focus-visible) {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
 }
 
 .screen--stats h2 {
@@ -3251,30 +3274,6 @@
 }
 
 /* Chronik */
-.weeks { cursor: pointer; touch-action: manipulation; }
-
-.weeks__mark {
-  stroke: var(--line);
-  stroke-dasharray: 2 3;
-}
-
-.weeks__sign {
-  fill: var(--brass);
-  font-size: 11px;
-}
-
-.weeks__text {
-  min-height: 1.4em;
-  margin: 0;
-  text-align: center;
-}
-
-.trend:has(.weeks__slider:focus-visible) {
-  outline: 3px solid var(--mint);
-  outline-offset: 4px;
-  border-radius: 6px;
-}
-
 .weeks__marks,
 .book {
   display: grid;

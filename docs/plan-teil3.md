@@ -187,7 +187,7 @@ Der Polish-Plan ist fertig und online (develop, Stand 97197ab, 1008 Tests grün)
 2. Eigene Flächen: Karriere als Aushang mit Reißzwecken, Statistik als Kreidetafel, Werkstatt als Lederrolle.
 3. Die Schrift bleibt echter Text. Fehlt ein Bild, bleibt der heutige Verlauf.
 4. Neue Bildschirme fahren kurz herein, Münzen fliegen ins Münzschild. Alles unter 250 ms.
-5. **Zuerst nur Startseite, Karriere, Statistik und Werkstatt. Die Bilder zeige ich dir, der Rest folgt nach deinem Urteil.** Bis dahin arbeite ich an X weiter.
+5. **Zuerst nur Startseite, Karriere, Statistik und Werkstatt. Die Bilder zeige ich dir, der Rest folgt nach deinem Urteil.** Bis dahin arbeite ich an X weiter. *(27.12.2026: für alle Menüs übernommen, die Statistik bekam statt der Kreidetafel Messinginstrumente, siehe 6A in `entscheidungen.md`.)*
 
 ## Phase 5: Langzeitziel
 

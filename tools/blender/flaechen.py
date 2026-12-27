@@ -1,4 +1,4 @@
-"""Flächen der Menüs: lackierte Holzschilder für die Hauptknöpfe und nahtlose Kacheln aus Kork, Schiefer, Leder und Papier, dazu eine Reißzwecke.
+"""Flächen der Menüs: lackierte Holzschilder für die Hauptknöpfe und nahtlose Kacheln aus Kork, Nussholz, Filz, Teppich, Leder und Papier, dazu Reißzwecke und Messinginstrument.
 
 Aufruf: node tools/blender/build.mjs flaechen [--only=kork,schild-rot]
 """
@@ -107,13 +107,43 @@ def cork():
     return k.colour(k.mix(ground, "#4b2a13", k.math("MULTIPLY", k.math("GREATER_THAN", fine, 0.6), 0.55)))
 
 
-def slate():
-    k = Look("schiefer", 0.85)
-    at, wide = k.ring(), k.ring(0.75, 1.0)
-    grain, smear = k.noise(at, 9, 6), k.noise(wide, 0.9, 7, 0.6)
-    k.bump(grain, 0.25, 0.006)
-    dust = k.math("MULTIPLY", k.math("MAXIMUM", k.math("SUBTRACT", smear, 0.42), 0), 0.5)
-    return k.colour(k.mix(k.ramp(grain, (0.3, "#16241f"), (0.7, "#22332c")), "#b9c4ba", dust))
+def walnut():
+    """Zwei dunkle Bretter je Kachel. Jedes hat seine eigene Maserung, die Fugen liegen auf dem Kachelrand und in der Mitte."""
+    k = Look("nussholz", 0.42)
+    k.skin.inputs["Coat Weight"].default_value, k.skin.inputs["Coat Roughness"].default_value = 0.35, 0.3
+    place = k.nodes.new("ShaderNodeTexCoord")
+    split = k.nodes.new("ShaderNodeSeparateXYZ")
+    k.links.new(place.outputs["Object"], split.inputs[0])
+    row = k.math("MULTIPLY", k.math("ADD", split.outputs[1], 0.5), 2)
+    vein, w = k.ring(0.11, 1.5)
+    at = (vein, k.math("ADD", w, k.math("MULTIPLY", k.math("FLOOR", row), 5.3)))
+    bands, fine = k.noise(at, 2.4, 6, 0.62), k.noise(at, 11, 5, 0.7)
+    wave = k.math("PINGPONG", k.math("MULTIPLY", bands, 7), 1)
+    joint = k.math("SMOOTH_MIN", k.math("MULTIPLY", k.math("PINGPONG", row, 0.5), 60), 1)
+    k.bump(k.math("ADD", joint, k.math("MULTIPLY", fine, 0.25)), 0.5, 0.01)
+    wood = k.ramp(k.math("ADD", k.math("MULTIPLY", wave, 0.45), k.math("MULTIPLY", fine, 0.55)), (0.2, "#2a140a"), (0.5, "#4a2814"), (0.8, "#6a3d20"))
+    return k.colour(k.mix("#120804", wood, joint))
+
+
+def felt():
+    k = Look("filz", 1.0)
+    at = k.ring()
+    fuzz, cloud = k.noise(at, 26, 3, 0.8), k.noise(at, 1.2, 3)
+    k.bump(fuzz, 0.5, 0.004)
+    return k.colour(k.ramp(k.math("ADD", k.math("MULTIPLY", fuzz, 0.7), k.math("MULTIPLY", cloud, 0.3)), (0.3, "#0f3a28"), (0.5, "#1a5239"), (0.7, "#276a4b")))
+
+
+def carpet():
+    """Teppich der Spielhalle: dunkles Violett mit blassem Konfetti."""
+    k = Look("teppich", 1.0)
+    at = k.ring()
+    fuzz, spots = k.noise(at, 26, 3, 0.8), k.cells(at, 3.2)
+    hue = k.nodes.new("ShaderNodeSeparateColor")
+    k.links.new(k.cells(at, 3.2, output="Color"), hue.inputs[0])
+    k.bump(fuzz, 0.5, 0.004)
+    ground = k.ramp(fuzz, (0.3, "#150a30"), (0.7, "#2a1850"))
+    confetti = k.ramp(hue.outputs[0], (0.2, "#1f7f8f"), (0.5, "#a32f7d"), (0.8, "#8a6a26"))
+    return k.colour(k.mix(ground, confetti, k.math("MULTIPLY", k.math("LESS_THAN", spots, 0.21), 0.6)))
 
 
 def leather():
@@ -160,7 +190,7 @@ def tile(path, look, size):
 
 
 #: Lack: oben hell, unten dunkel, und die Farbe der abgegriffenen Kante
-PAINT = {"schild-rot": ("#d3352b", "#9c1d1a", "#5b2a14"), "schild-holz": ("#a4632f", "#6f3c1a", "#3c1f0e")}
+PAINT = {"schild-rot": ("#d3352b", "#9c1d1a", "#5b2a14"), "schild-blau": ("#2f6d9c", "#1d4567", "#5b2a14"), "schild-holz": ("#a4632f", "#6f3c1a", "#3c1f0e")}
 
 
 def sign(path, name):
@@ -201,6 +231,29 @@ def sign(path, name):
     beauty(scene, path, 600, 240, 64, alpha=True)
 
 
+def gauge(path):
+    """Messinginstrument ohne Zeiger. Striche, Zahlen und Zeiger malt die Oberfläche darüber."""
+    scene = reset()
+    MATS.clear()
+    lathe([(0.83, -0.02), (0.84, 0.07), (0.87, 0.12), (0.9, 0.1), (0.915, 0.13), (0.955, 0.13), (0.99, 0.06), (1.0, 0)], "brass", 128, turn=(90, 0, 0))
+    k = Look("blatt", 0.7)
+    place = k.nodes.new("ShaderNodeTexCoord")
+    reach = k.nodes.new("ShaderNodeVectorMath")
+    reach.operation = "LENGTH"
+    k.links.new(place.outputs["Object"], reach.inputs[0])
+    far = k.math("ADD", reach.outputs["Value"], k.math("MULTIPLY", k.noise((place.outputs["Object"], k.math("ADD", 0.0, 0.0)), 3, 5), 0.18))
+    dial = lathe([(0, 0.0), (0.86, 0.0)], "ink", 96, turn=(90, 0, 0))
+    dial.data.materials[0] = k.colour(k.ramp(far, (0.3, "#f8ecce"), (0.75, "#efdcb0"), (1.0, "#b98f56")))
+    world(scene, (0.55, 0.47, 0.38), 0.75)
+    data = bpy.data.lights.new("oben", "AREA")
+    data.energy, data.size, data.color = 120, 2.2, (1.0, 0.94, 0.84)
+    lamp = bpy.data.objects.new("oben", data)
+    lamp.location, lamp.rotation_euler = (-1.2, -2.8, 2.6), (math.radians(47), 0, math.radians(-23))
+    scene.collection.objects.link(lamp)
+    camera(scene, (0, -4, 0), (0, 0, 0), ortho=2.02)
+    beauty(scene, path, 360, 360, 64, alpha=True)
+
+
 def pin(path):
     """Reißzwecke von vorn, leicht von oben links beleuchtet."""
     scene = reset()
@@ -216,15 +269,17 @@ def pin(path):
     beauty(scene, path, 72, 72, 64, alpha=True)
 
 
-TILES = {"kork": (cork, 384), "schiefer": (slate, 512), "leder": (leather, 384), "papier": (paper, 384)}
+TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "teppich": (carpet, 320), "leder": (leather, 384), "papier": (paper, 384)}
 
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, "zwecke"]:
+    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, "zwecke", "instrument"]:
         path = os.path.join(a.root, "public/assets/ui", f"flaeche-{name}.webp" if name in TILES else f"{name}.webp")
         if name == "zwecke":
             pin(path)
+        elif name == "instrument":
+            gauge(path)
         elif name in TILES:
             tile(path, *TILES[name])
         else:
