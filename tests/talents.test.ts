@@ -3,7 +3,7 @@ import { matchCoins, openMatches, payRelearn, pubRound } from '../src/game/caree
 import type { MatchNote } from '../src/game/career/chronicle';
 import { canSwapGoal, dailyFor, swapGoal } from '../src/game/career/dailyGoal';
 import { accept, canSwapErrand, isFull, offerOf, parseErrands, swapErrand } from '../src/game/extras/errands';
-import { applauseFor } from '../src/game/flow/applause';
+import { applauseFor, sighsAt } from '../src/game/flow/applause';
 import { bigKind } from '../src/game/flow/bigThrow';
 import { emptyRpg } from '../src/game/rpg/state';
 import { defaultSave, type SaveV2 } from '../src/game/save/schema';
@@ -89,6 +89,19 @@ describe('Talente wirken', () => {
     expect(applauseFor(60, false, false, rpg('auswaertsspiel'))).toBeGreaterThan(0);
     expect(applauseFor(140, true, false, rpg('rampensau'))).toBe(1);
     expect(applauseFor(180, true, true, rpg('rampensau'))).toBe(0);
+  });
+
+  it('das Publikum seufzt nur um den, zu dem es hält', () => {
+    const rpg = (...talents: string[]) => ({ ...emptyRpg(), talents });
+    const bust = { bust: true, won: false };
+    const missed = { bust: false, won: false };
+    expect(sighsAt(bust, 0, true, rpg())).toBe(true);
+    expect(sighsAt(missed, 0, true, rpg())).toBe(false);
+    expect(sighsAt(missed, 0.6, true, rpg())).toBe(true);
+    expect(sighsAt({ bust: false, won: true }, 1, true, rpg())).toBe(false);
+    expect(sighsAt(bust, 1, false, rpg())).toBe(false);
+    expect(sighsAt(bust, 1, true, rpg('auswaertsspiel'))).toBe(false);
+    expect(sighsAt(bust, 1, false, rpg('auswaertsspiel'))).toBe(true);
   });
 
   it('die Zeitlupe zeigt auch 140er', () => {

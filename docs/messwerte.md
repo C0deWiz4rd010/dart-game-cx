@@ -251,3 +251,14 @@ Kein Stil liegt mehr als 0,6 Punkte vor einem anderen, auf „Profi“ höchsten
 | stark | 21.498 | 23.187 | +8 % |
 
 Gekaufte Stücke, Stufen und Orden bleiben gleich. Der Mehrverdienst landet in Lokalrunden.
+
+### Publikum (Teil 3, Schritt V, 27.12.2026)
+
+| Wert | Vorher | Nachher |
+|---|---|---|
+| Zeichenaufrufe fürs Publikum der Halle | 3 | 1 |
+| Dreiecke Halle / begehbare Halle / Kneipe im Match | 43.942 / – / 20.786 | 46.922 / 46.453 / 28.429 (Grenze 48.000) |
+| Bildpunkte je Meter auf großen Flächen der Halle | 27 bis 32 | 39 |
+| Download der drei Räume, Modelle und Bilder | 2.335 KB | 2.758 KB |
+| Neue Bilder auf der Grafikkarte | – | keine |
+| Neue Shader beim ersten Match | – | 0 |

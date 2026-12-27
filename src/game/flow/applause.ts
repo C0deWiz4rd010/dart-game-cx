@@ -1,6 +1,10 @@
 import { hasTalent } from '../rpg/talents';
 import type { RpgState } from '../rpg/state';
 
+/** Seufzt das Publikum? Nur um den, zu dem es hält: wenn er sich überwirft oder die Entscheidung liegen lässt. `tension` siehe `tensionOf`. */
+export const sighsAt = ({ bust, won }: { bust: boolean; won: boolean }, tension: number, isOwn: boolean, rpg: RpgState): boolean =>
+  !won && (bust || tension > 0) && isOwn !== hasTalent(rpg, 'auswaertsspiel');
+
 /** Wie laut das Publikum nach einer Aufnahme wird, 0 für Ruhe. Für 180 ist der große Jubel schon da. */
 export const applauseFor = (score: number, isOwn: boolean, inHall: boolean, rpg: RpgState): number => {
   if (score >= 180) return 0;

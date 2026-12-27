@@ -12,6 +12,8 @@ const ARRAY = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Fl
 /** Bits je Zahl. Farbkarten und Lagen brauchen mehr als Richtungen. */
 const BITS = { POSITION: 16, NORMAL: 10 };
 const UV_BITS = 15;
+/** Eigene Angaben wie die Haltungen des Publikums. Das Spiel legt sie ohnehin als Bytes ab. */
+const MOVE_BITS = 8;
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -73,7 +75,7 @@ export function packGlb(path) {
       const values = isColour ? Float32Array.from(read(index).filter((_, i) => i % WIDTH[type] < 3), (value) => value / (componentType === 5121 ? 255 : 65535)) : read(index);
       const sorted = new Float32Array(count * width);
       remap.forEach((to, from) => to < count && sorted.set(values.subarray(from * width, (from + 1) * width), to * width));
-      const exp = MeshoptEncoder.encodeFilterExp(sorted, count, width * 4, BITS[name] ?? UV_BITS, 'SharedComponent');
+      const exp = MeshoptEncoder.encodeFilterExp(sorted, count, width * 4, BITS[name] ?? (name.startsWith('_') ? MOVE_BITS : UV_BITS), 'SharedComponent');
       const edge = (pick) => Array.from({ length: width }, (_, k) => sorted.reduce((best, value, i) => (i % width === k ? pick(best, value) : best), sorted[k]));
       const accessor = { componentType: 5126, count, type: isColour ? 'VEC3' : type, ...(name === 'POSITION' && { min: edge(Math.min), max: edge(Math.max) }) };
       primitive.attributes[name] = add(accessor, MeshoptEncoder.encodeVertexBuffer(exp, count, width * 4), width * 4, 'ATTRIBUTES', 'EXPONENTIAL');

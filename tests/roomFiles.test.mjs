@@ -12,7 +12,7 @@ const load = (id) => {
   return json.nodes.filter(({ mesh }) => mesh !== undefined).map(({ name, mesh, translation: [x, y, z] = [0, 0, 0] }) => {
     const { attributes, indices } = json.meshes[mesh].primitives[0];
     const points = read(attributes.POSITION);
-    return { name, index: [...read(indices)], point: (i) => [points[i * 3] + x, points[i * 3 + 1] + y, points[i * 3 + 2] + z] };
+    return { name, attributes, read, index: [...read(indices)], point: (i) => [points[i * 3] + x, points[i * 3 + 1] + y, points[i * 3 + 2] + z] };
   });
 };
 
@@ -57,15 +57,31 @@ describe('Gebaute Räume', () => {
     expect(see(load('halle'), EYE, [3.9, 4.4, 10.22])).toBeCloseTo(1, 1);
   });
 
-  it.each(['halle', 'halle-bar'])('%s: das Publikum besteht aus drei Gruppen auf den Rängen', (id) => {
-    const crowd = load(id).filter(({ name }) => name.startsWith('publikum'));
-    expect(crowd.map(({ name }) => name).sort()).toEqual(['publikum1', 'publikum2', 'publikum3']);
-    for (const { index, point } of crowd) {
-      const heights = index.map((i) => point(i)[1]);
-      expect(Math.min(...heights)).toBeGreaterThan(-0.1);
-      expect(Math.max(...heights)).toBeLessThan(4);
+  it.each([['halle', 40], ['halle-bar', 40], ['kneipe', 5]])('%s: das Publikum ist ein Netz, und jeder kennt seine Haltungen', (id, atLeast) => {
+    const [crowd, ...more] = load(id).filter(({ name }) => name.startsWith('publikum'));
+    expect(more).toEqual([]);
+    const { index, point, attributes, read } = crowd;
+    const heights = index.map((i) => point(i)[1]);
+    expect(Math.min(...heights)).toBeGreaterThan(-0.1);
+    expect(Math.max(...heights)).toBeLessThan(4);
+    const [up, clap, slump, who] = ['_AUF', '_KLATSCH', '_SACK', '_WER'].map((name) => read(attributes[name]));
+    // Im Spiel ist jede Verschiebung ein Byte zwischen -1 und 1.
+    for (const list of [up, clap, slump]) expect(list.reduce((most, value) => Math.max(most, Math.abs(value)), 0)).toBeLessThanOrEqual(1);
+    const people = new Map();
+    for (let i = 0; i < who.length; i += 3) {
+      const one = people.get(who[i].toFixed(4)) ?? { up: 0, slump: 0 };
+      one.up = Math.max(one.up, up[i + 1]);
+      one.slump = Math.min(one.slump, slump[i + 1]);
+      people.set(who[i].toFixed(4), one);
+    }
+    expect(people.size).toBeGreaterThanOrEqual(atLeast);
+    for (const one of people.values()) {
+      expect(one.up).toBeGreaterThan(0.08);
+      expect(one.slump).toBeLessThan(-0.04);
     }
   });
+
+  it.each(['kneipe-bar', 'spielhalle', 'spielhalle-bar'])('%s hat kein gebackenes Publikum', (id) => expect(load(id).some(({ name }) => name.startsWith('publikum'))).toBe(false));
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');

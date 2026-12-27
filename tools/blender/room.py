@@ -208,6 +208,15 @@ text("Dart-Abend", 3.85, 2.27, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
 text("Bestes Leg", -3.85, 2.38, BACK_Z - 0.046, 0.075, "chalk", detail=2.0)
 box(-3.85, 2.25, BACK_Z - 0.045, 0.3, 0.005, 0.002, "chalk", detail=2.0)
 
+# --- Stammgäste am Tresen ---------------------------------------------------------
+# Nur im Match, in der Bar sitzen dort echte Figuren. Sie kehren der Scheibe den Rücken zu, so stehlen sie niemandem die Schau.
+if not opt.bar:
+    import leute
+
+    folk = np.random.default_rng(12)
+    for i, (x, turn) in enumerate(((-2.8, 2.7), (-1.9, 3.6), (1.75, 2.65), (2.75, 3.6), (0.75, 3.1))):
+        leute.person(folk, x, 0, 4.47, leute.FINE, 1.2, turn=turn, seated=True, drink=(M["beer"], M["foam"]), colour=i, cap=i == 3)
+
 # --- Licht ------------------------------------------------------------------------
 # Weiches Deckenlicht vor der Theke, sonst verschwinden Holz und Hocker im Schwarz.
 for x in (-2.2, 0.0, 2.2):

@@ -72,6 +72,10 @@ const KEY_POWER = 2.6;
 const BAR_KEY = 0.45;
 /** So lange jubelt das Publikum nach einem großen Moment. */
 const CHEER_MS = 3200;
+/** So lange bleiben die Schultern nach einer vergebenen Chance unten. */
+const SIGH_MS = 2600;
+/** Danach sinken die Arme, geklatscht wird weiter. */
+const ARMS_MS = 1300;
 /** Jedes wievielte Bild das Porträt neu zeichnet. */
 const PORTRAIT_EVERY = { low: 30, medium: 10, high: 5 };
 
@@ -130,6 +134,7 @@ export class BoardScene {
   private roomReady: Promise<void> = Promise.resolve();
   private cheerMs = 0;
   private cheerLevel = 0;
+  private sighMs = 0;
   private frames = 0;
   /** Erst das erste Bild der Schleife zeichnet. Sonst wartet schon der Aufbau auf alle Shader. */
   private isRunning = false;
@@ -318,6 +323,13 @@ export class BoardScene {
     if (this.options.reducedMotion) return;
     this.cheerMs = CHEER_MS;
     this.cheerLevel = level;
+    this.sighMs = 0;
+  }
+
+  /** Die Chance ist vertan, das Publikum sackt zusammen. */
+  sigh(): void {
+    this.sighMs = SIGH_MS;
+    this.cheerMs = 0;
   }
 
   /** Konfetti über dem Sieger, `false` räumt es weg. */
@@ -334,13 +346,14 @@ export class BoardScene {
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
     this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe')));
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
-    if (this.cheerMs <= 0) return;
+    const crowd = this.room?.crowd;
+    crowd?.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
+    crowd?.set('clap', this.cheerMs > 300 ? 0.9 : 0);
+    crowd?.set('slump', this.sighMs > 0 ? 1 : 0);
+    crowd?.set('hush', this.sighMs > 0 ? 0 : this.stage.tension);
+    crowd?.update(dtMs, reducedMotion);
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
-    const t = (CHEER_MS - this.cheerMs) / 1000;
-    const height = 0.13 * this.cheerLevel * Math.min(1, this.cheerMs / 900);
-    this.room?.crowd.forEach((group, i) => {
-      group.position.y = (group.userData.y as number) + height * Math.abs(Math.sin(t * (6.4 + i * 0.7) + i * 2.1));
-    });
+    this.sighMs = Math.max(this.sighMs - dtMs, 0);
   }
 
   /** Spiegelungen auf Metall und Haut. */

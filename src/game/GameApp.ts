@@ -15,7 +15,7 @@ import { freePoints, hasTalent } from './rpg/talents';
 import type { EntranceId } from './rpg/road';
 import type { BandId } from './rpg/road';
 import { banded, riseOf, withHanded, wornOf } from './rpg/wear';
-import { applauseFor } from './flow/applause';
+import { applauseFor, sighsAt } from './flow/applause';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
 import { createSlip } from '../ui/hud/slip';
@@ -1677,8 +1677,11 @@ export class GameApp {
   }
 
   private applaud(state: MatchState): void {
-    const level = applauseFor(this.visitResult(state).score, ownerThrows(state), this.venue === 'halle', rpgOf(this.save));
+    const result = this.visitResult(state);
+    const rpg = rpgOf(this.save);
+    const level = applauseFor(result.score, ownerThrows(state), this.venue === 'halle', rpg);
     if (level > 0) this.crowd(level);
+    else if (!isTraining(state.format.mode) && sighsAt(result, this.scene.stage.tension, ownerThrows(state), rpg)) this.scene.sigh();
   }
 
   private celebrate(kind: MessageKind, own: boolean): void {
@@ -2328,7 +2331,7 @@ export class GameApp {
     this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.venue === 'halle' ? 'arena' : 'pub');
   }
 
-  /** In der Halle reagiert das Publikum, in der Spielhalle die ganze Technik, in der Kneipe klatschen nur die Gäste am Tresen. */
+  /** In der Halle reagiert das Publikum, in der Spielhalle die ganze Technik, in der Kneipe die Stammgäste am Tresen. */
   private crowd(level: number): void {
     this.audio.play('applause', { gain: level });
     // Etwas tiefer abgespielt klingen die jungen Stimmen erwachsen.

@@ -214,6 +214,7 @@ def export_glb(path, objects, normals=True, colors=False):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_animations=False,
+        export_attributes=any(a.name.startswith("_") for ob in objects for a in ob.data.attributes),
         export_yup=True, export_normals=normals, export_image_format="NONE", export_materials="EXPORT",
         export_vertex_color="ACTIVE" if colors else "MATERIAL")
     tris = sum(len(p.vertices) - 2 for ob in objects for p in ob.data.polygons)

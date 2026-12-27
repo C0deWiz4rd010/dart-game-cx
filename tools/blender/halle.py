@@ -1,6 +1,6 @@
 """Die Stadthalle, Bühne der Stadtmeisterschaft. Aufbau und Backen wie bei der Kneipe, siehe raumkit.py.
 
-Das Publikum bekommt die Gruppen 1 bis 3, damit das Spiel es jubeln lassen kann.
+Das Publikum aus leute.py wird ein eigenes Netz, damit das Spiel es jubeln lassen kann.
 Mit --bar entsteht die begehbare Fassung: Auf der Bühne stehen dann Ausgang, Turnierplan, Spielerbank und Technik.
 """
 import os
@@ -8,6 +8,7 @@ import sys
 
 sys.path.append(os.path.dirname(__file__))
 from raumkit import *  # noqa: E402,F403
+import leute  # noqa: E402
 
 if opt.bar:
     # Zuerst, denn die Halle überschreibt danach einige Materialien der Kneipe.
@@ -133,129 +134,20 @@ for y, z in ((3.35, 4.7), (3.75, 7.2)):
         lathe(x, y - 0.302, z, [(0.0, 0.0), (0.072, 0.0), (0.072, 0.015)], ("white", "cyan", "violet", "gold")[(i * 3 + int(z)) % 4], 12, detail=0.8)
 
 # --- Publikum ------------------------------------------------------------------------------
-SKIN = [paint(f"haut{i}", h, 0.6) for i, h in enumerate(("#e2b08c", "#c98d66", "#8f5b3c", "#5d3a27", "#edc4a4"))]
-SHIRT = [paint(f"hemd{i}", h, 0.8) for i, h in enumerate(("#a8322e", "#d0962f", "#2e7f73", "#33538f", "#6e3f8c", "#d8d2c4", "#2d3038", "#c75f2a", "#4e8a3a"))]
-HAIR = [paint(f"haar{i}", h, 0.75) for i, h in enumerate(("#1b1512", "#4a2d1a", "#8a5a2c", "#c9a25a", "#777470", "#8c2f1d"))]
-
-
-def pick(items):
-    return items[int(rng.integers(len(items)))]
-
-
-class Shape:
-    """Sammelt die Teile einer Person in einem Netz. Tausend Einzelobjekte wären in Blender sehr langsam."""
-
-    def __init__(self):
-        self.points, self.faces, self.slots, self.mats = [], [], [], []
-
-    def add(self, rings, mat, caps=True):
-        """Haut über Ringen gleicher Punktzahl, alles in Spielkoordinaten."""
-        if mat not in self.mats:
-            self.mats.append(mat)
-        start, n = len(self.points), len(rings[0])
-        for ring in rings:
-            self.points += [g(*p) for p in ring]
-        faces = [(start + k * n + i, start + k * n + (i + 1) % n, start + (k + 1) * n + (i + 1) % n, start + (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
-        if caps:
-            faces += [tuple(start + i for i in range(n)), tuple(start + (len(rings) - 1) * n + i for i in range(n))]
-        self.faces += faces
-        self.slots += [self.mats.index(mat)] * len(faces)
-
-    def turned(self, x, y, z, profile, mat, steps=12, flat=1.0):
-        self.add([[(x + r * math.cos(i / steps * math.tau), y + h, z + r * flat * math.sin(i / steps * math.tau)) for i in range(steps)] for r, h in profile], mat)
-
-    def ball(self, x, y, z, size, mat, steps=(12, 7), floor=None):
-        """Ellipsoid. `floor(z)` hebt den unteren Rand an, so entsteht eine Haarkappe."""
-        rings = []
-        for k in range(steps[1] + 1):
-            a = math.pi * (0.03 + 0.94 * k / steps[1])
-            ring = []
-            for i in range(steps[0]):
-                b = i / steps[0] * math.tau
-                p = [math.sin(a) * math.cos(b) * size[0], math.cos(a) * size[1], math.sin(a) * math.sin(b) * size[2]]
-                if floor:
-                    p[1] = max(p[1], floor(p[2]))
-                ring.append((x + p[0], y + p[1], z + p[2]))
-            rings.append(ring)
-        self.add(rings, mat)
-
-    def limb(self, a, b, r1, r2, mat, steps=8):
-        axis = (b - a).normalized()
-        u = axis.orthogonal().normalized()
-        v = axis.cross(u)
-        self.add([[tuple(p + (u * math.cos(t) + v * math.sin(t)) * r) for t in (i / steps * math.tau for i in range(steps))] for p, r in ((a, r1), (b, r2))], mat)
-
-    def build(self, group):
-        ob = c.mesh_object("person", self.points, self.faces, self.mats[0])
-        for mat in self.mats[1:]:
-            ob.data.materials.append(mat)
-        ob.data.polygons.foreach_set("material_index", self.slots)
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(ob.data)
-        bm.free()
-        ob.data.shade_smooth()
-        ob.data.set_sharp_from_angle(angle=math.radians(50))
-        layer = ob.data.attributes.new("gruppe", "INT", "FACE")
-        layer.data.foreach_set("value", [group] * len(ob.data.polygons))
-        return keep(ob, "raum", 1.2)
-
-
-# Ecken je Rundung: Körper, kleine Kugeln, Ringe am Kopf, Arme. Begehbar kommen sechs Figuren dazu, da muss das Publikum sparen.
-NEAR_SHAPE, FAR_SHAPE = ((9, (5, 3), 5, 5), (6, (4, 3), 4, 4)) if opt.bar else ((12, (8, 5), 7, 8), (8, (5, 3), 5, 5))
-
-
-def person(x, y, z, group, near):
-    """Zuschauer aus runden Formen. Das Licht kommt von hinten, Gesichter liegen im Schatten."""
-    s = Shape()
-    round_, small, face, tube = NEAR_SHAPE if near else FAR_SHAPE
-    tiny = (5, 3) if opt.bar else (6, 4)
-    tall, wide = rng.uniform(0.94, 1.08), rng.uniform(0.92, 1.2)
-    shirt, skin, hair = pick(SHIRT), pick(SKIN), pick(HAIR)
-    mood = rng.random()
-    neck = y + 1.44 * tall
-    head = x + rng.uniform(-0.03, 0.03)
-    low = y + 0.6
-    up = neck - low
-    s.turned(x, low, z, [(0.15 * wide, 0), (0.155 * wide, 0.2), (0.185 * wide, up - 0.24), (0.205 * wide, up - 0.13), (0.185 * wide, up - 0.06), (0.12, up - 0.015), (0.06, up + 0.01)], shirt, round_, 0.6)
-    s.turned(x, low, z, [(0.05, up - 0.03), (0.046, up + 0.09)], skin, 6)
-    s.ball(head, neck + 0.14, z - 0.025, (0.078, 0.108, 0.092), skin, (round_, face))
-    if near:
-        s.ball(head, neck + 0.13, z - 0.115, (0.013, 0.02, 0.018), skin, tiny)
-    for side in (-1, 1) if near else ():
-        s.ball(head + side * 0.078, neck + 0.135, z - 0.015, (0.012, 0.026, 0.018), skin, tiny)
-    if rng.random() > 0.1:
-        # Hinten reicht das Haar tiefer als über der Stirn.
-        length = float(rng.choice([-0.03, -0.03, -0.1]))
-        s.ball(head, neck + 0.155, z - 0.012, (0.093, 0.122, 0.106), hair, (round_, face), lambda depth: 0.03 if depth < -0.045 else length)
-    for side in (-1, 1):
-        shoulder = Vector((x + side * 0.18 * wide, neck - 0.1, z))
-        if mood < 0.22 or (mood < 0.42 and side == 1):
-            elbow = shoulder + Vector((side * rng.uniform(0.08, 0.16), rng.uniform(0.1, 0.2), -0.08))
-            hand = elbow + Vector((side * rng.uniform(-0.08, 0.05), rng.uniform(0.24, 0.28), -0.02))
-        else:
-            # Klatschende Hände vor der Brust
-            elbow = shoulder + Vector((side * 0.06, -0.27, -0.05))
-            hand = Vector((x + side * 0.035, neck - rng.uniform(0.18, 0.3), z - 0.25))
-        if near or not opt.bar:
-            s.ball(*shoulder, (0.062, 0.062, 0.06), shirt, small)
-        s.limb(shoulder, elbow, 0.055, 0.045, shirt, tube)
-        if near:
-            s.ball(*elbow, (0.045, 0.045, 0.045), shirt, small)
-        s.limb(elbow, hand, 0.042, 0.028, shirt if group % 2 else skin, tube)
-        s.ball(*hand, (0.034, 0.046, 0.03), skin, small)
-    s.build(group)
-    if 0.42 <= mood < 0.47:
-        for sign in (box(x, neck + 0.5, z - 0.1, 0.46, 0.27, 0.02, "cream", detail=1.6), text("180", x, neck + 0.43, z - 0.113, 0.2, "leather", detail=2.0)):
-            layer = sign.data.attributes.new("gruppe", "INT", "FACE")
-            layer.data.foreach_set("value", [group] * len(sign.data.polygons))
-
-
+# Begehbar kommen sechs Figuren dazu, da muss das Publikum sparen.
+NEAR_SHAPE, FAR_SHAPE = (leute.NEAR_BAR, leute.FAR_BAR) if opt.bar else (leute.NEAR, leute.FAR)
 for r, (z, y) in enumerate(ROWS):
     x = -5.9 + 0.28 * (r % 2)
     while x < 6.0:
-        person(x + rng.uniform(-0.05, 0.05), y, z + rng.uniform(-0.06, 0.06), int(rng.integers(1, 4)), r == 0)
+        at = (x + rng.uniform(-0.05, 0.05), y, z + rng.uniform(-0.06, 0.06))
+        held = rng.random() < 0.05
+        # Hinten reichen gröbere Bilder, das Licht kommt ohnehin von dort und die Gesichter liegen im Schatten.
+        ob = leute.person(rng, *at, NEAR_SHAPE if r == 0 else FAR_SHAPE, 0.85 if r == 0 else 0.65, near=r == 0, sign=held)
+        if held:
+            top = max(v.co.z for v in ob.data.vertices)
+            seed = ob.data.attributes["_WER"].data[0].vector[0]
+            for sign in (box(at[0], top + 0.06, at[2] - 0.14, 0.46, 0.27, 0.02, "cream", detail=1.4), text("180", at[0], top - 0.01, at[2] - 0.153, 0.2, "leather", detail=1.8)):
+                leute.offsets(sign, seed, 0.1, -0.24)
         x += rng.uniform(0.54, 0.7)
 
 # --- Licht -------------------------------------------------------------------------------------

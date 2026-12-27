@@ -374,3 +374,8 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5U | Bruno wischt sich nur vor der Aufnahme die Stirn, in der ein Doppel zum Sieg reicht, das kostet 0,85 s | Er ist der Einzige, der dort in der Rechnung schlechter wird | `three/meeting.ts` | Gegen Bruno auf Rest 40 warten |
 | 5U | Zum Anstoßen geht der stehende Gast hinüber. Sind beide weit weg, heben sie nur das Glas | Vorher tranken beide quer durch den Raum für sich | `three/BarToast.ts` | In der Bar eine Weile zusehen |
 | 5U | Das Glas bleibt auf dem Tisch, wo einer steht. In Halle und Spielhalle nimmt der Gast es mit | Dort steht kein Tisch in Reichweite | `Place.table` | – |
+| 5V | Vier Haltungen je Person als Verschiebung je Punkt in der Modelldatei, gemischt im Shader | Ein Zeichenaufruf statt drei, keine Knochen, und jeder hat seinen eigenen Takt | `tools/blender/leute.py`, `three/Crowd.ts` | In der Halle eine 180 werfen |
+| 5V | Zusammensacken nur bei dem, zu dem das Publikum hält: überworfen oder eine Chance auf den Sieg liegen gelassen | Bei jeder schwachen Aufnahme würde es nerven | `sighsAt` in `flow/applause.ts` | Matchdart daneben werfen |
+| 5V | Vor dem Matchdart beugt sich die Halle vor, die Stammgäste sitzen nur still | Sie sitzen mit dem Rücken zur Scheibe an der Theke | `crowdSeat` in `three/Crowd.ts` | – |
+| 5V | Das Publikum bleibt auch auf „Niedrig“ in Bewegung, bei „Weniger Bewegung“ sitzt es still | Es kostet nur einen Zeichenaufruf und kein neues Bild | `BoardScene.moveCrowd` | – |
+| 5V | Fünf Stammgäste ohne Gesicht am Tresen der Match-Kneipe | Man sieht sie nur von hinten, mit Gesicht wären sie teurer als eine echte Figur | `room.py` | Match in der Kneipe |

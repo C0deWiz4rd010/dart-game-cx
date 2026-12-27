@@ -10,7 +10,7 @@ import bpy
 import bmesh
 import numpy as np
 import OpenImageIO as oiio
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, geometry
 
 sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
@@ -365,7 +365,16 @@ def cull(ob, eyes):
     eyes = [here @ eye for eye in eyes]
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    away = [f for f in bm.faces if all(f.normal.dot(eye - f.calc_center_median()) <= 0 for eye in eyes)]
+    # Menschen bewegen sich. Eine Fläche bleibt, wenn sie in irgendeiner Haltung zu sehen ist.
+    moves = [layer for name in ("_AUF", "_KLATSCH", "_SACK") if (layer := bm.verts.layers.float_vector.get(name))]
+    turn = here.to_3x3()
+
+    def seen(face, move):
+        points = [v.co + turn @ g(*v[move]) for v in face.verts]
+        normal, middle = geometry.normal(points), sum(points, Vector()) / len(points)
+        return any(normal.dot(eye - middle) > -0.12 for eye in eyes)
+
+    away = [f for f in bm.faces if all(f.normal.dot(eye - f.calc_center_median()) <= 0 for eye in eyes) and not any(seen(f, move) for move in moves)]
     bmesh.ops.delete(bm, geom=away, context="FACES")
     bm.to_mesh(ob.data)
     left = len(bm.faces)
@@ -411,6 +420,10 @@ def join(name, group, eyes):
     uv = np.empty(len(whole.data.uv_layers[0].data) * 2)
     whole.data.uv_layers[0].data.foreach_get("uv", uv)
     c.say(name, sum(len(p.vertices) - 2 for p in whole.data.polygons), "Dreiecke, UV bis", uv.max().round(3))
+    # Wie fein das Bild wird: Kante der Abwicklung je Meter bei detail 1.
+    edge = [((whole.data.vertices[p.vertices[0]].co - whole.data.vertices[p.vertices[1]].co).length, math.hypot(*(uv[p.loop_start * 2 + i] - uv[p.loop_start * 2 + 2 + i] for i in (0, 1)))) for p in whole.data.polygons if p.area > 0.5]
+    if edge:
+        c.say(name, "große Flächen:", round(float(np.median([b / a for a, b in edge if a > 0])) * opt.size), "Bildpunkte je Meter (Mitte)")
     return whole
 
 
@@ -470,15 +483,14 @@ TARGET = ((0, 1.7, 1.75), (0, 1.73, 0))
 
 
 def split_crowd(whole):
-    """Trennt nach dem Backen das Publikum ab. Das Spiel lässt die Gruppen einzeln hüpfen."""
+    """Trennt nach dem Backen das Publikum ab. Nur dieses Netz behält die Verschiebungen für seine Haltungen."""
     if "gruppe" not in whole.data.attributes:
         return [whole]
-    count = max(d.value for d in whole.data.attributes["gruppe"].data)
     out = []
-    for k in range(count + 1):
+    for k in (0, 1):
         part = whole.copy()
         part.data = whole.data.copy()
-        part.name = part.data.name = whole.name if k == 0 else f"publikum{k}"
+        part.name = part.data.name = whole.name if k == 0 else "publikum"
         scene.collection.objects.link(part)
         bm = bmesh.new()
         bm.from_mesh(part.data)
@@ -486,6 +498,9 @@ def split_crowd(whole):
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
         bm.to_mesh(part.data)
         bm.free()
+        if k == 0:
+            for name in ("_AUF", "_KLATSCH", "_SACK", "_WER"):
+                part.data.attributes.remove(part.data.attributes[name])
         out.append(part)
     # Den Namen trug bis hier noch das Ganze.
     bpy.data.objects.remove(whole)
