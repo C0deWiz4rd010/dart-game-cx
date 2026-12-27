@@ -274,3 +274,18 @@ Gekaufte Stücke, Stufen und Orden bleiben gleich. Der Mehrverdienst landet in L
 | stark | 62 % | 46 % | 38 | 4 |
 
 Nach 120 Sitzungen: 24 bis 28 Saisons gespielt, Ruhmrang 9 (schwach), 12 (mittel) und 16 (stark). Alle starken und fast alle mittleren Spieler stehen dann in der Oberliga, die schwachen meist in der Bezirksliga.
+
+### Erzrivale (Teil 3, Schritt Y, 27.12.2026)
+
+`node tools/balance/practice.mjs 6000`: Siegquote jeder Figur gegen sich selbst ohne Übung, 301 Doppel-Out bis 2 Legs. 50 % hieße wirkungslos. „–“ übt diese Figur nie.
+
+| Figur | Doppel | Punkte | Ruhe | Druck |
+|---|---|---|---|---|
+| Heinz | 55,1 % | 51,0 % | – | 55,4 % |
+| Mia | 54,5 % | – | 56,6 % | 54,9 % |
+| Kalle | 54,6 % | 52,8 % | – | 55,3 % |
+| Bruno | 55,7 % | 51,6 % | – | 55,1 % |
+| Dr. Frost | 53,4 % | 54,6 % | – | 54,1 % |
+| Rex | 52,7 % | 55,5 % | – | 53,6 % |
+
+`node tools/balance/career.mjs 6 120`, jede Herausforderung angenommen: Die längste Durststrecke bleibt bei 4 Sitzungen, Sitzungen ohne Neues sinken auf 31 % (schwach), 37 % (mittel) und 40 % (stark). In 120 Sitzungen kommen 12 bis 15 Duellabende zusammen.

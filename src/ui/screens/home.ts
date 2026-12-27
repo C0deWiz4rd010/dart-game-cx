@@ -20,6 +20,8 @@ import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { careerDe } from '../texts/career.de';
 import { seasonDe } from '../texts/season.de';
+import { eveningOf, feudOf, isFeudId } from '../../game/career/feud';
+import { feudDe } from '../texts/feud.de';
 import { albumDe } from '../texts/album.de';
 import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
@@ -43,11 +45,15 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   let isAhead = true;
   const onStage = (): CareerMatch | null => (isAhead && app.save.tutorialVersion > 0 ? ahead() : null);
   const career = () => app.save.career;
+  const evening = (): string => {
+    const { duel } = feudOf(career());
+    return duel ? `${feudDe.title}, ${feudDe.evening(eveningOf(duel))}` : feudDe.title;
+  };
   /** Schreibt den Gegner auf Schild und Startknopf. */
   let label = (): void => undefined;
 
   const discard = async ({ matchId }: MatchState): Promise<boolean> => {
-    const { title, text, confirm, cancel } = isSeasonId(matchId) ? seasonDe.discard : careerDe.cup.discard;
+    const { title, text, confirm, cancel } = isSeasonId(matchId) ? seasonDe.discard : isFeudId(matchId) ? feudDe.discard : careerDe.cup.discard;
     const sure = !isRankedId(matchId) || (await openDialog({
       title,
       text,
@@ -93,7 +99,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const next = onStage();
       const { id, name: who, strength } = next?.opponent ?? rival();
       name.textContent = who;
-      motto.textContent = next ? (next.kind === 'cup' ? t.nextCup : next.kind === 'season' ? seasonDe.dayOf(career().season?.results.length ?? 0, DAYS) : t.nextCareer) : de.rivals[id].title;
+      motto.textContent = next ? (next.kind === 'cup' ? t.nextCup : next.kind === 'season' ? seasonDe.dayOf(career().season?.results.length ?? 0, DAYS) : next.kind === 'feud' ? evening() : t.nextCareer) : de.rivals[id].title;
       // In der Karriere gilt die eigene Einstellung nicht.
       level.textContent = t.level(strength + (next ? 0 : choice.strength));
       paint();
@@ -120,7 +126,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const { career } = app.save;
       const waiting = (state: MatchState, first: boolean): HTMLElement => {
         const match = matchOf(app.save, state.matchId);
-        const against = match && { cup: careerDe.cup.against, season: seasonDe.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
+        const against = match && { cup: careerDe.cup.against, season: seasonDe.against, feud: feudDe.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
         return h(
           'div',
           { class: 'split' },
@@ -150,7 +156,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           installTile(app, refresh),
           ...open.map((state, i) => waiting(state, i === 0)),
           fresh && tile(tutorialDe.tile, tutorialDe.tileText, () => app.learn(), { class: 'tile tile--primary' }),
-          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
+          next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cup.rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : next.kind === 'feud' ? evening() : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
           h('div', { class: `split split--play${next ? ' split--second' : ''}` }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           tile(barDe.enter, barDe.calls.news(news.match?.opponent.name ?? null, news.errands) || barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
           h(

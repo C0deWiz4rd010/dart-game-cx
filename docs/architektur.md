@@ -153,6 +153,12 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - Ein Ligaspiel heißt `saison:<Startzahl>:<Tag>`. Es läuft durch dieselben Wege wie Leiter und Turnier (`openMatches`, `matchById`, `bookById`, `forfeit`) und hat einen eigenen Platz in `OpenMatches`.
 - Neue Besonderheiten kommen in `TWISTS` und `seasonFormat`, der Text nach `season.de.ts`. Hinten anfügen, sonst ändert sich eine laufende Saison.
 - Ruhm (`rpg/fame.ts`) wird nie gespeichert, sondern gerechnet: Ruhm der Liga plus Erfahrung über Stufe 30. Gespeichert ist nur, welcher Rang schon gefeiert wurde (`famed`).
+
+### Erzrivale
+
+- Alles steht in `career.feud` (`career/feud.ts`): knappe Spiele je Figur, offene Frage, laufende Serie, Pfand, Bilanz der Serien. Ein Abend heißt `rivale:<Startzahl>:<Abend>` und läuft durch dieselben Wege wie ein Ligaspiel, mit eigenem Platz im Zwischenspeicher.
+- Was geübt wurde (`ai/practice.ts`), hängt am Match und am Platz (`SeatConfig.practice`), nie an der Figur selbst. Sprechblase, Duellkarte und KI lesen denselben Wert, deshalb stimmt, was die Figur sagt.
+- Ein verspieltes Trikot (`characters/jersey.ts`) überdeckt nur die Farbe beim Zeichnen. Der gespeicherte Avatar ändert sich nicht.
 - In der Kneipe zeichnet `BarTrophies` Tabelle und Wimpel, die Daten liefert `leagueSlate`.
 
 ## Avatar

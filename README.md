@@ -42,6 +42,7 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Sechs Gegner** mit eigenem Wurfstil, eigenen Sprüchen und Stärken von Schnitt 28 bis 75
 - **Karriere** von der Kneipe über den Verein bis zur Stadtmeisterschaft in der Halle
 - **Kneipenliga:** sieben Spieltage, drei Klassen, jede Saison mit einer Besonderheit. Danach Siegerehrung, Wimpel und Ruhm
+- **Erzrivale:** Wer dir in der Liga oft knapp begegnet, fordert dich zu drei Abenden heraus, um Münzen, das Trikot oder einen Satz an der Tafel
 - **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
 - **Zweiundzwanzig Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel

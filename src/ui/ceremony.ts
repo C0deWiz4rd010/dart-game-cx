@@ -15,6 +15,9 @@ import { roadDe } from './texts/road.de';
 import { seasonDe } from './texts/season.de';
 import { FAME_RANKS } from '../game/rpg/fame';
 import { pennant } from './pennant';
+import { opponentAt } from '../game/career/ladder';
+import { boardLine } from './feudLines';
+import { feudDe } from './texts/feud.de';
 import { face } from './screens/face';
 import { riseBody } from './screens/road';
 
@@ -40,7 +43,7 @@ export interface LevelUp {
 
 const levelPage = ({ rise, spec }: LevelUp): Page => ({ kicker: roadDe.up.kicker, title: roadDe.up.title(rise.from, rise.to), lines: [], picture: null, medal: null, spec, extra: riseBody(rise) });
 
-const pagesOf = (items: readonly Honoured[]): Page[] => {
+const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
   const medals = items.flatMap((item) => (item.kind === 'medal' ? [item.id] : []));
   const crowd = medals.length >= CROWD;
   const t = medalDe.award;
@@ -64,6 +67,20 @@ const pagesOf = (items: readonly Honoured[]): Page[] => {
           medal: null
         }];
       }
+      if (item.kind === 'feud') {
+        const { id, won, stake, fame, seed, series } = item;
+        const { name, portrait } = opponentAt(id, 0);
+        const r = feudDe.result;
+        const text = r[stake][won ? 'won' : 'lost'];
+        const { text: words, sign } = boardLine({ id, mine: !won, seed }, player);
+        return [{
+          kicker: r.kicker,
+          title: won ? r.won(name) : r.lost(name),
+          lines: [typeof text === 'string' ? text : text(name), [r.series(...series), fame > 0 ? seasonDe.end.fame(fame) : ''].filter(Boolean).join(' · ')],
+          picture: stake === 'tafel' ? h('div', { class: 'ceremony__chalk' }, h('p', {}, words), h('small', {}, sign)) : h('div', { class: 'ceremony__rival' }, face(portrait, name)),
+          medal: null
+        }];
+      }
       if (item.kind === 'fame') {
         const reward = FAME_RANKS[item.rank - 1];
         return [{ kicker: seasonDe.fame.kicker, title: seasonDe.fame.name(item.rank), lines: [reward ? seasonDe.fame.reward(reward, (id) => roadDe.names.glow[id as keyof typeof roadDe.names.glow][0]) : seasonDe.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward?.rim ?? 'neon' }, '★'), medal: null }];
@@ -77,9 +94,9 @@ const pagesOf = (items: readonly Honoured[]): Page[] => {
 const picturesOf = (row: string): HTMLElement[] => (COASTER_ROWS.find(({ id }) => id === row)?.coasters ?? []).map(({ id }) => coasterPicture(id));
 
 /** Verleihung: je Ehrung eine Seite, Escape überspringt den Rest. */
-export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: (kind: 'medal' | 'level' | 'other') => void, up: LevelUp | null = null): Promise<void> =>
+export const showCeremony = (items: readonly Honoured[], player: string, calm: boolean, onPage: (kind: 'medal' | 'level' | 'other') => void, up: LevelUp | null = null): Promise<void> =>
   new Promise((resolve) => {
-    const pages = [...(up ? [levelPage(up)] : []), ...pagesOf(items)];
+    const pages = [...(up ? [levelPage(up)] : []), ...pagesOf(items, player)];
     if (pages.length === 0) return resolve();
     const opener = document.activeElement;
     const t = medalDe.award;

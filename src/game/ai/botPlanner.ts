@@ -19,8 +19,8 @@ const GHOST_STAND_IN = 'bruno';
 const SCORING_ONLY = 1001;
 
 const throwOf = ({ seat, seats, stuck, format }: MatchState, key: DartKey): BotThrow => {
-  const { rivalId, strengthOffset, ghost } = seats[seat];
-  return { stuck, key, rival: rivalById(rivalId ?? (ghost ? GHOST_STAND_IN : '')), strengthOffset, board: boardOf(format) };
+  const { rivalId, strengthOffset, ghost, practice } = seats[seat];
+  return { stuck, key, practice, rival: rivalById(rivalId ?? (ghost ? GHOST_STAND_IN : '')), strengthOffset, board: boardOf(format) };
 };
 
 /** Sichern oder weiter riskieren, nur in Modi mit `bank`. */

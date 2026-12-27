@@ -431,3 +431,232 @@
 .fame progress::-moz-progress-bar {
   background: var(--brass);
 }
+
+/* --- Erzrivale --------------------------------------------------------------------------- */
+.screen .cup.feud {
+  display: block;
+}
+
+.feud__head .face {
+  flex: none;
+}
+
+.feud__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.feud blockquote {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 1.08rem;
+  font-style: italic;
+}
+
+.feud blockquote::before {
+  content: '„';
+}
+
+.feud blockquote::after {
+  content: '“';
+}
+
+.feud__stakes {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.feud__stakes legend {
+  padding: 0 0 0.3rem;
+  font-weight: 700;
+}
+
+.feud__stakes label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgba(74, 45, 18, 0.45);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.feud__stakes label:has(:checked) {
+  border-color: #a8262f;
+  background: rgba(168, 38, 47, 0.12);
+  box-shadow: inset 0 0 0 1px #a8262f;
+}
+
+.feud__stakes label:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.feud__stakes input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #a8262f;
+}
+
+.feud__stakes small {
+  display: block;
+}
+
+.feud__actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+}
+
+.ceremony__rival .face {
+  width: 150px;
+  height: 150px;
+  font-size: 4rem;
+}
+
+.ceremony__rival .face img {
+  width: 100%;
+  height: 100%;
+}
+
+.ceremony__chalk {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  width: min(300px, 88%);
+  min-height: 150px;
+  padding: 1rem;
+  border: 8px solid #6b4424;
+  border-radius: 4px;
+  background: #1d2623 var(--flaeche-schiefer) center / 256px;
+  color: #f1ecdc;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', cursive;
+  text-align: center;
+}
+
+.ceremony__chalk p {
+  margin: 0;
+  font-size: 1.25rem;
+  text-wrap: balance;
+}
+
+.ceremony__chalk small {
+  color: #ffe2a0;
+  text-align: right;
+}
+
+/* Karte vor dem Match. Sie liegt unten, damit die Figuren frei stehen. */
+.duel {
+  position: absolute;
+  right: 0;
+  bottom: 5.2rem;
+  left: 0;
+  width: min(21rem, calc(100% - 1.6rem));
+  margin: 0 auto;
+  padding: 0.45rem 0.9rem;
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  background: rgba(18, 40, 30, 0.94);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  color: #f3efe6;
+  pointer-events: none;
+  text-align: center;
+  animation: bubble-pop 200ms ease-out;
+}
+
+.duel p {
+  margin: 0.3rem 0 0;
+}
+
+.duel .duel__head {
+  margin: 0 0 0.3rem;
+  color: var(--brass);
+  font-family: var(--font-display);
+}
+
+.duel table {
+  width: 100%;
+  table-layout: fixed;
+  line-height: 1.25;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.duel td {
+  width: 33%;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.duel th {
+  color: #b9c9bd;
+  font-weight: 400;
+}
+
+.duel thead th {
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duel__last {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.duel__last span {
+  white-space: nowrap;
+}
+
+.duel__last .form {
+  margin: 0;
+}
+
+.duel__last .form span {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.duel__practice {
+  color: #ffe2a0;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .duel {
+    right: 1rem;
+    bottom: 0.8rem;
+    left: auto;
+    width: 18rem;
+    margin: 0;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.88rem;
+  }
+}
+
+/* Auf kleinen Schirmen bleiben Sprechblase und Knopf frei. Was geübt wurde, sagt die Figur selbst. */
+@media (orientation: portrait) and (max-height: 620px) {
+  .duel {
+    bottom: 4.4rem;
+  }
+
+  .duel :is(.duel__stake, .duel__practice) {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hud:has(.duel) .skip {
+    justify-self: start;
+    margin-left: 1rem;
+  }
+}

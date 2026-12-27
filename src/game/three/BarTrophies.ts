@@ -16,6 +16,8 @@ export interface Honours {
   best: string | null;
   /** Läuft eine Saison, steht stattdessen ihre Tabelle da. */
   table: SlateTable | null;
+  /** Verlorene Wette: Dieser Satz geht vor. */
+  line: { text: string; sign: string } | null;
   /** Farben der Wimpel, je Meistertitel einer. */
   pennants: readonly (readonly [cloth: string, trim: string])[];
 }
@@ -96,7 +98,7 @@ export class BarTrophies {
     this.group.add(this.cups, this.chalk, this.flags);
   }
 
-  show({ cups, best, table, pennants }: Honours): void {
+  show({ cups, best, table, line, pennants }: Honours): void {
     this.hang(pennants.slice(-MOST_PENNANTS));
     const count = Math.min(cups, MOST_CUPS);
     this.cups.count = count;
@@ -108,18 +110,20 @@ export class BarTrophies {
     }
     this.cups.instanceMatrix.needsUpdate = true;
     this.cups.computeBoundingSphere();
-    this.chalk.visible = best !== null || table !== null;
-    const key = table ? JSON.stringify(table) : best;
+    const isFull = table !== null || line !== null;
+    this.chalk.visible = best !== null || isFull;
+    const key = isFull ? JSON.stringify(line ?? table) : best;
     if (key === null || key === this.text) return;
     this.text = key;
     const { scale, position, material } = this.chalk;
-    scale.set(table ? FULL.w / SLATE.w : 1, table ? FULL.h / SLATE.h : 1, 1);
-    position.y = table ? FULL.y : SLATE.y;
+    scale.set(isFull ? FULL.w / SLATE.w : 1, isFull ? FULL.h / SLATE.h : 1, 1);
+    position.y = isFull ? FULL.y : SLATE.y;
     // Andere Größe, also ein neues Bild auf der Grafikkarte.
     material.map?.dispose();
-    this.canvas.width = table ? 512 : 384;
-    this.canvas.height = table ? 344 : 84;
-    if (table) this.list(table);
+    this.canvas.width = isFull ? 512 : 384;
+    this.canvas.height = isFull ? 344 : 84;
+    if (line) this.confess(line);
+    else if (table) this.list(table);
     else if (best) this.write(best);
   }
 
@@ -158,6 +162,36 @@ export class BarTrophies {
       pen.textAlign = 'right';
       pen.fillText(String(points), 488, y);
     });
+    (this.chalk.material.map as THREE.CanvasTexture).needsUpdate = true;
+  }
+
+  /** Der Satz des Verlierers, so groß, wie er auf die Tafel passt. */
+  private confess({ text, sign }: NonNullable<Honours['line']>): void {
+    const { canvas } = this;
+    const pen = canvas.getContext('2d');
+    if (!pen) return;
+    const font = '"Segoe Print", "Bradley Hand", "Chalkboard SE", cursive';
+    const wrap = (size: number): string[] => {
+      pen.font = `600 ${size}px ${font}`;
+      return text.split(' ').reduce<string[]>((lines, word) => {
+        const last = lines[lines.length - 1];
+        const longer = last === undefined ? word : `${last} ${word}`;
+        return last !== undefined && pen.measureText(longer).width <= 460 ? [...lines.slice(0, -1), longer] : [...lines, word];
+      }, []);
+    };
+    const size = [54, 48, 42, 36].find((px) => wrap(px).length * px * 1.3 <= 250) ?? 32;
+    const lines = wrap(size);
+    pen.fillStyle = '#1d2623';
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.fillStyle = '#e9e4d2';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.font = `600 ${size}px ${font}`;
+    lines.forEach((line, i) => pen.fillText(line, 256, 142 + (i - (lines.length - 1) / 2) * size * 1.3, 480));
+    pen.fillStyle = '#ffe2a0';
+    pen.textAlign = 'right';
+    pen.font = `600 30px ${font}`;
+    pen.fillText(sign, 488, 308, 460);
     (this.chalk.material.map as THREE.CanvasTexture).needsUpdate = true;
   }
 

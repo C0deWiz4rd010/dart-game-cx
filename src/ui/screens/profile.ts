@@ -1,5 +1,6 @@
 import { banded } from '../../game/rpg/wear';
-import { avatarOf, avatarSpec } from '../../game/characters/avatar';
+import { avatarSpec } from '../../game/characters/avatar';
+import { ownAvatar } from '../../game/characters/jersey';
 import { dartSetById } from '../../game/darts/catalogue';
 import { ownGear, statSources } from '../../game/rpg/gear';
 import { MAX_SKILL, playerLevel, rpgOf, skillLevels, styleOf } from '../../game/rpg/player';
@@ -80,7 +81,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
         // Wer einen Punkt frei hat, kommt meist deswegen.
         if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.scrollIntoView();
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
-        void stage.show(banded(avatarSpec(avatarOf('owner', app.save.owner.avatar), app.save.owner.handedness), app.save));
+        void stage.show(banded(avatarSpec(ownAvatar(app.save), app.save.owner.handedness), app.save));
       },
       onLeave: () => {
         stage?.dispose();

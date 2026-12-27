@@ -89,6 +89,8 @@ export interface Visitor {
 /** Was es bei diesem Besuch zu sehen und zu hören gibt. */
 export interface BarCall {
   guests: readonly Visitor[];
+  /** Der Wirt, falls er heute anders angezogen ist. */
+  host?: FigureSpec;
   talks: readonly Talk[];
   /** Was jemand im Vorbeigehen sagt, `null` für nichts. */
   remark(id: FigureId): string | null;
@@ -228,14 +230,14 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
     const site = SITES[where];
     const { host, seats, door } = site;
     const moved = site !== this.site;
     this.site = site;
     this.light();
     this.planned = GUEST_COUNT[tier];
-    this.company = [...(host ? [{ id: host.who, spec: FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
+    this.company = [...(host ? [{ id: host.who, spec: hostSpec ?? FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
     this.medals.show(medals);

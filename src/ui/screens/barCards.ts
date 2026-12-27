@@ -20,6 +20,9 @@ import { de } from '../strings.de';
 import { canStartSeason, seasonMatch, startSeason, type SeasonMatch } from '../../game/career/season';
 import { comingLine, seasonLines, seasonTable } from './season';
 import { seasonDe } from '../texts/season.de';
+import { eveningOf, feudMatch, feudOf } from '../../game/career/feud';
+import { pawnLine } from '../feudLines';
+import { feudDe } from '../texts/feud.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
@@ -85,15 +88,21 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
   };
   const career = openMatches(app.save.career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === id);
   const league = seasonMatch(app.save.career);
+  const duel = feudMatch(app.save.career);
+  const { ask, duel: series } = feudOf(app.save.career);
   const { name, strength } = rivalById(id);
   // In der Karriere wird er mit jeder Niederlage stärker, im Freundschaftsspiel gilt die eigene Einstellung.
   const level = t.level(strength + choice.strength);
-  const fights = [...(league?.opponent.id === id ? [seasonAction(app, league)] : []), ...(career
+  const fights = [
+    ...(ask === id ? [{ label: feudDe.asks(name), text: feudDe.title, run: () => router.go('career') }] : []),
+    ...(duel && series && duel.opponent.id === id ? [{ label: feudDe.next(eveningOf(series), name), text: feudDe.about(series.stake), run: () => app.playCareer(duel.id) }] : []),
+    ...(league?.opponent.id === id ? [seasonAction(app, league)] : []), ...(career
     ? [{ label: t.career, text: t.level(career.opponent.strength), run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, run: friendly }]
-    : [{ label: t.challenge, text: level, run: friendly }])];
+    : [{ label: t.challenge, text: level, run: friendly }])
+  ];
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
-  const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
+  const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: (ask === id ? feudDe.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle') {
     const { save } = app;
     const fresh = isNewcomer(save);
@@ -211,7 +220,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     const { save } = app;
     const { season } = save.career;
     const next = seasonMatch(save.career);
-    return { title: season ? `${seasonDe.title}: ${seasonDe.divisions[season.division]}` : barDe.places.tafel, note: season && seasonLines(season).join(' · '), text: best ? t.best(best.start, best.darts) : t.none, extra: season ? [seasonTable(season)] : [], actions: [
+    return { title: season ? `${seasonDe.title}: ${seasonDe.divisions[season.division]}` : barDe.places.tafel, note: season && seasonLines(season).join(' · '), text: [pawnLine(save), best ? t.best(best.start, best.darts) : t.none].filter(Boolean).join(' '), extra: season ? [seasonTable(season)] : [], actions: [
       ...(next ? [seasonAction(app, next)] : canStartSeason(save) ? [{ label: `${seasonDe.title}: ${season ? seasonDe.again : seasonDe.start}`, text: comingLine(season), run: () => {
         app.change((now) => void (now.career = startSeason(now.career)));
         again();

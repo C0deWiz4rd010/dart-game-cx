@@ -45,6 +45,10 @@ import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
+import { duelCard } from '../ui/hud/duelCard';
+import { feudDe } from '../ui/texts/feud.de';
+import { feudOf, eveningOf, type FeudResult } from './career/feud';
+import { inPawn, ownAvatar } from './characters/jersey';
 import { coasterDe } from '../ui/texts/coasters.de';
 import { medalDe } from '../ui/texts/medals.de';
 import { showCeremony } from '../ui/ceremony';
@@ -69,7 +73,7 @@ import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan, hallGuests } from './career/hall';
-import { tierReached } from './career/ladder';
+import { opponentAt, tierReached } from './career/ladder';
 import { decorKey, ownedDecor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
@@ -151,6 +155,8 @@ const HONOUR_MS = 900;
 const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
+/** So lange steht die Duellkarte vor einem Abend gegen den Erzrivalen. */
+const SERIES_MS = 4500;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
@@ -413,7 +419,7 @@ export class GameApp {
         if (this.runner) return;
         this.showBoard(board);
         this.setVenue(match ?? null, board);
-        void this.show.present(who);
+        void this.show.present(match ? inPawn(this.save, match.opponent) : who);
       }
     };
     this.ui = new Shell(root, port, {
@@ -626,12 +632,12 @@ export class GameApp {
 
   private figureOf(who: ProfileId): FigureSpec {
     const { avatar, handedness, posture } = this.save[who];
-    const spec = { ...avatarSpec(avatarOf(who, avatar), handedness), posture };
+    const spec = { ...avatarSpec(who === 'owner' ? ownAvatar(this.save) : avatarOf(who, avatar), handedness), posture };
     return who === 'owner' ? banded(spec, this.save) : spec;
   }
 
   private armOf(who: ProfileId): FigureSpec {
-    return armSpec(avatarOf(who, this.save[who].avatar));
+    return armSpec(who === 'owner' ? ownAvatar(this.save) : avatarOf(who, this.save[who].avatar));
   }
 
   private get assist(): Assist {
@@ -954,12 +960,14 @@ export class GameApp {
     const guests = this.seat('kneipe', pubGuests(this.save));
     this.seated.kneipe = guests;
     const best = bestLeg(this.save);
+    const look = (id: FigureId): FigureSpec => guestSpec(inPawn(this.save, { id, baseId: id, palette: {} })) ?? FIGURES[id];
     return {
-      guests: guests.map((id) => ({ id, spec: FIGURES[id] })),
+      guests: guests.map((id) => ({ id, spec: look(id) })),
+      host: look('kalle'),
       talks,
       ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
-      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career.season) },
+      honours: { cups: career.cupsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) },
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
       decor: ownedDecor(wallet.unlocked),
@@ -976,7 +984,7 @@ export class GameApp {
     const { career } = this.save;
     const guests = hallGuests(career).map((opponent) => {
       const id = opponent.baseId as FigureId;
-      return { id, spec: guestSpec(opponent) ?? FIGURES[id] };
+      return { id, spec: guestSpec(inPawn(this.save, opponent)) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
     return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
@@ -1025,7 +1033,13 @@ export class GameApp {
   private syncDay(): void {
     this.shownDay = localDay();
     // Gerechnet wird auf dem gespeicherten Stand, sonst zahlte ein Ziel nach einem zweiten Tab noch einmal.
-    if (withDaily(this.save, localDay()).daily !== this.save.daily) this.store.update((save) => void (save.daily = withDaily(save, localDay()).daily));
+    const { daily, career } = withDaily(this.save, localDay());
+    if (daily === this.save.daily && career === this.save.career) return;
+    this.store.update((save) => {
+      const next = withDaily(save, localDay());
+      save.daily = next.daily;
+      save.career = next.career;
+    });
   }
 
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
@@ -1043,11 +1057,22 @@ export class GameApp {
       if (!lost) return;
       Object.assign(save, lost.save);
       if (lost.end) this.honours.push({ kind: 'season', end: lost.end });
+      this.noteSeries(save, matchId, lost.feud);
     });
     this.saved.save(matchId, null);
     this.keepHonours();
     this.settleAwards();
     this.honour();
+  }
+
+  /** Ist die Serie entschieden, kommt das Ergebnis zu den Ehrungen. */
+  private noteSeries({ career }: SaveV2, matchId: string, result?: FeudResult): void {
+    if (!result?.end) return;
+    this.honours.push({ kind: 'feud', id: result.id, seed: Number(matchId.split(':')[1]), series: feudOf(career).series[result.id] ?? [0, 0], ...result.end });
+  }
+
+  private get playerName(): string {
+    return this.save.owner.name || feudDe.card.you;
   }
 
   private resume(matchId: string): void {
@@ -1245,7 +1270,7 @@ export class GameApp {
     const rivalSeat = rivals.includes(thrower) ? thrower : (rivals[0] ?? -1);
     this.castSeat = rivalSeat;
     this.show.keep(rivals.length > 1 ? rivals.flatMap((seat) => this.rivalSpec(seats[seat]) ?? []) : []);
-    this.entrance = this.show.load(rivalSeat < 0 ? null : career ? guestSpec(career.opponent) : this.rivalSpec(seats[rivalSeat]), this.figureOf('owner'));
+    this.entrance = this.show.load(rivalSeat < 0 ? null : career ? guestSpec(inPawn(this.save, career.opponent)) : this.rivalSpec(seats[rivalSeat]), this.figureOf('owner'));
     seats.forEach(({ profile }) => {
       if (profile && profile !== 'owner') this.scene.prepareArm(this.armOf(profile));
     });
@@ -1404,7 +1429,7 @@ export class GameApp {
     this.isHonouring = true;
     this.scene.bar.hushed = true;
     const items = this.honours.splice(0);
-    void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (kind) => {
+    void showCeremony(items, this.playerName, prefersReducedMotion(this.save.settings.reducedMotion), (kind) => {
       // Die Glocke entsteht erst jetzt, wenn der Aufstieg aus einem alten Stand kommt.
       if (kind === 'level') setTimeout(() => this.audio.play('bell'), BELL_MS);
       else this.audio.play(kind === 'medal' ? 'win' : 'good');
@@ -1440,6 +1465,7 @@ export class GameApp {
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
       if (this.booking.season?.end) this.honours.push({ kind: 'season', end: this.booking.season.end });
+      this.noteSeries(save, matchId, this.booking.feud);
       this.noteVisit(save);
     });
     this.keepHonours();
@@ -1836,8 +1862,9 @@ export class GameApp {
 
   /** Der Gegner sagt etwas, falls ihm danach ist. Gäste am selben Gerät reden selbst. */
   private speak(state: MatchState, occasion: Occasion | null): void {
-    const rivalId = state.seats[this.castSeat]?.rivalId;
-    const lines = occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
+    const { rivalId, practice } = state.seats[this.castSeat] ?? {};
+    // Der Erzrivale sagt zur Begrüßung, was er geübt hat.
+    const lines = occasion === 'greet' && practice ? feudDe.practice[practice] : occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
     if (!lines || !occasion) return;
     this.quips ??= new QuipPicker(state.seed);
     const choice = this.quips.pick(occasion, state.unitNo * 1000 + state.visitNo, lines.length);
@@ -1877,19 +1904,27 @@ export class GameApp {
   private playIntro(state: MatchState, waited = false): void {
     const rival = this.castSeat >= 0 ? state.seats[this.castSeat] : undefined;
     const calm = this.isCalm;
+    const { career } = this;
+    const card = rival && career && state.seats.length === 2 ? duelCard(this.save, career) : null;
+    const isSeries = career?.kind === 'feud';
+    // Die Karte wartet nicht auf die Figur.
+    if (!waited) this.ui.hud.setDuel(card);
     if (rival && !calm && !waited && !this.show.isThere) {
       this.ui.hud.setSkippable(true);
-      this.pace(ENTRANCE_WAIT_MS, () => this.begin());
+      this.pace(isSeries ? SERIES_MS : ENTRANCE_WAIT_MS, () => this.begin());
       return void this.entrance.then(() => {
         if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
       });
     }
-    const ms = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm, wornOf(this.save).entrance);
+    const shown = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm, wornOf(this.save).entrance);
+    // Die Karte zur Serie steht länger, sonst liest sie niemand. Ein Tipp geht sofort weiter.
+    const ms = isSeries ? Math.max(shown, SERIES_MS) : shown;
     if (ms === 0) return this.begin();
-    if (rival && !this.isMachine(rival)) this.enter(wornOf(this.save).entrance);
+    if (rival && !this.isMachine(rival) && !calm) this.enter(wornOf(this.save).entrance);
     this.ui.hud.setSkippable(true);
-    const { career } = this;
-    if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
+    if (card) {
+      // Name und Bilanz stehen schon auf der Karte.
+    } else if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
     else this.notice(lineUp(state));
     this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
@@ -1909,6 +1944,7 @@ export class GameApp {
   }
 
   private begin(): void {
+    this.ui.hud.setDuel(null);
     this.pace(null);
     this.scene.setConfetti(false);
     this.hush();
@@ -2115,9 +2151,15 @@ export class GameApp {
     if (played.kind === 'card') return this.cardActions(played);
     const { booking } = this;
     const back: CardAction = { label: careerDe.toCareer, run: () => this.ui.router.backTo('career') };
+    // Die Herausforderung wartet in der Karriere.
+    if (booking?.asks) return [{ ...back, label: feudDe.asks(opponentAt(booking.asks, 0).name), primary: true }];
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
     const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
     if (!next) return [{ ...back, primary: true }];
+    const duel = next.kind === 'feud' ? feudOf(this.save.career).duel : null;
+    if (duel) return [{ label: feudDe.next(eveningOf(duel), next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
+    // Nach einem Duellabend geht es in Liga oder Leiter weiter.
+    if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerDe.onTo(next.opponent.name), primary: true, run: () => this.playCareer(next) }, back];
     if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(this.save.career.cup?.round ?? 0), primary: true, run: () => this.playCareer(next) }, back];
     // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
     const ahead = booking?.won ? nextUp(this.save.career) : null;

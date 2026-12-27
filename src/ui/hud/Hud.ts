@@ -115,6 +115,7 @@ export class Hud {
   private readonly historyHint: HTMLElement;
   private readonly tally: HTMLElement;
   private readonly bubble: HTMLElement;
+  private duel: HTMLElement | null = null;
   private readonly coach: HTMLElement;
   private readonly hit: HTMLElement;
   private readonly knack: HTMLElement;
@@ -335,6 +336,13 @@ export class Hud {
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
+  }
+
+  /** Karte mit der Bilanz vor dem Match. Sie verdeckt nichts Bedienbares, ein Tipp geht hindurch. */
+  setDuel(card: HTMLElement | null): void {
+    this.duel?.remove();
+    this.duel = card;
+    if (card) this.bubble.after(card);
   }
 
   /** Sprechblase des Gegners. `null` räumt sie weg. */

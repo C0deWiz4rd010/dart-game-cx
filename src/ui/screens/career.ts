@@ -11,6 +11,9 @@ import { careerDe } from '../texts/career.de';
 import { DAYS, canStartSeason, pointsAt, twistAt } from '../../game/career/season';
 import { seasonDe } from '../texts/season.de';
 import { seasonPart } from './season';
+import { feudPart } from './feud';
+import { eveningOf, feudOf } from '../../game/career/feud';
+import { feudDe } from '../texts/feud.de';
 import { face } from './face';
 import { coinChip } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
@@ -119,7 +122,8 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     const { career } = app.save;
     const round = career.cup?.round ?? 0;
     const day = career.season?.results.length ?? 0;
-    const title = { cup: `${t.cup.rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, ladder: opponent.name, card: opponent.name }[kind];
+    const { duel } = feudOf(career);
+    const title = { cup: `${t.cup.rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name }[kind];
     const lines = [
       t.opponents[opponent.id],
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
@@ -127,6 +131,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       t.rules(format.start ?? 0, `${format.in ? `${de.hud.in}, ` : ''}${de.hud.out[format.out ?? 'double']}`, format.legsToWin),
       kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonDe.finalDay : '',
       t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
+      match.practice ? feudDe.practised[match.practice] : '',
       kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(cupCoins(rpgOf(app.save))) : ''
     ];
     return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line))];
@@ -181,6 +186,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       };
       return [
         steps(career),
+        feudPart(app, (accepted) => (accepted ? begun(refresh) : refresh())),
         canStartCup(career) ? cupPart(refresh) : null,
         seasonFirst ? league : null,
         h('fieldset', { class: 'rivals' }, h('legend', { class: 'sr-only' }, t.opponent), ...openMatches(career).map((match) => card(match, pick))),

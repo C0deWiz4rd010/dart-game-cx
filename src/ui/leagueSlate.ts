@@ -1,12 +1,18 @@
 import { DAYS, isOver, tableOf, twistAt } from '../game/career/season';
-import type { SeasonState } from '../game/save/schema';
+import type { CareerState } from '../game/save/schema';
+import { feudOf } from '../game/career/feud';
+import { boardLine } from './feudLines';
 import type { Honours } from '../game/three/BarTrophies';
 import { PENNANT_COLOURS } from './pennant';
 import { entrantName } from './screens/season';
 import { seasonDe } from './texts/season.de';
 
-/** Was die Liga in der Kneipe zeigt: Tabelle an der Tafel und je Meistertitel einen Wimpel. */
-export const leagueSlate = (season: SeasonState | undefined): Pick<Honours, 'table' | 'pennants'> => ({
+/** Was die Liga in der Kneipe zeigt: Tabelle an der Tafel, je Meistertitel einen Wimpel und nach einer verlorenen Wette den Satz des Verlierers. */
+export const leagueSlate = (career: CareerState, player: string): Pick<Honours, 'table' | 'pennants' | 'line'> => {
+  const { season } = career;
+  const { pawn } = feudOf(career);
+  return {
+  line: pawn?.kind === 'tafel' ? boardLine(pawn, player) : null,
   table: season
     ? {
       title: seasonDe.divisions[season.division],
@@ -15,4 +21,5 @@ export const leagueSlate = (season: SeasonState | undefined): Pick<Honours, 'tab
     }
     : null,
   pennants: (season?.titles ?? []).flatMap((n, division) => Array.from({ length: n }, () => PENNANT_COLOURS[division as 0 | 1 | 2]))
-});
+  };
+};

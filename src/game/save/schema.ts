@@ -4,6 +4,7 @@ import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
 import { parseChronicle, type Chronicle } from '../career/chronicle';
+import { parseFeud, type FeudState } from '../career/feud';
 import { parseSeason } from '../career/season';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
 import { parseGrouping, type Grouping } from '../career/grouping';
@@ -131,6 +132,8 @@ export interface CareerState {
   league?: Record<string, number>;
   /** Kneipenliga. Fehlt, bis die erste Saison beginnt. */
   season?: SeasonState;
+  /** Knappe Ligaspiele, laufende Serie und offener Einsatz mit dem Erzrivalen, siehe `career/feud.ts`. */
+  feud?: FeudState;
 }
 
 export interface LegLog {
@@ -377,6 +380,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const wallet = asRecord(raw.wallet);
   const daily = asRecord(raw.daily);
   const season = parseSeason(career.season, asCount);
+  const feud = parseFeud(career.feud, asCount);
   const weekly = parseWeekly(raw.weekly);
   const bestThrow = parseBestThrow(raw.bestThrow);
   const grouping = parseGrouping(raw.grouping);
@@ -444,7 +448,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       cupsWon: asCount(career.cupsWon),
       seedCounter: asCount(career.seedCounter),
       ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) }),
-      ...(season && { season })
+      ...(season && { season }),
+      ...(feud && { feud })
     },
     wallet: { coins: asCount(wallet.coins), unlocked: [...new Set(texts(wallet.unlocked))] },
     daily:

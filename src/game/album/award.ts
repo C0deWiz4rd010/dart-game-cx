@@ -1,3 +1,5 @@
+import { STAKES, type FeudResult, type Stake } from '../career/feud';
+import { isOpponent } from '../career/ladder';
 import type { SeasonEnd } from '../career/season';
 import type { SaveV2 } from '../save/schema';
 import { COASTER_ROWS, COASTERS, coasterById, coastersOf, hasCoaster } from './coasters';
@@ -6,12 +8,21 @@ import { medalById, newMedals } from './medals';
 import { recordOf } from './rivals';
 
 /** Was feierlich überreicht wird. */
-export type Honoured = { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Award['rows'][number] } | { kind: 'season'; end: SeasonEnd } | { kind: 'fame'; rank: number };
+export type FeudHonour = { kind: 'feud'; id: string; seed: number; series: [number, number] } & NonNullable<FeudResult['end']>;
+export type Honoured = FeudHonour | { kind: 'medal'; id: string } | { kind: 'coaster'; id: string } | { kind: 'row'; row: Award['rows'][number] } | { kind: 'season'; end: SeasonEnd } | { kind: 'fame'; rank: number };
 
 const parseEnd = (value: unknown): Honoured[] => {
   const { division, place, up, coins, fame } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
   const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
   return (division === 0 || division === 1 || division === 2) && isCount(place) && place >= 1 && place <= 8 && isCount(coins) && isCount(fame) ? [{ kind: 'season', end: { division, place, up: up === true, coins, fame } }] : [];
+};
+
+const parseSeries = (value: unknown): Honoured[] => {
+  const { id, won, stake, coins, fame, seed, series } = value as Record<string, unknown>;
+  const count = (n: unknown): number => (typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0);
+  if (typeof id !== 'string' || !isOpponent(id) || !STAKES.includes(stake as Stake)) return [];
+  const [up, down] = Array.isArray(series) ? series.map(count) : [];
+  return [{ kind: 'feud', id, won: won === true, stake: stake as Stake, coins: count(coins), fame: count(fame), seed: count(seed), series: [up ?? 0, down ?? 0] }];
 };
 
 /** Noch nicht überreichte Ehrungen aus dem Spielstand. */
@@ -22,6 +33,7 @@ export const parseUnseen = (value: unknown): Honoured[] =>
     if (kind === 'coaster' && coasterById(String(id))) return [{ kind, id: String(id) }];
     if (kind === 'fame' && typeof rank === 'number' && rank > 0 && Number.isInteger(rank)) return [{ kind, rank }];
     if (kind === 'season') return parseEnd(end);
+    if (kind === 'feud') return parseSeries(entry);
     const { id: rowId, unlock, coins } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>;
     if (kind !== 'row' || !COASTER_ROWS.some((known) => known.id === rowId)) return [];
     return [{ kind, row: { id: String(rowId), unlock: typeof unlock === 'string' ? unlock : null, coins: typeof coins === 'number' && Number.isFinite(coins) ? coins : 0 } }];

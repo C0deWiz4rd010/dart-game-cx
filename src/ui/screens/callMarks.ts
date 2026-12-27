@@ -5,6 +5,7 @@ import { icon } from '../icons';
 import type { AppPort } from '../port';
 import { barDe } from '../texts/bar.de';
 import { seasonDe } from '../texts/season.de';
+import { feudDe } from '../texts/feud.de';
 import { extrasDe } from '../texts/extras.de';
 
 /** Was jemand dort will, wo man gerade ist. */
@@ -18,7 +19,7 @@ export const marksOf = ({ match, league, errand }: Call): Node[] => [
 
 /** Dasselbe in Worten. */
 export const wishesOf = ({ match, league, errand }: Call): string[] => [
-  ...(match ? [match.kind === 'cup' ? barDe.calls.cup : match.kind === 'season' ? seasonDe.title : barDe.calls.career] : []),
+  ...(match ? [match.kind === 'cup' ? barDe.calls.cup : match.kind === 'season' ? seasonDe.title : match.kind === 'feud' ? feudDe.title : barDe.calls.career] : []),
   ...(league ? [barDe.calls.league] : []),
   ...(errand ? [`${extrasDe.errands.textOf(errand.id)}${errand.n === null ? '' : ` (${extrasDe.errands.progress(errand.n, errand.target)})`}`] : [])
 ];

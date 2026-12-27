@@ -2,6 +2,7 @@ import { STEEL, type BoardSpec, type PointMm } from '../rules/board';
 import { streamFor, type DartKey } from '../rules/rng';
 import { flightMs, solveAngle } from '../throw/ballistics';
 import { settleLanding, type SettledThrow } from '../throw/settleLanding';
+import { practiceSpread, practised, type Practice } from './practice';
 import type { RivalSpec, RivalTraits } from './roster';
 import { rivalSigma } from './skill';
 import { chooseTarget, type Target, type TargetInput } from './target';
@@ -15,6 +16,8 @@ export interface BotThrow {
   strengthOffset: number;
   /** Fehlt bei der Sisalscheibe. */
   board?: BoardSpec;
+  /** Was ein Erzrivale für diesen Abend geübt hat. */
+  practice?: Practice;
 }
 
 export interface PlanDartInput extends TargetInput, BotThrow {
@@ -27,17 +30,17 @@ const MOOD_LIMIT = 2;
 const THREAT_REST = 60;
 
 /** Faktor auf die Streuung aus der Laune. Sie gilt für die ganze Aufnahme, deshalb immer der Schlüssel des ersten Darts. */
-export const moodFactor = ({ key, rival }: BotThrow): number => {
+export const moodFactor = ({ key, rival, practice }: BotThrow): number => {
   const mood = streamFor({ ...key, dart: 0 }, 'mood').gauss();
-  return Math.exp(rival.traits.moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood)));
+  return Math.exp(practised(rival.traits, practice).moodSwing * Math.min(MOOD_LIMIT, Math.max(-MOOD_LIMIT, mood)));
 };
 
 /** Dazu Schlussdoppel und drohende Niederlage. */
 const spreadFactor = (input: PlanDartInput, target: Target): number => {
-  const { doublePressure, clutch } = input.rival.traits;
+  const { doublePressure, clutch } = practised(input.rival.traits, input.practice);
   const onDouble = target.field.isDouble && target.field.score === input.rest;
   const threatened = input.opponentRest !== null && input.opponentRest <= THREAT_REST;
-  return moodFactor(input) * (onDouble ? 1 + doublePressure : 1) * (threatened ? 1 - clutch : 1);
+  return moodFactor(input) * (onDouble ? 1 + doublePressure : 1) * (threatened ? 1 - clutch : 1) * practiceSpread(input.practice, onDouble);
 };
 
 /** Wurf auf einen Punkt mit der Streuung in mm. */

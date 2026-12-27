@@ -17,6 +17,8 @@ import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
+import type { Practice } from '../ai/practice';
+import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
 import { isSeasonId, seasonMatch, withSeasonDay, type SeasonEnd } from './season';
 import { chronicleOf, withTally } from './chronicle';
 import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
@@ -66,10 +68,12 @@ const LOG_LENGTH = 50;
 export interface CareerMatch {
   /** Wird zur `matchId`. So findet auch ein später fortgesetztes Match zurück zur Karriere. */
   id: string;
-  /** `card` ist eine Revanche aus dem Album und zählt nicht für den Aufstieg, `season` ein Spieltag der Kneipenliga. */
-  kind: 'ladder' | 'cup' | 'card' | 'season';
+  /** `card` ist eine Revanche aus dem Album und zählt nicht für den Aufstieg, `season` ein Spieltag der Kneipenliga, `feud` ein Abend gegen den Erzrivalen. */
+  kind: 'ladder' | 'cup' | 'card' | 'season' | 'feud';
   opponent: Opponent;
   format: MatchFormat;
+  /** Nur beim Erzrivalen. */
+  practice?: Practice;
 }
 
 const cupMatch = (career: CareerState): CareerMatch | null => {
@@ -81,7 +85,7 @@ const cupMatch = (career: CareerState): CareerMatch | null => {
 /** Steht in der Kennung eines Leitermatches. Ein Turniersieg gegen denselben Gegner darf sie nicht ändern, sonst ginge ein offenes Match leer aus. */
 const ladderWins = (career: CareerState, id: string): number => career.ladder?.[id] ?? career.beaten[id] ?? 0;
 
-/** Alles, was gerade gespielt werden kann. Das Turnier steht vorn, dann die Liga. */
+/** Alles, was gerade gespielt werden kann. Das Turnier steht vorn, dann das Duell und die Liga. */
 export const openMatches = (career: CareerState): CareerMatch[] => {
   const cup = cupMatch(career);
   const ladder = ladderRivals(career).map((id): CareerMatch => ({
@@ -90,13 +94,13 @@ export const openMatches = (career: CareerState): CareerMatch[] => {
     opponent: opponentOf(career, id),
     format: ladderFormat(career, id)
   }));
-  return [cup, seasonMatch(career), ...ladder].filter((match) => match !== null);
+  return [cup, feudMatch(career), seasonMatch(career), ...ladder].filter((match) => match !== null);
 };
 
 export const isCupId = (matchId: string): boolean => matchId.startsWith('cup:');
 
-/** Turnier und Liga: Ein begonnenes Match hat seinen eigenen Platz, und wer es verwirft, verliert es. */
-export const isRankedId = (matchId: string): boolean => isCupId(matchId) || isSeasonId(matchId);
+/** Turnier, Liga und Duell: Ein begonnenes Match hat seinen eigenen Platz, und wer es verwirft, verliert es. */
+export const isRankedId = (matchId: string): boolean => isCupId(matchId) || isSeasonId(matchId) || isFeudId(matchId);
 
 /** Karriere-Match zu einer `matchId`. `null` für freie Spiele und für alles, was schon entschieden ist. */
 export const matchById = (career: CareerState, matchId: string): CareerMatch | null => openMatches(career).find(({ id }) => id === matchId) ?? null;
@@ -104,12 +108,12 @@ export const matchById = (career: CareerState, matchId: string): CareerMatch | n
 /** Dasselbe auch für die Karten des Albums. */
 export const matchOf = (save: Pick<SaveV2, 'career' | 'album'>, matchId: string): CareerMatch | null => matchById(save.career, matchId) ?? cardById(save, matchId);
 
-/** Was die Karriere voranbringt: erst das Turnier, dann die Liga, dann wer noch nicht geschlagen ist. `null`, wenn gerade nichts fehlt. */
+/** Was die Karriere voranbringt: erst das Turnier, dann das Duell, dann die Liga, dann wer noch nicht geschlagen ist. `null`, wenn gerade nichts fehlt. */
 export const nextUp = (career: CareerState): CareerMatch | null => openMatches(career).find(({ kind, opponent }) => kind !== 'ladder' || !career.beaten[opponent.id]) ?? null;
 
 /** So geht es nach diesem Match weiter: Revanche, nächste Turnierrunde oder nächster Spieltag. `null`, wenn Turnier oder Saison vorbei sind. */
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
-  played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
+  played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : played.kind === 'feud' ? nextUp(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
 
 /** Die Stadtmeisterschaft und jedes Match gegen den Stadtmeister finden in der Halle statt, alles andere in der Kneipe. */
 export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' =>
@@ -119,7 +123,7 @@ export const venueOf = (match: CareerMatch | null): 'kneipe' | 'halle' =>
 export const careerConfig = (match: CareerMatch, owner: SeatConfig, seed: number): MatchConfig => {
   const { name, baseId, strength } = match.opponent;
   const rival = botSeat(name, baseId, strength - rivalById(baseId).strength);
-  return { ...matchConfig(match.format, [owner, rival], seed), matchId: match.id };
+  return { ...matchConfig(match.format, [owner, match.practice ? { ...rival, practice: match.practice } : rival], seed), matchId: match.id };
 };
 
 /**
@@ -333,6 +337,10 @@ export interface CareerBooking {
   achievements: string[];
   /** Es war ein Spieltag der Liga, am letzten mit dem Ergebnis der Saison. */
   season?: { day: number; end: SeasonEnd | null };
+  /** Es war ein Duellabend. */
+  feud?: FeudResult;
+  /** Wer nach diesem Match herausfordert. */
+  asks?: string;
 }
 
 const prizes = (career: CareerState, { unlocked }: SaveV2['wallet']): string[] =>
@@ -352,7 +360,7 @@ const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): C
 
 /** Nach einem zu Ende gespielten Karriere-Match, `legs` mit den eigenen zuerst. Eine Niederlage nimmt nie etwas weg. */
 export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
-  const career = withResult(save.career, match, legs);
+  const career = passed(withResult(save.career, match, legs));
   const won = legs[0] > legs[1];
   const cupWon = career.cupsWon > save.career.cupsWon;
   const rpg = rpgOf(save);
@@ -371,10 +379,23 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
 /** Ein Spieltag der Liga. Er macht niemanden in der Leiter stärker. */
 const bookSeason = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
   const won = legs[0] > legs[1];
-  const { career, end } = withSeasonDay(save.career, legs);
+  const { career: played, end } = withSeasonDay(save.career, legs);
+  const career = withClose(passed(played), match.opponent.id, legs);
+  const asks = career.feud?.ask !== save.career.feud?.ask ? career.feud?.ask : undefined;
   const coins = (won ? matchCoins(save, match) : COINS.loss) + (end?.coins ?? 0);
   const booked: SaveV2 = { ...save, career, album: withMeeting(albumOf(save), match.opponent.id, won), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
-  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false, season: { day: save.career.season?.results.length ?? 0, end } };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false, season: { day: save.career.season?.results.length ?? 0, end }, ...(asks && { asks }) };
+};
+
+/** Ein Abend gegen den Erzrivalen. Wie die Liga macht er in der Leiter niemanden stärker. */
+const bookFeud = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking | null => {
+  const won = legs[0] > legs[1];
+  const next = withEvening(save.career, won);
+  if (!next) return null;
+  const { career, result } = next;
+  const coins = (won ? matchCoins(save, match) : COINS.loss) + (result.end?.coins ?? 0);
+  const booked: SaveV2 = { ...save, career, album: withMeeting(albumOf(save), match.opponent.id, won), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
+  return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: false, feud: result };
 };
 
 /** Revanche von einer Karte: Lohn und Bilanz, aber kein Aufstieg in der Karriere. */
@@ -392,15 +413,19 @@ export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string)
   if (isCardId(matchId)) return bookCard(save, matchId, legs[0] > legs[1], day);
   if (isLeagueId(matchId)) return bookLeague(save, matchId, legs[0] > legs[1], day);
   const match = matchById(save.career, matchId);
-  return match && (match.kind === 'season' ? bookSeason : bookMatch)(save, match, legs, day);
+  return match && (match.kind === 'season' ? bookSeason : match.kind === 'feud' ? bookFeud : bookMatch)(save, match, legs, day);
 };
 
 /**
- * Verworfenes Match in Turnier oder Liga: Es zählt als Niederlage. Münzen gibt es dafür keine, sonst wäre Aufgeben der schnellste Weg dazu.
- * `null`, wenn die Kennung zu keinem solchen offenen Match gehört. `end` ist das Ergebnis der Saison, falls es ihr letzter Spieltag war.
+ * Verworfenes Match in Turnier, Liga oder Duell: Es zählt als Niederlage. Münzen gibt es dafür keine, sonst wäre Aufgeben der schnellste Weg dazu.
+ * `null`, wenn die Kennung zu keinem solchen offenen Match gehört. `end` ist das Ergebnis der Saison, falls es ihr letzter Spieltag war, `feud` das der Serie.
  */
-export const forfeit = (save: SaveV2, matchId: string, ownLegs: number): { save: SaveV2; end: SeasonEnd | null } | null => {
+export const forfeit = (save: SaveV2, matchId: string, ownLegs: number): { save: SaveV2; end: SeasonEnd | null; feud?: FeudResult } | null => {
   const match = matchById(save.career, matchId);
+  if (match?.kind === 'feud') {
+    const next = withEvening(save.career, false);
+    return next && { save: { ...save, career: next.career }, end: null, feud: next.result };
+  }
   if (match?.kind !== 'cup' && match?.kind !== 'season') return null;
   const { legsToWin } = match.format;
   const legs: Legs = [Math.min(ownLegs, legsToWin - 1), legsToWin];
@@ -410,4 +435,4 @@ export const forfeit = (save: SaveV2, matchId: string, ownLegs: number): { save:
 };
 
 /** Vor jedem Match und beim Öffnen des Menüs, nie während eines Matches. */
-export const withDaily = (save: SaveV2, day: string): SaveV2 => ({ ...save, daily: dailyFor(save.daily, day) });
+export const withDaily = (save: SaveV2, day: string): SaveV2 => ({ ...save, daily: dailyFor(save.daily, day), career: save.daily?.day === day ? save.career : nextEvening(save.career) });
