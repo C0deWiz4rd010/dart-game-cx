@@ -468,6 +468,11 @@
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Hier ist die Zeile fest, der Rand gegen die Wurfleiste schöbe das Schild nur nach oben. */
+  .plaque {
+    margin: 0;
+  }
+
   .foot button {
     gap: 0;
     padding: 0.25rem 0;

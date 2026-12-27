@@ -1,3 +1,4 @@
+import { chalkGrit } from './chalk';
 import { button, h } from './dom';
 import { Hud } from './hud/Hud';
 import type { AppPort } from './port';
@@ -120,7 +121,7 @@ export class Shell {
     this.hud.root.append(
       h('nav', { class: 'foot' }, footButton('tuer', de.nav.menu, () => router.leave()), footButton('zahnrad', de.nav.settings, () => router.go('settings')), footButton('frage', de.nav.help, () => router.go('help')))
     );
-    this.root.append(this.canvasHost, this.hud.root, this.lost);
+    this.root.append(this.canvasHost, this.hud.root, this.lost, chalkGrit());
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });
     for (const [id, screen] of screens) {
       views.set(id, screen.view);

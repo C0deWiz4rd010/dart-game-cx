@@ -11,6 +11,16 @@ import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
 import { transferPart } from './transfer';
 
+const fullField = (app: AppPort): HTMLElement => {
+  const t = de.settings;
+  const field = toggleField(matchMedia('(pointer: coarse)').matches ? t.fullscreen : t.fullscreenDesk, app.full.shown, (value) => {
+    app.change((save) => void (save.settings.fullscreen = value));
+    void app.full.set(value);
+  });
+  app.full.onTurn = () => void ((field.querySelector('input') as HTMLInputElement).checked = app.full.shown);
+  return field;
+};
+
 export const createSettings = (router: Router, app: AppPort): FramedScreen => {
   const t = de.settings;
   const set = <K extends keyof SettingsV2>(key: K) => (value: SettingsV2[K] | string): void =>
@@ -46,14 +56,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         toggleField(t.flipX, settings.flipX === true, set('flipX')),
         toggleField(t.flipY, settings.flipY === true, set('flipY')),
         h('h2', {}, t.senses),
-        ...(app.full.offered
-          ? [
-              toggleField(matchMedia('(pointer: coarse)').matches ? t.fullscreen : t.fullscreenDesk, app.full.wanted, (value) => {
-                app.change((save) => void (save.settings.fullscreen = value));
-                void app.full.set(value);
-              })
-            ]
-          : []),
+        app.full.offered && fullField(app),
         toggleField(t.sound, settings.sound, set('sound')),
         toggleField(t.music, settings.music, set('music')),
         ...(canVibrate()

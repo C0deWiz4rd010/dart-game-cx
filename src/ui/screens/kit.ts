@@ -41,7 +41,7 @@ export interface KitStage {
  * Plätze links und rechts neben der Figur, wie bei der Ausrüstung im Rollenspiel. Antippen öffnet unten eine Leiste zum Aussuchen, die Figur führt alles sofort vor.
  * Gesperrtes darf man anprobieren, es bleibt aber nicht dran.
  */
-export const createKit = (app: AppPort, stage: KitStage, look: () => void): { nodes: () => Node[]; close: () => void } => {
+export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWorn: () => void): { nodes: () => Node[]; close: () => void } => {
   let open: SlotKind | null = null;
   let tried: string | null = null;
   const root = h('div', { class: 'kit' });
@@ -85,6 +85,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void): { no
       slots();
       stage.dress();
       stage.present(kind, id);
+      if (mine) onWorn();
     };
     const choice = (id: string | null): HTMLElement => {
       const { pins, title } = honourOf(app.save);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CLIPS } from './timing';
+import { guitar, strokeBetween } from './guitar';
+import { CLIPS, CLIP_FPS } from './timing';
 import type { ClipId, PlayOptions } from './types';
 
 const FADE_MS = 180;
@@ -23,6 +24,8 @@ export class AnimationController {
    * `crossFadeFrom` von Three.js begänne jedes Mal bei vollem Gewicht, dann springt die Figur.
    */
   private fade: { from: Map<THREE.AnimationAction, number>; ms: number; at: number } | null = null;
+  /** Bild, bis zu dem die Luftgitarre schon geklungen hat. `null`, solange niemand spielt. */
+  private strummed: number | null = null;
   current: ClipId | null = null;
   /** Tempo im Stehen, je Figur etwas anders. */
   calm = 1;
@@ -46,6 +49,9 @@ export class AnimationController {
     const known: ClipId = this.actions.has(id) ? id : 'idle';
     if (!this.actions.has(known)) return;
     this.current = id;
+    if (this.strummed !== null) guitar.mute();
+    this.strummed = known === 'airGuitar' ? 0 : null;
+    if (this.strummed !== null) guitar.tune();
     const from = this.weights();
     const action = this.free(known, from);
     // Eine Schleife, die noch ausklingt, läuft einfach weiter.
@@ -69,11 +75,23 @@ export class AnimationController {
   update(dtMs: number): void {
     this.blend(dtMs);
     this.mixer.update(dtMs / 1000);
+    this.strum();
   }
 
   dispose(): void {
+    if (this.strummed !== null) guitar.mute();
+    this.strummed = null;
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
+  }
+
+  /** Der Ton folgt der Hand, nicht der Uhr. So bleibt beides zusammen, auch wenn ein Bild länger braucht. */
+  private strum(): void {
+    if (this.strummed === null || !this.active) return;
+    const frame = this.active.time * CLIP_FPS;
+    const stroke = strokeBetween(this.strummed, frame);
+    this.strummed = Math.max(this.strummed, frame);
+    if (stroke) guitar.play(stroke);
   }
 
   private prepare(id: ClipId, clip: THREE.AnimationClip): THREE.AnimationAction {

@@ -1,7 +1,7 @@
 import { UNLOCKS, isAvailable, isUnlocked } from '../career/career';
 import type { FlowEffect, MatchState } from '../flow/matchFlow';
 import { isShut, type X01State } from '../flow/modes/x01Mode';
-import { restOf } from '../flow/rest';
+import { planRoute, restOf } from '../flow/rest';
 import { bestRoute, canFinish } from '../rules/checkout';
 import { fieldById, type FieldId } from '../rules/board';
 import { createRng, hashInts } from '../rules/rng';
@@ -89,6 +89,14 @@ export const answerBet = (save: Pick<SaveV2, 'bets'>, bet: Bet, day: string, isT
 export const openBet = (save: Pick<SaveV2, 'bets'>, matchId: string): Bet | null => {
   const { open } = betsOf(save);
   return open?.match === matchId ? open : null;
+};
+
+/** Kann genau dieser Dart sie gewinnen? */
+export const isBetNear = (bet: Bet, state: MatchState): boolean => {
+  const { seats, seat, phase } = state;
+  if (seats[seat].profile !== 'owner' || phase !== 'aiming') return false;
+  const aim = restOf(state, seat);
+  return bet.field ? aim?.rest === fieldById(bet.field).score : planRoute(state)?.length === 1;
 };
 
 /** Wie eine Wette nach diesem Ereignis steht. `null` heißt: noch offen. */

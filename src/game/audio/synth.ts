@@ -44,7 +44,11 @@ export type SoundId =
   | 'screw'
   // Druck
   | 'heart'
-  | 'exhale';
+  | 'exhale'
+  // Luftgitarre
+  | 'strum'
+  | 'chug'
+  | 'strumEnd';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -795,6 +799,92 @@ export const roomImpulse = (rng: Rng, sr: number, rt60: number): Track => {
   return finish(track, 0.8, { fadeOut: 0.04 });
 };
 
+// --- Luftgitarre --------------------------------------------------------------
+
+/** Gezupfte Saite: ein Rauschstoß läuft im Kreis und wird dabei runder und leiser. `damp` ist die Hand auf der Saite. */
+const addString = ({ out, sr, jobs, rng }: Track, at: number, hz: number, level: number, ring: number, damp: number): void => {
+  jobs.push(() => {
+    const length = sr / hz - 0.5 - damp;
+    const line = new Float32Array(Math.ceil(length) + 1);
+    let soft = 0;
+    for (let i = 0; i < line.length; i += 1) line[i] = soft += 0.55 * (rng.next() * 2 - 1 - soft);
+    const average = line.reduce((sum, v) => sum + v, 0) / line.length;
+    for (let i = 0; i < line.length; i += 1) line[i] -= average;
+    const loss = 10 ** (-3 / (hz * ring));
+    const whole = Math.floor(length);
+    const part = length - whole;
+    let before = 0;
+    let turn = 0;
+    for (let i = Math.round(at * sr); i < out.length; i += 1) {
+      const a = line[(turn + line.length - whole) % line.length];
+      const b = line[(turn + line.length - whole - 1 + line.length) % line.length];
+      const now = a + (b - a) * part;
+      const next = loss * (now * (1 - damp) + before * damp);
+      before = now;
+      line[turn] = next;
+      turn = (turn + 1) % line.length;
+      out[i] += next * level;
+    }
+  });
+};
+
+/** Übersteuerter Verstärker und ein kleiner Lautsprecher, der oben und unten nichts durchlässt. */
+const addAmp = ({ out, sr, jobs }: Track, drive: number): void => {
+  jobs.push(() => {
+    const [low, high] = [1 - Math.exp((-TAU * 3400) / sr), 1 - Math.exp((-TAU * 130) / sr)];
+    let peak = 1e-9;
+    for (const v of out) peak = Math.max(peak, Math.abs(v));
+    let [rumble, a, b] = [0, 0, 0];
+    for (let i = 0; i < out.length; i += 1) {
+      rumble += high * (out[i] - rumble);
+      const hot = Math.tanh(((out[i] - rumble) / peak) * drive + 0.12) - Math.tanh(0.12);
+      a += low * (hot - a);
+      b += low * (a - b);
+      out[i] = b;
+    }
+  });
+};
+
+/** Grundton, Quinte und Oktave auf A, kurz nacheinander angeschlagen. */
+const POWER = [110, 164.81, 220, 329.63] as const;
+
+const strum = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.95);
+  POWER.forEach((hz, i) => addString(track, i * 0.006, hz, 1 - i * 0.12, 1.9, 0.32));
+  addAmp(track, 7);
+  return finish(track, 0.34, { fadeOut: 0.25 });
+};
+
+const chug = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.24);
+  POWER.slice(0, 2).forEach((hz, i) => addString(track, i * 0.004, hz, 1, 0.22, 0.5));
+  addAmp(track, 6);
+  return finish(track, 0.3, { fadeOut: 0.08 });
+};
+
+/** Schlussakkord. Mit der Faust in der Luft zieht der hohe Ton noch eine Quarte hinauf und zittert aus. */
+const strumEnd = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 2.3);
+  const { out, jobs } = track;
+  POWER.forEach((hz, i) => addString(track, i * 0.007, hz, 1 - i * 0.12, 3.4, 0.3));
+  addAmp(track, 7);
+  const start = Math.round(0.2 * sr);
+  jobs.push(() => {
+    let phase = 0;
+    let low = 0;
+    for (let i = start; i < out.length; i += 1) {
+      const t = (i - start) / sr;
+      const bend = Math.min(1, t / 0.16);
+      const shake = 0.012 * Math.min(1, Math.max(0, t - 0.4) / 0.3) * Math.sin(TAU * 5.6 * t);
+      phase += (TAU * 659.26 * 2 ** ((5 / 12) * bend * bend * (3 - 2 * bend)) * (1 + shake)) / sr;
+      const sing = Math.tanh(2.6 * (Math.sin(phase) + 0.45 * Math.sin(2 * phase) + 0.2 * Math.sin(3 * phase)));
+      low += 0.42 * (sing - low);
+      out[i] += low * 0.3 * Math.min(1, t / 0.02) * Math.exp(-t / 0.75);
+    }
+  });
+  return finish(track, 0.36, { fadeOut: 0.5 });
+};
+
 /** Nachhallzeit in Sekunden und Anteil des Halls. */
 export const SPACES = { pub: { rt60: 0.45, wet: 0.4 }, arena: { rt60: 1.6, wet: 0.32 } } as const;
 
@@ -812,6 +902,8 @@ export interface SoundSpec {
   feast?: true;
   /** Nur an der Werkbank zu hören. */
   bench?: true;
+  /** Nur zur Luftgitarre. */
+  guitar?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -858,7 +950,10 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   errand: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: errand },
   screw: { rate: IMPACT_RATE, variants: 2, room: false, bench: true, create: screw },
   heart: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: heart },
-  exhale: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: exhale }
+  exhale: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: exhale },
+  strum: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strum },
+  chug: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: chug },
+  strumEnd: { rate: IMPACT_RATE, variants: 1, room: true, guitar: true, create: strumEnd }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

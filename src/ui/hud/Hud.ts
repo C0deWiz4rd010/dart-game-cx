@@ -1,4 +1,6 @@
 import { guardTaps } from '../tapGuard';
+import { betDe } from '../texts/bet.de';
+import { Wager, type WagerView } from './wager';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
 import { BreathButton } from './breathButton';
@@ -69,6 +71,8 @@ interface SideView {
   note: HTMLElement;
   units: HTMLElement;
   open: HTMLButtonElement;
+  /** Der Dart, der über dem Werfer schwebt. */
+  dart: HTMLElement;
 }
 
 /** So lange nach dem Wechsel zählt ein Tipp noch nicht als Vorspulen. */
@@ -78,6 +82,7 @@ const QUIET_SKIP_AFTER_MS = 150;
 
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
+  <span class="whose" aria-hidden="true"><i class="whose__was"></i><i class="whose__is"></i><i class="whose__gleam"></i></span>
   <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
@@ -135,8 +140,11 @@ export class Hud {
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
   private strain = 0;
+  /** Über wem der Dart gerade schwebt. */
+  private dartAt = -1;
   readonly photo = new Photo();
   private readonly quests: QuestSlip;
+  private readonly wager: Wager;
   private readonly deeds: DeedSlip;
   private knackName: string | null = null;
   private knackUntil = 0;
@@ -181,7 +189,8 @@ export class Hud {
       score: side.querySelector('.side-card__score') as HTMLElement,
       note: side.querySelector('.side-card__note') as HTMLElement,
       units: side.querySelector('.side-card__units') as HTMLElement,
-      open: side.querySelector('.side-card__open') as HTMLButtonElement
+      open: side.querySelector('.side-card__open') as HTMLButtonElement,
+      dart: side.querySelector('.whose') as HTMLElement
     }));
     this.sides.forEach(({ open }, i) => open.addEventListener('click', () => onPlayer(i)));
     this.sides[0].root.after(this.plaque.root);
@@ -214,9 +223,11 @@ export class Hud {
     this.root.prepend(this.edge);
     this.bubble.before(this.photo.el);
     this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
-    this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
+    const back = () => this.stage.focus({ preventScroll: true });
+    this.quests = new QuestSlip(back);
+    this.wager = new Wager(back, (who, moment) => betDe.says[moment][who], ({ name, task, prize }) => betDe.spoken(name, task, prize));
     this.deeds = new DeedSlip(onDeed);
-    this.breath.note.after(this.quests.tab, this.quests.panel, this.deeds.el);
+    this.breath.note.after(this.quests.tab, this.wager.el, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
     // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
     this.stage.addEventListener('pointerdown', () => {
@@ -373,14 +384,48 @@ export class Hud {
   }
 
   /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
-  setDart(url: string): void {
+  setDart(url: string, seat: number, frames: string | null): void {
     this.strip.setDart(url);
+    const dart = this.sides[seat]?.dart;
+    if (!dart) return;
+    if (seat !== this.dartAt) this.flyDart(this.sides[this.dartAt], this.sides[seat]);
+    this.dartAt = seat;
+    const picture = `url("${frames ?? url}")`;
+    if (dart.dataset.picture === picture) return;
+    dart.dataset.picture = picture;
+    dart.classList.toggle('whose--spin', frames !== null);
+    dart.style.setProperty('--dart', picture);
+  }
+
+  /** Er startet als Dart des Vorgängers an dessen Platz. Unterwegs wird er zum neuen. */
+  private flyDart(before: SideView | undefined, { root, dart }: SideView): void {
+    const old = before?.dart.dataset.picture;
+    const isMorph = old !== undefined && before?.dart.classList.contains('whose--spin') === true;
+    dart.classList.toggle('whose--morph', isMorph);
+    if (!before || !isMorph) return;
+    // Ohne die laufende Bewegung gemessen
+    const across = before.root.offsetLeft + before.dart.offsetLeft - root.offsetLeft - dart.offsetLeft;
+    const down = before.root.offsetTop + before.dart.offsetTop - root.offsetTop - dart.offsetTop;
+    dart.style.setProperty('--was', old);
+    dart.style.setProperty('--dx', `${across}px`);
+    dart.style.setProperty('--dy', `${down}px`);
   }
 
   /** Laufende Aufträge und das Tagesziel. */
   setQuests(quests: readonly Quest[]): void {
     this.root.classList.toggle('hud--quests', quests.length > 0);
     this.quests.set(quests);
+  }
+
+  /** Die laufende Wette, `null` ohne. */
+  setWager(view: WagerView | null): void {
+    this.wager.set(view);
+  }
+
+  /** Die Wette ist entschieden. Ohne Satz verschwindet sie gleich. */
+  closeWager(text?: string): void {
+    if (text) this.wager.leave(text);
+    else this.wager.clear();
   }
 
   /** Auftrag oder Tagesziel geschafft: groß und mit Klang. */

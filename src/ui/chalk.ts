@@ -116,3 +116,10 @@ export const kalleStamp = (id: string): SVGElement => {
     under
   ]);
 };
+
+/** Kreide ist nie ganz glatt. Der Filter raut Linien und Schrift auf. Er hängt einmal an der Oberfläche, denn in einem ausgeblendeten Bildschirm findet ihn nicht jeder Browser. */
+export const chalkGrit = (): SVGElement => {
+  const root = svg('svg', { width: 0, height: 0, class: 'chalk-grit', 'aria-hidden': 'true' });
+  root.innerHTML = '<filter id="kreide" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="korn"/><feDisplacementMap in="SourceGraphic" in2="korn" scale="1.5" result="rau"/><feColorMatrix in="korn" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.5 4.15" result="luecken"/><feComposite in="rau" in2="luecken" operator="in"/></filter>';
+  return root;
+};

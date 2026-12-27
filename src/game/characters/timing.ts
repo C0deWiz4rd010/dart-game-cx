@@ -9,6 +9,8 @@ interface ClipInfo {
   stride?: number;
 }
 
+/** Bilder je Sekunde, mit denen die Clips gebaut sind. */
+export const CLIP_FPS = data.fps;
 export const CLIPS = data.clips as Record<ClipId, ClipInfo>;
 const DEFAULT_RELEASE_MS = 500;
 

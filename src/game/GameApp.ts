@@ -54,10 +54,10 @@ import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
 import { duelCard } from '../ui/hud/duelCard';
 import { playerCard } from '../ui/hud/playerCard';
-import { askBet, betDeed, betQuest } from '../ui/hud/betCard';
+import { askBet, betDeed, wagerView } from '../ui/hud/betCard';
 import { betDe } from '../ui/texts/bet.de';
 import { goalsFor } from './extras/goals';
-import { answerBet, judgeBet, offerBet, openBet, settleBet, type BetPrize } from './extras/bet';
+import { answerBet, isBetNear, judgeBet, offerBet, openBet, settleBet, type BetPrize } from './extras/bet';
 import { playerCardDe } from '../ui/texts/playerCard.de';
 import { feudDe } from '../ui/texts/feud.de';
 import { feudOf, eveningOf, type FeudResult } from './career/feud';
@@ -116,6 +116,7 @@ import { OpenMatches } from './save/matchSnapshot';
 import { SaveStore, browserStorage } from './save/SaveStore';
 import { armSpec, avatarOf, avatarSpec, ghostSpec } from './characters/avatar';
 import { winClip } from './characters/gestures';
+import { guitar } from './characters/guitar';
 import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
@@ -506,6 +507,14 @@ export class GameApp {
         weightG: set.stats.weightG
       });
       this.audio.play(sound.id, { gain: sound.gain * gain, rate: sound.rate, pan });
+    };
+    let ringing = (): void => undefined;
+    guitar.tune = () => this.audio.prepareGuitar();
+    guitar.mute = () => ringing();
+    guitar.play = ({ sound, tone }) => {
+      // Der nächste Anschlag beendet den vorigen, wie auf echten Saiten.
+      ringing();
+      ringing = this.audio.play(sound, { rate: 2 ** (tone / 12) });
     };
     this.scene.bar.finds.onFind = (id) => this.pocket(id);
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
@@ -1407,6 +1416,7 @@ export class GameApp {
     this.messages.clear();
     this.ui.hud.setMessage(null);
     this.ui.hud.clearDeeds();
+    this.ui.hud.closeWager();
     this.ui.hud.setQuests([]);
     this.ui.hud.hideCard();
     this.ui.hud.setSkippable(false);
@@ -2725,9 +2735,14 @@ export class GameApp {
     this.ui.hud.render(hudModel(this.match));
     this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
     this.nerves.hint(true);
-    this.ui.hud.setDart(this.scene.stripPicture(this.dartOf(this.match.seats[this.match.seat].kind === 'bot'), () => this.syncHud()));
+    const dart = this.dartOf(this.match.seats[this.match.seat].kind === 'bot');
+    const again = () => this.syncHud();
+    // Der Dart des anderen soll fertig sein, wenn er hinüberfliegt.
+    if (this.match.seats.some(({ kind }) => kind === 'bot')) for (const bot of [false, true]) this.scene.spinPicture(this.dartOf(bot), again);
+    this.ui.hud.setDart(this.scene.stripPicture(dart, again), this.match.seat, this.scene.spinPicture(dart, again));
     const bet = openBet(this.save, this.match.matchId);
-    this.ui.hud.setQuests([...(bet ? [betQuest(this.save, bet)] : []), ...questsOf(this.save, this.counting)]);
+    this.ui.hud.setWager(bet && wagerView(this.save, bet, isBetNear(bet, this.match)));
+    this.ui.hud.setQuests(questsOf(this.save, this.counting));
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);
@@ -2764,13 +2779,14 @@ export class GameApp {
     const bet = openBet(this.save, state.matchId);
     const verdict = bet && judgeBet(bet, effect, state);
     if (!bet || !verdict) return;
+    this.ui.hud.closeWager(betDe.says[verdict][bet.from]);
     let prize: BetPrize | null = null;
     this.store.update((save) => void (prize = settleBet(save, verdict)));
     if (prize) {
       this.ui.hud.showDeed(betDeed(this.save, bet, prize));
       this.scene.setConfetti(true);
       this.clock.after(PARTY_MS, () => this.match?.phase !== 'result' && this.scene.setConfetti(false));
-    } else this.messages.push({ kind: 'strain', text: betDe.lost(rivalById(bet.from).name) }, this.clock.nowMs);
+    }
   }
 }
 

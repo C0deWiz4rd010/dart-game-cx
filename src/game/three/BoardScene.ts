@@ -5,7 +5,7 @@ import type { FieldId } from '../rules/board';
 import { lampsOf } from '../rules/lamps';
 import type { FinishMarks } from '../flow/finishMarks';
 import type { Rgb } from '../flow/lightShow';
-import { FinishGlow } from './FinishGlow';
+import { FieldLight, finishSpots } from './FieldLight';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
@@ -39,7 +39,6 @@ import type { Expression } from '../characters/types';
 import { DUEL_X, RIVAL_Z, isPair, marchZ, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard, SCREEN } from './LedBoard';
-import { TargetMark } from './TargetMark';
 import type { ArmLook } from '../characters/FirstPersonArm';
 import { glowColours, type GlowId } from '../rpg/road';
 import { setRimColour } from '../characters/materials';
@@ -108,8 +107,7 @@ export class BoardScene {
   private palette: PaletteId = 'classic';
   private readonly darts = new DartModelCache();
   private readonly reticle = new Reticle();
-  private readonly targetMark = new TargetMark();
-  private readonly finishGlow = new FinishGlow();
+  private readonly fields = new FieldLight();
   private readonly particles = new ImpactParticles();
   /** Fasern der Sisalscheibe. Sie leuchten nicht, sie fallen. */
   private readonly fibres = new ImpactParticles(FIBRES);
@@ -193,9 +191,18 @@ export class BoardScene {
 
   /** Bild eines Darts für die Wurfleiste. Ist ein eigenes fertig geworden, meldet sich `onReady`. */
   stripPicture(set: DressedSet, onReady: () => void): string {
+    return this.photographer(onReady).of(set, this.scene.environment);
+  }
+
+  /** Derselbe Dart als Drehbilder untereinander, `null` solange sie fehlen. */
+  spinPicture(set: DressedSet, onReady: () => void): string | null {
+    return this.photographer(onReady).spinOf(set, this.scene.environment);
+  }
+
+  private photographer(onReady: () => void): StripPhoto {
     this.photo ??= new StripPhoto(this.renderer, this.darts);
     this.photo.onReady = onReady;
-    return this.photo.of(set, this.scene.environment);
+    return this.photo;
   }
 
   constructor(
@@ -234,7 +241,7 @@ export class BoardScene {
     key.target.position.set(0, BULL_WORLD.y, 0);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.glow.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.finishGlow.group, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.glow.group, this.particles.object, this.fibres.object, this.reticle.object, this.fields.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -348,7 +355,7 @@ export class BoardScene {
   /** Mit der Gruppe des Gegners geht auch seine Lampe aus. */
   private showOche(on: boolean): void {
     this.rival.group.visible = this.self.group.visible = on;
-    this.targetMark.object.visible = this.finishGlow.group.visible = false;
+    this.fields.object.visible = false;
     // Ein Match aus der Bar zielt schon, bevor sie zugeht.
     this.reticle.object.visible = on && this.shot === null;
     this.footShadow.visible = this.selfShadow.visible = false;
@@ -720,22 +727,20 @@ export class BoardScene {
   }
 
   /** Lässt ein Feld leuchten, `null` keines. */
-  setTarget(target: Parameters<TargetMark['set']>[0]): void {
+  setTarget(target: { id: FieldId; whole: boolean } | null): void {
     // Am Automaten leuchtet die Lampe im Feld selbst.
     if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [], dark: false, painted: new Map() };
-    this.targetMark.set(this.boardId === 'soft' ? null : target);
-    this.finishGlow.set(null);
+    this.fields.set(this.boardId === 'soft' || !target ? [] : [{ ...target, shine: 'now' }]);
   }
 
-  /** Weg auf null: Das Feld für diesen Dart pulsiert, der Rest des Wegs und andere Möglichkeiten glimmen. */
+  /** Weg auf null: Das Feld für diesen Dart pulsiert, der Rest des Wegs und andere Möglichkeiten sind umrandet, ein Wettfeld leuchtet violett. */
   setFinish(marks: FinishMarks | null, bet: FieldId | null = null): void {
+    if (this.boardId !== 'soft') return this.fields.set(finishSpots(marks, bet));
     this.setTarget(marks && { id: marks.now, whole: false });
-    if (!marks && !bet) return;
-    if (this.boardId !== 'soft') return this.finishGlow.set(marks, bet);
-    if (!this.led) return;
+    if (!this.led || (!marks && !bet)) return;
     const { desk } = this.led;
     const paint = (ids: readonly FieldId[], colour: Rgb): [number, Rgb][] => ids.flatMap((id) => lampsOf(id).map((lamp): [number, Rgb] => [lamp, colour]));
-    desk.input = { ...desk.input, painted: new Map([...paint(marks?.also ?? [], desk.alsoColour), ...paint([...(marks?.later ?? []), ...(bet ? [bet] : [])], desk.laterColour)]) };
+    desk.input = { ...desk.input, painted: new Map([...paint(marks?.also ?? [], desk.alsoColour), ...paint(marks?.later ?? [], desk.laterColour), ...paint(bet ? [bet] : [], desk.betColour)]) };
   }
 
   /** Lampen eines Spielmodus am Automaten. */
@@ -743,8 +748,7 @@ export class BoardScene {
     if (!this.led) return;
     const { desk } = this.led;
     desk.input = { ...desk.input, targets, dark, painted: new Map([...painted].map(([lamp, tint]) => [lamp, desk.tintColour(tint)])) };
-    this.targetMark.set(null);
-    this.finishGlow.set(null);
+    this.fields.set([]);
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
@@ -872,9 +876,8 @@ export class BoardScene {
     this.layer.animate(dtMs);
     this.drill.calm = this.options.reducedMotion;
     this.drill.update(dtMs);
-    this.targetMark.calm = this.options.reducedMotion;
-    this.targetMark.update(dtMs, this.shot === null);
-    this.finishGlow.group.visible = this.shot === null;
+    this.fields.calm = this.options.reducedMotion;
+    this.fields.update(dtMs, this.shot === null);
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
     this.palace?.update(dtMs, resolveQuality(this.options.quality) !== 'low');
     this.poseMs += dtMs;

@@ -38,18 +38,21 @@ const names: Names = {
   }
 };
 
+/** Was klingt oder etwas bringt. Alles andere sieht man nur. */
+const NOTICED: Record<string, string> = { 'band-leder': 'Bringt Münzen', 'band-uhr': 'Kann man hören', 'band-bruno': 'Kann man hören', 'entrance-spot': 'Kann man hören', 'entrance-neon': 'Kann man hören' };
+
 /** Texte zur Stufenleiste, zum Anlegen und zum Aufstieg. */
 export const roadDe = {
   title: 'Dein Weg',
   kinds: { band: 'Armband', sign: 'Handzeichen', entrance: 'Auftritt', glow: 'Leuchtfarbe' } as Record<WearKind, string>,
   names,
   none: { band: 'Ohne', sign: 'Faust', entrance: 'Zurückhaltend', glow: 'Wie immer' } as Record<WearKind, string>,
-  noneText: { band: 'Das Handgelenk bleibt frei', sign: 'Der Klassiker nach einem großen Wurf', entrance: 'Du nickst nur kurz in die Runde', glow: 'Treffer leuchten warm wie Messing' } as Record<WearKind, string>,
+  noneText: { band: 'Das Handgelenk bleibt frei', sign: 'Der Klassiker nach einem großen Wurf', entrance: 'Du nickst nur kurz in die Runde', glow: 'Je besser der Treffer, desto wärmer das Licht' } as Record<WearKind, string>,
   close: 'Fertig',
   locked: (how: string) => `${how}. Nur zur Ansicht`,
   worn: 'Das trägst du gerade',
-  /** Woran man merkt, dass man es trägt. Alles, was hier nicht steht, sieht man nur. */
-  noticed: (kind: WearKind, id: string | null): string | null => (id === null ? null : kind !== 'band' ? 'Nur fürs Auge' : id === 'leder' ? 'Bringt Münzen' : id === 'uhr' || id === 'bruno' ? 'Kann man hören' : 'Nur fürs Auge'),
+  /** Woran man merkt, dass man es trägt. */
+  noticed: (kind: WearKind, id: string | null): string | null => (id === null ? null : NOTICED[`${kind}-${id}`] ?? 'Nur fürs Auge'),
   textOf: (reward: Reward): string | null => (reward.kind === 'talent' || reward.kind === 'style' ? null : (names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][1]),
   fromLevel: (level: number) => `Ab Stufe ${level}`,
   fromFame: (fame: number) => `Ab ${fame.toLocaleString('de')} Ruhm`,
