@@ -28,7 +28,7 @@ import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
 import { arcadeDe } from '../ui/texts/arcade.de';
 import { barDe } from '../ui/texts/bar.de';
-import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin } from '../ui/hud/matchView';
+import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin, sparkLabel } from '../ui/hud/matchView';
 import { arcadeTip, lightsOf } from '../ui/hud/arcadeViews';
 import { runLoop } from '../ui/frameLoop';
 import { tellBroken, tellLost } from '../ui/trouble';
@@ -125,6 +125,10 @@ import { ASSISTS, type Assist, type AssistId } from './throw/assist';
 import { adviseAssist, endOf, offered } from './throw/assistAdvice';
 import { throwParams } from './throw/dartStats';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
+import { STYLE_LEVEL, boostOf, fitsStyle, withBoost, type Boost } from './rpg/style';
+import { planField } from './flow/rest';
+import { styleAt } from './flow/spark';
+import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
 import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
@@ -404,6 +408,7 @@ export class GameApp {
     this.ui = new Shell(root, port, {
       onSkip: () => this.skip(),
       onBank: () => this.runner?.send({ t: 'bank' }),
+      onSpark: () => this.toggleSpark(),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
       hasMatch: () => this.runner !== null
@@ -465,6 +470,7 @@ export class GameApp {
       pressToThrow: () => this.save.settings.pressToThrow,
       onThrow: (aim, holdMs, kind, from) => this.throwDart(aim, holdMs, kind, from),
       onBank: () => this.runner?.send({ t: 'bank' }),
+      onSpark: () => this.toggleSpark(),
       canSkip: () => !this.clock.paused && this.ui.hud.isSkippable,
       onSkip: () => this.skip(),
       onAbort: (reason) => {
@@ -553,7 +559,28 @@ export class GameApp {
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
     const tweak = tweakOf(gear, this.momentAt(match, aim, strain?.finishing ?? this.isFinishing(match)));
-    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : tweak;
+    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(tweak, this.boostAt(match, aim));
+  }
+
+  /** Der Kniff, falls er scharf ist und zu diesem Ziel passt. */
+  private boostAt(match: MatchState, aim: PointMm): Boost | null {
+    const style = match.spark?.armed ? styleAt(match) : null;
+    return style && fitsStyle(style, boardOf(match.format).fieldAt(aim), planField(match)) ? boostOf(style, this.thrower.assist) : null;
+  }
+
+  /** Was gerade hilft, steht über der Scheibe: erst der Kniff mit seinem Ziel, dann die Eigenart. */
+  private helpAt(match: MatchState, aim: PointMm): string | null {
+    const names = [match.spark?.armed ? sparkLabel(match, boardOf(match.format).fieldAt(aim)) : null, this.isKnackOn(match, aim) ? this.knackName : null];
+    return names.filter((name) => name !== null).join(' · ') || null;
+  }
+
+  private toggleSpark(): void {
+    const armed = this.match?.spark?.armed;
+    this.runner?.send({ t: 'spark' });
+    if (this.match?.spark?.armed === armed) return;
+    this.audio.play('tick', { gain: 0.6, rate: armed ? 0.8 : 1.3 });
+    buzz('land', this.save.settings.vibration);
+    this.syncHud();
   }
 
   /** Der eigene Pfeil mit Teilen, Veredelung und den Werten dieses Matches. Wird in jedem Bild gebraucht, darum gemerkt. */
@@ -732,9 +759,9 @@ export class GameApp {
     // Während des Haltens gilt das Ziel vom Ausholen. Sonst spränge die Hand, sobald das Gegenhalten ein Feld verlässt.
     const target = holding ? machine.start : machine.aim;
     const tweak = this.tweak(target);
-    const knack = this.canHold && this.isKnackOn(match, target);
-    this.scene.glowDart(knack);
-    this.ui.hud.setKnack(knack ? this.knackName : null);
+    const help = this.canHold ? this.helpAt(match, target) : null;
+    this.scene.glowDart(help !== null && (this.isKnackOn(match, target) || this.boostAt(match, target) !== null));
+    this.ui.hud.setKnack(help);
     const swayMm = params.swayMm * assist.sway * tweak.sway;
     machine.swayMm = swayMm;
     if (holding) {
@@ -1277,7 +1304,7 @@ export class GameApp {
       this.featCoins += booking.coins - daily;
       this.announce(booking.achievements, daily, [
         ...(booking.ranks.length > 0 ? [fieldsDe.up(booking.ranks)] : []),
-        ...(booking.levelUp ? [rpgDe.levelUp(booking.levelUp)] : []),
+        ...(booking.levelUp ? [booking.levelUp === STYLE_LEVEL ? styleDe.open(booking.levelUp) : rpgDe.levelUp(booking.levelUp)] : []),
         ...(booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : [])
       ]);
       Object.assign(save, booking.save);
@@ -1580,6 +1607,9 @@ export class GameApp {
         if (effect.verdict.kind === 'hit') this.visit.hits += 1;
         this.teach({ t: 'throw', aim: effect.settled.aim, fieldId: effect.dart.fieldId, offMs: effect.settled.breakdown?.timing.errorMs ?? 0 });
         break;
+      case 'sparked':
+        this.onSparked(effect);
+        break;
       case 'visitClosed':
         this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
         this.visit.closed = true;
@@ -1625,6 +1655,14 @@ export class GameApp {
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
+  }
+
+  /** Eine getroffene Ansage bejubelt der ganze Raum, die anderen Kniffe bekommen ein leises Lob. */
+  private onSparked({ style, hit }: Extract<FlowEffect, { t: 'sparked' }>): void {
+    if (!hit) return;
+    this.ui.hud.flashKnack(styleDe.hit(styleDe.list[style].trick));
+    if (style === 'showman') this.crowd(0.8);
+    this.audio.play('good', { gain: 0.6 });
   }
 
   private onPhase(state: MatchState, bot: boolean): void {

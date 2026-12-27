@@ -226,3 +226,16 @@ Musterspieler auf „Normal“, `node tools/balance/mastery.mjs`. Zahlen je Stuf
 | Ruhig | +2,9 % | +4,2 % | +5,3 % |
 
 Einzeln auf „Normal“ (schwach / mittel / gut), in Klammern ab Set-Stufe 9: Zweiter Atem 0,7 / 0,6 / 0,2 % (1,1 / 0,7 / 0,3), Magnetisch 0,8 / 1,2 / 1,0 % (0,7 / 1,5 / 1,3), Frühstarter 0,3 / 1,0 / 0,7 % (1,0 / 1,5 / 1,2), Doppelnase 0,8 / 1,0 / 0,6 % (1,0 / 1,1 / 1,0), Dauerläufer 0,9 / 0,6 / 0,2 % (0,9 / 1,1 / 0,4), Schlussakt −0,1 / 0,6 / 0,9 %. Bullenauge bleibt in 501 bei 0 %, weil dort kaum jemand aufs Bull zielt. In Bull-Spielen hilft es mehr. Unterschiede unter 0,3 % sind Messrauschen.
+
+### Spielstile (Schritte N und O)
+
+`node tools/balance/styles.mjs 3000`. Je Stil der Gewinn, wenn man den Kniff sofort zündet oder fürs Doppel spart, der bessere Weg zählt. In Klammern Kniffe je Leg 501 bei sofortigem Zünden.
+
+| Normal | schwach | mittel | gut |
+|---|---|---|---|
+| Ruhepol | +0,2 % (2,0) | +0,9 % (1,4) | +1,1 % (1,0) |
+| Showman | +0,2 % (2,2) | +0,7 % (1,8) | +0,9 % (1,7) |
+| Kracher | +0,7 % (2,1) | +1,1 % (1,5) | +1,0 % (1,1) |
+| Rechner | +0,2 % (2,2) | +0,8 % (1,8) | +0,8 % (1,2) |
+
+Kein Stil liegt mehr als 0,6 Punkte vor einem anderen, auf „Profi“ höchstens 0,7. Der stärkste Aufbau mit allem (Schliff, Fertigkeiten, Eigenart, Stil) kommt auf „Normal“ auf +9,3 %, auf „Profi“ auf **+10,0 %**. Damit ist der Rahmen ausgeschöpft: Alles Weitere in Teil 3 darf keine Wurfwerte mehr heben.

@@ -4,9 +4,11 @@ import { DARTS_PER_VISIT, toScoredDart, type ScoredDart } from '../rules/x01';
 import type { GhostThrow } from '../extras/ghosts';
 import type { Honour } from '../album/medals';
 import type { Gear } from '../rpg/gear';
+import { toggleSpark, type Spark, type StyleId } from '../rpg/style';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
+import { firstSpark, sparkStep, styleAt } from './spark';
 
 /** Platz ab 0, höchstens `MAX_SEATS`. */
 export type Seat = number;
@@ -104,6 +106,8 @@ export interface MatchState<S = unknown> {
   winner: Seat | null;
   /** Nur während eines Stechens. */
   playoff?: Playoff;
+  /** Ladung für den Kniff, wenn jemand am Tisch einen Spielstil hat. */
+  spark?: Spark;
 }
 
 /**
@@ -119,6 +123,8 @@ export type FlowEvent =
   | { t: 'release'; settled: SettledThrow }
   /** Aufhören und behalten, was in dieser Aufnahme zusammenkam. Nur in Modi mit `bank`. */
   | { t: 'bank' }
+  /** Kniff für den nächsten Dart scharf machen oder wieder zurücknehmen. */
+  | { t: 'spark' }
   | { t: 'landed'; throwId: number }
   | { t: 'pause' }
   | { t: 'resume' }
@@ -128,6 +134,8 @@ export type FlowEffect =
   | { t: 'phase'; phase: Phase }
   | { t: 'fly'; throwId: number; settled: SettledThrow; bot: boolean }
   | { t: 'dartScored'; seat: Seat; throwId: number; verdict: ModeVerdict; dart: ScoredDart; settled: SettledThrow; couldFinish: boolean }
+  /** Ein Dart mit Kniff ist gelandet. `hit`: genau im gezielten Feld. */
+  | { t: 'sparked'; seat: Seat; style: StyleId; hit: boolean }
   | { t: 'visitClosed'; seat: Seat; score: number; bust: boolean }
   /** `unfinished`: gewonnen, ohne das Ziel zu erreichen. */
   | { t: 'unitWon'; seat: Seat; darts: number; unfinished?: true }
@@ -225,7 +233,8 @@ export const createMatch = (cfg: MatchConfig, deps: FlowDeps): MatchState => ({
   unitsToWin: cfg.format.legsToWin,
   mode: unitMode(deps.engine, cfg, 0),
   stats: cfg.seats.map(() => ({ darts: 0, points: 0, busts: 0, bounces: 0, visits: 0 })),
-  winner: null
+  winner: null,
+  ...(firstSpark(cfg) && { spark: firstSpark(cfg) })
 });
 
 const enter = (state: MatchState, phase: Phase, effects: FlowEffect[]): FlowStep => ({
@@ -332,8 +341,10 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
   const result = deps.engine.applyDart(state.mode, seat, thrown, settled);
   const dart: ScoredDart = { ...thrown, ...(result.points !== undefined && { points: result.points }), ...(result.verdict.kind === 'miss' && { missed: true as const }) };
   const bust = result.verdict.kind === 'bust';
+  const kniff = sparkStep(state, settled);
   const scored: MatchState = {
     ...withResult(state, result),
+    ...(kniff && { spark: kniff.spark }),
     pending: null,
     visitDarts: [...state.visitDarts, dart],
     stuck: settled.settled.kind === 'stuck' ? [...state.stuck, settled.settled.point] : state.stuck,
@@ -347,7 +358,8 @@ const land = (state: MatchState, deps: FlowDeps): FlowStep => {
     })
   };
   return enter(scored, 'landed', [
-    { t: 'dartScored', seat, throwId, verdict: result.verdict, dart, settled, couldFinish: result.couldFinish ?? false }
+    { t: 'dartScored', seat, throwId, verdict: result.verdict, dart, settled, couldFinish: result.couldFinish ?? false },
+    ...(kniff?.used ? [{ t: 'sparked', seat, style: kniff.style, hit: kniff.used === 'hit' } as const] : [])
   ]);
 };
 
@@ -478,6 +490,8 @@ export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowSt
       return state.holding ? launch(state, ev.settled) : ignored;
     case 'bank':
       return phase === 'aiming' && !state.holding && !state.playoff ? (bank(state, deps, []) ?? ignored) : ignored;
+    case 'spark':
+      return phase === 'aiming' && !state.holding && state.spark && styleAt(state) ? { state: { ...state, spark: toggleSpark(state.spark) }, effects: [] } : ignored;
     case 'landed':
       return phase === 'flight' && ev.throwId === state.throwId ? land(state, deps) : ignored;
     case 'pause':

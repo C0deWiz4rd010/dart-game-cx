@@ -1,4 +1,5 @@
 import { guardTaps } from '../tapGuard';
+import { SparkButton } from './sparkButton';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
@@ -117,6 +118,7 @@ export class Hud {
   private readonly coach: HTMLElement;
   private readonly hit: HTMLElement;
   private readonly knack: HTMLElement;
+  private readonly spark: SparkButton;
   private knackName: string | null = null;
   private knackUntil = 0;
   private tallyKey = '';
@@ -124,7 +126,7 @@ export class Hud {
   private cardKey: string | null = null;
   private readonly onNewCard: () => void;
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -187,6 +189,11 @@ export class Hud {
     this.coach = find('.coach');
     this.hit = find('.hit');
     this.knack = find('.knack');
+    this.spark = new SparkButton(() => {
+      this.stage.focus({ preventScroll: true });
+      onSpark();
+    });
+    this.bank.after(this.spark.el);
     this.hit.addEventListener('animationend', () => {
       this.hit.hidden = true;
     });
@@ -235,6 +242,7 @@ export class Hud {
     put(this.spoken, model.spoken ?? model.tip);
     put(this.bank, model.bank);
     this.bank.hidden = model.bank === '';
+    this.spark.render(model.spark);
     this.renderTally(model);
     this.root.classList.toggle('hud--edart', model.edart);
   }

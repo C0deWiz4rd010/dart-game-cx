@@ -1,5 +1,5 @@
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
-import { DARTS_PER_VISIT, type OutRule, type ScoredDart } from '../../game/rules/x01';
+import type { ScoredDart } from '../../game/rules/x01';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
 import { fieldById, type FieldId } from '../../game/rules/board';
 import type { MatchState } from '../../game/flow/matchFlow';
@@ -41,20 +41,7 @@ export const targetOf = (state: MatchState): { id: FieldId; whole: boolean } | n
   return next === undefined ? null : { id: `S${next}`, whole: true };
 };
 
-/** Rest, verbleibende Darts und Schlussregel, sofern der Modus einen Finish-Weg kennt. */
-export const restOf = (state: MatchState, seat: number): { rest: number; out: OutRule } | null => {
-  if (state.format.mode === 'x01') {
-    const { rests, cfg } = state.mode as X01State;
-    return { rest: rests[seat], out: cfg.out };
-  }
-  if (state.format.mode === 'finish') {
-    const { visit, out } = state.mode as FinishState;
-    return { rest: visit.rest, out };
-  }
-  return null;
-};
-
-export const dartsLeft = (state: MatchState): number => DARTS_PER_VISIT - state.visitDarts.length;
+export { dartsLeft, restOf } from '../../game/flow/rest';
 
 export const tallyOf = (state: MatchState): TallyCell[] | null => {
   if (state.format.mode !== 'cricket' && state.format.mode !== 'cutthroat') return null;

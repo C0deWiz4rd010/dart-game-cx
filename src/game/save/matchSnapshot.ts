@@ -3,6 +3,7 @@ import { engineFor } from '../flow/matchSetup';
 import { MAX_SEATS, type MatchState } from '../flow/matchFlow';
 import type { KeyValue } from './SaveStore';
 import { isGear } from '../rpg/gear';
+import { isSpark } from '../rpg/style';
 import { asRecord } from './schema';
 
 export const MATCH_KEY = 'dart-strike-match';
@@ -38,7 +39,8 @@ export const parseMatch = (value: unknown): MatchState | null => {
     (raw.stats as unknown[]).length === n &&
     (raw.visitDarts as unknown[]).length <= 3 &&
     isCount(raw.unitsToWin) &&
-    (raw.playoff === undefined || isPlayoff(raw.playoff, n));
+    (raw.playoff === undefined || isPlayoff(raw.playoff, n)) &&
+    (raw.spark === undefined || isSpark(raw.spark));
   if (!valid) return null;
   try {
     const fresh = asRecord(engineFor(format.mode as never).init(format as never, n, 0));

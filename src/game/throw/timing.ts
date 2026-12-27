@@ -23,6 +23,8 @@ export interface TimingResult {
   /** Was über die Obergrenze hinausgeht. Es verreißt den Dart, statt ihn immer gleich weit zu versetzen. */
   excessMs: number;
   ringIndex: number;
+  /** Bei dieser Wurfhilfe zählt die Zeit nicht. */
+  untimed?: true;
 }
 
 export const evaluateTiming = (holdMs: number, calibrationMs: number, windowMs: number, assist: Assist): TimingResult => {
@@ -32,7 +34,7 @@ export const evaluateTiming = (holdMs: number, calibrationMs: number, windowMs: 
   const errorMs = Math.abs(rawMs) < Math.abs(rawMs - calibrationMs) ? rawMs : rawMs - calibrationMs;
   const over = Math.max(Math.abs(errorMs) - windowMs * assist.window, 0);
   const beyond = Math.min(over, TUNING.maxEffectiveMs);
-  return { rawMs, errorMs, effectiveMs: beyond === 0 ? 0 : Math.sign(errorMs) * beyond * assist.timing, excessMs: (over - beyond) * assist.timing, ringIndex };
+  return { rawMs, errorMs, effectiveMs: beyond === 0 ? 0 : Math.sign(errorMs) * beyond * assist.timing, excessMs: (over - beyond) * assist.timing, ringIndex, ...(assist.timing === 0 && { untimed: true as const }) };
 };
 
 /** Wenige Würfe, damit der Ausgleich schnell nachlässt, wenn jemand es besser macht. */

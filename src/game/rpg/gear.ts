@@ -3,8 +3,9 @@ import type { Field } from '../rules/board';
 import type { SaveV2 } from '../save/schema';
 import type { DartStats } from '../throw/dartStats';
 import { PART_SHIFT, partsOf, type Parts } from './parts';
-import { rpgOf, skillLevels } from './player';
+import { rpgOf, skillLevels, styleOf } from './player';
 import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, TRAIT_UP_LEVEL, polishPoints, setLevel } from './setLevel';
+import { STYLE_IDS, type StyleId } from './style';
 import { STAT_IDS, TRAIT_IDS, emptyGear, type FinishId, type RpgState, type SetGear, type SkillId, type StatId, type TraitId } from './state';
 
 export const MIN_STAT = 40;
@@ -20,6 +21,8 @@ export interface Gear {
   trait: TraitId | null;
   /** Ab Set-Stufe 9 wirkt die Eigenart stärker. */
   traitUp?: true;
+  /** Spielstil, ab Spielerstufe 5. */
+  style?: StyleId;
 }
 
 /** Diese Fertigkeiten heben je einen Wert. Nerven und Ausdauer wirken nur im passenden Augenblick. */
@@ -74,6 +77,7 @@ export const totals = (sources: Record<StatId, StatSource>): Record<StatId, numb
 
 /** Ausrüstung des Besitzers für ein Match. */
 export const ownGear = (save: SaveV2): Gear => {
+  const style = styleOf(rpgOf(save));
   const set = dartSetById(save.owner.dart.barrelId);
   const sources = statSources(save, set);
   const { level } = setLevel(save.setStats?.[set.id]);
@@ -84,7 +88,8 @@ export const ownGear = (save: SaveV2): Gear => {
     nerve: skills.nerven,
     stamina: skills.ausdauer,
     trait: level >= TRAIT_LEVEL ? gearFor(save, set.id).trait : null,
-    ...(level >= TRAIT_UP_LEVEL && { traitUp: true as const })
+    ...(level >= TRAIT_UP_LEVEL && { traitUp: true as const }),
+    ...(style && { style })
   };
 };
 
@@ -106,7 +111,8 @@ export const isGear = (value: unknown): value is Gear => {
     within(raw.nerve, 0, 6) &&
     within(raw.stamina, 0, 6) &&
     (raw.trait === null || TRAIT_IDS.includes(raw.trait as TraitId)) &&
-    (raw.traitUp === undefined || raw.traitUp === true)
+    (raw.traitUp === undefined || raw.traitUp === true) &&
+    (raw.style === undefined || STYLE_IDS.includes(raw.style as StyleId))
   );
 };
 
@@ -133,7 +139,7 @@ export const TRAIT_EFFECT = {
   zweiterAtem: { sway: [0.82, 0.72] },
   magnetisch: { bounce: [0.6, 0.5] },
   fruehstarter: { window: [1.2, 1.35] },
-  schlussakt: { sway: [0.9, 0.88] },
+  schlussakt: { sway: [0.91, 0.89] },
   bullenauge: { residual: [0.9, 0.84], sway: [0.9, 0.84] },
   doppelnase: { residual: [0.92, 0.87], sway: [0.8, 0.7] },
   dauerlaeufer: { tiredMs: [1500, 2500], sway: [0.93, 0.9] },
@@ -194,7 +200,7 @@ export const tweakOf = (gear: Pick<Gear, 'nerve' | 'stamina' | 'trait' | 'traitU
 };
 
 /** So viel ruhiger macht jede Stufe Nerven den Dart, der das Leg beenden kann. */
-export const NERVE = 0.02;
+export const NERVE = 0.015;
 
 // --- Aussehen --------------------------------------------------------------
 

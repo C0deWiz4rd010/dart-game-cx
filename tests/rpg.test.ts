@@ -119,7 +119,7 @@ describe('Eigenarten und Fertigkeiten im Augenblick', () => {
 
   it('Nerven wirken nur beim Schlusswurf', () => {
     expect(tweakOf({ ...best, trait: null }, calm).sway).toBe(1);
-    expect(tweakOf({ ...best, trait: null }, { ...calm, finishing: true }).sway).toBeCloseTo(0.88);
+    expect(tweakOf({ ...best, trait: null }, { ...calm, finishing: true }).sway).toBeCloseTo(0.91);
   });
 
   it('wird ab Set-Stufe 9 stärker, in jedem ihrer Augenblicke', () => {

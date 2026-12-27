@@ -13,7 +13,12 @@ import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
 import { threeDartAverage } from '../../game/rules/average';
-import { fieldById, type FieldId } from '../../game/rules/board';
+import { fieldById, type Field, type FieldId } from '../../game/rules/board';
+import { planField } from '../../game/flow/rest';
+import { styleAt } from '../../game/flow/spark';
+import { fitsStyle } from '../../game/rpg/style';
+import { styleDe } from '../texts/style.de';
+import type { SparkModel } from './sparkButton';
 import { bestRoute, setupTarget } from '../../game/rules/checkout';
 import { de, fieldName } from '../strings.de';
 import type { Settled } from '../../game/throw/settleLanding';
@@ -50,6 +55,8 @@ export interface HudModel {
   spoken: string | null;
   /** Knopf zum Sichern, leer ohne etwas im Topf. */
   bank: string;
+  /** Kniff des Spielstils, `null` ohne Stil. */
+  spark: SparkModel | null;
   /** Tafel mit den Marken, nur bei Cricket. */
   tally: TallyCell[] | null;
 }
@@ -111,6 +118,23 @@ export const matchTitle = ({ format }: Pick<MatchState, 'format'>): string => {
   return `${format.board === 'soft' ? 'E-' : ''}${format.start} · ${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[format.out ?? 'double']}`;
 };
 
+/** Der Knopf bleibt auch stehen, während andere werfen. */
+const sparkOf = ({ spark, seats, seat, phase, playoff }: MatchState): SparkModel | null => {
+  const at = seats.findIndex(({ gear }) => gear?.style);
+  const style = seats[at]?.gear?.style;
+  return spark && style && !playoff ? { style, charge: spark.charge, armed: spark.armed, usable: seat === at && phase === 'aiming' } : null;
+};
+
+/** Name des scharfen Kniffs mit dem Feld, für das er gilt. */
+export const sparkLabel = (state: MatchState, aimed: Field): string | null => {
+  const style = styleAt(state);
+  if (!style) return null;
+  const { trick } = styleDe.list[style];
+  const plan = planField(state);
+  if (style === 'showman') return styleDe.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleDe.bold);
+  return style === 'rechner' && plan !== null ? styleDe.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleDe.only(fieldName(fieldById(plan)))) : trick;
+};
+
 export const hudModel = (state: MatchState): HudModel => ({
   edart: state.format.board === 'soft',
   sides: state.seats.map((seat, i) => {
@@ -135,6 +159,7 @@ export const hudModel = (state: MatchState): HudModel => ({
   tip: finishTip(state) || arcadeTip(state),
   spoken: arcadeSpeech(state),
   bank: bankLabel(state),
+  spark: sparkOf(state),
   tally: tallyOf(state)
 });
 

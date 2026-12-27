@@ -1,4 +1,5 @@
 import { partById, NO_PARTS, PART_KINDS, type Parts } from './parts';
+import { STYLE_IDS, type StyleId } from './style';
 
 export const STAT_IDS = ['precision', 'stability', 'speed', 'forgiveness'] as const;
 export type StatId = (typeof STAT_IDS)[number];
@@ -45,6 +46,8 @@ export interface RpgState {
   /** Lokalrunden an diesem Tag. */
   round?: { day: string; count: number };
   talents: string[];
+  /** Gewählter Spielstil. */
+  style?: StyleId;
   sets: Record<string, SetGear>;
   faults?: Faults;
 }
@@ -91,6 +94,7 @@ const parseFaults = (value: unknown): Faults => {
 export const parseRpg = (value: unknown): RpgState => {
   const raw = asRecord(value);
   const [skills, stars, practice, round] = [asRecord(raw.skills), asRecord(raw.stars), asRecord(raw.practice), asRecord(raw.round)];
+  const style = oneOf(raw.style, STYLE_IDS);
   const sets: RpgState['sets'] = {};
   for (const [id, gear] of Object.entries(asRecord(raw.sets))) if (id !== '__proto__') sets[id] = parseGear(gear);
   return {
@@ -101,6 +105,7 @@ export const parseRpg = (value: unknown): RpgState => {
     ...(raw.round !== undefined && { round: { day: typeof round.day === 'string' ? round.day.slice(0, 10) : '', count: Math.round(asNumber(round.count, 1e3)) } }),
     talents: [...new Set((Array.isArray(raw.talents) ? raw.talents : []).filter((id): id is string => typeof id === 'string'))].slice(0, 20),
     sets,
+    ...(style && { style }),
     ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) })
   };
 };

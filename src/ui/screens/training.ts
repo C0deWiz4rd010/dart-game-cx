@@ -11,6 +11,7 @@ import type { Router } from '../router';
 import { rpgDe } from '../texts/rpg.de';
 import { trainingDe as t } from '../texts/training.de';
 import { face } from './face';
+import { styleChoice } from './styleChoice';
 import { tip } from './tip';
 import { createFrame, type FramedScreen } from './frame';
 
@@ -68,6 +69,6 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
       );
     const list = h('fieldset', { class: 'league' }, h('legend', { class: 'sr-only' }, t.title), ...SKILL_IDS.map(row));
     fill();
-    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, idle.length > 0 && advice?.why === 'lowest' ? t.calmHand : adviceText(rpg, assist))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, start];
+    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, idle.length > 0 && advice?.why === 'lowest' ? t.calmHand : adviceText(rpg, assist))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, styleChoice(app), start];
   }, { onEnter: () => app.preview('lotte', undefined, 'soft') });
 };

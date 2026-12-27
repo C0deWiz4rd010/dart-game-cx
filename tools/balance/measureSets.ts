@@ -4,9 +4,10 @@ import { threeDartAverage, type LegTotals } from '../../src/game/rules/average';
 import type { PointMm } from '../../src/game/rules/board';
 import { streamFor, type DartKey } from '../../src/game/rules/rng';
 import { STEEL } from '../../src/game/rules/board';
-import { isFinishDart } from '../../src/game/rules/checkout';
+import { bestRoute, isFinishDart } from '../../src/game/rules/checkout';
 import { DARTS_PER_VISIT, applyDart, beginVisit, isMissed, toScoredDart, type ScoredDart } from '../../src/game/rules/x01';
 import { NO_TWEAK, tweakOf, type Gear, type Tweak } from '../../src/game/rpg/gear';
+import { FULL_CHARGE, boostOf, fitsStyle, newSpark, sparkAfter, sparkUsed, withBoost, type StyleId } from '../../src/game/rpg/style';
 import { ASSISTS, type AssistId } from '../../src/game/throw/assist';
 import { BARREL_TYPES, throwParams, type DartStats } from '../../src/game/throw/dartStats';
 import { resolveThrow } from '../../src/game/throw/resolveThrow';
@@ -42,7 +43,7 @@ const holdOf = (player: Player, strategy: Strategy, roll: number): number =>
     ? Math.min(Math.max(EARLY_MS.mean + roll * EARLY_MS.spread, EARLY_MS.min), EARLY_MS.max)
     : Math.max(ABORT_BEFORE_MS, FIRST_RING_MS + roll * player.timingMs);
 
-export const throwAt = (aim: PointMm, dart: DartStats, player: Player, assistId: AssistId, key: DartKey, strategy: Strategy = 'ring', tweak: Tweak = NO_TWEAK) => {
+export const throwAt = (aim: PointMm, dart: DartStats, player: Player, assistId: AssistId, key: DartKey, strategy: Strategy = 'ring', tweak: Tweak & { speed?: number } = NO_TWEAK) => {
   const assist = ASSISTS[assistId];
   const human = streamFor(key, 'mood');
   const at = { x: aim.x + human.gauss() * player.aimMm, y: aim.y + human.gauss() * player.aimMm };
@@ -69,7 +70,14 @@ export const BALANCED_ASSISTS = ['locker', 'normal', 'profi'] as const satisfies
 export const MAX_BAND = 0.07;
 
 /** Was außer den vier Werten am Platz steht. */
-export type Body = Pick<Gear, 'nerve' | 'stamina' | 'trait' | 'traitUp'>;
+export type Body = Pick<Gear, 'nerve' | 'stamina' | 'trait' | 'traitUp'> & {
+  style?: StyleId;
+  /** `now` zündet den Kniff sofort, `finish` spart ihn für Darts, die das Leg beenden können. */
+  use?: 'now' | 'finish';
+};
+
+/** Zählt mit, wie oft der Kniff in allen Legs bereit war und benutzt wurde. */
+export const sparkCount = { used: 0, legs: 0 };
 export const NO_BODY: Body = { nerve: 0, stamina: 0, trait: null };
 
 /** Schnitt über ganze Legs 501 mit Doppel-Out. Gleicher Startwert heißt für jeden Dart gleiche Hand und gleiches Glück. */
@@ -77,11 +85,14 @@ export const measureSet = (dart: DartStats, player: Player, assist: AssistId, le
   const cfg = { start: 501, out: 'double' } as const;
   const sigma = usualSpread(player, assist, matchSeed);
   const totals: LegTotals[] = [];
+  const { style, use = 'now' } = body;
   for (let leg = 0; leg < legs; leg += 1) {
     let rest: number = cfg.start;
     let dartsThrown = 0;
     let visit = 0;
     let missedDouble = '';
+    let spark = newSpark();
+    sparkCount.legs += 1;
     for (; rest > 0 && visit < MAX_VISITS; visit += 1) {
       let open = beginVisit(rest);
       const stuck: PointMm[] = [];
@@ -89,11 +100,23 @@ export const measureSet = (dart: DartStats, player: Player, assist: AssistId, le
       for (const d of [0, 1, 2] as const) {
         const key: DartKey = { matchSeed, leg, visit, seat: 0, dart: d };
         const { aim } = chooseTarget({ rest: open.rest, dartsLeft: (DARTS_PER_VISIT - d) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
-        const tweak = tweakOf(body, { dart: d, missed: last !== null && isMissed(last), aimed: STEEL.fieldAt(aim), finishing: isFinishDart(open.rest, cfg.out), again: missedDouble === STEEL.fieldAt(aim).id, visit: visit + 1 });
-        const settled = settleLanding(throwAt(aim, dart, player, assist, key, 'ring', tweak).point, stuck, { bounce: ASSISTS[assist].bounce, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
+        const target = STEEL.fieldAt(aim);
+        const finishing = isFinishDart(open.rest, cfg.out);
+        const plan = bestRoute(open.rest, DARTS_PER_VISIT - d, cfg.out)?.darts[0] ?? null;
+        if (style && spark.charge >= FULL_CHARGE && fitsStyle(style, target, plan) && (use === 'now' || finishing)) spark = { ...spark, armed: true };
+        const boost = style && spark.armed ? boostOf(style, assist) : null;
+        const own = tweakOf(body, { dart: d, missed: last !== null && isMissed(last), aimed: target, finishing, again: missedDouble === target.id, visit: visit + 1 });
+        const tweak = withBoost(own, boost);
+        const raw = throwAt(aim, dart, player, assist, key, 'ring', tweak);
+        const settled = settleLanding(raw.point, stuck, { bounce: ASSISTS[assist].bounce, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
         if (settled.kind === 'stuck') stuck.push(settled.point);
         last = toScoredDart(settled);
-        const target = STEEL.fieldAt(aim);
+        if (style) {
+          const { timing, swayMm } = raw.breakdown;
+          const landed = { aimed: target, hit: settled.kind === 'stuck' && settled.field.ring !== 'miss' ? settled.field : null, plan, leftMm: Math.hypot(swayMm.x, swayMm.y), onTime: ASSISTS[assist].timing === 0 ? null : timing.effectiveMs === 0 };
+          if (sparkUsed(style, spark, landed)) sparkCount.used += 1;
+          spark = sparkAfter(style, spark, landed);
+        }
         missedDouble = target.isDouble && last.fieldId !== target.id ? target.id : '';
         const step = applyDart(cfg, open, last);
         open = step.visit;

@@ -1,5 +1,6 @@
 import type { SaveV2 } from '../save/schema';
 import { progressIn, type LevelProgress } from './setLevel';
+import { STYLE_LEVEL, type StyleId } from './style';
 import { SKILL_IDS, emptyRpg, type RpgState, type SkillId } from './state';
 
 export const MAX_LEVEL = 30;
@@ -13,6 +14,9 @@ export const XP = { match: 20, win: 25, daily: 40, star: 15, feat: 25 } as const
 export const rpgOf = ({ rpg, stats }: Pick<SaveV2, 'rpg' | 'stats'>): RpgState => rpg ?? emptyRpg(stats.darts + 15 * stats.legsWon);
 
 export const playerLevel = (rpg: RpgState): LevelProgress => progressIn(PLAYER_LEVELS, rpg.xp);
+
+/** Der Stil gilt erst ab seiner Stufe. */
+export const styleOf = (rpg: RpgState): StyleId | null => (playerLevel(rpg).level >= STYLE_LEVEL ? (rpg.style ?? null) : null);
 
 // --- Fertigkeiten ----------------------------------------------------------
 

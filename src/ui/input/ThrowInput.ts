@@ -17,6 +17,7 @@ export interface ThrowInputPort {
   onSkip(): void;
   /** Taste S: Punkte der Aufnahme sichern. */
   onBank(): void;
+  onSpark(): void;
   onAbort(reason: 'early' | 'cancel'): void;
 }
 
@@ -243,6 +244,10 @@ export class ThrowInput {
     }
     if (event.key.toLowerCase() === 's' && !event.repeat) {
       this.port.onBank();
+      return true;
+    }
+    if (event.key.toLowerCase() === 'q' && !event.repeat) {
+      this.port.onSpark();
       return true;
     }
     if (!this.keyboard.keydown(event.key, event.shiftKey, event.repeat, event.timeStamp)) return false;

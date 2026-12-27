@@ -4102,3 +4102,12 @@
     display: none;
   }
 }
+
+/* Spielstile bei Lotte */
+.styles { display: grid; gap: 0.6rem; margin-top: 0.4rem; }
+.styles h2 { margin: 0; color: var(--brass); font-size: 1.3rem; }
+.styles .note { margin: 0; }
+.options--styles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.options--styles strong { display: flex; align-items: center; gap: 0.4rem; }
+.options--styles .icon { flex: none; width: 24px; height: 24px; }
+.profile__style { margin: 0.5rem 0; }
