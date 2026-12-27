@@ -1,0 +1,198 @@
+/* Rechner: Die Tafel wird breit genug für zwei Spalten, sonst bliebe neben der Szene viel Fläche leer. */
+@media (min-width: 1100px) and (min-height: 561px) {
+  .screen,
+  .screen--opponents,
+  .screen--career,
+  .screen--workshop,
+  .screen--avatar {
+    grid-template-columns: clamp(480px, 46vw, 900px) minmax(0, 1fr);
+  }
+
+  .screen--home {
+    grid-template-columns: clamp(460px, 38vw, 700px) minmax(0, 1fr);
+  }
+
+  /* Hier zeigt die Bühne nur Beiwerk, die Seite selbst ist wichtiger. */
+  .screen--album,
+  .screen--album.album--page,
+  .screen--profile,
+  .screen--stats {
+    grid-template-columns: clamp(600px, 56vw, 1100px) minmax(0, 1fr);
+  }
+
+  .screen__head {
+    padding: 0.9rem 1.6rem 0.5rem;
+  }
+
+  .screen__body {
+    padding-inline: 1.6rem;
+  }
+
+  .screen--home .screen__body {
+    padding-inline: 2rem;
+  }
+
+  /* Lange Listen laufen in zwei Spalten, Überschriften bleiben bei ihrem Text. */
+  .screen--settings .stack,
+  .screen--help .stack {
+    display: block;
+    columns: 2;
+    column-gap: 2.2rem;
+  }
+
+  .screen--settings .stack > *,
+  .screen--help .stack > * {
+    margin: 0 0 0.7rem;
+    break-inside: avoid;
+  }
+
+  .screen--settings .stack > h2 {
+    padding-top: 0.5rem;
+    break-after: avoid;
+  }
+
+  .screen--settings .stack > button,
+  .screen--help .stack > button {
+    width: 100%;
+  }
+
+  .screen--help .step {
+    margin-bottom: 0.9rem;
+  }
+
+  .screen--training .screen__body,
+  .screen--career .screen__body,
+  .screen--opponents .stack,
+  .screen--profile .profile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 1.4rem;
+    align-content: start;
+    align-items: start;
+  }
+
+  .screen--training .screen__body > *,
+  .screen--career .screen__body > *,
+  .screen--opponents .stack > * {
+    margin-block: 0;
+  }
+
+  .screen--training :is(.tip, .coach-says, .note, .sticky),
+  .screen--career :is(.steps, .rivals, .sticky, .cup:not(.season)),
+  .screen--opponents .stack > :is(.bio, .fair),
+  .screen--profile .profile > :is(.way, .talents) {
+    grid-column: 1 / -1;
+  }
+
+  .screen--training .styles .note {
+    grid-column: auto;
+  }
+
+  .screen--career .steps {
+    width: 100%;
+  }
+
+  .screen--profile .talents {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .screen--profile .talents > :is(h3, .note) {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .screen--stats .gauges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .screen--stats .gauges .gauge--big {
+    grid-column: auto;
+  }
+
+  .screen--stats .awards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem 1.2rem;
+  }
+
+  .screen--league .league {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+  }
+
+  .screen--league .league > .league__about {
+    grid-column: 1 / -1;
+  }
+
+  /* Alle auf einen Blick statt einer Leiste zum Schieben. */
+  .screen--opponents .rivals {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+/* Auf großen Bildschirmen wächst die Schrift mit, sonst wirkt alles verloren. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  html {
+    font-size: 118%;
+  }
+
+  .picks .picture,
+  .poster .picture {
+    scale: 1.12;
+  }
+}
+
+/* Quer gehaltenes Handy: Das Schild nimmt sich weniger, der Hauptknopf steht gleich oben. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .marquee {
+    padding-top: 0.3rem;
+  }
+
+  .marquee img {
+    height: 72px;
+  }
+
+  .screen--home .screen__panel {
+    align-content: start;
+    padding-top: 80px;
+  }
+
+  .screen--home .screen__body {
+    padding-top: 0.2rem;
+  }
+
+  .screen__head {
+    padding-block: 0.3rem 0.1rem;
+  }
+
+  .screen__head h1 {
+    font-size: 1.4rem;
+  }
+}
+
+/* Hochkant am Handy: Beide Porträts bekommen festen Platz, der Titel dazwischen bricht um. */
+@media (orientation: portrait) and (max-width: 560px) {
+  .hud:not(.hud--crew) .bar:not(.bar--solo) {
+    --side: 7.4rem;
+
+    grid-template-columns: minmax(var(--side), 1fr) minmax(0, auto) minmax(var(--side), 1fr);
+    gap: 0.25rem;
+    padding: 0 0.5rem;
+  }
+
+  .hud:not(.hud--crew) .bar:not(.bar--solo) .bar__title {
+    font-size: clamp(0.76rem, 3.4vw, 0.92rem);
+    text-wrap: balance;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .hud:not(.hud--crew) .bar:not(.bar--solo) {
+    --side: 6.1rem;
+  }
+}

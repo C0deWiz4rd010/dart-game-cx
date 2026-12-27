@@ -33,7 +33,7 @@ Beim Spielen auf dem Handy kamen viele Punkte zusammen: mehr Orte, Gegner, Perso
    - Die Unterkante der Anzeige kommt aus der Kamera (`BoardScene.ts`, `cameraFit.ts`) und geht als CSS-Wert an `.quests__tab` und `.quests__panel` in `src/styles/hud.css`. So passt es in jeder Größe und für Linkshänder.
    - An der Sisalscheibe ändert sich nichts. Geprüft wird, dass sich Zettel und Anzeige in keiner der vier Größen berühren und der Zettel weder Scheibe noch Wurf stört.
 
-### B. Aufbau für Hochformat, Querformat und Desktop
+### ✅ B. Aufbau für Hochformat, Querformat und Desktop
 1. Hinweiskästen überdecken heute im Querformat die ganze Werkbank. Neu: schmale Sprechblase am betroffenen Teil, wegtippbar (`src/ui/screens/tip.ts`).
 2. Startseite: sechs Kacheln statt fünf (der Laden kommt dazu), im Hochformat 3 × 2. „Spielmodi“ wird nicht mehr abgeschnitten.
 3. Desktop: ab etwa 1100 px ein breiteres Feld mit zwei Spalten, statt einer schmalen Leiste mit viel Leerlauf.

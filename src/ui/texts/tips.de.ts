@@ -7,11 +7,11 @@ const list: Record<TipId, { title: string; points: readonly string[] }> = {
   },
   werkbank: {
     title: 'Deine Werkbank',
-    points: ['Jeder Wurf bringt deinen Pfeil weiter, bis Stufe 10. Unterwegs gibt es Schliffpunkte, eine Veredelung und eine Eigenart.', 'Teile verschieben Werte: Was hier dazukommt, fehlt dort. Such dir aus, was zu dir passt.', 'Mit dem Probewurf merkst du den Unterschied sofort.']
+    points: ['Jeder Wurf bringt deinen Pfeil weiter, bis Stufe 10.', 'Unterwegs gibt es Schliffpunkte, eine Veredelung und eine Eigenart.', 'Teile verschieben Werte: Was hier dazukommt, fehlt dort. Such dir aus, was zu dir passt.', 'Mit dem Probewurf merkst du den Unterschied sofort.']
   },
   sterne: {
     title: 'Sterne an deiner Scheibe',
-    points: ['Neben manchen Zahlen stehen Sterne. Die bekommst du für Zahlen, die du oft triffst: einen für Bronze, zwei für Silber, drei für Gold.', 'Sie bringen Münzen und Erfahrung, am Spiel ändern sie nichts.']
+    points: ['Die bekommst du für Zahlen, die du oft triffst.', 'Einer ist Bronze, zwei sind Silber, drei sind Gold. Sie bringen Münzen und Erfahrung, am Spiel ändern sie nichts.']
   },
   training: {
     title: 'Training bei Lotte',
@@ -19,4 +19,4 @@ const list: Record<TipId, { title: string; points: readonly string[] }> = {
   }
 };
 
-export const tipsDe = { list, done: 'Verstanden', map: 'Zur Trefferkarte' } as const;
+export const tipsDe = { list, done: 'Verstanden', more: 'Mehr dazu', map: 'Zur Trefferkarte' } as const;
