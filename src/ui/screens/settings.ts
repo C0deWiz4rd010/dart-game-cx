@@ -46,6 +46,14 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         toggleField(t.flipX, settings.flipX === true, set('flipX')),
         toggleField(t.flipY, settings.flipY === true, set('flipY')),
         h('h2', {}, t.senses),
+        ...(app.full.offered
+          ? [
+              toggleField(matchMedia('(pointer: coarse)').matches ? t.fullscreen : t.fullscreenDesk, app.full.wanted, (value) => {
+                app.change((save) => void (save.settings.fullscreen = value));
+                void app.full.set(value);
+              })
+            ]
+          : []),
         toggleField(t.sound, settings.sound, set('sound')),
         toggleField(t.music, settings.music, set('music')),
         ...(canVibrate()

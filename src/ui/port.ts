@@ -1,4 +1,5 @@
 import type { AppInstall } from '../appInstall';
+import type { FullView } from '../fullscreen';
 import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
@@ -27,6 +28,7 @@ export interface AppPort {
   readonly update: (() => void) | null;
   /** Ablegen als App und Stand des Offline-Speichers. */
   readonly install: AppInstall;
+  readonly full: FullView;
   /** Startet das Tutorial. */
   learn(): void;
   /** Startet ein Match aus `openMatches`. */

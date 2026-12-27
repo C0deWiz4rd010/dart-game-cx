@@ -66,6 +66,8 @@ export interface PlayerProfile {
 
 export interface SettingsV2 {
   sound: boolean;
+  /** Leisten des Geräts ausblenden. Ohne Angabe am Handy an, am Rechner aus. */
+  fullscreen?: boolean;
   /** Fehlt in älteren Ständen, dann ist sie an. */
   music: boolean;
   vibration: boolean;
@@ -427,6 +429,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...(settings.lookSpeed !== undefined && { lookSpeed: asNumber(settings.lookSpeed, 0.5, 2, 1) }),
       ...(settings.stars === false && { stars: false as const }),
       ...((settings.finish === 'next' || settings.finish === 'off') && { finish: settings.finish }),
+      ...(typeof settings.fullscreen === 'boolean' && { fullscreen: settings.fullscreen }),
       ...(settings.pressure === false && { pressure: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },

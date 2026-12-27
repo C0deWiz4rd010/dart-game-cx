@@ -119,6 +119,7 @@ import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import { localDay } from './systems/day';
+import { browserFull } from '../fullscreen';
 import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
@@ -252,6 +253,7 @@ export class GameApp {
   private readonly show: RivalShow;
   private readonly replay: ThrowReplay;
   private readonly bigThrow: BigThrow;
+  private readonly full = browserFull(() => this.save.settings.fullscreen);
   private readonly extras = new ExtrasKeeper(this.store, localDay);
   private readonly debug: DebugOverlay | null;
   private readonly clock = new GameClock();
@@ -459,6 +461,7 @@ export class GameApp {
         return app.newVersion;
       },
       install: this.install,
+      full: this.full,
       get turn() {
         const { match } = app;
         return match?.seats[match.seat].profile ?? 'owner';

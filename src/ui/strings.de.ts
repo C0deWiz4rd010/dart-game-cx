@@ -220,6 +220,8 @@ export const de = {
     sound: 'Ton',
     music: 'Musik',
     vibration: 'Vibration',
+    fullscreen: 'Vollbild ohne Handyleisten',
+    fullscreenDesk: 'Vollbild',
     aimGain: 'Zielgeschwindigkeit',
     pressToThrow: 'Tippen statt Halten',
     handedness: 'Wurfhand',

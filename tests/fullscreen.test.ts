@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { FullView, type FullHost } from '../src/fullscreen';
+import { defaultSave, parseSave } from '../src/game/save/schema';
+
+const setup = (over: Partial<FullHost> = {}, choice?: boolean) => {
+  let full = false;
+  const host = {
+    supported: true,
+    touch: true,
+    isFull: () => full,
+    isBusy: () => false,
+    enter: vi.fn(async () => void (full = true)),
+    leave: vi.fn(async () => void (full = false)),
+    ...over
+  };
+  return { host, lose: () => void (full = false), view: new FullView(host, () => choice) };
+};
+
+describe('Vollbild', () => {
+  it('kommt am Handy mit dem ersten Tipp und nach dem Verlassen wieder', async () => {
+    const { host, view, lose } = setup();
+    view.tapped();
+    view.tapped();
+    expect(host.enter).toHaveBeenCalledTimes(1);
+    lose();
+    view.tapped();
+    expect(host.enter).toHaveBeenCalledTimes(2);
+  });
+
+  it('lässt Rechner, offene Dialoge und alle in Ruhe, die es nicht wollen', () => {
+    for (const { host, view } of [setup({ touch: false }), setup({ touch: false }, true), setup({ isBusy: () => true }), setup({}, false), setup({ supported: false })]) {
+      view.tapped();
+      expect(host.enter).not.toHaveBeenCalled();
+    }
+    expect([setup({ touch: false }).view.wanted, setup({ touch: false }, true).view.wanted, setup().view.wanted]).toEqual([false, true, true]);
+  });
+
+  it('drängelt nicht, wenn der Browser ablehnt', async () => {
+    const { host, view } = setup({ enter: vi.fn(async () => { throw new Error('nein'); }) });
+    view.tapped();
+    await Promise.resolve();
+    await Promise.resolve();
+    view.tapped();
+    view.tapped();
+    view.tapped();
+    expect(host.enter).toHaveBeenCalledTimes(1);
+    view.tapped();
+    expect(host.enter).toHaveBeenCalledTimes(2);
+  });
+
+  it('der Schalter wirkt sofort, auch am Rechner', async () => {
+    const { host, view } = setup({ touch: false });
+    await view.set(true);
+    await view.set(true);
+    await view.set(false);
+    expect([host.enter, host.leave].map((run) => vi.mocked(run).mock.calls.length)).toEqual([1, 1]);
+  });
+
+  it('merkt sich nur eine eigene Wahl', () => {
+    const read = (fullscreen: unknown) => parseSave({ ...defaultSave(), settings: { ...defaultSave().settings, fullscreen } })?.settings.fullscreen;
+    expect([read(true), read(false), read(undefined), read('ja')]).toEqual([true, false, undefined, undefined]);
+  });
+
+  it('die abgelegte App startet ohne Leisten', () => {
+    const manifest = JSON.parse(new TextDecoder().decode(readFileSync('public/manifest.webmanifest'))) as Record<string, unknown>;
+    expect([manifest.display, manifest.display_override]).toEqual(['fullscreen', ['fullscreen', 'standalone']]);
+  });
+});
