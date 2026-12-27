@@ -411,3 +411,26 @@ it('eine Figur passt zwischen Tisch und Theke hindurch', () => {
   expect(BODY_R).toBeLessThan(0.3);
   expect(findPath(PUB, { x: 0, z: 2 }, { x: 3.9, z: 4.3 }).pop()).toEqual({ x: 3.9, z: 4.3 });
 });
+
+describe('Tempo', () => {
+  const far = { from: { x: -3.6, z: 3.6 }, to: { x: 3.4, z: 1.2 } };
+  const walk = (start: (stroll: Stroll) => void, from: Spot, until: (stroll: Stroll) => boolean): { ms: number; top: number } => {
+    const stroll = new Stroll(PUB, from, 0);
+    start(stroll);
+    let [ms, top] = [0, 0];
+    for (; ms < 30000 && !until(stroll); ms += 20) {
+      stroll.step(20, true);
+      top = Math.max(top, stroll.walker.speed);
+      expect(stroll.walker.clearance).toBeGreaterThan(-0.01);
+    }
+    return { ms, top };
+  };
+
+  it('weite angetippte Wege geht sie zügiger, kurze wie immer', () => {
+    const long = walk((s) => void s.goTo(far.to, null), far.from, (s) => !s.walker.isBusy);
+    expect(long.top).toBeGreaterThan(WALK_SPEED * 1.3);
+    expect(long.top).toBeLessThan(WALK_SPEED * 1.45);
+    const short = walk((s) => void s.goTo({ x: far.from.x + 1.5, z: far.from.z - 1 }, null), far.from, (s) => !s.walker.isBusy);
+    expect(short.top).toBeLessThan(WALK_SPEED * 1.01);
+  });
+});

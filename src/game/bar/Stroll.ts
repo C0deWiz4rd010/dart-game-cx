@@ -7,12 +7,14 @@ export interface Steering {
   ahead: number;
   side: number;
   turn: number;
-  /** Mit der Umschalttaste geht es schneller. */
+  /** Mit der Umschalttaste oder dem Daumenknopf am Anschlag geht es schneller. */
   run?: boolean;
 }
 
 /** So viel schneller als Gehen. */
 const RUN = 1.75;
+/** Weite angetippte Wege geht sie zügiger. */
+const HURRY = 1.4;
 
 export const NO_KEYS: Steering = { ahead: 0, side: 0, turn: 0 };
 
@@ -41,7 +43,7 @@ export class Stroll {
   goTo(to: Spot, face: number | Spot | null): Spot | null {
     this.byHand = false;
     this.look.release();
-    return this.walker.goTo(to, face);
+    return this.walker.goTo(to, face, HURRY);
   }
 
   /** Bleibt stehen, wo sie ist, und schaut dorthin. */

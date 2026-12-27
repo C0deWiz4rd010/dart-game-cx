@@ -38,6 +38,9 @@ export const ARCADE_RIVALS: readonly RivalSpec[] = [
   { id: 'dartomat', name: 'DART-O-MAT', strength: 68, sigmaMm: 14, softSigmaMm: 15.4, dart: 'laserlicht', traits: { moodSwing: 0, doublePressure: 0, clutch: 0, scoringAim: 'best', tempo: 'fast' } }
 ];
 
+/** Der eigene Geist hat keinen Gegner dahinter, er wirft in normalem Tempo. */
+export const tempoOf = (id: string | null): RivalTraits['tempo'] => [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id)?.traits.tempo ?? 'normal';
+
 export const rivalById = (id: string): RivalSpec => {
   const rival = [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id);
   if (!rival) throw new Error(`Unbekannter Gegner: ${id}`);

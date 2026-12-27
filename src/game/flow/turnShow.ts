@@ -1,4 +1,5 @@
 import type { ClipId, Expression } from '../characters/types';
+import type { RivalTraits } from '../ai/roster';
 import { DARTS_PER_VISIT } from '../rules/x01';
 
 export type TurnStyle = 'full' | 'compact';
@@ -20,11 +21,22 @@ export const PACE: Record<TurnStyle, TurnPace> = {
   compact: { firstMs: 420, nextMs: 330, landedMs: 110, visitEndMs: 370 }
 };
 
-export const TURN_LIMIT_MS: Record<TurnStyle, number> = { full: 7000, compact: 3000 };
+/** Auch der gemütlichste Gegner braucht nicht länger. */
+export const TURN_LIMIT_MS: Record<TurnStyle, number> = { full: 7500, compact: 3200 };
 
-/** So lange ist ein eigener großer Moment im Bild. Vorspulen geht jederzeit. */
+export type Tempo = RivalTraits['tempo'];
+/** Wie lange jemand anlegt, als Anteil der üblichen Zeit. Einschlag und Reaktion bleiben für alle gleich. */
+const AIMING: Record<Tempo, number> = { slow: 1.15, normal: 1, fast: 0.8 };
+
+/** Noch schneller, und die Wurfbewegung liefe mehr als doppelt so schnell ab. */
+const SHORTEST_MS = 310;
+
+/** Zeit vom Aufstellen bis zum Loslassen. */
+export const aimMs = (style: TurnStyle, dart: number, tempo: Tempo): number => Math.max(Math.round(PACE[style][dart === 0 ? 'firstMs' : 'nextMs'] * AIMING[tempo]), SHORTEST_MS);
+
 /** Dauer der Siegerkamera, danach erscheint die Ergebniskarte. */
 export const WINNER_MS = 3000;
+/** So lange ist ein eigener großer Moment im Bild. Vorspulen geht jederzeit. */
 export const MOMENT_MS = 1500;
 
 export interface StyleInput {
@@ -33,10 +45,11 @@ export interface StyleInput {
   canFinish: boolean;
   /** Weniger Bewegung und schwache Geräte zeigen immer die kurze Fassung. */
   calm: boolean;
+  tempo: Tempo;
 }
 
 /** Voll inszeniert werden nur der erste Zug und Finish-Chancen, sonst zieht sich das Match. */
-export const turnStyle = ({ visit, canFinish, calm }: StyleInput): TurnStyle => (!calm && (visit === 0 || canFinish) ? 'full' : 'compact');
+export const turnStyle = ({ visit, canFinish, calm }: Omit<StyleInput, 'tempo'>): TurnStyle => (!calm && (visit === 0 || canFinish) ? 'full' : 'compact');
 
 /** Wann die Wurfbewegung beginnt, damit die Hand genau am Ende der Zeit loslässt. Reicht die Zeit nicht, läuft sie schneller. */
 export const throwCue = (paceMs: number, releaseMs: number): { startMs: number; timeScale: number } => {
@@ -86,11 +99,11 @@ export const watchMood = ({ score, bust, won }: VisitResult): Mood => {
 };
 
 /** Dauer einer ganzen Aufnahme, wenn niemand vorspult. */
-export const turnMs = (style: TurnStyle, flightsMs: readonly number[]): number => {
+export const turnMs = (style: TurnStyle, flightsMs: readonly number[], tempo: Tempo = 'normal'): number => {
   const pace = PACE[style];
   return (
-    pace.firstMs +
-    (Math.min(flightsMs.length, DARTS_PER_VISIT) - 1) * pace.nextMs +
+    aimMs(style, 0, tempo) +
+    (Math.min(flightsMs.length, DARTS_PER_VISIT) - 1) * aimMs(style, 1, tempo) +
     flightsMs.reduce((sum, ms) => sum + ms + pace.landedMs, 0) +
     pace.visitEndMs
   );

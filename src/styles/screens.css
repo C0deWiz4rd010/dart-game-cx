@@ -1955,6 +1955,10 @@
   pointer-events: none;
 }
 
+.joystick.is-running .joystick__knob {
+  box-shadow: 0 0 0 4px rgb(244 201 93 / 55%);
+}
+
 .joystick.is-on .joystick__knob {
   opacity: 1;
 }

@@ -53,7 +53,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
   const title = h('h1', { class: 'sr-only' });
-  let push: Push = { ahead: 0, side: 0 };
+  let push: Push = { ahead: 0, side: 0, run: false };
   const stick = createJoystick((next) => {
     push = next;
     if (next.ahead !== 0 || next.side !== 0) quiet();
@@ -280,7 +280,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const steer = (): void => {
     const on = (name: string): number => ([...held].some((code) => KEYS[code] === name) ? 1 : 0);
     // Mit nur einem Daumen dreht sich der Blick beim Seitwärtsgehen langsam mit.
-    app.bar.steer({ ahead: on('up') - on('down') + push.ahead, side: on('right') - on('left') + push.side, turn: on('turnRight') - on('turnLeft') + push.side * STICK_TURN, run: running });
+    app.bar.steer({ ahead: on('up') - on('down') + push.ahead, side: on('right') - on('left') + push.side, turn: on('turnRight') - on('turnLeft') + push.side * STICK_TURN, run: running || push.run });
   };
   const letGo = (): void => {
     gesture.cancel();

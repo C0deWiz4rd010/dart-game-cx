@@ -4,7 +4,14 @@ export interface Push {
   /** Je −1 bis 1. */
   ahead: number;
   side: number;
+  /** Bis zum Anschlag geschoben. */
+  run: boolean;
 }
+
+const REST: Push = { ahead: 0, side: 0, run: false };
+/** Ab hier läuft sie, und erst darunter geht sie wieder. Dazwischen bleibt es, wie es war, sonst ruckelt das Tempo. */
+const RUN_FROM = 0.95;
+const WALK_FROM = 0.8;
 
 /** So weit lässt sich der Knopf schieben, in Bildpunkten. */
 const TRAVEL_PX = 38;
@@ -23,14 +30,16 @@ export const createJoystick = (onPush: (push: Push) => void): Joystick => {
   // Für Tastatur und Vorlesen gibt es die Liste „Wohin?“.
   const el = h('div', { class: 'joystick', 'aria-hidden': 'true' }, knob);
   let finger: number | null = null;
+  let runs = false;
 
   const show = (x: number, y: number): void => void (knob.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`);
   const release = (): void => {
     if (finger === null) return;
     finger = null;
-    el.classList.remove('is-on');
+    runs = false;
+    el.classList.remove('is-on', 'is-running');
     show(0, 0);
-    onPush({ ahead: 0, side: 0 });
+    onPush(REST);
   };
   const push = (event: PointerEvent): void => {
     const { left, top, width, height } = el.getBoundingClientRect();
@@ -39,7 +48,9 @@ export const createJoystick = (onPush: (push: Push) => void): Joystick => {
     const k = far > TRAVEL_PX ? TRAVEL_PX / far : 1;
     show(x * k, y * k);
     const size = Math.min(far / TRAVEL_PX, 1);
-    onPush(size < DEAD ? { ahead: 0, side: 0 } : { ahead: (-y / far) * size, side: (x / far) * size });
+    runs = size >= (runs ? WALK_FROM : RUN_FROM);
+    el.classList.toggle('is-running', runs);
+    onPush(size < DEAD ? REST : { ahead: (-y / far) * size, side: (x / far) * size, run: runs });
   };
 
   el.addEventListener('contextmenu', (event) => event.preventDefault());

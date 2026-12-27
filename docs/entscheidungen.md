@@ -313,3 +313,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 4X | Derselbe Gegner zahlt in der Leiter und auf jeder Albumstufe dreimal voll, dreimal zwei Drittel, danach ein Drittel. Das Turnier zahlt immer voll | Nach 20 Sitzungen war alles gekauft | `wornFactor` in `career/ladder.ts` | – |
 | 4X | Jede weitere Lokalrunde am selben Tag kostet 50 Münzen mehr. Ab Stufe 30 zählen dafür fünf Übungen mehr voll | Erfahrung ist dort nutzlos | `pubRound` | – |
 | 4X | Das Ziel „höchstens vier Sitzungen ohne Neues“ gilt bis Sitzung 45 (gemessen: zwei). Danach ist für starke Spieler das meiste gefunden | Mehr ginge nur mit neuem Inhalt, den der Plan ausschließt | `docs/messwerte.md` | – |
+| 4Y | Gemütliche Gegner legen 15 % länger an, eilige 20 % kürzer. Einschlag und Reaktion dauern für alle gleich | Der Unterschied lag bisher nur im Flug und war nicht zu merken | `aimMs` in `flow/turnShow.ts` | Fühlt sich Heinz gemütlich an, ohne zu nerven? |
+| 4Y | Der längste Zug darf 7,5 statt 7 s dauern, der kurze 3,2 statt 3 s | Nur bei gemütlichen Gegnern, ein Tipp spult weiter vor | `TURN_LIMIT_MS` | – |
+| 4Y | Daumenknopf bis zum Anschlag läuft so schnell wie die Umschalttaste, angetippte Wege über 3 m gehen 40 % schneller. Die Schritte folgen dem Tempo | Wege in der Bar dauerten am Handy zu lange | `ui/screens/joystick.ts`, `bar/Walker.ts` | – |

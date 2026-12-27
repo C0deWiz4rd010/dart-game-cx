@@ -55,7 +55,7 @@ import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
 import { botBanks, planBotDart } from './ai/botPlanner';
 import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
-import { rivalById } from './ai/roster';
+import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
@@ -1697,6 +1697,7 @@ export class GameApp {
     const { settings } = this.save;
     return {
       visit: state.stats[state.seat].visits,
+      tempo: tempoOf(state.seats[state.seat].rivalId),
       canFinish: state.format.mode === 'x01' && canFinish((state.mode as X01State).rests[state.seat], 1, state.format.out ?? 'double'),
       // Zu dritt und zu viert dauern die langen Kamerafahrten zu lange.
       calm: state.seats.length > 2 || prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'

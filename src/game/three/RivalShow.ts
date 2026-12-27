@@ -2,7 +2,7 @@ import { dressed, type Guise } from '../characters/figures';
 import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import { releaseMs } from '../characters/timing';
 import type { GameClock } from '../flow/GameClock';
-import { MOMENT_MS, PACE, WINNER_MS, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
+import { MOMENT_MS, PACE, WINNER_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
@@ -115,7 +115,7 @@ export class RivalShow {
     this.cancel();
     const { view } = this.scene.rival;
     if (dart === 0) this.style = view ? turnStyle(input) : 'compact';
-    const pace = dart === 0 ? PACE[this.style].firstMs : PACE[this.style].nextMs;
+    const pace = aimMs(this.style, dart, input.tempo);
     this.scene.setShot(this.style === 'full' ? { kind: 'rival' } : null);
     this.scene.rivalDart(set);
     if (!view) return pace;

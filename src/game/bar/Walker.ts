@@ -2,6 +2,8 @@ import { BODY_R, clearance, findPath, isStraight, pushOut, type FloorPlan, type 
 
 /** Zügiges Gehen in m/s. */
 export const WALK_SPEED = 1.25;
+/** Ab dieser Weglänge geht es auf Wunsch schneller, in Metern. */
+const FAR = 3;
 const SPEED_UP = 5;
 const SLOW_DOWN = 7;
 /** So schnell dreht sich die Figur, in Grad je Sekunde. */
@@ -32,6 +34,8 @@ export class Walker {
   private push: number | null = null;
   /** Anteil am üblichen Tempo, solange eine Richtung gehalten wird. */
   private effort = 1;
+  /** Anteil am üblichen Tempo auf einem Weg. */
+  private hurry = 1;
   /** Blickrichtung nach der Ankunft, oder der Punkt, den sie dort anschaut. */
   private face: number | Spot | null = null;
   private stuckMs = 0;
@@ -58,10 +62,12 @@ export class Walker {
     if (this.goal) this.path = findPath(plan, this.at, this.goal, this.body);
   }
 
-  /** Geht zu einem Punkt, oder so nah heran, wie es geht. `face` ist die Blickrichtung am Ziel oder der Punkt, den sie dort anschaut. */
-  goTo(to: Spot, face: number | Spot | null = null): Spot | null {
+  /** Geht zu einem Punkt, oder so nah heran, wie es geht. `face` ist die Blickrichtung am Ziel oder der Punkt, den sie dort anschaut. Auf weiten Wegen gilt `hurry`. */
+  goTo(to: Spot, face: number | Spot | null = null, hurry = 1): Spot | null {
     this.push = null;
     this.path = findPath(this.plan, this.at, to, this.body);
+    const metres = this.path.reduce((sum, spot, i) => sum + Math.hypot(spot.x - (this.path[i - 1] ?? this.at).x, spot.z - (this.path[i - 1] ?? this.at).z), 0);
+    this.hurry = metres > FAR ? hurry : 1;
     this.face = face;
     this.stuckMs = 0;
     return this.goal;
@@ -126,7 +132,7 @@ export class Walker {
     const going = next !== null || this.push !== null;
     // Erst umdrehen, dann losgehen. In Kurven etwas langsamer.
     const facing = Math.abs(off) > TURN_FIRST ? 0 : Math.cos(off);
-    let top = going ? WALK_SPEED * facing * (next ? 1 : this.effort) : 0;
+    let top = going ? WALK_SPEED * facing * (next ? this.hurry : this.effort) : 0;
     if (next && this.path.length === 1) top = Math.min(top, Math.sqrt(2 * SLOW_DOWN * 0.5 * Math.hypot(next.x - this.at.x, next.z - this.at.z)));
     this.pace = top > this.pace ? Math.min(this.pace + SPEED_UP * dt, top) : Math.max(this.pace - SLOW_DOWN * dt, top);
     if (!going && this.face !== null && Math.abs(off) < 0.01) this.face = null;

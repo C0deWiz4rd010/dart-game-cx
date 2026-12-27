@@ -135,6 +135,15 @@ Schwanken 0,75 statt 0,6. „Ruhig“ ist jetzt so stark wie „Locker“, nicht
 
 Über 60 Sitzungen ist das Ziel nur für mittlere Spieler erreicht. Danach ist das meiste gefunden, mehr ginge nur mit neuem Inhalt.
 
+### Tempo
+
+| | vorher | jetzt |
+|---|---|---|
+| Anlegen für drei Darts, volle Fassung (gemütlich / normal / eilig) | 3,1 / 3,1 / 3,1 s | 3,6 / 3,1 / 2,5 s |
+| Anlegen für drei Darts, kurze Fassung | 1,08 / 1,08 / 1,08 s | 1,24 / 1,08 / 0,96 s |
+| Quer durch die Kneipe nach einem Tipp | 6,7 s | 5,1 s |
+| Daumenknopf halb / ganz geschoben | 0,65 / 1,25 m/s | 0,65 / 2,19 m/s |
+
 ## Leistung
 
 Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet dabei selbst, deshalb stecken in den Blockaden auch Wartezeiten, die ein Handy nicht hat. Verlässlich ist die Zahl der Shader, die in einem Abschnitt neu entstehen.

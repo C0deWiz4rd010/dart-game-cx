@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { MOMENT_MS, PACE, TURN_LIMIT_MS, humanMood, ownMood, playoffResult, throwCue, turnMs, turnStyle, watchMood, type TurnStyle } from '../src/game/flow/turnShow';
+import { MOMENT_MS, TURN_LIMIT_MS, aimMs, humanMood, ownMood, playoffResult, throwCue, turnMs, turnStyle, watchMood, type Tempo, type TurnStyle } from '../src/game/flow/turnShow';
 import { CLIPS, releaseMs } from '../src/game/characters/timing';
 
-const LONGEST_FLIGHT_MS = 400;
+const LONGEST_FLIGHT_MS = 410;
+const TEMPOS: Tempo[] = ['slow', 'normal', 'fast'];
 
 describe('Zug des Gegners', () => {
   it.each(['full', 'compact'] as TurnStyle[])('bleibt in der Fassung %s im Zeitrahmen', (style) => {
-    expect(turnMs(style, [LONGEST_FLIGHT_MS, LONGEST_FLIGHT_MS, LONGEST_FLIGHT_MS])).toBeLessThanOrEqual(TURN_LIMIT_MS[style]);
+    for (const tempo of TEMPOS) expect(turnMs(style, [LONGEST_FLIGHT_MS, LONGEST_FLIGHT_MS, LONGEST_FLIGHT_MS], tempo), tempo).toBeLessThanOrEqual(TURN_LIMIT_MS[style]);
+  });
+
+  it.each(['full', 'compact'] as TurnStyle[])('unterscheidet in der Fassung %s Eilige und Gemütliche spürbar', (style) => {
+    const [slow, normal, fast] = TEMPOS.map((tempo) => aimMs(style, 0, tempo) + 2 * aimMs(style, 1, tempo));
+    expect(slow / fast).toBeGreaterThan(style === 'full' ? 1.4 : 1.25);
+    expect(normal).toBeGreaterThan(fast);
+    expect(slow).toBeGreaterThan(normal);
   });
 
   it('zeigt nur den ersten Zug und Finish-Chancen in voller Länge', () => {
@@ -19,13 +27,13 @@ describe('Zug des Gegners', () => {
   it('lässt jedem Wurfstil Zeit zum Ausholen', () => {
     for (const id of ['throwCalm', 'throwHard', 'throwLob'] as const) {
       const releaseMs = ((CLIPS[id].release ?? 0) / 30) * 1000;
-      expect(releaseMs, id).toBeLessThan(PACE.full.nextMs);
+      expect(releaseMs, id).toBeLessThan(aimMs('full', 1, 'normal'));
     }
   });
 
   it('lässt die Hand genau am Ende der Phase los, auch wenn die Zeit knapp ist', () => {
     for (const id of ['throwCalm', 'throwHard', 'throwLob'] as const) {
-      for (const pace of [PACE.full.firstMs, PACE.full.nextMs, PACE.compact.firstMs, PACE.compact.nextMs]) {
+      for (const pace of TEMPOS.flatMap((tempo) => [aimMs('full', 0, tempo), aimMs('full', 1, tempo), aimMs('compact', 0, tempo), aimMs('compact', 1, tempo)])) {
         const { startMs, timeScale } = throwCue(pace, releaseMs(id));
         expect(startMs).toBeGreaterThanOrEqual(0);
         expect(startMs + releaseMs(id, timeScale), `${id} ${pace}`).toBeCloseTo(pace, 6);
