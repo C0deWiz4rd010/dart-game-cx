@@ -288,4 +288,31 @@ Nach 120 Sitzungen: 24 bis 28 Saisons gespielt, Ruhmrang 9 (schwach), 12 (mittel
 | Dr. Frost | 53,4 % | 54,6 % | – | 54,1 % |
 | Rex | 52,7 % | 55,5 % | – | 53,6 % |
 
-`node tools/balance/career.mjs 6 120`, jede Herausforderung angenommen: Die längste Durststrecke bleibt bei 4 Sitzungen, Sitzungen ohne Neues sinken auf 31 % (schwach), 37 % (mittel) und 40 % (stark). In 120 Sitzungen kommen 12 bis 15 Duellabende zusammen.
+`node tools/balance/career.mjs 6 120`, jede Herausforderung angenommen: Die längste Durststrecke bleibt bei 4 Sitzungen, Sitzungen ohne Neues sinken auf 31 % (schwach), 37 % (mittel) und 40 % (stark). Eine entschiedene Serie zählt dabei als Neues. In 120 Sitzungen kommen 12 bis 15 Serien zusammen, also etwa alle acht bis zehn Sitzungen eine.
+
+## Teil 3, Abschluss (Schritt Z, 27.12.2026)
+
+### Leistung
+
+Stand vor Teil 3 (97197ab) und danach, je dreimal abwechselnd mit `?messen`, 390×844, Stufe „Mittel“, auf diesem Rechner mit Grafikkarte. Sie ist viel schneller als jedes Handy. Der Vergleich zeigt also nur, dass nichts langsamer wurde, **nicht**, dass es auf dem Handy flüssig läuft.
+
+| Wert | Vorher | Nachher |
+|---|---|---|
+| Bildzeit, Mitte / p95, in jedem Abschnitt | 16,7 / höchstens 17,8 ms | 16,7 / höchstens 16,9 ms |
+| Match öffnen, Summe der Blockaden | 112 bis 243 ms | 126 bis 139 ms |
+| Kneipe öffnen, 1. und 2. Mal | 0 bis 59 ms | 0 bis 64 ms |
+| Zeichenaufrufe Startseite / Match / Kneipe | 5 / 15 / 16 | 9 / 24 / 16 (Grenze 90) |
+| Dreiecke Startseite / Match / Kneipe | 29.000 / 38.000 / 79.000 | 37.000 / 46.000 / 79.000 (Grenze 120.000) |
+| Bildspeicher Startseite / Match / Kneipe | 49 / 89 / 85 MB | 46 / 86 / 82 MB |
+| Bildspeicher, höchster Wert über vier Runden mit Automat | 96 MB | 93 MB (Grenze 96) |
+| Neue Shader beim ersten Wurf, beim 2. Match und beim 2. Besuch der Kneipe | 0 | 0 |
+| Größe der ganzen Seite | 23,2 MB | 23,9 MB |
+
+Im gedrosselten Prüfmodus ohne Grafikkarte dauert ein Bild rund 50 ms. Dessen Zahlen sind nur unter sich vergleichbar.
+
+### Balance
+
+- Stärkster Aufbau mit allem: +10,0 % auf „Profi“, +9,3 % auf „Normal“ (Schritt O). Danach kam nichts mehr dazu, was Würfe verbessert.
+- Schliff und Aufstieg allein (`growth.mjs`): +4,4 % (schwach) bis +6,9 % (gut).
+- Längste Durststrecke in 120 Sitzungen: vorher 27 bis 52, jetzt 4 (Ziel 4).
+- Spielstand nach 120 simulierten Sitzungen: 18 bis 20 KB, alles zusammen.

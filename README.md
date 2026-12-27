@@ -46,16 +46,19 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
 - **Zweiundzwanzig Dart-Sets** mit eigenen Werten und eigener Statistik
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
-- **Statistik und Tagesziel**
+- **Statistik:** Trefferkarte je Feld und Doppel, Wurfbild, Matchkurve auf dem Kneipenzettel, Matchbuch und Verlauf über Wochen, dazu das Tagesziel
+- **Scheibenmeister:** Jede Zahl der Scheibe wird mit deinen Treffern bronzen, silbern und golden
+- **Vier Spielstile** mit einem Kniff, den du selbst zündest
+- **Dein großer Wurf** nach Matchdart, 180 und hohem Finish noch einmal von außen, mit deiner Figur
 - **Gäste mit Gedächtnis:** Wer zuletzt gegen dich gespielt hat, spricht dich darauf an
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
 - **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
 - **Werkbank:** Pfeile steigen bis Stufe 10 auf, mit Schliff, Teilen, Veredelung, Eigenart und Gravur
-- **Spielerbogen:** Spielerstufe, sechs Fertigkeiten und drei Talentzweige. „Gleiche Bedingungen“ schaltet alle Boni ab
+- **Spielerbogen:** Spielerstufe, sechs Fertigkeiten, zehn Talentpaare und Armbänder für die Wurfhand. „Gleiche Bedingungen“ schaltet alle Boni ab
 - **Training:** sechs Übungen bei Lotte (Dosenwerfen, Wasserglas, Ballonwand, Metronom, Letzter Pfeil, Marathon), je eine pro Fertigkeit
 - **Album:** Pfeile und Gegner sammeln und nachschlagen, mit Werten, Vergleich und Revanche direkt von der Karte
-- **37 Orden** in einer Vitrine in der Kneipe, dazu Titel neben dem Namen und **40 Bierdeckel**, einige davon versteckt
+- **38 Orden** in einer Vitrine in der Kneipe, dazu Titel neben dem Namen und **40 Bierdeckel**, einige davon versteckt
 - **Aufträge der Gäste, Geisterduell** gegen den eigenen besten Durchgang, **Automat der Woche** und die Zeitlupe des besten Wurfs
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 

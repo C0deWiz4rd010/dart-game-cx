@@ -36,7 +36,7 @@ const DRILLS = 2;
 const MODES = ARCADE_MODE_IDS.filter((id) => id !== 'bomb');
 const MARKS = [1, 2, 3, 5, 10, 20, 30, 45, 60, 90, 120];
 
-interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; cards: number; tier: string; cups: number; seasons: number; duels: number; fame: number; division: string; news: number }
+interface Row { coins: number; earned: number; level: number; dart: number; skills: number; bought: number; medals: number; coasters: number; cards: number; tier: string; cups: number; seasons: number; duels: number; fame: number; kb: number; division: string; news: number }
 
 const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sessions: number): Row[] => {
   const store = { data: save, update: (edit: (save: SaveV2) => void) => edit(store.data) };
@@ -66,7 +66,7 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     }
     if (career) store.data = bookById(store.data, state.matchId, [state.unitsWon[0], state.unitsWon[1]], day)?.save ?? store.data;
   };
-  const summary = (): Omit<Row, 'coins' | 'earned' | 'news' | 'tier' | 'cups' | 'division'> => {
+  const summary = (): Omit<Row, 'kb' | 'coins' | 'earned' | 'news' | 'tier' | 'cups' | 'division'> => {
     const { data } = store;
     const { season } = data.career;
     return {
@@ -132,7 +132,7 @@ const play = (save: SaveV2, player: (typeof PLAYERS)[number], seed: number, sess
     for (let n = 0; n < 3 && store.data.wallet.coins >= pubRound(store.data, day).price; n += 1) store.data = payRound(store.data, day);
     const after = summary();
     const news = (Object.keys(before) as (keyof typeof before)[]).filter((key) => after[key] > before[key]).length;
-    rows.push({ ...after, coins: store.data.wallet.coins, earned, news, tier: store.data.career.tier, cups: store.data.career.cupsWon, division: String((store.data.career.season?.division ?? -1) + 1) });
+    rows.push({ ...after, kb: JSON.stringify(store.data).length / 1024, coins: store.data.wallet.coins, earned, news, tier: store.data.career.tier, cups: store.data.career.cupsWon, division: String((store.data.career.season?.division ?? -1) + 1) });
   }
   return rows;
 };
@@ -146,7 +146,7 @@ export const report = (count: number, sessions = 60) => PLAYERS.map((player) => 
   const mean = (at: number, key: Exclude<keyof Row, 'tier' | 'division'>): number => all.reduce((sum, rows) => sum + rows[at][key], 0) / count;
   return {
     name: player.name,
-    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cards', 'cups', 'seasons', 'duels', 'fame'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'duels' | 'seasons' | 'fame' | 'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cards' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join(''), klasse: all.map((rows) => rows[n - 1].division).join('') })),
+    rows: MARKS.filter((n) => n <= sessions).map((n) => ({ n, ...Object.fromEntries((['earned', 'coins', 'level', 'dart', 'skills', 'bought', 'medals', 'coasters', 'cards', 'cups', 'seasons', 'duels', 'fame', 'kb'] as const).map((key) => [key, mean(n - 1, key)])) as Record<'kb' | 'duels' | 'seasons' | 'fame' | 'earned' | 'coins' | 'level' | 'dart' | 'skills' | 'bought' | 'medals' | 'coasters' | 'cards' | 'cups', number>, tiers: all.map((rows) => rows[n - 1].tier[0]).join(''), klasse: all.map((rows) => rows[n - 1].division).join('') })),
     /** Anteil der Sitzungen, in denen gar nichts Neues dazukam. */
     empty: all.flat().filter(({ news }) => news === 0).length / (count * sessions),
     /** Längste Strecke ohne Neues. */

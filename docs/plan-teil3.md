@@ -1,5 +1,7 @@
 # Dart Strike, Teil 3: RPG, Statistik, Animation und Grafik (A bis Z)
 
+**Umgesetzt am 27.12.2026, A bis Z.** Abweichungen und Gründe stehen in [entscheidungen.md](entscheidungen.md) (Zeilen 5A bis 5Z), Zahlen in [messwerte.md](messwerte.md).
+
 ## Context
 
 Der Polish-Plan ist fertig und online (develop, Stand 97197ab, 1008 Tests grün). Du wolltest zehn unterschiedliche Verbesserungen im Detail, mit Schwerpunkt auf RPG, Statistik, Animation und Grafik.

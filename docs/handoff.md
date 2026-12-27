@@ -2,14 +2,14 @@
 
 Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für eine neue Session und die technischen Details, die im Plan nur zusammengefasst sind.
 
-**Stand 27.12.2026:** Alle vier Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md), [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md) sowie [Leistung, Fehler und Gameplay](plan-polish.md). Zahlen vorher und nachher stehen in [messwerte.md](messwerte.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
+**Stand 27.12.2026:** Alle fünf Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md), [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md), [Leistung, Fehler und Gameplay](plan-polish.md) sowie [Teil 3: RPG, Statistik, Animation und Grafik](plan-teil3.md). Zahlen vorher und nachher stehen in [messwerte.md](messwerte.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
 
 Danach dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, Ergebnis als Kneipenzettel, Gäste mit Gedächtnis und der Umzug des Spielstands. Gründe und offene Prüfungen stehen am Ende von [entscheidungen.md](entscheidungen.md).
 
 **Worauf eine neue Session achten sollte**
 - Klicks im Raum immer mit echten Zeigern prüfen, siehe Abschnitt „Bar“ in [architektur.md](architektur.md).
 - Der Spielstand bleibt bei Version 2, neue Felder sind optional und werden in `save/schema.ts` einzeln geprüft.
-- Niemand wirft durch das RPG schlechter als ohne, am Ende höchstens 10 % besser. `tools/balance/growth.mjs` misst das.
+- Niemand wirft durch das RPG schlechter als ohne, am Ende höchstens 10 % besser. Dieser Rahmen ist ausgeschöpft: Neues darf keine Wurfwerte mehr heben, es sei denn, es ersetzt etwas. `tools/balance/growth.mjs` misst das.
 - Änderungen an Wurf, Gegnern oder Lohn vorher und nachher messen: `ladder.mjs`, `firstSeat.mjs` und `career.mjs` in `tools/balance/`. Die Musterspieler darin sind Annahmen, bis ein Wurfprotokoll vom echten Gerät (`?messen=wurf`) vorliegt.
 - `RUNDEN=1000 npx vitest run tests/randomPlayer.test.ts` spielt jeden Modus tausendmal mit Abbrechen und Fortsetzen durch.
 - Neue Modelle baut `tools/blender/build.mjs` und packt sie gleich.
