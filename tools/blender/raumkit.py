@@ -489,25 +489,28 @@ RIVAL = ((-0.8, 1.5, 0.39), (0.06, 1.4, 2.31))
 TARGET = ((0, 1.7, 1.75), (0, 1.73, 0))
 
 
-def split_crowd(whole):
-    """Trennt nach dem Backen das Publikum ab. Nur dieses Netz behält die Verschiebungen für seine Haltungen."""
-    if "gruppe" not in whole.data.attributes:
+def split_loose(whole):
+    """Trennt nach dem Backen ab, was sich im Spiel bewegt: das Publikum und alles, was an der Decke pendelt. Nur das Publikum behält die Verschiebungen für seine Haltungen."""
+    kinds = [(name, layer) for name, layer in (("publikum", "gruppe"), ("pendel", "pendel")) if layer in whole.data.attributes]
+    if not kinds:
         return [whole]
     out = []
-    for k in (0, 1):
+    for mine in (None, *kinds):
         part = whole.copy()
         part.data = whole.data.copy()
-        part.name = part.data.name = whole.name if k == 0 else "publikum"
+        part.name = part.data.name = mine[0] if mine else whole.name
         scene.collection.objects.link(part)
         bm = bmesh.new()
         bm.from_mesh(part.data)
-        layer = bm.faces.layers.int["gruppe"]
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
+        layers = [bm.faces.layers.int[layer] for _, layer in kinds]
+        own = [int(kind == mine) for kind in kinds]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if [f[layer] for layer in layers] != own], context="FACES")
         bm.to_mesh(part.data)
         bm.free()
-        if k == 0:
+        if not mine or mine[0] != "publikum":
             for name in ("_AUF", "_KLATSCH", "_SACK", "_WER"):
-                part.data.attributes.remove(part.data.attributes[name])
+                if name in part.data.attributes:
+                    part.data.attributes.remove(part.data.attributes[name])
         out.append(part)
     # Den Namen trug bis hier noch das Ganze.
     bpy.data.objects.remove(whole)
@@ -571,4 +574,4 @@ def finish(name, exposure, world_colour, wall_gain=0.7, eyes=EYES, views=None, e
     for ob in whole.values():
         ob.data.materials.clear()
         ob.data.materials.append(c.principled("licht", (1, 1, 1)))
-    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*([screens] if screens else []), *(ob for atlas, ob in whole.items() if atlas != "raum"), *split_crowd(whole["raum"])], normals=False)
+    c.export_glb(os.path.join(opt.root, f"public/assets/room/{name}.glb"), [*([screens] if screens else []), *(ob for atlas, ob in whole.items() if atlas != "raum"), *split_loose(whole["raum"])], normals=False)
