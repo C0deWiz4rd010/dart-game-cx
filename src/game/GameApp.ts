@@ -98,7 +98,7 @@ import { rememberTier, rememberedTier } from './systems/deviceTier';
 import { FramePacer, type Pace } from './systems/FramePacer';
 import { resolveQuality, setChosenQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
-import { setupOffline } from '../pwa';
+import { setupOffline, type Offline } from '../pwa';
 import { GUEST_COUNT, type BarCall } from './three/BarStage';
 import { BoardScene } from './three/BoardScene';
 import { ArcadeShow } from '../ui/hud/arcadeShow';
@@ -247,6 +247,9 @@ export class GameApp {
   private lastFrame = 0;
   private probe: MeasurePort | null = null;
   private readonly pacer = new FramePacer();
+  private offline: Offline | null = null;
+  /** Zeitfehler des fliegenden Darts. Gespeichert wird er erst mit der Wertung, beim Loslassen zählt jede Millisekunde. */
+  private lateBy: { profile: ProfileId; kind: InputKind; ms: number } | null = null;
   /** Zeit, die in der Bar vergangen, aber noch nicht zu sehen ist. */
   private barMs = 0;
 
@@ -565,7 +568,7 @@ export class GameApp {
     else if (barWanted()) this.ui.router.go('bar');
     this.install.onChange(() => this.ui.refreshInstall());
     if (this.saveStatus !== 'ok') this.notice(de.msg[this.saveStatus]);
-    setupOffline((apply) => {
+    this.offline = setupOffline((apply) => {
       this.newVersion = apply;
       if (this.ui.router.current === 'home') this.ui.refreshHome();
     }, this.install);
@@ -748,6 +751,7 @@ export class GameApp {
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
     this.awake.set(id === 'match' || id === 'bar');
+    this.offline?.setBusy(id === 'match' || id === 'bar');
     if (id !== 'bar') this.leaveBar();
     if (id === 'match') {
       this.clock.resume('menu');
@@ -1396,18 +1400,19 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
-    for (const news of this.extras.follow(effect, state)) this.announce([], 0, extrasDe.news(news));
     this.arcade?.on(effect, state);
     if (this.arcade && effect.t === 'phase') {
       if (effect.phase === 'intro') this.audio.play('coin');
       else if (state.seats.length > 1 && state.dartInVisit === 0 && (effect.phase === 'aiming' || effect.phase === 'botAiming')) this.audio.play('arcadeTurn');
     }
-    if (effect.t === 'phase' && effect.phase === 'result') {
+    this.store.batch(() => {
+      for (const news of this.extras.follow(effect, state)) this.announce([], 0, extrasDe.news(news));
+      if (effect.t !== 'phase' || effect.phase !== 'result') return;
       this.bookCareer(state);
       this.bookDrill(state);
       this.recordScore(state);
       this.settleAwards();
-    }
+    });
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
     const bot = state.seats['seat' in effect ? effect.seat : state.seat].kind === 'bot';
@@ -1422,7 +1427,10 @@ export class GameApp {
       case 'dartScored':
         if (state.seats[effect.seat].profile === 'owner') this.ownHits?.push(effect.settled.settled.point);
         if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
-        this.learnFrom(effect, state);
+        this.store.batch(() => {
+          this.keepTiming();
+          this.learnFrom(effect, state);
+        });
         this.soundDrill(state);
         if (this.visit.closed) this.visit = { fields: [], hits: 0, closed: false };
         this.visit.fields.push(effect.dart.bounced ? de.hud.bounced : shortField(effect.dart.fieldId));
@@ -1867,12 +1875,7 @@ export class GameApp {
     // Beim Wasserglas zählt nur das Halten. Wer da früh loslässt, soll keinen Zeitausgleich lernen.
     if (assist.timing > 0 && match.format.drill !== 'ruhe') {
       const { rawMs } = raw.breakdown.timing;
-      const profile = this.throwerId;
-      this.store.update((save) => {
-        const calibration = new Calibration(save[profile].timingErrorsMs[kind]);
-        calibration.add(rawMs);
-        save[profile].timingErrorsMs[kind] = calibration.toJSON();
-      });
+      this.lateBy = { profile: this.throwerId, kind, ms: rawMs };
     }
     runner.send({ t: 'holdStart' });
     runner.send({ t: 'release', settled: { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown } });
@@ -1882,6 +1885,17 @@ export class GameApp {
       this.debug.set('Wolke', this.cloud.add({ x: raw.point.x - aim.x, y: raw.point.y - aim.y }));
       this.debug.set('Wurf', `Zeit ${b.timing.rawMs.toFixed(0)} ms (Ausgleich ${this.calibrationMs(kind).toFixed(0)}) = ${b.timingMm.toFixed(1)} mm · Schwanken ${b.swayMm.x.toFixed(1)}/${b.swayMm.y.toFixed(1)}, übrig ${(b.leftMm ?? b.swayMm).x.toFixed(1)}/${(b.leftMm ?? b.swayMm).y.toFixed(1)} · Rest ${b.residualMm.x.toFixed(1)}/${b.residualMm.y.toFixed(1)}`);
     }
+  }
+
+  private keepTiming(): void {
+    const { lateBy } = this;
+    this.lateBy = null;
+    if (!lateBy) return;
+    this.store.update((save) => {
+      const calibration = new Calibration(save[lateBy.profile].timingErrorsMs[lateBy.kind]);
+      calibration.add(lateBy.ms);
+      save[lateBy.profile].timingErrorsMs[lateBy.kind] = calibration.toJSON();
+    });
   }
 
   private launch(throwId: number, settled: SettledThrow, bot: boolean): void {

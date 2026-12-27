@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGltf, loadTexture } from './assets';
+import { loadGltf, loadTexture, tryAgain } from './assets';
 import {
   PALETTES,
   buildFaceGeometry,
@@ -32,7 +32,7 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
   const numbers = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(buildNumberGeometry(), numberMaterial);
   group.add(face, wires, numbers);
 
-  const upgrade = async (): Promise<void> => {
+  const upgrade = async (attempt = 0): Promise<void> => {
     const [detail, normal, model] = await Promise.all([
       loadTexture('board/face-detail.webp', { srgb: false, anisotropy: 8 }),
       loadTexture('board/face-normal.webp', { anisotropy: 8 }),
@@ -43,8 +43,13 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
       normal?.dispose();
       return;
     }
-    if (detail) faceMaterial.map = detail;
+    if (!detail || !normal || !model) tryAgain(attempt, () => void (disposed || upgrade(attempt + 1)));
+    if (detail) {
+      faceMaterial.map?.dispose();
+      faceMaterial.map = detail;
+    }
     if (normal) {
+      faceMaterial.normalMap?.dispose();
       faceMaterial.normalMap = normal;
       faceMaterial.normalScale.set(0.8, 0.8);
     }

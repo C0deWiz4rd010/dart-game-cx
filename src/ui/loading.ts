@@ -7,17 +7,24 @@ const EXPECTED = 30;
 /** Kommt so lange keine neue Datei dazu, ist alles da. */
 const QUIET_MS = 180;
 
+let finished: () => void = () => undefined;
+/** Der Ladebildschirm ist weg. Alles Unwichtige wartet darauf. */
+export const loadingDone = new Promise<void>((resolve) => void (finished = resolve));
+
 /** Blendet den Ladebildschirm aus `index.html` aus, sobald die ersten Dateien da sind. */
 export const watchLoading = (): void => {
   const el = document.querySelector<HTMLElement>('#laden');
   const bar = el?.querySelector('progress');
-  if (!el) return;
+  if (!el) return finished();
   let quiet: ReturnType<typeof setTimeout> | undefined;
   const { onProgress, onLoad, onStart } = DefaultLoadingManager;
   const finish = (): void => {
     clearTimeout(quiet);
     clearTimeout(limit);
     Object.assign(DefaultLoadingManager, { onProgress, onLoad, onStart });
+    // Das Spiel ist gar nicht erst gestartet. Dann bleibt die Meldung samt Knopf stehen.
+    if (el.dataset.fehler) return;
+    finished();
     el.classList.add('laden--fertig');
     setTimeout(() => el.remove(), 400);
   };

@@ -6,7 +6,8 @@ import { defineConfig } from 'vitest/config';
 
 /** Schreibt `sw.js` mit einer Liste aller Dateien und ihren Fingerabdrücken. Ändert sich eine Datei, ändert sich auch `sw.js`. */
 const offline = (): Plugin => {
-  // Bilder für die Installationsansicht braucht nur der Browser, nie das Spiel.
+  // Bilder für die Installation braucht nur der Browser, Vitrine und Messung nur, wer sie aufruft.
+  const isExtra = (file: string): boolean => /^(sw\.js$|vorschau\/|icons\/.*512|assets\/(showcase|measure)-)/.test(file);
   let out = 'dist';
   return {
     name: 'offline',
@@ -17,7 +18,7 @@ const offline = (): Plugin => {
     closeBundle: () => {
       const files = readdirSync(out, { recursive: true })
         .map((file) => String(file).replaceAll('\\', '/'))
-        .filter((file) => file !== 'sw.js' && !file.startsWith('vorschau/') && statSync(join(out, file)).isFile())
+        .filter((file) => !isExtra(file) && statSync(join(out, file)).isFile())
         .sort();
       const list = Object.fromEntries(files.map((file) => [file, createHash('sha256').update(readFileSync(join(out, file))).digest('hex').slice(0, 10)]));
       writeFileSync(join(out, 'sw.js'), readFileSync('src/sw.js', 'utf8').replace('self.__DATEIEN__', JSON.stringify(list)));

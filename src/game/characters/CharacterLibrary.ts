@@ -47,8 +47,8 @@ const SIZES: Record<FigureSize, { scale: number; mouth: number }> = {
 const readModel = async (name: string, scale = 1): Promise<Model | null> => {
   const [gltf, normal, shade] = await Promise.all([
     loadGltf(`characters/${name}.glb`, TIMEOUT_MS),
-    loadTexture(`characters/${name}-normal.webp`),
-    loadTexture(`characters/${name}-farbe.webp`)
+    loadTexture(`characters/${name}-normal.webp`, { timeoutMs: TIMEOUT_MS }),
+    loadTexture(`characters/${name}-farbe.webp`, { timeoutMs: TIMEOUT_MS })
   ]);
   if (!gltf) return null;
   gltf.scene.traverse((child) => {
@@ -100,12 +100,15 @@ interface Shared {
 interface Entry {
   ready: Promise<Shared>;
   users: number;
+  /** Etwas fehlte. Der Nächste versucht es noch einmal. */
+  isBroken: boolean;
 }
 
 /** Lädt Figuren einmal und gibt beliebig viele Darsteller heraus. Schlägt etwas fehl, kommt die Ersatzfigur. */
 export class CharacterLibrary {
   private readonly shared = new Map<string, Entry>();
-  private clips: Promise<THREE.AnimationClip[]> | null = null;
+  private clips: Promise<THREE.AnimationClip[] | null> | null = null;
+  private replaced = 0;
 
   /** `rich`: feines Modell mit eigenem Glanz, nur für starke Geräte. */
   constructor(private readonly rich = false) {}
@@ -171,16 +174,23 @@ export class CharacterLibrary {
     // Sonst bekäme das Match die kleinen Bilder eines Gasts.
     const key = `${spec.id}|${size}`;
     const existing = this.shared.get(key);
-    if (existing) return existing;
+    if (existing && !existing.isBroken) return existing;
+    // Wer die Ersatzfigur noch zeigt, behält sie. `trim` räumt sie danach weg.
+    if (existing) this.shared.set(`${key}|${(this.replaced += 1)}`, existing);
     const { scale, mouth } = SIZES[size];
     const less = size === 'guest' ? 1 : mapScale();
-    const entry: Entry = { ready: this.read(spec, { scale: scale * less, mouth: mouth * less }), users: 0 };
+    const entry: Entry = { ready: this.read(spec, { scale: scale * less, mouth: mouth * less }), users: 0, isBroken: false };
+    void entry.ready.then(({ isFallback }) => void (entry.isBroken = isFallback));
     this.shared.set(key, entry);
     return entry;
   }
 
   private async read(spec: FigureSpec, { scale, mouth: mouthPx }: (typeof SIZES)[FigureSize]): Promise<Shared> {
-    this.clips ??= loadGltf('characters/clips.glb', TIMEOUT_MS).then((gltf) => gltf?.animations ?? createFallbackClips());
+    this.clips ??= loadGltf('characters/clips.glb', TIMEOUT_MS).then((gltf) => {
+      // Beim nächsten Mal noch einmal laden, sonst bewegen sich alle bis zum Neustart wie der Ersatz.
+      if (!gltf) this.clips = null;
+      return gltf?.animations ?? null;
+    });
     const { parts } = spec;
     const plain = async (): Promise<Model | null> => {
       if (!parts) return readModel(spec.id, scale);
@@ -194,10 +204,10 @@ export class CharacterLibrary {
     mouth.anisotropy = 4;
     return {
       source: model?.scene ?? createFallbackBody(spec),
-      clips: clips.map((clip) => scaleHips(clip, spec.legScale)),
+      clips: (clips ?? createFallbackClips()).map((clip) => scaleHips(clip, spec.legScale)),
       mouth,
       maps: model?.maps ?? NO_MAPS,
-      isFallback: model === null
+      isFallback: model === null || clips === null || !model.maps.normal || !model.maps.shade
     };
   }
 }

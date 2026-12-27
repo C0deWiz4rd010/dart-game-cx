@@ -51,18 +51,21 @@ export class Rival {
   async load(spec: FigureSpec | null): Promise<void> {
     // Dieselbe Figur in anderen Farben ist ein anderer Gegner.
     const key = spec && JSON.stringify([spec.id, spec.palette, spec.hand]);
-    if (key === this.wanted) return;
+    if (key === this.wanted && !this.view?.isFallback) return;
+    // Der Ersatz bleibt stehen, bis die echte Figur da ist.
+    const isRetry = key === this.wanted;
     this.wanted = key;
     // Der Avatar wechselt nur die Farben, dafür muss er nicht von der Bühne.
     if (spec?.parts && this.view?.spec.id === spec.id && this.view.spec.hand === spec.hand) return this.view.setColours(spec.palette);
     this.request += 1;
     const { request } = this;
-    this.clear();
+    if (!isRetry) this.clear();
     if (!spec) return void this.library.trim();
     const view = await this.library.create(spec, {}, this.size);
     if (request === this.request) await this.prepare(view.root);
     // Dieselbe Figur kann zweimal angefragt sein, deshalb zählt die Anfrage und nicht der Name.
-    if (request !== this.request) return view.dispose();
+    if (request !== this.request || (isRetry && view.isFallback)) return view.dispose();
+    if (isRetry) this.clear();
     this.view = view;
     this.head = view.root.getObjectByName('head') ?? null;
     this.group.add(view.root);

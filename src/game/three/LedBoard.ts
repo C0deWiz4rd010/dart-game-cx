@@ -4,7 +4,7 @@ import { DARK_LAMP, LAMP_SLOTS, NUMBER_LAMP, lampAt } from '../rules/lamps';
 import { LightDesk } from '../flow/lightShow';
 import { DotScreen, SCREEN_H, SCREEN_W } from '../flow/dotScreen';
 import { mapScale, startTier } from '../systems/responsive';
-import { assetUrl, loadGltf, loadTexture, shrink } from './assets';
+import { assetUrl, loadGltf, loadTexture, shrink, tryAgain } from './assets';
 import { ARC_STEPS, SOFT_PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry, createNumberTexture, type PaletteId } from './boardGeometry';
 import { BULL_WORLD, MM } from './units';
 
@@ -155,7 +155,7 @@ void main() {
     return group;
   }
 
-  private async upgrade(): Promise<void> {
+  private async upgrade(attempt = 0): Promise<void> {
     const [detail, normal, full, model, sheet] = await Promise.all([
       loadTexture('board/edart-detail.webp', { anisotropy: 8, timeoutMs: TIMEOUT_MS }),
       loadTexture('board/edart-normal.webp', { anisotropy: 8, timeoutMs: TIMEOUT_MS }),
@@ -163,12 +163,19 @@ void main() {
       loadGltf('board/edart.glb', TIMEOUT_MS),
       pixelsOf('board/pit.png')
     ]);
-    this.screen.sheet = sheet;
+    if (!detail || !normal || !full || !model || !sheet) tryAgain(attempt, () => void this.upgrade(attempt + 1));
+    if (sheet) this.screen.sheet = sheet;
     // Der Kasten ist mit 1536 Punkten doppelt so schwer wie mit 1024, am Handy sieht man den Unterschied nicht.
     const scale = mapScale();
     const baked = shrink(full, startTier() === 'high' ? scale : (2 / 3) * scale);
-    this.faceMaterial.map = shrink(detail, scale);
-    this.faceMaterial.normalMap = shrink(normal, scale);
+    if (detail) {
+      this.faceMaterial.map?.dispose();
+      this.faceMaterial.map = shrink(detail, scale);
+    }
+    if (normal) {
+      this.faceMaterial.normalMap?.dispose();
+      this.faceMaterial.normalMap = shrink(normal, scale);
+    }
     this.faceMaterial.normalScale.set(0.9, 0.9);
     this.faceMaterial.needsUpdate = true;
     const part = (name: string): THREE.Mesh | null => {
@@ -184,8 +191,10 @@ void main() {
       this.cabinet.removeFromParent();
       this.cabinet.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
+        const material = child.material as THREE.MeshBasicMaterial;
         (child.geometry as THREE.BufferGeometry).dispose();
-        (child.material as THREE.Material).dispose();
+        material.map?.dispose();
+        material.dispose();
       });
       this.group.add((this.cabinet = box));
     } else baked?.dispose();

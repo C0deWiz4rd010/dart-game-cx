@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { migrateV1 } from '../src/game/save/migrateV1';
 import { KEYS, SaveStore, type KeyValue } from '../src/game/save/SaveStore';
 import { defaultSave, parseSave } from '../src/game/save/schema';
@@ -48,6 +48,58 @@ describe('Speicher', () => {
     again.load();
     expect(again.data.owner.handedness).toBe('right');
     expect(kv.map.get(KEYS.v1)).toBe(V1);
+  });
+
+  it('liest und prüft den eigenen Stand nicht jedes Mal neu und schreibt am Stück nur einmal', () => {
+    const kv = memory();
+    let writes = 0;
+    const store = new SaveStore({ ...kv, setItem: (key, value) => { writes += key === KEYS.main ? 1 : 0; kv.setItem(key, value); } });
+    store.load();
+    writes = 0;
+    const parse = vi.spyOn(JSON, 'parse');
+    store.update((save) => void (save.wallet.coins += 5));
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    expect(writes).toBe(1);
+    const result = store.batch(() => {
+      store.update((save) => void (save.wallet.coins += 5));
+      store.batch(() => store.update((save) => void (save.wallet.coins += 5)));
+      return store.data.wallet.coins;
+    });
+    expect([result, writes, store.gained.coins]).toEqual([15, 2, 15]);
+    expect(() => store.batch(() => { store.update((save) => void (save.wallet.coins += 1)); throw new Error('mittendrin'); })).toThrow('mittendrin');
+    store.batch(() => undefined);
+    expect(writes).toBe(3);
+    const again = new SaveStore(kv);
+    again.load();
+    expect(again.data.wallet.coins).toBe(16);
+  });
+
+  it('beginnt am Stück mit dem Stand des anderen Tabs', () => {
+    const kv = memory();
+    const [mine, other] = [new SaveStore(kv), new SaveStore(kv)];
+    mine.load();
+    other.load();
+    other.update((save) => void (save.wallet.coins += 100));
+    mine.batch(() => mine.update((save) => void (save.wallet.coins += 5)));
+    expect(mine.data.wallet.coins).toBe(105);
+    expect(mine.gained.coins).toBe(5);
+  });
+
+  it('meldet einmal, wenn der Platz mitten im Spiel ausgeht, und speichert wieder, sobald es geht', () => {
+    const kv = memory();
+    let full = false;
+    const store = new SaveStore({ ...kv, setItem: (key, value) => { if (full) throw new Error('voll'); kv.setItem(key, value); } });
+    const lost = vi.fn();
+    store.onLost = lost;
+    store.load();
+    full = true;
+    expect(store.update((save) => void (save.wallet.coins = 7))).toBe('memoryOnly');
+    store.update((save) => void (save.wallet.coins += 1));
+    expect(lost).toHaveBeenCalledTimes(1);
+    full = false;
+    expect(store.update((save) => void (save.wallet.coins += 1))).toBe('ok');
+    expect(JSON.parse(kv.map.get(KEYS.main) ?? '').wallet.coins).toBe(9);
   });
 
   it('Zurücksetzen holt den alten Stand nicht wieder', () => {

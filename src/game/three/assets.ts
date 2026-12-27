@@ -17,23 +17,34 @@ export interface TextureOptions {
   timeoutMs?: number;
 }
 
-/** Bricht das Warten ab. Kommt die Datei doch noch, räumt `drop` sie weg. */
-const inTime = <T>(load: Promise<T>, ms: number | undefined, drop: (late: T) => void): Promise<T> => {
-  if (ms === undefined) return load;
+/** Tröpfelt die Datei nur, ist nach so vielen Zeitlimits trotzdem Schluss. */
+const MOST_LIMITS = 4;
+
+/** Bricht das Warten ab, wenn so lange nichts mehr ankommt. Langsames Netz allein ist kein Grund. Kommt die Datei doch noch, räumt `drop` sie weg. */
+export const inTime = <T>(start: (alive: () => void) => Promise<T>, ms: number | undefined, drop: (late: T) => void): Promise<T> => {
+  if (ms === undefined) return start(() => undefined);
   return new Promise((resolve, reject) => {
     let over = false;
-    const timer = setTimeout(() => {
-      over = true;
-      reject(new Error('Zeit überschritten'));
-    }, ms);
-    load.then((value) => (over ? drop(value) : resolve(value)), reject).finally(() => clearTimeout(timer));
+    let timer: ReturnType<typeof setTimeout>;
+    const until = Date.now() + ms * MOST_LIMITS;
+    const wait = (): void => {
+      const left = until - Date.now();
+      if (over || left <= 0) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        over = true;
+        reject(new Error('Zeit überschritten'));
+      }, Math.min(ms, left));
+    };
+    wait();
+    start(wait).then((value) => (over ? drop(value) : resolve(value)), reject).finally(() => clearTimeout(timer));
   });
 };
 
 /** Lädt eine Textur. Fehlt sie, ist das Ergebnis null und das Spiel nutzt den Ersatz aus Code. */
 export const loadTexture = async (path: string, options: TextureOptions = {}): Promise<THREE.Texture | null> => {
   try {
-    const texture = await inTime(textures.loadAsync(assetUrl(path)), options.timeoutMs, (late) => late.dispose());
+    const texture = await inTime(() => textures.loadAsync(assetUrl(path)), options.timeoutMs, (late) => late.dispose());
     // Entpackt nebenher. Sonst geschieht das beim Hochladen, und so lange steht das Spiel.
     await (texture.image as HTMLImageElement).decode?.().catch(() => undefined);
     texture.colorSpace = options.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -47,6 +58,14 @@ export const loadTexture = async (path: string, options: TextureOptions = {}): P
     console.info(`Textur fehlt, Ersatz wird genutzt: ${path}`);
     return null;
   }
+};
+
+const RETRY_S = [5, 15, 45, 120];
+
+/** Fehlt etwas, das dauernd zu sehen ist, kommt es in wachsenden Abständen nach. */
+export const tryAgain = (attempt: number, load: () => void): void => {
+  const seconds = RETRY_S[attempt];
+  if (seconds !== undefined) setTimeout(load, seconds * 1000);
 };
 
 /** Zeichnet eine Karte kleiner neu, bevor sie zum ersten Mal auf die Grafikkarte kommt. */
@@ -71,7 +90,7 @@ export const shrink = (map: THREE.Texture | null, scale: number): THREE.Texture 
 /** Lädt ein Modell samt Animationen. Fehler oder Zeitüberschreitung ergeben null, nie eine Ausnahme. */
 export const loadGltf = async (path: string, timeoutMs: number): Promise<GLTF | null> => {
   try {
-    return await inTime(models.loadAsync(assetUrl(path)), timeoutMs, () => undefined);
+    return await inTime((alive) => models.loadAsync(assetUrl(path), alive), timeoutMs, () => undefined);
   } catch {
     console.info(`Modell fehlt, Ersatz wird genutzt: ${path}`);
     return null;

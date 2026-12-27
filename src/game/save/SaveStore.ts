@@ -32,6 +32,12 @@ const parseJson = (raw: string | null): unknown => {
 export class SaveStore {
   private current: SaveV2 = defaultSave();
   private writable = true;
+  /** So steht `current` im Speicher. Ist der Text unverändert, muss ihn niemand neu lesen und prüfen. */
+  private written: string | null = null;
+  private isBatching = false;
+  private isDirty = false;
+  /** Das Speichern ging eben noch und klappt jetzt nicht mehr, etwa weil der Platz ausging. */
+  onLost: () => void = () => undefined;
   /** Was in diesem Tab seit dem Start dazukam. Ein Unterschied zweier Stände enthielte auch, was ein anderer Tab verdient oder ausgibt. */
   private readonly own = { coins: 0, xp: 0 };
 
@@ -51,7 +57,21 @@ export class SaveStore {
   /** Übernimmt, was ein zweiter Tab inzwischen gespeichert hat. */
   refresh(): void {
     const stored = this.readStored();
-    if (stored && stored.revision > this.current.revision) this.current = stored;
+    if (stored && stored.revision > this.current.revision) this.take(stored);
+  }
+
+  /** Mehrere Änderungen am Stück, gespeichert wird einmal am Ende. */
+  batch<T>(work: () => T): T {
+    if (this.isBatching) return work();
+    this.refresh();
+    this.isBatching = true;
+    try {
+      return work();
+    } finally {
+      this.isBatching = false;
+      if (this.isDirty) this.save();
+      this.isDirty = false;
+    }
   }
 
   load(): SaveStatus {
@@ -66,6 +86,7 @@ export class SaveStore {
     const good = parseSave(parsed);
     if (good) {
       this.current = good;
+      this.written = main;
       return this.storage ? 'ok' : 'memoryOnly';
     }
     if (main !== null) this.write(KEYS.corrupt, main);
@@ -81,15 +102,24 @@ export class SaveStore {
 
   /** Ändert den Stand und speichert ihn. Hat ein zweiter Tab inzwischen gespeichert, gilt die Änderung auf dessen Stand. */
   update(change: (save: SaveV2) => void): SaveStatus {
-    const stored = this.readStored();
-    const next = structuredClone(stored && stored.revision > this.current.revision ? stored : this.current);
+    if (!this.isBatching) this.refresh();
+    const next = structuredClone(this.current);
     const [coins, { xp }] = [next.wallet.coins, rpgOf(next)];
     change(next);
     this.own.coins += next.wallet.coins - coins;
     this.own.xp += rpgOf(next).xp - xp;
     this.current = next;
+    if (!this.isBatching) return this.save();
+    this.isDirty = true;
+    return 'ok';
+  }
+
+  private save(): SaveStatus {
     if (!this.writable) return 'newerVersion';
-    return this.persist() ? 'ok' : 'memoryOnly';
+    const worked = this.written !== null;
+    if (this.persist()) return 'ok';
+    if (worked) this.onLost();
+    return 'memoryOnly';
   }
 
   /** Schreibt einen frischen Stand. Würde er fehlen, käme beim nächsten Start der alte v1-Stand zurück. */
@@ -123,18 +153,29 @@ export class SaveStore {
 
   /** Liest den Stand vor jedem Schreiben neu, weil ein anderer Tab ihn geändert haben kann. */
   private readStored(): SaveV2 | null {
-    const raw = parseJson(this.read(KEYS.main));
+    const text = this.read(KEYS.main);
+    if (text !== null && text === this.written) return this.current;
+    const raw = parseJson(text);
     const { version } = asRecord(raw);
     if (typeof version === 'number' && version > 2) this.writable = false;
     return this.writable ? parseSave(raw) : null;
+  }
+
+  /** Übernimmt den Stand eines anderen Tabs. */
+  private take(stored: SaveV2): void {
+    this.current = stored;
+    this.written = this.read(KEYS.main);
   }
 
   private persist(): boolean {
     this.current.revision += 1;
     this.current.updatedAt = this.now().toISOString();
     const previous = this.read(KEYS.main);
-    if (previous !== null && parseSave(parseJson(previous))) this.write(KEYS.backup, previous);
-    return this.write(KEYS.main, JSON.stringify(this.current));
+    if (previous !== null && (previous === this.written || parseSave(parseJson(previous)))) this.write(KEYS.backup, previous);
+    const text = JSON.stringify(this.current);
+    const isSaved = this.write(KEYS.main, text);
+    this.written = isSaved ? text : null;
+    return isSaved;
   }
 
   private read(key: string): string | null {

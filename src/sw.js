@@ -15,12 +15,24 @@ const pathOf = (url) => {
   return Object.prototype.hasOwnProperty.call(FILES, path) ? path : null;
 };
 
+/** Legt eine Antwort ab, wenn sie zu dieser Fassung gehört. */
+const keep = async (cache, path, response) => {
+  const sum = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+  const print = [...new Uint8Array(sum)].slice(0, 5).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  if (print !== FILES[path]) return false;
+  await cache.put(keyOf(path), response);
+  return true;
+};
+
 const store = async (cache, path) => {
   if (await cache.match(keyOf(path))) return;
-  // Am Zwischenspeicher des Browsers vorbei, sonst käme nach einem Update noch die alte Datei.
-  const response = await fetch(scope + path, { cache: 'reload' });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  await cache.put(keyOf(path), response);
+  // Zuerst aus dem Zwischenspeicher des Browsers, der Start hat das meiste schon geladen. Liegt dort noch die alte Datei, hilft nur das Netz.
+  for (const mode of ['default', 'reload']) {
+    const response = await fetch(scope + path, { cache: mode });
+    if (response.status !== 200) throw new Error(`${path}: ${response.status}`);
+    if (await keep(cache, path, response)) return;
+  }
+  throw new Error(`${path}: andere Fassung`);
 };
 
 // Erst mit vollständigem Code gilt die neue Fassung als eingerichtet.
@@ -39,12 +51,13 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-const answer = async (request, path) => {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(keyOf(path));
+/** Ist der Speicher voll oder gesperrt, kommt die Datei eben jedes Mal aus dem Netz. */
+const answer = async (event, path) => {
+  const cache = await caches.open(CACHE).catch(() => null);
+  const hit = await cache?.match(keyOf(path)).catch(() => undefined);
   if (hit) return hit;
-  const response = await fetch(request);
-  if (response.ok && response.status === 200) await cache.put(keyOf(path), response.clone());
+  const response = await fetch(event.request);
+  if (cache && response.status === 200) event.waitUntil(keep(cache, path, response.clone()).catch(() => undefined));
   return response;
 };
 
@@ -52,17 +65,24 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const path = request.mode === 'navigate' && request.url.startsWith(scope) ? HOME : pathOf(request.url);
-  if (path) event.respondWith(answer(request, path));
+  if (path) event.respondWith(answer(event, path));
 });
+
+/** Zählt die Durchgänge. Ein neuer oder ein Halt beendet den alten nach der laufenden Datei. */
+let round = 0;
 
 /** Modelle und Bilder nacheinander nachladen, damit das Spiel davon nichts merkt. */
 const fill = async (tell) => {
+  const mine = (round += 1);
   const cache = await caches.open(CACHE);
   const paths = Object.keys(FILES);
   let ready = 0;
   let step = -1;
   for (const path of paths) {
-    await store(cache, path).then(() => (ready += 1)).catch(() => undefined);
+    if (mine !== round) return;
+    const error = await store(cache, path).then(() => void (ready += 1), (reason) => reason);
+    // Jede weitere Datei käme umsonst.
+    if (error?.name === 'QuotaExceededError') return;
     // Höchstens zehn Meldungen, damit das Menü nicht ständig neu entsteht.
     const now = Math.floor((ready / paths.length) * 10);
     if (now !== step) tell({ bereit: ready / paths.length });
@@ -72,5 +92,6 @@ const fill = async (tell) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'uebernehmen') self.skipWaiting();
+  if (event.data === 'anhalten') round += 1;
   if (event.data === 'auffuellen') event.waitUntil(fill((stand) => event.source?.postMessage(stand)));
 });
