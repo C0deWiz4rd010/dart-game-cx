@@ -1,0 +1,59 @@
+import type { SiteId } from '../bar/sites';
+
+// Lichtregie: Der Raum wird vor der Entscheidung dunkler und geht danach warm auf. Reine Rechnung, die Farben legt `room.ts` auf die Wände.
+
+export type Rgb = [r: number, g: number, b: number];
+
+/** So dunkel wird der Raum höchstens, leicht ins Blaue. Scheibe, Hand und Figuren behalten ihr Licht. */
+const DIM: Rgb = [0.4, 0.42, 0.52];
+const WARM: Rgb = [0.42, 0.24, 0.06];
+/** So lange dauert der ganze Weg von hell nach dunkel. */
+export const DIM_MS = 700;
+export const WARM_MS = 1900;
+const PULSE_HZ = 1.6;
+
+/** Zwei Farben je Ort, die sich beim Jubel abwechseln. In der Kneipe sind es die beiden Leuchtschriften. */
+const PULSE: Record<SiteId, readonly [Rgb, Rgb]> = {
+  kneipe: [[0.6, 0.24, 0.1], [0.14, 0.42, 0.3]],
+  halle: [[0.42, 0.3, 0.75], [0.6, 0.44, 0.16]],
+  spielhalle: [[0.75, 0.2, 0.6], [0.2, 0.6, 0.6]]
+};
+
+const ease = (k: number): number => k * k * (3 - 2 * k);
+
+export class StageLight {
+  /** 0 = wie immer, 1 = ganz dunkel. */
+  tension = 0;
+  private level = 0;
+  private warmMs = 0;
+  private beat = 0;
+
+  /** Die Entscheidung ist gefallen. */
+  glow(): void {
+    this.tension = 0;
+    this.warmMs = WARM_MS;
+  }
+
+  reset(): void {
+    this.tension = this.level = this.warmMs = 0;
+  }
+
+  /** `steady`, solange jemand zielt: Dann ändert sich nichts. */
+  update(dtMs: number, cheer: number, steady: boolean): void {
+    this.beat = cheer > 0 ? this.beat + dtMs / 1000 : 0;
+    if (steady) return;
+    // Nach dem Treffer kommt das Licht schneller zurück, als es gegangen ist.
+    const step = dtMs / (this.warmMs > 0 ? DIM_MS / 2 : DIM_MS);
+    this.level = this.level < this.tension ? Math.min(this.level + step, this.tension) : Math.max(this.level - step, this.tension);
+    this.warmMs = Math.max(this.warmMs - dtMs, 0);
+  }
+
+  /** Farbe, mit der die Bilder der Wände malgenommen werden. Zwei weiche Wellen je Sekunde, nie ein Blitz. */
+  walls(site: SiteId, cheer: number): Rgb {
+    const dark = ease(this.level);
+    const warm = Math.sin(Math.PI * Math.sqrt(this.warmMs / WARM_MS)) ** 2;
+    const wave = cheer * (0.5 - 0.5 * Math.cos(this.beat * PULSE_HZ * 2 * Math.PI));
+    const tint = PULSE[site][Math.floor(this.beat * PULSE_HZ) % 2];
+    return [0, 1, 2].map((i) => (1 + (DIM[i] - 1) * dark) * (1 + WARM[i] * warm + tint[i] * wave)) as Rgb;
+  }
+}

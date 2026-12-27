@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Handedness } from '../save/schema';
 import type { DartView } from '../three/dartFactory';
 import { GRIP_Z } from '../three/dartShape';
+import type { RoomLight } from '../three/room';
 import { ARM_RELEASE_MS, PICK_MS, armPose, gestureDone, holdsDart, type ArmGesture, type ArmPose, type ArmState } from './armPose';
 import grips from './grips.json';
 import type { FigureMaterials } from './materials';
@@ -39,6 +40,9 @@ export interface ReleasePose {
 export class FirstPersonArm {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(50, 1, 0.02, 5);
+  private readonly key = new THREE.DirectionalLight('#ffffff', 2.7);
+  private readonly rim = new THREE.DirectionalLight('#ffffff', 1);
+  private readonly fill = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.1);
   private readonly mirror = new THREE.Group();
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly rest = new Map<string, THREE.Vector3>();
@@ -55,11 +59,9 @@ export class FirstPersonArm {
   constructor(private readonly parts: ArmParts) {
     this.scene.add(this.mirror);
     this.mirror.add(parts.root);
-    const key = new THREE.DirectionalLight('#ffe9c9', 2.7);
-    key.position.set(0.5, 1.4, 0.6);
-    const rim = new THREE.DirectionalLight('#8db8ff', 1);
-    rim.position.set(-1, 0.4, -0.6);
-    this.scene.add(key, rim, new THREE.HemisphereLight('#fff1dc', '#3a3f55', 1.1));
+    this.key.position.set(0.5, 1.4, 0.6);
+    this.rim.position.set(-1, 0.4, -0.6);
+    this.scene.add(this.key, this.rim, this.fill);
 
     parts.root.updateMatrixWorld(true);
     parts.root.traverse((child) => {
@@ -87,6 +89,15 @@ export class FirstPersonArm {
     this.sign = hand === 'left' ? -1 : 1;
     this.mirror.scale.x = this.sign;
     this.solve();
+  }
+
+  /** Die Hand steht im selben Licht wie der Raum. */
+  setLight({ key, rim, rimPower, sky, ground }: RoomLight): void {
+    this.key.color.set(key);
+    this.rim.color.set(rim);
+    this.rim.intensity = 0.65 + rimPower / 2;
+    this.fill.color.set(sky);
+    this.fill.groundColor.set(ground);
   }
 
   setColours(palette: FigureSpec['palette']): void {

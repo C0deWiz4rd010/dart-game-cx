@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARD_MM, SOFT, STEEL, type BoardId, type Field, type PointMm } from '../rules/board';
 import type { ModeLights } from '../flow/modeEngine';
 import { lampsOf } from '../rules/lamps';
@@ -25,12 +24,16 @@ import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraF
 import { Rival } from './Rival';
 import { Confetti } from './Confetti';
 import { Programs, releaseMaps, uploadMaps } from './programs';
+import { roomLight, studioLight } from './reflections';
+import { RoomGlow } from './RoomGlow';
+import { StageLight } from './stageLight';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { WINNER_MS } from '../flow/turnShow';
 import { TargetMark } from './TargetMark';
+import { setRimColour } from '../characters/materials';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 
@@ -89,6 +92,11 @@ export class BoardScene {
   /** Fasern der Sisalscheibe. Sie leuchten nicht, sie fallen. */
   private readonly fibres = new ImpactParticles(FIBRES);
   private readonly marks = new BoardMarks();
+  private readonly glow = new RoomGlow();
+  /** Wird vom Ablauf gelenkt: dunkel vor der Entscheidung, warm danach. */
+  readonly stage = new StageLight();
+  private studio: THREE.WebGLRenderTarget | null = null;
+  private mirror: THREE.WebGLRenderTarget | null = null;
   /** Requisiten der Übungen. */
   readonly drill = new DrillProps();
   private readonly layer = new DartLayer(this.scene, this.darts, this.marks);
@@ -171,6 +179,7 @@ export class BoardScene {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       // Modelle und Bilder lädt Three.js selbst neu hoch, nur das berechnete Umgebungslicht ist weg.
       this.lightUp();
+      if (this.room) this.mirrorRoom(this.room, this.shownRoom ?? 'kneipe');
       this.warmUp();
       this.clearPortrait();
       this.layout();
@@ -183,7 +192,7 @@ export class BoardScene {
     key.target.position.set(0, BULL_WORLD.y, 0);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.glow.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -247,11 +256,24 @@ export class BoardScene {
     this.room = room;
     this.shownRoom = id;
     this.scene.add(room.group);
-    const { key, rim, rimPower } = ROOM_LIGHT[id ?? 'kneipe'];
+    const light = ROOM_LIGHT[id ?? 'kneipe'];
+    const { key, rim, rimPower } = light;
+    this.mirrorRoom(room, id ?? 'kneipe');
+    this.glow.setSite(id && id === siteOf(id) ? siteOf(id) : null);
+    this.arm?.setLight(light);
+    setRimColour(rim);
     this.keyLight.color.set(key);
     this.rimLight.color.set(rim);
     this.rimLight.intensity = rimPower;
     this.render();
+  }
+
+  /** Dart und Draht spiegeln den Raum, in dem sie hängen. */
+  private mirrorRoom(room: Room, id: RoomId): void {
+    this.mirror?.dispose();
+    this.mirror = roomLight(this.renderer, room, ROOM_LIGHT[id]);
+    this.darts.setReflection(this.mirror.texture);
+    this.board.setReflection(this.mirror.texture);
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
@@ -305,8 +327,12 @@ export class BoardScene {
 
   private moveCrowd(dtMs: number): void {
     // Bei wenig Bewegung stehen Lampen und Bildschirme still, auch wenn mitten im Jubel umgeschaltet wurde.
-    if (this.options.reducedMotion) this.room?.animate(0, 0);
-    else this.room?.animate(dtMs, this.cheerLevel * Math.min(1, this.cheerMs / 900));
+    const { reducedMotion, quality } = this.options;
+    const cheer = reducedMotion ? 0 : this.cheerLevel * Math.min(1, this.cheerMs / 900);
+    this.room?.animate(reducedMotion ? 0 : dtMs, cheer);
+    this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
+    this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe'), cheer));
+    this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
     if (this.cheerMs <= 0) return;
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
     const t = (CHEER_MS - this.cheerMs) / 1000;
@@ -318,13 +344,11 @@ export class BoardScene {
 
   /** Spiegelungen auf Metall und Haut. */
   private lightUp(): void {
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    this.studio?.dispose();
+    this.studio = studioLight(this.renderer);
+    this.scene.environment = this.studio.texture;
     this.scene.environmentIntensity = 0.45;
     if (this.arm) this.arm.scene.environment = this.scene.environment;
-    room.dispose();
-    pmrem.dispose();
   }
 
   private get arm(): FirstPersonArm | null {
@@ -350,6 +374,7 @@ export class BoardScene {
     before?.hide();
     next.scene.environment = this.scene.environment;
     next.scene.environmentIntensity = 0.6;
+    next.setLight(ROOM_LIGHT[this.shownRoom ?? 'kneipe']);
     this.layout();
     this.renderer.compile(next.scene, next.camera);
     if (this.held) next.pick(this.darts.acquire(this.held, 'hand'));

@@ -109,6 +109,7 @@ import { ArcadeShow } from '../ui/hud/arcadeShow';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
+import { tensionOf } from './flow/drama';
 import { PULL_GAP_MS } from './three/dartMotion';
 import { boardToWorld } from './three/units';
 import { ASSISTS, type Assist, type AssistId } from './throw/assist';
@@ -1111,6 +1112,7 @@ export class GameApp {
     this.scene.setConfetti(false);
     this.scene.clearBoard();
     this.scene.smoothBoard();
+    this.scene.stage.reset();
     this.legOver = false;
     this.scene.drill.set(null);
   }
@@ -1539,6 +1541,8 @@ export class GameApp {
     const { hud } = this.ui;
     this.pace(null);
     this.setMood();
+    if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
+    if (state.phase === 'unitEnd' || state.phase === 'result') this.scene.stage.glow();
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
     // Während der eigene Dart fliegt, darf man schon weiterzielen.
     if (bot || !['aiming', 'flight', 'landed'].includes(state.phase)) this.input.cancel(true);
@@ -2102,6 +2106,7 @@ export class GameApp {
       this.clock.after(650, () => this.audio.play('arcadeTurn', { gain: 0.35 * level, rate: 0.8, pan: -0.8 }));
       this.clock.after(1150, () => this.audio.play('arcadeTurn', { gain: 0.3 * level, rate: 1.25, pan: 0.8 }));
     }
+    if (this.venue === 'kneipe') this.scene.cheer(level);
     if (this.venue !== 'halle') return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));

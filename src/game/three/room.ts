@@ -3,24 +3,37 @@ import type { SiteId } from '../bar/sites';
 import { ArcadeScreens } from './arcadeScreens';
 import { mapScale } from '../systems/responsive';
 import { loadGltf, loadTexture, shrink } from './assets';
+import type { Rgb } from './stageLight';
 import { OCHE_Z } from './units';
 
 const TIMEOUT_MS = 10000;
-const GLOW_HZ = 1.6;
 /** Mit `-bar` heißen die begehbaren Fassungen. */
 export type RoomId = SiteId | `${SiteId}-bar`;
 
 /** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in den begehbaren Räumen dazu die ganze Scheibenseite. */
 const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'] };
 
-/** Licht auf Figuren und Darts, passend zum gebackenen Licht des Raums. */
-export const ROOM_LIGHT: Record<RoomId, { key: string; rim: string; rimPower: number }> = {
-  kneipe: { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
-  'kneipe-bar': { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7 },
-  halle: { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2 },
-  'halle-bar': { key: '#fff1de', rim: '#8f6bff', rimPower: 1.6 },
-  spielhalle: { key: '#ffe3f4', rim: '#38d6ff', rimPower: 2.2 },
-  'spielhalle-bar': { key: '#ffe3f4', rim: '#38d6ff', rimPower: 1.4 }
+export interface RoomLight {
+  key: string;
+  rim: string;
+  rimPower: number;
+  /** Aufhellung der Schatten von oben und unten, für die eigene Hand. */
+  sky: string;
+  ground: string;
+}
+
+const PUB: RoomLight = { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7, sky: '#fff1dc', ground: '#3a3f55' };
+const HALL: RoomLight = { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2, sky: '#efe6ff', ground: '#3d2f70' };
+const ARCADE: RoomLight = { key: '#ffe3f4', rim: '#38d6ff', rimPower: 2.2, sky: '#ffe0f2', ground: '#23407a' };
+
+/** Licht auf Figuren, Hand und Darts, passend zum gebackenen Licht des Raums. */
+export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
+  kneipe: PUB,
+  'kneipe-bar': PUB,
+  halle: HALL,
+  'halle-bar': { ...HALL, rimPower: 1.6 },
+  spielhalle: ARCADE,
+  'spielhalle-bar': { ...ARCADE, rimPower: 1.4 }
 };
 
 export interface Room {
@@ -28,8 +41,10 @@ export interface Room {
   readonly isFallback: boolean;
   /** Das Publikum in drei Gruppen, die einzeln hüpfen. In der Kneipe ist es leer. */
   readonly crowd: readonly THREE.Object3D[];
-  /** In der Spielhalle flimmern die Bildschirme. `cheer` 0..1 lässt die ganze Halle aufleuchten. */
+  /** In der Spielhalle flimmern die Bildschirme, `cheer` 0..1. */
   animate(dtMs: number, cheer: number): void;
+  /** Nimmt die gebackenen Bilder mit dieser Farbe mal. */
+  paint(colour: Rgb): void;
   dispose(): void;
 }
 
@@ -55,7 +70,13 @@ const createFallbackRoom = (): Room => {
   const floor = panel(9, 6.6, '#1c120b', '#120c08');
   floor.position.set(0, 0, 3.2);
   floor.rotation.x = -Math.PI / 2;
-  return { group, isFallback: true, crowd: [], animate: () => undefined, dispose: () => disposeGroup(group) };
+  return { group, isFallback: true, crowd: [], animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
+};
+
+/** Färbt alle Bilder einer Gruppe. Leuchtende Bildschirme bleiben, wie sie sind. */
+const painter = (group: THREE.Group, except?: THREE.Object3D): Room['paint'] => {
+  const materials = new Set(group.children.flatMap((child) => (child instanceof THREE.Mesh && child !== except ? [child.material as THREE.MeshBasicMaterial] : [])));
+  return ([r, g, b]) => materials.forEach(({ color }) => color.setRGB(r, g, b));
 };
 
 const disposeGroup = (group: THREE.Group): void => {
@@ -130,16 +151,5 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
   const face = arcade ? gltf.scene.getObjectByName('schirme') : undefined;
   if (face) group.add(face);
   const screens = await ArcadeScreens.load(face, TIMEOUT_MS);
-  const walls = arcade ? group.children.flatMap((child) => (child instanceof THREE.Mesh && child !== face ? [child.material as THREE.MeshBasicMaterial] : [])) : [];
-  let beat = 0;
-  const animate = (dtMs: number, cheer: number): void => {
-    screens?.update(dtMs, cheer);
-    if (cheer <= 0 && beat === 0) return;
-    // Zwei weiche Wellen je Sekunde, nie ein Blitz. Rosa und Türkis wechseln sich ab.
-    beat = cheer > 0 ? beat + dtMs / 1000 : 0;
-    const wave = cheer * (0.5 - 0.5 * Math.cos(beat * GLOW_HZ * 2 * Math.PI));
-    const pink = Math.floor(beat * GLOW_HZ) % 2 === 0;
-    for (const { color } of walls) color.setRGB(1 + wave * (pink ? 0.75 : 0.2), 1 + wave * (pink ? 0.2 : 0.6), 1 + wave * 0.6);
-  };
-  return { group, isFallback: false, crowd, animate, dispose: () => disposeGroup(group) };
+  return { group, isFallback: false, crowd, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face), dispose: () => disposeGroup(group) };
 };

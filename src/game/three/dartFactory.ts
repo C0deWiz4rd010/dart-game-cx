@@ -4,6 +4,7 @@ import type { DartSet } from '../darts/catalogue';
 import { lookKey, type DressedSet } from '../rpg/gear';
 import { bodyU, dartForm, type DartForm } from '../darts/form';
 import { loadTexture } from './assets';
+import { MIRROR } from './boardFactory';
 import { FLIGHT_LENGTH, FLIGHT_WIDTH, GRIP_Z } from './dartShape';
 import { refined } from './dartFinish';
 
@@ -126,11 +127,23 @@ const loadPictures = async (id: string): Promise<Pictures> => {
 export class DartModelCache {
   /** Am Automaten bekommen alle Darts eine Kunststoffspitze. */
   soft = false;
+  private reflection: THREE.Texture | null = null;
   private readonly entries = new Map<string, CacheEntry>();
   private readonly pictures = new Map<string, Promise<Pictures>>();
 
   get size(): number {
     return this.entries.size;
+  }
+
+  /** Metall und Kunststoff spiegeln diesen Raum. */
+  setReflection(map: THREE.Texture): void {
+    this.reflection = map;
+    this.entries.forEach((entry) => this.mirror(entry));
+  }
+
+  private mirror({ body, flight }: CacheEntry): void {
+    body.envMap = flight.envMap = this.reflection;
+    body.envMapIntensity = flight.envMapIntensity = MIRROR;
   }
 
   /** Hand und Scheibe liegen in verschiedenen Szenen. Teilten sie ein Material, wechselte es in jedem Bild das Programm. */
@@ -174,6 +187,7 @@ export class DartModelCache {
       ready: Promise.resolve(),
       own: null
     };
+    if (this.reflection) this.mirror(entry);
     if (typeof document !== 'undefined') entry.ready = this.paint(entry);
     return entry;
   }

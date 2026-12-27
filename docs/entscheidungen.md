@@ -326,3 +326,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5C | Nachzittern nach Gewicht, Pendeln im Flug nach Flugruhe. Der Trefferpunkt ändert sich nie | Die Werte der Sets sollen zu sehen sein, ohne die Regeln anzufassen | `three/DartLayer.ts` | Leichtes gegen schweres Set |
 | 5D | Einstiche bleiben bis zum nächsten Leg, höchstens 180, nur auf der Sisalscheibe | Am Automaten steckt der Dart in Löchern, die es schon gibt | `three/BoardMarks.ts` | – |
 | 5D | Beim Ziehen wartet der nächste Wurf nicht | Das Tempo soll gleich bleiben | `DartLayer.pull` | – |
+| 5E | Abgedunkelt wird nur, wenn die laufende Aufnahme das ganze Match beenden kann. Beim Zielen hält das Licht still | Sonst wäre es ständig dunkel und verlöre die Wirkung | `flow/drama.ts`, `three/stageLight.ts` | Kommt Spannung auf, oder ist es zu dunkel? |
+| 5E | Dart und Draht spiegeln den echten Raum, die Felder der Scheibe nicht | Die Farben der Felder müssen überall gleich lesbar sein | `three/reflections.ts` | – |
+| 5E | Spiegelbilder in 128 statt 256 Punkten, dafür zwei | Zusammen 3 statt 6 MB Bildspeicher, kein Unterschied zu sehen | `three/reflections.ts` | – |
+| 5E | Auf Haut ist die helle Gegenlichtkante viel schwächer | Sie zeichnete jeden Lidrand als weißen Ring nach | `characters/materials.ts` | – |

@@ -10,11 +10,16 @@ import {
 } from './boardGeometry';
 import { BULL_WORLD } from './units';
 
+/** Stärke der Spiegelung auf Dart und Draht. */
+export const MIRROR = 0.6;
+
 export interface BoardView {
   readonly group: THREE.Group;
   /** Erfüllt, sobald die Blender-Details geladen sind oder feststeht, dass es sie nicht gibt. */
   readonly ready: Promise<void>;
   setPalette(palette: BoardPalette): void;
+  /** Spiegelbild für Drähte und Zahlen. Die Felder bleiben matt und unverändert. */
+  setReflection(map: THREE.Texture): void;
   dispose(): void;
 }
 
@@ -75,6 +80,10 @@ export const createBoard = (palette: BoardPalette = PALETTES.classic): BoardView
   return {
     group,
     ready: upgrade(),
+    setReflection(map) {
+      wireMaterial.envMap = map;
+      wireMaterial.envMapIntensity = MIRROR;
+    },
     setPalette(next) {
       face.geometry.dispose();
       face.geometry = buildFaceGeometry(next).geometry;
