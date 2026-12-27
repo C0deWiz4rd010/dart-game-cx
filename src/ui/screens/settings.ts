@@ -40,6 +40,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
         toggleField(pressureDe.option, settings.pressure !== false, (value) => app.change((save) => void (value ? delete save.settings.pressure : (save.settings.pressure = false)))),
+        selectField(t.finish, t.finishes, settings.finish ?? 'all', (value) => app.change((save) => void (value === 'all' ? delete save.settings.finish : (save.settings.finish = value as 'next' | 'off')))),
         h('h2', {}, t.looking),
         rangeField(t.lookSpeed, { min: 0.5, max: 2, step: 0.1 }, settings.lookSpeed ?? 1, set('lookSpeed')),
         toggleField(t.flipX, settings.flipX === true, set('flipX')),

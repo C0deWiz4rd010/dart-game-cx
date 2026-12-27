@@ -22,6 +22,9 @@ export interface Field {
 
 export const SEGMENTS: readonly number[] = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
+/** Dunkel wie die 20, sonst hell wie die 1. */
+export const isDarkSegment = (segment: number | null): boolean => SEGMENTS.indexOf(segment ?? 0) % 2 === 0;
+
 /** `steel` ist die Sisalscheibe der Kneipe, `soft` die Lochscheibe des Automaten. */
 export type BoardId = 'steel' | 'soft';
 

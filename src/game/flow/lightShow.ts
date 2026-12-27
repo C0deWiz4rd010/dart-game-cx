@@ -113,6 +113,16 @@ export class LightDesk {
     return tint === 'danger' ? this.tint(RED) : this.colourblind ? BLUE : GREEN;
   }
 
+  /** Rest des Wegs beim Checkout. */
+  get laterColour(): Rgb {
+    return scale(GOLD, 0.75);
+  }
+
+  /** Andere Felder, mit denen es genauso schnell geht. */
+  get alsoColour(): Rgb {
+    return scale(this.colourblind ? BLUE : GREEN, 0.5);
+  }
+
   private tint(colour: Rgb): Rgb {
     return this.colourblind && colour === RED ? ORANGE : colour;
   }

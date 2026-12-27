@@ -20,12 +20,17 @@ export const restOf = (state: MatchState, seat: number): { rest: number; out: Ou
 
 export const dartsLeft = (state: MatchState): number => DARTS_PER_VISIT - state.visitDarts.length;
 
+/** Bester Weg auf null mit den Darts dieser Aufnahme, sonst `null`. */
+export const planRoute = (state: MatchState): readonly FieldId[] | null => {
+  const open = state.playoff ? null : restOf(state, state.seat);
+  return open && (bestRoute(open.rest, dartsLeft(state), open.out)?.darts ?? null);
+};
+
 /** Feld, das der Hinweis über der Scheibe als nächstes nennt. `null`, wenn dort gerade keines steht. */
 export const planField = (state: MatchState): FieldId | null => {
   const open = state.playoff ? null : restOf(state, state.seat);
   if (!open) return null;
-  const left = dartsLeft(state);
-  const route = bestRoute(open.rest, left, open.out);
-  if (route) return route.darts[0];
-  return left === 1 && state.format.mode === 'x01' ? setupTarget(open.rest, open.out) : null;
+  const route = planRoute(state);
+  if (route) return route[0];
+  return dartsLeft(state) === 1 && state.format.mode === 'x01' ? setupTarget(open.rest, open.out) : null;
 };

@@ -48,20 +48,24 @@ const aimCost = (field: Field, finishes: boolean): number => {
   }
 };
 
+/** Was es kostet, mit diesem Feld anzufangen, und wie es danach weitergeht. `null`, wenn es so nicht reicht. */
+const opening = (field: Field, rest: number, dartsLeft: number, out: OutRule): CheckoutRoute | null => {
+  const after = rest - field.score;
+  const finishes = after === 0 && closesLeg({ fieldId: field.id, isDouble: field.isDouble }, out);
+  const next = finishes ? null : bestRoute(after, dartsLeft - 1, out);
+  if (!finishes && !next) return null;
+  const single = field.ring === 'single' || field.ring === 'outerBull' ? null : fieldById(`S${field.segment}`);
+  const risk = single && !canFinish(rest - single.score, dartsLeft - 1, out) ? NO_FALLBACK_COST : 0;
+  return { darts: [field.id, ...(next?.darts ?? [])], cost: DART_COST + aimCost(field, finishes) + (next?.cost ?? 0) + risk };
+};
+
 const routes = new Map<string, CheckoutRoute | null>();
 
 const search = (rest: number, dartsLeft: number, out: OutRule): CheckoutRoute | null => {
   let best: CheckoutRoute | null = null;
   for (const field of TARGETS) {
-    const after = rest - field.score;
-    const finishes = after === 0 && closesLeg({ fieldId: field.id, isDouble: field.isDouble }, out);
-    const next = finishes ? null : bestRoute(after, dartsLeft - 1, out);
-    if (!finishes && !next) continue;
-
-    let cost = DART_COST + aimCost(field, finishes) + (next?.cost ?? 0);
-    const single = field.ring === 'single' || field.ring === 'outerBull' ? null : fieldById(`S${field.segment}`);
-    if (single && !canFinish(rest - single.score, dartsLeft - 1, out)) cost += NO_FALLBACK_COST;
-    if (!best || cost < best.cost) best = { darts: [field.id, ...(next?.darts ?? [])], cost };
+    const route = opening(field, rest, dartsLeft, out);
+    if (route && (!best || route.cost < best.cost)) best = route;
   }
   return best;
 };
@@ -76,6 +80,15 @@ export const bestRoute = (rest: number, dartsLeft: number, out: OutRule): Checko
     routes.set(key, route);
   }
   return route;
+};
+
+/** Alle Felder, mit denen es genauso schnell geht wie auf dem besten Weg, die bequemsten zuerst. */
+export const openings = (rest: number, dartsLeft: number, out: OutRule): FieldId[] => {
+  const best = bestRoute(rest, dartsLeft, out);
+  if (!best) return [];
+  return TARGETS.flatMap((field) => opening(field, rest, best.darts.length, out) ?? [])
+    .sort((a, b) => a.cost - b.cost)
+    .map(({ darts }) => darts[0]);
 };
 
 export const canFinish = (rest: number, dartsLeft: number, out: OutRule): boolean => bestRoute(rest, dartsLeft, out) !== null;

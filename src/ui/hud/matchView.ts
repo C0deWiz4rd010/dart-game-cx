@@ -5,21 +5,22 @@ import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { trainingDe } from '../texts/training.de';
 import { arcadeGain, arcadeLoss, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
-import { countsPoints, dartText, dartsLeft, modeInfo, restOf, sideNote, sideScore, tallyOf } from './modeView';
-import { DARTS_PER_VISIT, type OutRule } from '../../game/rules/x01';
+import type { PlaqueModel } from './plaque';
+import { countsPoints, dartText, dartsLeft, modeInfo, modeRound, restOf, sideNote, sideScore, tallyOf } from './modeView';
+import { DARTS_PER_VISIT, type OutRule, type ScoredDart } from '../../game/rules/x01';
 import type { FlowEffect, MatchState, Playoff, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
 import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
 import { threeDartAverage } from '../../game/rules/average';
-import { fieldById, type Field, type FieldId } from '../../game/rules/board';
-import { planField } from '../../game/flow/rest';
+import { fieldById, isDarkSegment, type Field, type FieldId } from '../../game/rules/board';
+import { planField, planRoute } from '../../game/flow/rest';
 import { styleAt } from '../../game/flow/spark';
 import { fitsStyle } from '../../game/rpg/style';
 import { styleDe } from '../texts/style.de';
 import type { SparkModel } from './sparkButton';
-import { bestRoute, setupTarget } from '../../game/rules/checkout';
+import { setupTarget } from '../../game/rules/checkout';
 import { de, fieldName } from '../strings.de';
 import type { Settled } from '../../game/throw/settleLanding';
 import type { Message } from './messageQueue';
@@ -36,21 +37,35 @@ export interface HudSide {
   rank: string;
 }
 
+/** Ein geworfener Dart in der Leiste. */
+export interface HudDart {
+  text: string;
+  /** Bestimmt Farbe und Zeichen des Schilds. */
+  kind: 'single' | 'double' | 'triple' | 'outerBull' | 'bull' | 'miss' | 'bounce';
+  /** Dunkles Segment wie die 20, sonst hell wie die 1. */
+  dark: boolean;
+  /** Was er gebracht hat, leer in Modi ohne Punkte. */
+  points: string;
+}
+
 export interface HudModel {
+  plaque: PlaqueModel;
   /** Am Automaten zeigt die Punktanzeige über der Scheibe dasselbe noch einmal groß. */
   edart: boolean;
   sides: HudSide[];
   active: Seat;
   /** Ab zwei Legs zum Sieg zeigt die Leiste gewonnene Legs an. */
   unitsToWin: number;
-  title: string;
-  info: string;
-  darts: string[];
+  darts: HudDart[];
   /** So viele Darts hat eine Aufnahme. */
   slots: number;
   sum: string;
   /** Vorschlag für den nächsten eigenen Dart, z. B. `T20 T20 Bull`. */
   tip: string;
+  /** Derselbe Vorschlag als Felder, leer ohne Weg auf null. */
+  route: readonly FieldId[];
+  /** Diese Aufnahme zählt nicht. */
+  bust: boolean;
   /** Hinweis für Vorleseprogramme, `null` heißt wie `tip`. */
   spoken: string | null;
   /** Knopf zum Sichern, leer ohne etwas im Topf. */
@@ -73,16 +88,33 @@ const isHumanTurn = (state: MatchState): boolean => state.seats[state.seat].kind
 const visitOver = (state: MatchState): boolean =>
   ['visitEnd', 'unitEnd', 'result', 'aborted'].includes(state.phase) || (state.outcome?.visitOver ?? false);
 
+/** Der Mensch am Zug könnte jetzt an ein Finish denken. */
+const mayFinish = (state: MatchState): boolean =>
+  isHumanTurn(state) && !visitOver(state) && !state.playoff && !(state.format.mode === 'x01' && isShut(state.mode as X01State, state.seat));
+
+const finishRoute = (state: MatchState): readonly FieldId[] => (mayFinish(state) && planRoute(state)) || [];
+
 export const finishTip = (state: MatchState): string => {
   const aim = restOf(state, state.seat);
-  if (!aim || !isHumanTurn(state) || visitOver(state) || state.playoff || (state.format.mode === 'x01' && isShut(state.mode as X01State, state.seat))) return '';
+  if (!aim || !mayFinish(state)) return '';
   const left = dartsLeft(state);
-  const route = bestRoute(aim.rest, left, aim.out);
-  if (route) return route.darts.map(shortField).join('  ');
+  const route = finishRoute(state);
+  if (route.length > 0) return route.map(shortField).join('  ');
   // Mit dem letzten Dart lässt sich noch ein bequemes Finish stellen.
   // Im Finish-Training gibt es keine nächste Aufnahme, dort hilft Stellen nichts.
   const setup = left === 1 && state.format.mode === 'x01' ? setupTarget(aim.rest, aim.out) : null;
   return setup ? de.hud.setup(shortField(setup)) : '';
+};
+
+const hudDart = ({ fieldId, bounced, points }: ScoredDart, state: MatchState): HudDart => {
+  const { ring, segment } = fieldById(fieldId);
+  const scored = !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish');
+  return {
+    text: bounced ? de.hud.bounced : shortField(fieldId),
+    kind: bounced ? 'bounce' : ring,
+    dark: isDarkSegment(segment),
+    points: scored && !bounced && points > 0 ? String(points) : ''
+  };
 };
 
 /** Im Stechen: Millimeter bis zur Mitte, `?` vor dem Wurf, `–` für alle, die nicht mehr mitmachen. */
@@ -118,6 +150,17 @@ export const matchTitle = ({ format }: Pick<MatchState, 'format'>): string => {
   return `${format.board === 'soft' ? 'E-' : ''}${format.start} · ${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[format.out ?? 'double']}`;
 };
 
+const plaqueOf = (state: MatchState): PlaqueModel => {
+  const { format, unitsWon, unitsToWin, playoff } = state;
+  const { mode } = format;
+  const base = { mode, soft: format.board === 'soft', info: infoOf(state), out: null, legs: null, round: null, tag: '' };
+  if (playoff) return { ...base, mode: 'finish', name: de.hud.playoff };
+  const legs = unitsToWin > 1 ? { won: [...unitsWon], toWin: unitsToWin } : null;
+  if (mode !== 'x01') return { ...base, legs, name: matchTitle(state), round: modeRound(state) };
+  const out = format.out ?? 'double';
+  return { ...base, legs, out, name: String(format.start), tag: `${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[out]}` };
+};
+
 /** Der Knopf bleibt auch stehen, während andere werfen. */
 const sparkOf = ({ spark, seats, seat, phase, playoff }: MatchState): SparkModel | null => {
   const at = seats.findIndex(({ gear }) => gear?.style);
@@ -151,11 +194,12 @@ export const hudModel = (state: MatchState): HudModel => ({
   }),
   active: state.seat,
   unitsToWin: state.unitsToWin,
-  title: state.playoff ? de.hud.playoff : matchTitle(state),
-  info: infoOf(state),
+  plaque: plaqueOf(state),
   slots: state.playoff ? 1 : DARTS_PER_VISIT,
-  darts: state.visitDarts.map((dart) => (dart.bounced ? de.hud.bounced : shortField(dart.fieldId))),
+  darts: state.visitDarts.map((dart) => hudDart(dart, state)),
+  bust: state.outcome?.verdict.kind === 'bust',
   sum: state.visitDarts.length > 0 && !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
+  route: finishRoute(state),
   tip: finishTip(state) || arcadeTip(state),
   spoken: arcadeSpeech(state),
   bank: bankLabel(state),

@@ -8,7 +8,7 @@ import { boardOf, type BoardSpec } from '../rules/board';
 import { isFinishDart } from '../rules/checkout';
 import { applyDart, beginVisit, type ScoredDart } from '../rules/x01';
 import { defaultSave, type LegLog, type LifetimeStats } from '../save/schema';
-import { TRAIT_EFFECT } from '../rpg/gear';
+import { TRAIT_EFFECT, type Gear } from '../rpg/gear';
 import type { SettledThrow } from '../throw/settleLanding';
 import { goalById } from './dailyGoal';
 
@@ -46,6 +46,8 @@ export interface Recorder extends RecorderSetup {
   board: BoardSpec;
   /** Format für das beste Leg des Dart-Sets, `null` ohne Bestwert. */
   bestKey: string | null;
+  /** In diesem Leg wurden die Pfeile gewechselt. */
+  mixed?: true;
   /** Eine eigene Aufnahme oder ein Leg ist zu Ende und noch nicht gebucht. */
   closed: boolean;
   /** Vorlage für jedes Leg dieses Matches. */
@@ -122,7 +124,8 @@ const closeVisit = (rec: Recorder, points: number): Recorder => {
 };
 
 const closeLeg = (rec: Recorder, won: boolean): Recorder => {
-  const closed = { ...rec, closed: true, leg: { darts: 0, points: 0 } };
+  const { mixed: _mixed, ...pure } = rec;
+  const closed: Recorder = { ...pure, closed: true, leg: { darts: 0, points: 0 } };
   if (rec.mode !== 'x01') return closed;
   const { stats, legs } = rec.tally;
   return {
@@ -144,7 +147,7 @@ const apply = (rec: Recorder, effect: FlowEffect): Recorder => {
     case 'visitClosed':
       return effect.seat === rec.seat ? closeVisit(withSet(rec, addVisit(set, effect.score)), effect.score) : rec;
     case 'unitWon':
-      return effect.seat === rec.seat ? closeLeg(withSet(rec, addLeg(set, effect.darts, effect.unfinished ? null : rec.bestKey)), true) : closeLeg(rec, false);
+      return effect.seat === rec.seat ? closeLeg(withSet(rec, addLeg(set, effect.darts, effect.unfinished || rec.mixed ? null : rec.bestKey)), true) : closeLeg(rec, false);
     case 'matchWon':
       return effect.seat === rec.seat && (rec.duel || rec.mode !== 'x01') ? countMode(rec, { played: 0, won: 1 }) : rec;
     case 'phase':
@@ -180,6 +183,15 @@ export const record = (rec: Recorder, raw: FlowEffect): Recorder => {
 export const isDue = (rec: Recorder, effect: FlowEffect): boolean =>
   effect.t === 'phase' && (rec.closed || effect.phase === 'result' || effect.phase === 'aborted');
 
+const luckOf = (gear: Gear | undefined, { seats }: MatchState, own: Seat): number =>
+  gear?.trait === 'gluecksbringer' && seats.some(({ rivalId }, i) => i !== own && rivalId !== null) ? TRAIT_EFFECT.gluecksbringer.coins[gear.traitUp ? 1 : 0] : 0;
+
+/** Ab jetzt zählt alles für ein anderes Set. Ein Leg mit zwei Sets ist für keines eine Bestmarke. */
+export const withDarts = (rec: Recorder, state: MatchState): Recorder => {
+  const { gear } = state.seats[rec.seat];
+  return { ...rec, setId: gear?.set ?? null, luck: luckOf(gear, state, rec.seat), ...(rec.leg.darts > 0 && { mixed: true as const }) };
+};
+
 /**
  * Beginnt bei jedem Match und nach dem Weiterspielen eines gespeicherten. `null`, wenn der Besitzer nicht mitspielt.
  * Gebucht wird nach jeder Aufnahme, deshalb fehlen nach einem Neustart nur die Darts der offenen. Sie werden hier nachgeholt,
@@ -199,7 +211,7 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
     ...setup,
     seat: own,
     setId: gear?.set ?? null,
-    luck: gear?.trait === 'gluecksbringer' && others.some(({ rivalId }) => rivalId !== null) ? TRAIT_EFFECT.gluecksbringer.coins[gear.traitUp ? 1 : 0] : 0,
+    luck: luckOf(gear, state, own),
     mode: state.format.mode,
     duel: others.length > 0,
     board: boardOf(state.format),

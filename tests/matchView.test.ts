@@ -89,7 +89,7 @@ describe('Match-Anzeige', () => {
 
   it('nennt in der Challenge Ziel, Zeit und Darts', () => {
     const match = play(CHALLENGE_FORMAT);
-    expect(hudModel(match.state).info).toMatch(/ · 45 s · 9 Darts$/);
+    expect(hudModel(match.state).plaque.info).toMatch(/ · 45 s · 9 Darts$/);
   });
 });
 
@@ -132,7 +132,7 @@ describe('Anzeige der übrigen Modi', () => {
   it('zeigt im Finish-Training Aufgabe, Weg und Ergebnis', () => {
     const match = play(FINISH_FORMAT);
     const { visit } = match.state.mode as FinishState;
-    expect(hudModel(match.state)).toMatchObject({ info: 'Finish 1 von 10', tip: `D${visit.rest / 2}` });
+    expect(hudModel(match.state)).toMatchObject({ plaque: { info: 'Finish 1 von 10', round: { at: 1, of: 10 } }, tip: `D${visit.rest / 2}` });
     expect(hudModel(match.state).sides[0].score).toBe(String(visit.rest));
     match.throwAt(`D${visit.rest / 2}` as FieldId);
     expect(match.messages).toContain('legWin: Geschafft! / mit 1 Dart');

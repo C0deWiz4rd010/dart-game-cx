@@ -136,6 +136,8 @@ export type FlowEvent =
   | { t: 'spark' }
   /** Einmal je Aufnahme durchatmen. */
   | { t: 'breathe' }
+  /** Andere Pfeile, nur zwischen zwei eigenen Aufnahmen. */
+  | { t: 'gear'; seat: Seat; gear: Gear }
   | { t: 'landed'; throwId: number }
   | { t: 'pause' }
   | { t: 'resume' }
@@ -481,6 +483,12 @@ const abort = (state: MatchState, deps: FlowDeps): FlowStep => {
   return step.state.phase === 'result' ? step : enter(step.state, 'aborted', step.effects.filter((effect) => effect.t !== 'phase'));
 };
 
+/** Pfeile wechseln darf ein Mensch jederzeit, nur nicht mitten in der eigenen Aufnahme. */
+export const mayChangeDarts = (state: MatchState, seat: Seat): boolean => {
+  const { kind, trial } = state.seats[seat];
+  return kind === 'human' && !trial && !(state.seat === seat && (state.visitDarts.length > 0 || state.pending !== null || state.holding)) && !['result', 'aborted'].includes(state.phase);
+};
+
 /** Ereignisse, die nicht zur Phase passen, liefern denselben Zustand zurück. */
 export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowStep => {
   const ignored: FlowStep = { state, effects: [] };
@@ -509,6 +517,8 @@ export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowSt
       return phase === 'aiming' && !state.holding && state.spark && styleAt(state) ? { state: { ...state, spark: toggleSpark(state.spark) }, effects: [] } : ignored;
     case 'breathe':
       return phase === 'aiming' && !state.holding && state.pulse && !state.pulse.breathed ? { state: { ...state, pulse: withBreath(state.pulse, state.seat) }, effects: [] } : ignored;
+    case 'gear':
+      return mayChangeDarts(state, ev.seat) ? { state: { ...state, seats: state.seats.map((entry, i) => (i === ev.seat ? { ...entry, gear: ev.gear } : entry)) }, effects: [] } : ignored;
     case 'landed':
       return phase === 'flight' && ev.throwId === state.throwId ? land(state, deps) : ignored;
     case 'pause':

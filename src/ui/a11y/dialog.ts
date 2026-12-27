@@ -5,16 +5,17 @@ export interface DialogAction<T> {
 }
 
 /** Nativer Dialog: Der Browser hält den Fokus darin und Escape wählt `cancelValue`. */
-export const openDialog = <T>(o: { title: string; text: string; body?: readonly HTMLElement[]; actions: DialogAction<T>[]; cancelValue: T }): Promise<T> =>
+export const openDialog = <T>(o: { title: string; text: string; body?: readonly HTMLElement[]; actions: DialogAction<T>[]; cancelValue: T; kind?: string }): Promise<T> =>
   new Promise((resolve) => {
     const opener = document.activeElement;
     const dialog = document.createElement('dialog');
-    dialog.className = 'dialog';
+    dialog.className = o.kind ? `dialog dialog--${o.kind}` : 'dialog';
     const title = document.createElement('h2');
     title.id = 'dialog-title';
     title.textContent = o.title;
     const text = document.createElement('p');
     text.textContent = o.text;
+    text.hidden = o.text === '';
     const row = document.createElement('div');
     row.className = 'dialog__actions';
     let result = o.cancelValue;

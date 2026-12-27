@@ -183,11 +183,6 @@
     gap: 0.25rem;
     padding: 0 0.5rem;
   }
-
-  .hud:not(.hud--crew) .bar:not(.bar--solo) .bar__title {
-    font-size: clamp(0.76rem, 3.4vw, 0.92rem);
-    text-wrap: balance;
-  }
 }
 
 @media (orientation: portrait) and (max-width: 359px) {

@@ -3,11 +3,14 @@ import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
 import { BreathButton } from './breathButton';
 import { Photo } from './photo';
+import { Plaque } from './plaque';
 import { PulseRing } from './pulseRing';
 import { SparkButton } from './sparkButton';
+import { Strip } from './strip';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
+import { playerCardDe } from '../texts/playerCard.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
@@ -47,6 +50,9 @@ export interface CoachContent {
 
 export interface HistoryEntry {
   name: string;
+  seat: number;
+  /** Punkte der Aufnahme, `null` in Modi ohne. */
+  points: number | null;
   score: string;
   rest: string;
   /** Starke Aufnahme, in Gold angeschrieben. */
@@ -62,6 +68,7 @@ interface SideView {
   score: HTMLElement;
   note: HTMLElement;
   units: HTMLElement;
+  open: HTMLButtonElement;
 }
 
 /** So lange nach dem Wechsel zählt ein Tipp noch nicht als Vorspulen. */
@@ -69,15 +76,13 @@ const SKIP_AFTER_MS = 600;
 /** Nach der eigenen Aufnahme liegt der letzte Einschlag schon zurück. */
 const QUIET_SKIP_AFTER_MS = 150;
 
-/** Ein Platz in der Wurfleiste: der Dart, der noch kommt, danach das getroffene Feld. */
-const slot = '<span class="slot"><img alt="" width="56" height="24"><b></b></span>';
-
 const side = (kind = ''): string => `<div class="side-card${kind}">
   <span class="portrait" aria-hidden="true"><b></b></span>
   <span class="side-card__name"><span></span><i class="rank"></i><span class="pins"></span></span>
   <span class="side-card__units"></span>
   <span class="side-card__score"></span>
   <span class="side-card__note"></span>
+  <button type="button" class="side-card__open"></button>
 </div>`;
 
 /** Schreibt nur, was sich geändert hat. Namen kommen vom Spieler und gehen deshalb nie durch innerHTML. */
@@ -101,12 +106,8 @@ export class Hud {
   readonly stage: HTMLDivElement;
   private readonly bar: HTMLElement;
   private readonly sides: SideView[];
-  private readonly title: HTMLElement;
-  private readonly info: HTMLElement;
-  private readonly slots: { root: HTMLElement; dart: HTMLImageElement; field: HTMLElement }[];
-  private dartImage = '';
-  private readonly sum: HTMLElement;
-  private readonly tip: HTMLElement;
+  private readonly plaque = new Plaque();
+  private readonly strip = new Strip();
   private readonly spoken: HTMLElement;
   /** Treffer, Aufnahme und Rest für Vorleseprogramme. Beide Felder sind immer da, eingeblendete liest nicht jedes vor. */
   private readonly voice: HTMLElement;
@@ -144,16 +145,11 @@ export class Hud {
   private cardKey: string | null = null;
   private readonly onNewCard: () => void;
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void, onPlayer: (seat: number) => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
-      <div class="bar">${side()}<div class="bar__middle"><span class="bar__title"></span><span class="bar__info"></span></div>${side(' side-card--right')}${side()}${side()}</div>
-      <div class="strip">
-        ${slot.repeat(3)}
-        <span class="sr-only">${de.hud.sum}</span><span class="strip__sum"></span>
-        <span class="strip__tip" aria-hidden="true"></span>
-      </div>
+      <div class="bar">${side()}${side(' side-card--right')}${side()}${side()}</div>
       <p class="spoken sr-only" role="status"></p>
       <p class="voice sr-only" role="status"></p>
       <p class="chatter sr-only" role="status"></p>
@@ -184,13 +180,12 @@ export class Hud {
       pins: side.querySelector('.pins') as HTMLElement,
       score: side.querySelector('.side-card__score') as HTMLElement,
       note: side.querySelector('.side-card__note') as HTMLElement,
-      units: side.querySelector('.side-card__units') as HTMLElement
+      units: side.querySelector('.side-card__units') as HTMLElement,
+      open: side.querySelector('.side-card__open') as HTMLButtonElement
     }));
-    this.title = find('.bar__title');
-    this.info = find('.bar__info');
-    this.slots = [...root.querySelectorAll<HTMLElement>('.slot')].map((el) => ({ root: el, dart: el.querySelector('img') as HTMLImageElement, field: el.querySelector('b') as HTMLElement }));
-    this.sum = find('.strip__sum');
-    this.tip = find('.strip__tip');
+    this.sides.forEach(({ open }, i) => open.addEventListener('click', () => onPlayer(i)));
+    this.sides[0].root.after(this.plaque.root);
+    this.bar.after(this.strip.root);
     this.spoken = find('.spoken');
     this.voice = find('.voice');
     this.chatter = find('.chatter');
@@ -276,17 +271,8 @@ export class Hud {
     this.root.classList.toggle('hud--crew', model.sides.length > 2);
     this.bar.style.setProperty('--seats', String(model.sides.length));
     this.sides.forEach((view, i) => this.renderSide(view, model.sides[i], model, i));
-    put(this.title, model.title);
-    put(this.info, model.info);
-    this.slots.forEach((slot, i) => {
-      const field = model.darts[i];
-      slot.root.hidden = i >= model.slots;
-      put(slot.field, field ?? '');
-      slot.root.classList.toggle('slot--thrown', field !== undefined);
-      slot.root.classList.toggle('slot--next', i === model.darts.length);
-    });
-    put(this.sum, model.sum);
-    put(this.tip, model.tip);
+    this.plaque.render(model.plaque);
+    this.strip.render(model);
     put(this.spoken, model.spoken ?? model.tip);
     put(this.bank, model.bank);
     this.bank.hidden = model.bank === '';
@@ -331,6 +317,7 @@ export class Hud {
     else view.root.removeAttribute('aria-current');
     put(view.initial.firstElementChild as HTMLElement, side.name.slice(0, 1).toUpperCase());
     put(view.name, side.name);
+    view.open.setAttribute('aria-label', playerCardDe.open(side.name));
     put(view.rank, side.rank);
     const pins = side.pins.join();
     if (view.pins.dataset.ids !== pins) {
@@ -387,9 +374,7 @@ export class Hud {
 
   /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
   setDart(url: string): void {
-    if (url === this.dartImage) return;
-    this.dartImage = url;
-    for (const { dart } of this.slots) dart.src = url;
+    this.strip.setDart(url);
   }
 
   /** Laufende Aufträge und das Tagesziel. */

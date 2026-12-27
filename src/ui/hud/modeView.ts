@@ -86,6 +86,14 @@ export const modeInfo = (state: MatchState): string | null => {
   return de.hud.rounds(roundOf(rounds, state.seat), rounds.total);
 };
 
+/** Die laufende Runde von allen, sofern der Modus so zählt. */
+export const modeRound = (state: MatchState): { at: number; of: number } | null => {
+  if (state.playoff) return null;
+  if (state.format.mode === 'finish') return { at: (state.mode as FinishState).round + 1, of: FINISH_COUNT };
+  const { rounds } = state.mode as Partial<Pick<CountUpState, 'rounds'>>;
+  return typeof rounds === 'object' && rounds !== null && 'total' in rounds ? { at: roundOf(rounds, state.seat), of: rounds.total } : null;
+};
+
 /** Was ein einzelner Dart in diesem Modus gebracht hat. `before` ist der Stand vor dem Wurf. */
 export const dartText = (state: MatchState, seat: number, dart: ScoredDart, hit: boolean, before: MatchState | null): string | null => {
   const field = fieldById(dart.fieldId);

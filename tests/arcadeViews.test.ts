@@ -58,18 +58,18 @@ describe('Anzeige der Automatenspiele', () => {
   it.each(Object.keys(ARCADE_ENGINES) as ArcadeModeId[])('%s hat Name, Punktstand, Meldung und Ergebniszeilen ohne Lücken', (mode) => {
     const game = play(mode, mode === 'bomb' ? [DUO[0]] : DUO);
     const before = hudModel(game.state);
-    expect(before.title).not.toBe('');
-    expect(before.title).not.toBe(mode);
-    expect(before.info).not.toBe('');
+    expect(before.plaque.name).not.toBe('');
+    expect(before.plaque.name).not.toBe(mode);
+    expect(before.plaque.info).not.toBe('');
     expect(before.tip.length).toBeLessThan(31);
     const text = game.throwAt('T20');
     const after = hudModel(game.state);
-    for (const line of [text, after.title, after.info, after.tip, ...after.sides.flatMap(({ score, note }) => [score, note]), ...resultRows(game.state).flat()]) {
+    for (const line of [text, after.plaque.name, after.plaque.info, after.tip, ...after.sides.flatMap(({ score, note }) => [score, note]), ...resultRows(game.state).flat()]) {
       expect(line).not.toMatch(/undefined|null|NaN|Infinity/);
     }
     expect(text).not.toBe('');
     expect(resultRows(game.state).every((row) => row.length === game.state.seats.length + 1)).toBe(true);
-    expect(formatName(`${mode}:soft`)).toBe(before.title);
+    expect(formatName(`${mode}:soft`)).toBe(before.plaque.name);
   });
 
   it('Jackpot: Der Knopf nennt den Topf, danach sagt die Meldung, was gesichert ist', () => {

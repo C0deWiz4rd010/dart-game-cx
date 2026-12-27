@@ -9,6 +9,7 @@ import { parseFeud, type FeudState } from '../career/feud';
 import { parseSeason } from '../career/season';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
 import { parseGrouping, type Grouping } from '../career/grouping';
+import type { FinishLight } from '../flow/finishMarks';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
 import { parseErrands, type ErrandState } from '../extras/errands';
 import { parseGhosts, type Ghost } from '../extras/ghosts';
@@ -79,6 +80,8 @@ export interface SettingsV2 {
   lookSpeed?: number;
   /** Meistersterne neben den Zahlen der Scheibe. Fehlt, solange sie an sind. */
   stars?: false;
+  /** Leuchtende Felder beim Checkout. Fehlt, solange alle leuchten. */
+  finish?: Exclude<FinishLight, 'all'>;
   /** Druck bei großen Matches. Fehlt, solange er an ist. */
   pressure?: false;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
@@ -420,6 +423,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...(settings.flipY === true && { flipY: true }),
       ...(settings.lookSpeed !== undefined && { lookSpeed: asNumber(settings.lookSpeed, 0.5, 2, 1) }),
       ...(settings.stars === false && { stars: false as const }),
+      ...((settings.finish === 'next' || settings.finish === 'off') && { finish: settings.finish }),
       ...(settings.pressure === false && { pressure: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },

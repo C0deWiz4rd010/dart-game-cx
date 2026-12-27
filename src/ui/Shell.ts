@@ -21,11 +21,11 @@ import { createStats } from './screens/stats';
 import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
-import { icon, type IconId } from './icons';
+import { picture, type PictureId } from './picture';
 import { resetZoom, watchZoom } from './zoom';
 import { forgetTalks } from './texts/memory.de';
 
-const footButton = (id: IconId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', onclick }, icon(id), h('span', {}, label));
+const footButton = (id: PictureId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', class: `foot__${id}`, onclick }, picture(id), h('span', {}, label));
 
 export interface ShellEvents {
   onSkip(): void;
@@ -37,6 +37,8 @@ export interface ShellEvents {
   /** Ein Auftrag oder das Tagesziel ist geschafft. */
   onDeed(): void;
   onBreath(): void;
+  /** Tipp auf ein Porträt über der Scheibe. */
+  onPlayer(seat: number): void;
   /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
   onScreen(id: ScreenId, view: HTMLElement): void;
   hasMatch(): boolean;
@@ -64,7 +66,7 @@ export class Shell {
   readonly forget: () => void;
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
-    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark(), () => events.onDeed(), () => events.onBreath());
+    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark(), () => events.onDeed(), () => events.onBreath(), (seat) => events.onPlayer(seat));
     const choice = parseChoice(app.save.setup);
     let kept = JSON.stringify(choice);
     /** Mit jedem Spiel merkt sich der Spielstand die Auswahl. */
@@ -116,7 +118,7 @@ export class Shell {
       ['bar', createBar(router, app, choice)]
     ];
     this.hud.root.append(
-      h('nav', { class: 'foot' }, footButton('home', de.nav.menu, () => router.leave()), footButton('gear', de.nav.settings, () => router.go('settings')), footButton('help', de.nav.help, () => router.go('help')))
+      h('nav', { class: 'foot' }, footButton('tuer', de.nav.menu, () => router.leave()), footButton('zahnrad', de.nav.settings, () => router.go('settings')), footButton('frage', de.nav.help, () => router.go('help')))
     );
     this.root.append(this.canvasHost, this.hud.root, this.lost);
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });

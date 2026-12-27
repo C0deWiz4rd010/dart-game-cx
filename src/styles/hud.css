@@ -39,22 +39,6 @@
   z-index: 1;
 }
 
-.bar__middle {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  color: #f3dfc0;
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.bar__title {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
 .side-card {
   position: relative;
   display: grid;
@@ -176,12 +160,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.bar--solo .bar__middle {
-  justify-items: end;
-  font-size: 0.85rem;
-  text-align: right;
-}
-
 .strip {
   grid-area: strip;
   display: flex;
@@ -233,10 +211,46 @@
   transform: translateY(-1px) scale(1.06);
 }
 
-/* Geworfen: Der Dart ist weg, an seinem Platz steckt das Schild mit dem Feld, im Stil der Punktetafel. */
-.slot--thrown {
-  background: linear-gradient(#14201a 49%, #000 49% 51%, #1c2b23 51%);
-  box-shadow: inset 0 1px 3px #000, 0 1px rgba(255, 220, 160, 0.4);
+/* Emaille in den Farben des Felds, für geworfene Darts und den Weg auf null */
+.slot--thrown,
+.aim {
+  --tone: #1b1c1a;
+  --ink: var(--cream);
+  background: linear-gradient(rgba(255, 255, 255, 0.2), transparent 46%, rgba(0, 0, 0, 0.28)), var(--tone);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 205, 0.4), inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+}
+
+:is(.slot--thrown, .aim)[data-tone='light'] {
+  --tone: #ead8ae;
+  --ink: #2a1d10;
+}
+
+:is(.slot--thrown, .aim)[data-tone='dark']:is([data-kind='double'], [data-kind='triple']) {
+  --tone: #b3221d;
+  --ink: #fff4dc;
+}
+
+:is(.slot--thrown, .aim)[data-tone='light']:is([data-kind='double'], [data-kind='triple']),
+:is(.slot--thrown, .aim)[data-kind='outerBull'] {
+  --tone: #14703f;
+  --ink: #fff4dc;
+}
+
+.slot--thrown[data-kind='bull'] {
+  --tone: radial-gradient(circle at 50% 50%, #d92b22 0 34%, #ffd97f 35% 39%, #14703f 40% 72%, #0d1f16 73%);
+  --ink: #fff;
+}
+
+.aim[data-kind='bull'] {
+  --tone: #c9261f;
+  --ink: #fff;
+  box-shadow: inset 0 0 0 2px #1c8a4f, 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.slot--thrown:is([data-kind='miss'], [data-kind='bounce']) {
+  --tone: #26302b;
+  --ink: #b9b3a1;
 }
 
 .slot--thrown img {
@@ -244,8 +258,13 @@
   transform: translateX(-46px);
 }
 
-.slot b {
-  color: var(--cream);
+.slot__plate {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.22em;
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-stretch: 75%;
@@ -253,12 +272,100 @@
   line-height: 1;
 }
 
-.slot--thrown b {
-  animation: slot-field 0.28s 0.1s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+.slot__plate b {
+  font-weight: inherit;
 }
 
-@keyframes slot-field {
-  from { opacity: 0; transform: rotateX(80deg); }
+.slot__plate small {
+  font-size: 0.62em;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.slot__plate small:empty {
+  display: none;
+}
+
+/* Doppel und Triple tragen zwei oder drei Messingstreifen, wie die Ringe auf der Scheibe. */
+.slot--thrown:is([data-kind='double'], [data-kind='triple'])::before {
+  content: '';
+  position: absolute;
+  inset: auto 6px 3px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #ffd97f 0 calc((100% - 4px) / 2), transparent 0 calc((100% - 4px) / 2 + 4px));
+  border-radius: 2px;
+  animation: slot-bars 0.3s 0.28s both;
+}
+
+.slot--thrown[data-kind='triple']::before {
+  background: repeating-linear-gradient(90deg, #ffd97f 0 calc((100% - 8px) / 3), transparent 0 calc((100% - 8px) / 3 + 4px));
+}
+
+.slot--thrown:is([data-kind='double'], [data-kind='triple']) .slot__plate {
+  transform: translateY(-2px);
+}
+
+.slot--thrown[data-kind='bull'] .slot__plate {
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+
+/* Ein Lichtstreif läuft einmal über die guten Treffer. */
+.slot--thrown:is([data-kind='double'], [data-kind='triple'], [data-kind='bull'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%) 120% 0 / 250% 100% no-repeat;
+  animation: slot-shine 0.7s 0.25s both;
+}
+
+.slot--thrown {
+  animation: slot-flip 0.34s 0.08s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.slot--thrown:is([data-kind='triple'], [data-kind='bull']) {
+  animation: slot-slam 0.42s 0.06s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.slot--thrown[data-kind='miss'] {
+  animation: slot-shake 0.3s both;
+}
+
+@keyframes slot-flip {
+  from { opacity: 0; transform: perspective(200px) rotateX(85deg); }
+}
+
+@keyframes slot-slam {
+  from { opacity: 0; transform: scale(1.7) rotate(-9deg); }
+}
+
+@keyframes slot-shake {
+  25% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+}
+
+@keyframes slot-bars {
+  from { transform: scaleX(0); }
+}
+
+@keyframes slot-shine {
+  from { background-position: 120% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* Überworfen: Ein Kreidestrich geht durch alles. */
+.strip--bust .slot--thrown {
+  filter: grayscale(0.85) brightness(0.75);
+}
+
+.strip--bust .slot--thrown .slot__plate::after {
+  content: '';
+  position: absolute;
+  inset: 45% -8px auto;
+  height: 3px;
+  border-radius: 3px;
+  background: #fff6e2;
+  transform: rotate(-12deg);
 }
 
 .strip__sum {
@@ -271,15 +378,58 @@
   text-align: center;
 }
 
+.strip--bust .strip__sum {
+  color: #ff9d90;
+}
+
+.strip__sum[data-level='1'] {
+  color: #ffe08f;
+  text-shadow: 0 0 8px rgba(255, 200, 90, 0.7);
+}
+
+.strip__sum[data-level='2'] {
+  color: #fff3c9;
+  text-shadow: 0 0 6px #ffb636, 0 0 14px #ff7a1a;
+  animation: slot-slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* Text bricht lieber um, als dass am Ende etwas fehlt. */
 .strip__tip {
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
   color: var(--mint);
   font-family: var(--font-display);
   font-weight: 600;
+  line-height: 1.1;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: pre;
+  text-wrap: balance;
+}
+
+/* Weg auf null: je Dart eine Plakette, die nächste leuchtet. */
+.strip__tip--route {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  padding-right: 3px;
+}
+
+.aim {
+  flex: 0 1 auto;
+  padding: 0.16em 0.38em 0.12em;
+  border-radius: 6px;
+  font-size: 0.98rem;
+  font-stretch: 75%;
+  line-height: 1.1;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+/* Dieser Dart: derselbe helle Rand wie um das Feld auf der Scheibe */
+.aim:first-child {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+  opacity: 1;
 }
 
 /* Cricket-Tafel: eigene Marken über der Zahl, fremde darunter */
@@ -965,20 +1115,6 @@
     height: 34px;
   }
 
-  .bar__middle {
-    font-size: 0.68rem;
-  }
-
-  .bar__title {
-    max-width: 5.6rem;
-    font-size: 0.9rem;
-    line-height: 1.05;
-  }
-
-  .hud--crew .bar__title {
-    max-width: none;
-  }
-
   .side-card__score {
     font-size: 1.65rem;
   }
@@ -997,20 +1133,6 @@
   grid-template: 18px minmax(0, 1fr) / repeat(var(--seats), minmax(0, 1fr));
   gap: 0 0.3rem;
   padding: 3px 0.4rem 0;
-}
-
-.hud--crew .bar__middle {
-  display: flex;
-  grid-area: 1 / 1 / 2 / -1;
-  gap: 0.6rem;
-  align-items: baseline;
-  justify-content: center;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.hud--crew .bar__title {
-  font-size: 0.9rem;
 }
 
 .hud--crew .side-card,
@@ -1107,7 +1229,10 @@
     padding-bottom: 0.3rem;
     line-height: 1.15;
     text-align: left;
-    white-space: pre-wrap;
+  }
+
+  .strip__tip--route {
+    justify-content: flex-start;
   }
 
   .hud {
@@ -1150,11 +1275,6 @@
   .bar__middle {
     grid-row: 1;
     align-content: center;
-  }
-
-  .bar--solo .bar__middle {
-    justify-items: center;
-    text-align: center;
   }
 
   .side-card--right {
@@ -1227,7 +1347,17 @@
   }
 
   .strip__tip {
-    font-size: 0.92rem;
+    font-size: 0.86rem;
+  }
+
+  .slot__plate {
+    gap: 0.14em;
+    font-size: 1.05rem;
+  }
+
+  .aim {
+    padding-inline: 0.28em;
+    font-size: 0.9rem;
   }
 
   .foot {
@@ -1345,8 +1475,12 @@
     height: 36px;
   }
 
-  .slot b {
+  .slot__plate {
     font-size: 1.6rem;
+  }
+
+  .aim {
+    font-size: 1.2rem;
   }
 
   .strip__sum {
@@ -1458,37 +1592,26 @@
 }
 
 .pins .medal {
-  width: 16px;
-  height: 20px;
-  margin-left: -2px;
+  width: 14px;
+  height: 18px;
   filter: none;
+}
+
+/* Bis zu drei Orden überlappen sich etwas, damit der Name daneben Platz behält. */
+.pins .medal + .medal {
+  margin-left: -4px;
+}
+
+@media (max-width: 899px) {
+  .hud--crew .pins {
+    display: none;
+  }
 }
 
 .rank {
   display: none;
   color: var(--brass);
   font-size: 0.75rem;
-}
-
-/* Schmal ist neben dem Namen kein Platz, da stecken sie am Porträt. */
-@media (max-width: 899px) {
-  .side-card .pins {
-    position: absolute;
-    left: -2px;
-    bottom: 4px;
-    z-index: 1;
-  }
-
-  .side-card--right .pins {
-    right: -2px;
-    left: auto;
-  }
-
-  .pins .medal {
-    width: 13px;
-    height: 17px;
-    margin-left: -1px;
-  }
 }
 
 @media (min-width: 900px) {
@@ -1704,15 +1827,6 @@
 
 @keyframes spark-ready {
   50% { box-shadow: 0 0 20px rgba(255, 205, 95, 0.75), 0 4px 12px rgba(0, 0, 0, 0.45); }
-}
-
-/* Lange Titel wie „301 · Doppel-In · Doppel-Out“ brechen um, statt unter die Punkte zu rutschen. */
-@media (max-width: 480px) {
-  .hud:not(.hud--crew) .bar:not(.bar--solo) .bar__title {
-    max-width: 7.2rem;
-    font-size: 0.92rem;
-    line-height: 1.05;
-  }
 }
 
 /* --- Aufträge im Match --------------------------------------------------------------------------- */
@@ -2309,4 +2423,34 @@
 @media (min-width: 375px) and (min-height: 561px) {
   .hud:not(.hud--crew) .portrait { width: 50px; height: 50px; }
   .hud:not(.hud--crew) .pulse { width: 58px; height: 58px; }
+}
+
+/* Kleine Handys: Die Darts rücken zusammen, damit der ganze Weg auf null daneben passt. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .strip {
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+  }
+
+  .slot {
+    width: 50px;
+  }
+
+  .slot img {
+    width: 46px;
+  }
+
+  .slot__plate {
+    gap: 0.14em;
+    font-size: 1.08rem;
+  }
+
+  .strip__sum {
+    min-width: 1.7rem;
+  }
+
+  .aim {
+    padding-inline: 0.28em;
+    font-size: 0.9rem;
+  }
 }

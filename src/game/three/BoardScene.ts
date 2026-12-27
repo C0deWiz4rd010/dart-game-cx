@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { BOARD_MM, SOFT, STEEL, type BoardId, type Field, type PointMm } from '../rules/board';
 import type { ModeLights } from '../flow/modeEngine';
+import type { FieldId } from '../rules/board';
 import { lampsOf } from '../rules/lamps';
+import type { FinishMarks } from '../flow/finishMarks';
+import type { Rgb } from '../flow/lightShow';
+import { FinishGlow } from './FinishGlow';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
@@ -105,6 +109,7 @@ export class BoardScene {
   private readonly darts = new DartModelCache();
   private readonly reticle = new Reticle();
   private readonly targetMark = new TargetMark();
+  private readonly finishGlow = new FinishGlow();
   private readonly particles = new ImpactParticles();
   /** Fasern der Sisalscheibe. Sie leuchten nicht, sie fallen. */
   private readonly fibres = new ImpactParticles(FIBRES);
@@ -229,7 +234,7 @@ export class BoardScene {
     key.target.position.set(0, BULL_WORLD.y, 0);
     rim.position.set(-1.6, 1.9, 1.4);
     rim.target.position.copy(key.target.position);
-    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.glow.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
+    this.scene.add(key, key.target, rim, rim.target, this.board.group, this.marks.group, this.glow.group, this.particles.object, this.fibres.object, this.reticle.object, this.targetMark.object, this.finishGlow.group, this.rival.group, this.self.group, this.footShadow, this.selfShadow, this.confetti.object, this.drill.group);
     this.footShadow.visible = this.selfShadow.visible = false;
 
     this.host.appendChild(this.renderer.domElement);
@@ -343,7 +348,7 @@ export class BoardScene {
   /** Mit der Gruppe des Gegners geht auch seine Lampe aus. */
   private showOche(on: boolean): void {
     this.rival.group.visible = this.self.group.visible = on;
-    this.targetMark.object.visible = false;
+    this.targetMark.object.visible = this.finishGlow.group.visible = false;
     // Ein Match aus der Bar zielt schon, bevor sie zugeht.
     this.reticle.object.visible = on && this.shot === null;
     this.footShadow.visible = this.selfShadow.visible = false;
@@ -719,6 +724,18 @@ export class BoardScene {
     // Am Automaten leuchtet die Lampe im Feld selbst.
     if (this.boardId === 'soft' && this.led) this.led.desk.input = { ...this.led.desk.input, targets: target ? lampsOf(target.id, target.whole) : [], dark: false, painted: new Map() };
     this.targetMark.set(this.boardId === 'soft' ? null : target);
+    this.finishGlow.set(null);
+  }
+
+  /** Weg auf null: Das Feld für diesen Dart pulsiert, der Rest des Wegs und andere Möglichkeiten glimmen. */
+  setFinish(marks: FinishMarks | null): void {
+    this.setTarget(marks && { id: marks.now, whole: false });
+    if (!marks) return;
+    if (this.boardId !== 'soft') return this.finishGlow.set(marks);
+    if (!this.led) return;
+    const { desk } = this.led;
+    const paint = (ids: readonly FieldId[], colour: Rgb): [number, Rgb][] => ids.flatMap((id) => lampsOf(id).map((lamp): [number, Rgb] => [lamp, colour]));
+    desk.input = { ...desk.input, painted: new Map([...paint(marks.also, desk.alsoColour), ...paint(marks.later, desk.laterColour)]) };
   }
 
   /** Lampen eines Spielmodus am Automaten. */
@@ -727,6 +744,7 @@ export class BoardScene {
     const { desk } = this.led;
     desk.input = { ...desk.input, targets, dark, painted: new Map([...painted].map(([lamp, tint]) => [lamp, desk.tintColour(tint)])) };
     this.targetMark.set(null);
+    this.finishGlow.set(null);
   }
 
   /** `pull` 0..1 = wie weit der Arm ausgeholt hat. */
@@ -848,6 +866,7 @@ export class BoardScene {
     this.drill.update(dtMs);
     this.targetMark.calm = this.options.reducedMotion;
     this.targetMark.update(dtMs, this.shot === null);
+    this.finishGlow.group.visible = this.shot === null;
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
     this.palace?.update(dtMs, resolveQuality(this.options.quality) !== 'low');
     this.poseMs += dtMs;

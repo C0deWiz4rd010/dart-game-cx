@@ -1,7 +1,7 @@
 import { dartSetById, type DartSet } from '../darts/catalogue';
 import { printLook, type FlightPrint } from '../darts/print';
 import type { Field } from '../rules/board';
-import type { SaveV2 } from '../save/schema';
+import type { ProfileId, SaveV2 } from '../save/schema';
 import type { DartStats } from '../throw/dartStats';
 import { PART_SHIFT, partsOf, type Parts } from './parts';
 import { playerLevel, rpgOf, skillLevels, styleOf } from './player';
@@ -257,3 +257,7 @@ export const lookKey = ({ id, tip, shaft, flight, look }: DressedSet): string =>
 
 /** Ob ein Set noch so aussieht, wie es gebaut wurde. */
 export const isStock = (set: DressedSet): boolean => lookKey(set) === lookKey(dartSetById(set.id));
+
+/** Ausrüstung mit einem anderen Set, sonst wie beim Beginn des Matches. */
+export const gearWith = (save: SaveV2, profile: ProfileId, setId: string, isFair: boolean): Gear =>
+  profile === 'owner' && !isFair ? ownGear({ ...save, owner: { ...save.owner, dart: { ...save.owner.dart, barrelId: setId } } }) : plainGear(setId);

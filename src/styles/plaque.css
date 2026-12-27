@@ -1,0 +1,471 @@
+/* Schild zwischen den Punktetafeln: in der Kneipe eine Schiefertafel im Messingrahmen, am Automaten ein Leuchtschild. */
+.plaque {
+  --glow: #ffcf6b;
+
+  position: relative;
+  display: grid;
+  grid-template: 'sign text' auto 'foot foot' auto / auto auto;
+  place-content: center;
+  align-self: center;
+  align-items: center;
+  justify-self: center;
+  gap: 0.2rem 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.3rem 0.6rem 0.28rem;
+  border: 2px solid #c8892f;
+  border-radius: 10px;
+  background: radial-gradient(120% 90% at 50% 0, rgba(255, 240, 200, 0.13), transparent 70%), repeating-linear-gradient(172deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 7px), #1b231f;
+  box-shadow: inset 0 0 0 1px #5d3a0d, inset 0 2px 7px rgba(0, 0, 0, 0.7), 0 2px 5px rgba(0, 0, 0, 0.5);
+  color: #f3dfc0;
+}
+
+/* Messingschrauben links und rechts */
+.plaque::before,
+.plaque::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9b0, #a4681c);
+}
+
+.plaque::before { left: 4px; }
+.plaque::after { right: 4px; }
+
+.plaque__sign {
+  grid-area: sign;
+  display: grid;
+}
+
+.plaque__sign > * {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.plaque__text {
+  grid-area: text;
+  display: grid;
+  min-width: 0;
+  line-height: 1;
+}
+
+.plaque__name {
+  color: #fff6e2;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+[data-mode='x01'] > .plaque__text .plaque__name {
+  color: var(--glow);
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 10px rgba(255, 207, 107, 0.35);
+}
+
+.plaque__tag {
+  font-size: 0.7rem;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.plaque__legs,
+.plaque__rounds,
+.plaque__info {
+  grid-area: foot;
+  justify-self: center;
+}
+
+.plaque__info {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Runden: Lichter und darunter dieselbe Zahl in Worten */
+.plaque__rounds {
+  align-self: start;
+}
+
+.plaque__rounds + .plaque__info {
+  margin-top: 0.62rem;
+}
+
+.plaque__info--told {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plaque__legs,
+.plaque__legs > span,
+.plaque__rounds {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.plaque__legs em {
+  margin: 0 0.15rem;
+  font-size: 0.66rem;
+  font-style: normal;
+  line-height: 1;
+}
+
+/* Kleine Lampen in Messingfassung */
+.plaque i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0c100e;
+  box-shadow: inset 0 0 0 1.5px #96671f, inset 0 2px 2px #000;
+}
+
+.plaque__rounds i {
+  width: 7px;
+  height: 7px;
+}
+
+.plaque i.is-on {
+  background: radial-gradient(circle at 38% 32%, #fffbe6, var(--glow) 55%, #c67f1b);
+  box-shadow: 0 0 6px var(--glow);
+}
+
+.plaque__theirs i.is-on {
+  background: radial-gradient(circle at 38% 32%, #ffe9e4, #ff7f6c 55%, #b32c1e);
+  box-shadow: 0 0 6px #ff6b57;
+}
+
+.plaque i.is-now {
+  background: rgba(255, 246, 226, 0.65);
+  animation: plaque-now 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes plaque-now {
+  to { background: var(--glow); }
+}
+
+/* Scheibe mit der Schlussregel */
+.dial__rim { fill: #0a0b0a; }
+.dial__face { fill: #4b4a42; }
+.dial__face--lit { fill: var(--glow); }
+.dial__wire { stroke: #15120c; stroke-width: 1.6; }
+.dial__ring { fill: none; stroke: #6c2b22; stroke-dasharray: none; }
+.dial__ring--lit { stroke: var(--glow); }
+.dial__bull { fill: #d8362b; stroke: #14703f; stroke-width: 1.6; }
+
+/* Am Automaten: Neonrahmen auf schwarzem Glas */
+.plaque--neon {
+  --glow: #57e6ff;
+
+  border-color: #ff4fa3;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.13), transparent 40%), #0a0c1c;
+  box-shadow: 0 0 9px rgba(255, 79, 163, 0.65), inset 0 0 9px rgba(255, 79, 163, 0.45);
+  color: #cfe9ff;
+}
+
+.plaque--neon::before,
+.plaque--neon::after {
+  display: none;
+}
+
+.plaque--neon .plaque__name {
+  color: var(--glow);
+  text-shadow: 0 0 9px rgba(87, 230, 255, 0.7);
+}
+
+.plaque--neon i {
+  box-shadow: inset 0 0 0 1.5px #3d66a8, inset 0 2px 2px #000;
+}
+
+.bar--solo {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.bar--solo .plaque {
+  justify-self: end;
+}
+
+/* Bis vier Spieler ist oben nur eine Zeile frei. */
+.hud--crew .plaque {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.hud--crew .plaque__sign,
+.hud--crew .plaque__rounds,
+.hud--crew .plaque::before,
+.hud--crew .plaque::after {
+  display: none;
+}
+
+.hud--crew .plaque__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.hud--crew .plaque .plaque__name {
+  font-size: 0.9rem;
+}
+
+.hud--crew .plaque__rounds + .plaque__info {
+  margin: 0;
+}
+
+@media (orientation: portrait) and (max-width: 560px) {
+  .plaque--long .plaque__name {
+    font-size: 0.78rem;
+  }
+
+  .plaque--many i {
+    width: 7px;
+    height: 7px;
+  }
+
+  .plaque--many :is(.plaque__legs, .plaque__legs > span) {
+    gap: 2px;
+  }
+
+  .plaque {
+    gap: 0.18rem 0.3rem;
+    padding: 0.24rem 0.42rem 0.22rem;
+  }
+
+  .plaque__sign > * {
+    width: 28px;
+    height: 28px;
+  }
+
+  .plaque__name {
+    font-size: 0.88rem;
+  }
+
+  [data-mode='x01'] > .plaque__text .plaque__name {
+    font-size: 1.2rem;
+  }
+
+  .plaque__tag,
+  .plaque__info {
+    font-size: 0.66rem;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .plaque__sign,
+  .plaque::before,
+  .plaque::after {
+    display: none;
+  }
+
+  .plaque {
+    grid-template: 'text' auto 'foot' auto / minmax(0, 1fr);
+    justify-items: center;
+    padding-inline: 0.3rem;
+    text-align: center;
+  }
+
+  .plaque--long .plaque__name {
+    font-size: 0.72rem;
+  }
+
+  .plaque--many i {
+    width: 6px;
+    height: 6px;
+  }
+
+  .plaque__legs em {
+    margin: 0 0.05rem;
+  }
+
+  .plaque i {
+    width: 7px;
+    height: 7px;
+  }
+
+  .plaque__legs,
+  .plaque__legs > span,
+  .plaque__rounds {
+    gap: 2px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hud--crew .plaque {
+    grid-column: auto;
+    align-self: center;
+    align-items: center;
+    gap: 1px;
+    line-height: 1;
+  }
+
+  .bar--solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Ohne Porträt hat auch der Puls keinen Platz. */
+  .hud--crew .pulse {
+    display: none;
+  }
+
+  .side-card--right .side-card__name {
+    flex-direction: row;
+  }
+
+  /* Orden rutschen unter den Namen, wenn daneben kein Platz ist. */
+  .hud:not(.hud--crew) .side-card__name {
+    flex-wrap: wrap;
+    row-gap: 0;
+    line-height: 1.15;
+  }
+
+  .side-card__name > span:first-child {
+    max-width: 100%;
+  }
+
+  .pins .medal {
+    width: 11px;
+    height: 15px;
+  }
+
+  .pins .medal + .medal {
+    margin-left: -6px;
+  }
+
+  .plaque {
+    justify-self: stretch;
+    gap: 0.05rem 0.5rem;
+    padding: 0.1rem 0.4rem;
+  }
+
+  .plaque__sign > * {
+    width: 26px;
+    height: 26px;
+  }
+
+  .plaque__name {
+    font-size: 0.86rem;
+  }
+
+  [data-mode='x01'] > .plaque__text .plaque__name {
+    font-size: 1.1rem;
+  }
+
+  .plaque__tag {
+    font-size: 0.66rem;
+  }
+}
+
+/* Auf dem kleinsten Handy bleibt neben drei Orden sonst kein Buchstabe vom Namen. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .pins .medal {
+    width: 11px;
+    height: 14px;
+  }
+
+  .pins .medal + .medal {
+    margin-left: -5px;
+  }
+
+  .plaque__tag {
+    font-size: 0.58rem;
+  }
+}
+
+/* --- Fußleiste: drei Schilder, jedes in seiner Farbe ------------------------------------------------ */
+.foot button {
+  --sign: var(--schild-rot);
+
+  position: relative;
+  isolation: isolate;
+  gap: 0.35rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff3dc;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(20, 6, 0, 0.8);
+}
+
+.foot button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 11px solid transparent;
+  border-image: var(--sign) 51 fill / 11px stretch;
+  filter: drop-shadow(0 3px 2px rgba(20, 8, 0, 0.55));
+  pointer-events: none;
+}
+
+.foot .foot__zahnrad {
+  --sign: var(--schild-blau);
+}
+
+.foot .foot__frage {
+  --sign: var(--schild-gelb);
+  color: #2b1405;
+  text-shadow: 0 1px rgba(255, 233, 170, 0.6);
+}
+
+.foot button:active {
+  transform: translateY(2px);
+}
+
+.foot .picture {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 1px 1px rgba(20, 6, 0, 0.6));
+}
+
+@media (hover: hover) {
+  .foot button:hover {
+    filter: brightness(1.1);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .foot button {
+    gap: 0.2rem;
+    font-size: 0.92rem;
+  }
+
+  .foot .picture {
+    width: 25px;
+    height: 25px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .foot button {
+    gap: 0;
+    padding: 0.25rem 0;
+    font-size: 0.74rem;
+  }
+
+  .foot .picture {
+    width: 26px;
+    height: 26px;
+  }
+}

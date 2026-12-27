@@ -9,7 +9,7 @@ import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type St
 import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
-import { NO_TWEAK, dressedSet, freePolish, gearFor, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
+import { NO_TWEAK, dressedSet, freePolish, gearFor, gearWith, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { liftOf, shirtStars, type Lift } from './rpg/lift';
 import { playerLevel, practise, rpgOf, skillLevels, skillProgress, styleOf } from './rpg/player';
 import { freePoints, hasTalent } from './rpg/talents';
@@ -38,6 +38,7 @@ import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
 import { arcadeDe } from '../ui/texts/arcade.de';
 import { barDe } from '../ui/texts/bar.de';
+import { finishMarks } from './flow/finishMarks';
 import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin, sparkLabel } from '../ui/hud/matchView';
 import { arcadeTip, lightsOf } from '../ui/hud/arcadeViews';
 import { runLoop } from '../ui/frameLoop';
@@ -52,6 +53,8 @@ import { careerDe } from '../ui/texts/career.de';
 import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
 import { duelCard } from '../ui/hud/duelCard';
+import { playerCard } from '../ui/hud/playerCard';
+import { playerCardDe } from '../ui/texts/playerCard.de';
 import { feudDe } from '../ui/texts/feud.de';
 import { feudOf, eveningOf, type FeudResult } from './career/feud';
 import { inPawn, ownAvatar } from './characters/jersey';
@@ -89,10 +92,10 @@ import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
 import { allFields, ranksOf } from './career/fieldStats';
 import { TWO_THIRDS, offTarget, withOffset } from './career/grouping';
-import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
+import { emptied, isDue, record, startRecorder, withDarts, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
-import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
+import { dartKey, mayChangeDarts, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
 import { humanMood, playoffResult, type Mood, type StyleInput, type VisitResult } from './flow/turnShow';
@@ -467,6 +470,7 @@ export class GameApp {
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
       onBreath: () => this.breathe(),
+      onPlayer: (seat) => void this.showPlayer(seat),
       onDeed: () => this.audio.play('errand'),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
       onScreen: (id, view) => this.onScreen(id, view),
@@ -726,6 +730,51 @@ export class GameApp {
     const { match } = this;
     const rivalId = bot && match ? (match.seats[match.seat].rivalId ?? match.seats.find((seat) => seat.rivalId !== null)?.rivalId) : null;
     return rivalId ? dartSetById(this.career?.opponent.dart ?? rivalById(rivalId).dart) : this.ownDart();
+  }
+
+  /** Spielerkarte am Porträt. Solange sie offen ist, steht das Match. */
+  private async showPlayer(seat: number): Promise<void> {
+    if (!this.match || this.match.holding || this.tutorial || this.clock.paused) return;
+    this.input.cancel();
+    this.clock.pause('card');
+    const body = h('div', {});
+    const draw = (isOpen = false): void => {
+      const { match, save } = this;
+      const entry = match?.seats[seat];
+      if (!match || !entry) return;
+      const canvas = entry.profile === 'owner' ? this.scene.selfPortrait : null;
+      const dart = this.dartsIn(match)[seat].set;
+      const card = playerCard({
+        save, match, seat, dart,
+        portrait: canvas ? copyOf(canvas) : stillOf(entry),
+        strip: this.scene.stripPicture(dart, () => draw(isOpen)),
+        visits: this.history.flatMap((visit) => (visit.seat === seat && visit.points !== null ? [visit.points] : [])),
+        rivalId: entry.rivalId === null ? null : (this.career?.opponent.id ?? entry.rivalId),
+        strength: entry.rivalId === null || this.isMachine(entry) ? null : (this.career?.opponent.strength ?? rivalById(entry.rivalId).strength + entry.strengthOffset)
+      }, (setId) => {
+        this.changeDarts(seat, setId);
+        draw(true);
+      });
+      if (isOpen) card.querySelector('details')?.setAttribute('open', '');
+      body.replaceChildren(card);
+    };
+    draw();
+    await openDialog({ title: this.match.seats[seat].name, text: '', body: [body], actions: [{ label: playerCardDe.close, value: null, kind: 'primary' }], cancelValue: null, kind: 'player' });
+    this.clock.resume('card');
+  }
+
+  /** Andere Pfeile zwischen zwei Aufnahmen. Sie bleiben auch nach dem Match in der Hand. */
+  private changeDarts(seat: number, setId: string): void {
+    const { match } = this;
+    const profile = match?.seats[seat].profile;
+    if (!match || !profile || !mayChangeDarts(match, seat)) return;
+    this.runner?.send({ t: 'gear', seat, gear: gearWith(this.save, profile, setId, match.format.fair === true) });
+    this.change((save) => void (save[profile].dart.barrelId = setId));
+    if (this.recorder?.seat === seat && this.match) this.recorder = withDarts(this.recorder, this.match);
+    this.runner?.keep();
+    this.audio.play('tick', { gain: 0.8 });
+    if (match.seat === seat && match.phase === 'aiming') this.scene.syncDart(this.dartOf(false));
+    this.syncHud();
   }
 
   private figureOf(who: ProfileId): FigureSpec {
@@ -1814,7 +1863,7 @@ export class GameApp {
         this.onSparked(effect);
         break;
       case 'visitClosed':
-        this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
+        this.history = [{ name: state.seats[effect.seat].name, seat: effect.seat, points: countsPoints(state.format.mode) ? (effect.bust ? 0 : effect.score) : null, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
         this.visit.closed = true;
         this.markVisit(state, effect.seat, effect.bust ? 0 : effect.score);
         if (!bot && effect.score >= 100 && this.before && (this.feltAt(this.before, effect.seat) ?? 0) >= 0.3) this.nerves.relieve();
@@ -2658,7 +2707,14 @@ export class GameApp {
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);
     if (lights) this.scene.setLights(lights);
-    else if (!this.tutorial) this.scene.setTarget(targetOf(this.match));
+    else if (!this.tutorial) this.showTarget(this.match);
+  }
+
+  /** Verlangt der Modus kein Feld, leuchtet der Weg auf null. */
+  private showTarget(match: MatchState): void {
+    const target = targetOf(match);
+    if (target) this.scene.setTarget(target);
+    else this.scene.setFinish(finishMarks(match, this.save.settings.finish ?? 'all'));
   }
 }
 

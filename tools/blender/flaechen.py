@@ -200,7 +200,7 @@ def tile(path, look, size):
 
 
 #: Lack: oben hell, unten dunkel, und die Farbe der abgegriffenen Kante
-PAINT = {"schild-rot": ("#d3352b", "#9c1d1a", "#5b2a14"), "schild-blau": ("#2f6d9c", "#1d4567", "#5b2a14"), "schild-holz": ("#a4632f", "#6f3c1a", "#3c1f0e")}
+PAINT = {"schild-gelb": ("#e6a830", "#b06f18", "#5b2a14"), "schild-rot": ("#d3352b", "#9c1d1a", "#5b2a14"), "schild-blau": ("#2f6d9c", "#1d4567", "#5b2a14"), "schild-holz": ("#a4632f", "#6f3c1a", "#3c1f0e")}
 
 
 def sign(path, name):

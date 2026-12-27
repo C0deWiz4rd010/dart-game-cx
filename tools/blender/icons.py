@@ -671,6 +671,40 @@ def tuer():
     return (0, 0, 0), 2.1
 
 
+def cog(radius, teeth, depth, material, at, turn=0.0):
+    """Zahnrad mit Loch, die Zähne sind leicht konisch."""
+    points = []
+    for i in range(teeth):
+        for share, r in ((-0.33, 0.82), (-0.2, 1.0), (0.2, 1.0), (0.33, 0.82)):
+            a = (i + share) / teeth * 2 * math.pi + turn
+            points.append((radius * r * math.cos(a), radius * r * math.sin(a)))
+    slab(points, depth, material, 0.025, at=at)
+    lathe([(radius * 0.6, 0), (radius * 0.6, 0.05), (radius * 0.5, 0.07), (radius * 0.4, 0.05), (radius * 0.4, 0)], material, 48, at=(at[0], at[1] - depth / 2, at[2]), turn=(90, 0, 0))
+    lathe([(radius * 0.26, 0), (radius * 0.26, 0.06), (0, 0.06)], "ink", 32, at=(at[0], at[1] - depth / 2, at[2]), turn=(90, 0, 0))
+
+
+def zahnrad():
+    """Zwei Zahnräder aus einem Spielautomaten."""
+    cog(0.66, 10, 0.2, "gold", (-0.2, 0, -0.18), 0.1)
+    cog(0.42, 8, 0.18, "steel", (0.54, 0.05, 0.52), 0.32)
+    return (0, 0, 0), 1.9
+
+
+def frage():
+    """Dickes rotes Fragezeichen, klein noch gut zu lesen."""
+    a = [math.radians(d) for d in range(172, -61, -8)]
+    hook = [(0.42 * math.cos(t), 0.42 + 0.42 * math.sin(t)) for t in a] + [(0.03, -0.14), (0.0, -0.32)]
+    for grow, depth, paint, y in ((0.27, 0.12, "cream", 0.1), (0.18, 0.2, "red", 0.0)):
+        for i, (x, z) in enumerate(hook):
+            lathe([(0, -depth), (grow, -depth), (grow, depth), (0, depth)], paint, 32, at=(x, y, z), turn=(90, 0, 0))
+            if i:
+                px, pz = hook[i - 1]
+                long = math.hypot(x - px, z - pz)
+                box((long, depth * 2, grow * 2), paint, 0, at=((x + px) / 2, y, (z + pz) / 2), turn=(0, -math.degrees(math.atan2(z - pz, x - px)), 0))
+        lathe([(0, -depth), (grow + 0.03, -depth), (grow + 0.03, depth), (0, depth)], paint, 48, at=(0, y, -0.78), turn=(90, 0, 0))
+    return (0, 0, 0), 2.3
+
+
 def strikeomat():
     """E-Dart-Automat."""
     glow("anzeige", "#ff4fae", 2.2)
@@ -725,7 +759,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, strikeomat, publikum, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, zahnrad, frage, strikeomat, publikum, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
