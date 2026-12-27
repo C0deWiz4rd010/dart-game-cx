@@ -2128,10 +2128,15 @@
 }
 
 /* Gerollt wird die Liste, nicht der Zettel: Sonst verdeckt er in Chrome mehr als seine eigene Fläche. */
-.quests__panel > ul {
+.quests__panel[class] > ul {
   flex: 0 1 auto;
   min-height: 0;
-  overflow: auto;
+  /* Der Rollbalken läuft am Rand des Zettels und nicht an den Zahlen entlang. */
+  margin-right: -0.7rem;
+  padding-right: 0.7rem;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 80, 40, 0.55) transparent;
 }
 
 .quests__panel h2,
