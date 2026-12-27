@@ -27,7 +27,7 @@ export const grown = (setId: string, share: number, polish: StatId[] = [], parts
 export const POLISHES: StatId[][] = STAT_IDS.flatMap((a, i) => STAT_IDS.slice(i + 1).map((b) => [a, a, b, b]));
 
 /** Alle Fertigkeiten voll, dazu eine Eigenart. */
-export const fullBody = (trait: TraitId | null): Body => ({ nerve: 6, stamina: 6, trait });
+export const fullBody = (trait: TraitId | null): Body => ({ nerve: 6, stamina: 6, trait, traitUp: true });
 
 /** Wirkung jeder Eigenart allein, in Prozent vom Schnitt, für jede Wurfhilfe und jeden Musterspieler. */
 export const runTraits = (legs: number, setId = 'stammgast', assists: readonly AssistId[] = ASSIST_IDS): void => {
@@ -36,21 +36,22 @@ export const runTraits = (legs: number, setId = 'stammgast', assists: readonly A
   const row = (label: string, cells: string[]): void => console.log(label.padEnd(14) + cells.map((cell) => cell.padStart(15)).join(''));
   row('', columns.map(({ assist, player }) => `${player.id}/${assist}`));
   row('Schnitt', columns.map(({ plain }) => plain.toFixed(1)));
-  const bodies: [string, Body][] = [['nerven 6', { ...NO_BODY, nerve: 6 }], ...TRAIT_IDS.map((trait): [string, Body] => [trait, { ...NO_BODY, trait }])];
+  const bodies: [string, Body][] = [['nerven 6', { ...NO_BODY, nerve: 6 }], ...TRAIT_IDS.flatMap((trait): [string, Body][] => [[trait, { ...NO_BODY, trait }], ['  ab Stufe 9', { ...NO_BODY, trait, traitUp: true }]])];
   for (const [label, body] of bodies) row(label, columns.map(({ assist, player, plain }) => `${(100 * (measureSet(stats, player, assist, legs, 20261227, body) / plain - 1)).toFixed(2)} %`));
 };
 
 /** Bestes Ende mit allem zusammen: stärkster Schliff, volle Fertigkeiten, stärkste Eigenart. */
 export const best = (player: (typeof HUMANS)[number], assist: AssistId, legs: number, seed: number, setId = 'stammgast'): { gain: number; polish: StatId[]; trait: TraitId } => {
-  const plain = measureSet(grown(setId, 0), player, assist, legs, seed);
   const polish = POLISHES.map((list) => ({ list, value: measureSet(grown(setId, 1, list), player, assist, legs, seed, fullBody(null)) })).reduce((a, b) => (b.value > a.value ? b : a)).list;
   const dart = grown(setId, 1, polish);
   const top = TRAIT_IDS.map((trait) => ({ trait, value: measureSet(dart, player, assist, legs, seed, fullBody(trait)) })).reduce((a, b) => (b.value > a.value ? b : a));
-  return { gain: top.value / plain - 1, polish, trait: top.trait };
+  // Noch einmal mit frischem Zufall. Sonst gewinnt bei der Auswahl, wer nur Glück hatte.
+  const [a, b] = [measureSet(grown(setId, 0), player, assist, 3 * legs, seed + 1), measureSet(dart, player, assist, 3 * legs, seed + 1, fullBody(top.trait))];
+  return { gain: b / a - 1, polish, trait: top.trait };
 };
 
-export const runBest = (legs: number): void => {
-  for (const assist of ASSIST_IDS) for (const player of HUMANS) {
+export const runBest = (legs: number, assists: readonly AssistId[] = ASSIST_IDS): void => {
+  for (const assist of assists) for (const player of HUMANS) {
     const { gain, polish, trait } = best(player, assist, legs, 20261227);
     console.log(`${player.id}/${assist}`.padEnd(18), `+${(100 * gain).toFixed(1)} %`, polish.join(' '), trait);
   }

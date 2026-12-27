@@ -25,7 +25,7 @@ const frame = (...parts: SVGElement[]): SVGElement => {
   return picture;
 };
 
-const sway = (now: DartEffects, before: DartEffects): SVGElement => frame(svg('path', { d: trace(now.swayMm), class: 'lens__now' }), svg('path', { d: trace(before.swayMm), class: 'lens__before' }));
+const sway = (now: DartEffects, before: DartEffects): SVGElement => swayPicture(now.swayMm, before.swayMm);
 
 /** Zeitachse um den Ringschluss, das grüne Feld verzeiht alles. */
 const time = (now: DartEffects, before: DartEffects): SVGElement => {
@@ -49,6 +49,11 @@ const speed = (now: DartEffects, before: DartEffects): SVGElement => {
     svg('path', { d: path(drop(now.slipMm)), class: 'lens__now' })
   );
 };
+
+/** Einzelne Bilder für eine Eigenart: vorher gestrichelt, nachher hell. */
+export const swayPicture = (now: number, before: number): SVGElement => frame(svg('path', { d: trace(now), class: 'lens__now' }), svg('path', { d: trace(before), class: 'lens__before' }));
+export const spreadPicture = (now: number, before: number): SVGElement => frame(svg('circle', { r: (now * 1.6).toFixed(1), class: 'lens__now' }), svg('circle', { r: (before * 1.6).toFixed(1), class: 'lens__before' }), svg('circle', { r: 1, class: 'lens__mark' }));
+export const windowPicture = (now: DartEffects, before: DartEffects): SVGElement => time(now, before);
 
 export interface LensContent {
   now: DartStats;

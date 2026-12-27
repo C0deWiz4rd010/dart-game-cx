@@ -16,7 +16,7 @@ export const storyDe = {
       case 'turn':
         return line.score > 0 ? `Die Wende: Aufnahme ${line.no} mit ${line.score} Punkten` : `Die Wende kam in Aufnahme ${line.no}`;
       case 'late':
-        return 'Der Sieg kam von hinten, erst mit dem letzten Dart';
+        return 'Bis zur letzten Aufnahme hinten, dann ausgemacht';
       case 'chances':
         return `${names[line.seat]}: ${line.count} Darts aufs Finish vergeben`;
       case 'close':

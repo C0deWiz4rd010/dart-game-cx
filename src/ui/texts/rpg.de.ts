@@ -71,16 +71,40 @@ export const rpgDe = {
       magnetisch: ['Magnetisch', 'Prallt seltener ab'],
       fruehstarter: ['Frühstarter', 'Mehr Zeit beim ersten Dart einer Aufnahme'],
       schlussakt: ['Schlussakt', 'Ruhiger beim dritten Dart'],
-      bullenauge: ['Bullenauge', 'Genauer beim Zielen aufs Bull'],
-      doppelnase: ['Doppelnase', 'Genauer beim Zielen auf ein Doppel'],
-      dauerlaeufer: ['Dauerläufer', 'Der Arm wird später müde'],
-      gluecksbringer: ['Glücksbringer', '3 Münzen für jedes gewonnene Leg']
+      bullenauge: ['Bullenauge', 'Genauer und ruhiger beim Zielen aufs Bull'],
+      doppelnase: ['Doppelnase', 'Genauer aufs Doppel, und ruhiger beim zweiten Versuch auf dasselbe Feld'],
+      dauerlaeufer: ['Dauerläufer', 'Der Arm wird später müde, und in langen Legs bleibt die Hand ruhig'],
+      gluecksbringer: ['Glücksbringer', 'Münzen für jedes Leg, das du gegen eine Figur gewinnst']
     } as Record<TraitId, readonly [string, string]>,
+    traitWhen: {
+      zweiterAtem: 'Nach einem Fehlwurf',
+      magnetisch: 'Am Draht',
+      fruehstarter: 'Beim ersten Dart',
+      schlussakt: 'Beim dritten Dart',
+      bullenauge: 'Beim Zielen aufs Bull',
+      doppelnase: 'Beim Zielen aufs Doppel',
+      dauerlaeufer: 'Ab der sechsten Aufnahme',
+      gluecksbringer: 'Nach jedem gewonnenen Leg'
+    } as Record<TraitId, string>,
+    traitSpread: (now: number, before: number) => `Streuung ${versus(now, before, 1)} mm`,
+    traitSway: (now: number, before: number) => `Schwanken ${versus(now, before, 1)} mm`,
+    traitAgain: (now: number, before: number) => `Nach einem verfehlten Doppel: Schwanken ${versus(now, before, 1)} mm`,
+    traitWindow: (now: number, before: number) => `${versus(now, before, 0)} ms Zeit zum Loslassen`,
+    traitBounce: (percent: number) => `${percent} % weniger Abpraller`,
+    traitTired: (seconds: number) => `Der Arm wird ${seconds.toLocaleString('de')} s später müde`,
+    traitCoins: (coins: number) => `${coins} Münzen für jedes Leg gegen eine Figur`,
+    traitIdle: { magnetisch: 'Bei deiner Wurfhilfe prallt nichts ab. Hier bringt sie dir gerade nichts.', fruehstarter: 'Bei deiner Wurfhilfe zählt das Timing nicht. Hier bringt sie dir gerade nichts.' } as Partial<Record<TraitId, string>>,
+    traitLater: (text: string) => `Ab Set-Stufe 9: ${text}`,
+    traitBetter: 'Verstärkt seit Set-Stufe 9',
     from: (level: number) => `Ab Stufe ${level}`,
     master: 'Meisterschliff',
     masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein eigener Klang.',
     test: 'Probewurf',
     testText: 'Fünf Pfeile mit Trefferbild'
+  },
+
+  knack: {
+    count: (name: string, n: number) => `${name} wirkte bei ${n === 1 ? 'einem Dart' : `${n} Darts`}`
   },
 
   /** Was die Werte in Millimetern und Millisekunden bedeuten. */

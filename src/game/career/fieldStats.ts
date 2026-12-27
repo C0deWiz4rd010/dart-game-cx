@@ -1,4 +1,5 @@
 import { ALL_FIELDS, SEGMENTS, STEEL, type BoardId, type BoardSpec, type FieldId } from '../rules/board';
+import { meantPoint } from '../throw/resolveThrow';
 import type { SettledThrow } from '../throw/settleLanding';
 
 /** Treffer je Feld und Quote je Doppel. Nur Felder mit mindestens einem Treffer stehen darin. */
@@ -17,8 +18,8 @@ export const emptyFields = (): FieldStats => ({ hits: {}, aimed: {}, made: {} })
 
 const plusOne = (list: Record<FieldId, number>, id: FieldId): Record<FieldId, number> => ({ ...list, [id]: (list[id] ?? 0) + 1 });
 
-export const addFieldDart = (stats: FieldStats, { aim, settled }: SettledThrow, board: BoardSpec = STEEL): FieldStats => {
-  const target = board.fieldAt(aim);
+export const addFieldDart = (stats: FieldStats, { aim, settled, breakdown }: SettledThrow, board: BoardSpec = STEEL): FieldStats => {
+  const target = board.fieldAt(meantPoint(aim, breakdown));
   const id = settled.kind === 'stuck' && settled.field.ring !== 'miss' ? settled.field.id : null;
   if (!id && !target.isDouble) return stats;
   return {

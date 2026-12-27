@@ -5,7 +5,6 @@ import type { MatchConfig, MatchState, SeatConfig } from '../flow/matchFlow';
 import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
-import { LUCKY_COINS } from '../rpg/gear';
 import { PARTS, partKey } from '../rpg/parts';
 import { FULL_PRACTICE, MAX_LEVEL, XP, hasTalent, playerLevel, priceFor, rpgOf } from '../rpg/player';
 import { setLevel } from '../rpg/setLevel';
@@ -263,7 +262,7 @@ export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
   const old = save.daily;
   const daily = old && old.day === rec.day && old.goalId === rec.goalId ? addProgress(old, goalSteps) : old;
   const dailyDone = daily !== null && daily.done && !old?.done;
-  const feats = Math.round(rec.tally.coins * (hasTalent(rpg, 'rampensau') ? 1.5 : 1)) + (rec.trait === 'gluecksbringer' ? LUCKY_COINS * set.legs : 0);
+  const feats = Math.round(rec.tally.coins * (hasTalent(rpg, 'rampensau') ? 1.5 : 1)) + rec.luck * set.legs;
   const fieldBook: FieldBook = isEmptyFields(fields) ? { ...save.fields } : { ...save.fields, [rec.board.id]: mergeFields(save.fields?.[rec.board.id], fields) };
   const ranks = rankUps(allFields(save.fields), allFields(fieldBook));
   const coins = feats + rankCoins(ranks) + (dailyDone ? dailyCoins(rpg) : 0);

@@ -22,7 +22,7 @@ export const chronicleDe = {
   chart: (measure: Measure, values: string[]) => `${measures[measure]} je Woche: ${values.join(', ')}`,
   early: 'Eine Kurve gibt es, sobald du in zwei Wochen genug geworfen hast.',
   one: (measure: Measure, value: string) => `${measures[measure]} bisher: ${value}`,
-  mark: ({ kind, value }: Mark): string => (kind === 'level' ? `Stufe ${value} erreicht` : kind === 'set' ? `Neues Set: ${dartSetById(value).name}` : 'Pokal gewonnen'),
+  mark: ({ kind, value }: Mark): string => (kind === 'level' ? `Stufe ${value} erreicht` : kind === 'set' ? `Set gewechselt: ${dartSetById(value).name}` : 'Pokal gewonnen'),
 
   form: 'Form',
   last: (results: readonly boolean[]) => `Letzte Ergebnisse, das neueste rechts: ${results.map((won) => (won ? 'Sieg' : 'Niederlage')).join(', ')}`,

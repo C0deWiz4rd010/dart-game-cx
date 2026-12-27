@@ -77,7 +77,7 @@ export type StoryLine =
   /** Der Sieger lag nach Legs zurück. */
   | { kind: 'legs'; own: number; other: number }
   | { kind: 'turn'; no: number; score: number }
-  /** Nach jeder vollen Runde hinten und trotzdem ausgemacht. */
+  /** Vor der letzten Aufnahme noch hinten und trotzdem ausgemacht. */
   | { kind: 'late' }
   | { kind: 'chances'; seat: Seat; count: number }
   | { kind: 'close'; rest: number }
@@ -113,9 +113,10 @@ export const storyLine = (story: MatchStory): StoryLine | null => {
   const rounds = gaps.slice(0, own.length - 1);
   const behind = Math.max(0, ...rounds);
   if (behind >= REAL_GAP) {
+    // Lag der Sieger vor seiner letzten Aufnahme hinten, war erst sie die Wende.
+    if ((lastOf(rounds) ?? 0) > 0) return { kind: 'late' };
     const turn = lastOf(leadChanges(last).filter(({ seat, rest }) => seat === winner && rest > 0));
     if (turn) return { kind: 'turn', no: turn.no, score: turn.score };
-    if (rounds.every((gap) => gap > 0)) return { kind: 'late' };
   }
   const missed = other.reduce((sum, { chances }) => sum + chances, 0);
   if (missed >= MANY_CHANCES) return { kind: 'chances', seat: loser, count: missed };

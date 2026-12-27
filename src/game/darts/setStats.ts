@@ -1,5 +1,6 @@
 import { STEEL, type BoardSpec } from '../rules/board';
 import { toScoredDart } from '../rules/x01';
+import { meantPoint } from '../throw/resolveThrow';
 import type { SettledThrow } from '../throw/settleLanding';
 
 /** Zählt, was ein Dart-Set leistet. Überworfene Aufnahmen zählen hier mit, denn der Dart hat ja getroffen. */
@@ -43,9 +44,9 @@ export const thrown = ({ stats, setStats }: { stats: Record<'darts' | 'bounces',
 
 const one = (yes: boolean): number => (yes ? 1 : 0);
 
-export const addDart = (s: SetStats, { aim, settled }: SettledThrow, board: BoardSpec = STEEL): SetStats => {
+export const addDart = (s: SetStats, { aim, settled, breakdown }: SettledThrow, board: BoardSpec = STEEL): SetStats => {
   const dart = toScoredDart(settled);
-  const target = board.fieldAt(aim);
+  const target = board.fieldAt(meantPoint(aim, breakdown));
   const { ring } = settled.field;
   const stuck = settled.kind === 'stuck';
   const onDouble = target.ring === 'double';

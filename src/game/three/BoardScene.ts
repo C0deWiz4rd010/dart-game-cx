@@ -488,6 +488,11 @@ export class BoardScene {
     this.selfDrawn = null;
   }
 
+  /** Der Dart in der Hand leuchtet, solange die Eigenart greift. */
+  glowDart(on: boolean): void {
+    this.arm?.setGlow(on);
+  }
+
   /** Trefferkarte auf der echten Scheibe, `undefined` nimmt sie weg. */
   paintBoard(paint?: FieldPaint): void {
     this.board.setPaint(paint);

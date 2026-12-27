@@ -12,6 +12,8 @@ export interface CardAction {
   primary?: boolean;
 }
 
+const KNACK_MS = 1600;
+
 /** So viele Neuigkeiten stehen offen auf dem Zettel. */
 const LINES_OPEN = 3;
 
@@ -114,6 +116,9 @@ export class Hud {
   private readonly bubble: HTMLElement;
   private readonly coach: HTMLElement;
   private readonly hit: HTMLElement;
+  private readonly knack: HTMLElement;
+  private knackName: string | null = null;
+  private knackUntil = 0;
   private tallyKey = '';
   private message: Message | null = null;
   private cardKey: string | null = null;
@@ -140,6 +145,7 @@ export class Hud {
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" aria-hidden="true" hidden><strong></strong><span></span></div>
         <strong class="hit" aria-hidden="true" hidden></strong>
+        <span class="knack" aria-hidden="true" hidden></span>
         <p class="bubble" aria-hidden="true" hidden></p>
       </div>
       <button class="skip" hidden>${de.hud.skip}</button>
@@ -180,6 +186,7 @@ export class Hud {
     this.bubble = find('.bubble');
     this.coach = find('.coach');
     this.hit = find('.hit');
+    this.knack = find('.knack');
     this.hit.addEventListener('animationend', () => {
       this.hit.hidden = true;
     });
@@ -191,6 +198,24 @@ export class Hud {
       this.stage.focus({ preventScroll: true });
       onBank();
     });
+  }
+
+  /** Name der Eigenart, solange sie bei diesem Dart hilft. Wird in jedem Bild gerufen. */
+  setKnack(name: string | null): void {
+    if (name === null && performance.now() < this.knackUntil) return;
+    if (name === this.knackName) return;
+    this.knackName = name;
+    this.knack.hidden = name === null;
+    if (name !== null) this.knack.textContent = name;
+  }
+
+  /** Sie hat gerade etwas gerettet. */
+  flashKnack(name: string): void {
+    this.knackUntil = performance.now() + KNACK_MS;
+    this.setKnack(name);
+    this.knack.classList.remove('knack--flash');
+    void this.knack.offsetWidth;
+    this.knack.classList.add('knack--flash');
   }
 
   render(model: HudModel): void {

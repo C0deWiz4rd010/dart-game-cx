@@ -11,6 +11,8 @@ export interface Settled {
   point: PointMm;
   /** Nur am Automaten: über den Steg ins Loch gerutscht. */
   slid?: true;
+  /** Ohne Magnetspitze wäre er abgeprallt. */
+  held?: true;
 }
 
 export interface SettledThrow {
@@ -58,10 +60,11 @@ const settleInHole = (raw: PointMm, stuck: readonly PointMm[], bounce: number, r
   const onBar = SOFT.wireDistance(raw) <= BAR_HIT_MM;
   if (onBar && roll < BAR_BOUNCE_CHANCE * bounce) return { kind: 'bounce', field, score: 0, point: raw };
   const outside = field === MISS_FIELD;
+  const held = onBar && roll < BAR_BOUNCE_CHANCE && bounce > 0;
   if (outside && !onBar) return { kind: 'stuck', field, score: 0, point: raw };
   const hole = nearestHole(raw, stuck, DART_GAP_MM, onBar ? null : field) ?? nearestHole(raw, [], 0, field);
   if (!hole) return { kind: 'stuck', field, score: field.score, point: raw };
-  return { kind: 'stuck', field: hole.field, score: hole.field.score, point: { x: hole.x, y: hole.y }, ...(onBar && { slid: true as const }) };
+  return { kind: 'stuck', field: hole.field, score: hole.field.score, point: { x: hole.x, y: hole.y }, ...(onBar && { slid: true as const }), ...(held && { held: true as const }) };
 };
 
 /** Gilt für Mensch und KI. Zieht in jedem Fall genau eine Zufallszahl. */
@@ -71,8 +74,8 @@ export const settleLanding = (raw: PointMm, stuck: readonly PointMm[], o: { boun
   if (o.board === 'soft' && Math.hypot(raw.x, raw.y) <= SOFT.mm.edge) return settleInHole(raw, stuck, bounce, roll);
   if (Math.hypot(raw.x, raw.y) > BOARD_MM.edge) return { kind: 'off', field: MISS_FIELD, score: 0, point: raw };
   const field = fieldAt(raw);
-  if (wireDistance(raw) <= WIRE_HIT_MM && roll < BOUNCE_CHANCE * bounce) {
-    return { kind: 'bounce', field, score: 0, point: raw };
-  }
-  return { kind: 'stuck', field, score: field.score, point: nearestFree(raw, field, stuck) };
+  const onWire = wireDistance(raw) <= WIRE_HIT_MM;
+  if (onWire && roll < BOUNCE_CHANCE * bounce) return { kind: 'bounce', field, score: 0, point: raw };
+  const held = onWire && roll < BOUNCE_CHANCE && bounce > 0;
+  return { kind: 'stuck', field, score: field.score, point: nearestFree(raw, field, stuck), ...(held && { held: true as const }) };
 };

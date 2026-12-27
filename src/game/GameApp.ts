@@ -8,7 +8,8 @@ import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
 import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
-import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
+import { TraitWatch } from './rpg/traitWatch';
+import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { freePoints, hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
@@ -124,7 +125,7 @@ import { ASSISTS, type Assist, type AssistId } from './throw/assist';
 import { adviseAssist, endOf, offered } from './throw/assistAdvice';
 import { throwParams } from './throw/dartStats';
 import { FlightSystem, type Flight } from './throw/FlightSystem';
-import { explainThrow, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
+import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
 import { swayAt, swayPhases, type SwayPhases } from './throw/sway';
 import { Calibration, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
@@ -225,6 +226,7 @@ export class GameApp {
   /** Verdienst dieses Tabs beim Betreten des Matches. Was danach dazukam, steht auf dem Zettel. */
   private purse = { coins: 0, xp: 0 };
   /** Eigene Treffer, `null` in einem fortgesetzten Match, dort fehlen die ersten. */
+  private readonly knack = new TraitWatch();
   private ownHits: Hit[] | null = null;
   /** Verlauf der Reste für den Zettel, `null` ohne X01 oder nach dem Weiterspielen. */
   private story: MatchStory | null = null;
@@ -531,17 +533,26 @@ export class GameApp {
     return left !== null && isFinishDart(left.rest, left.out);
   }
 
+  /** Der Augenblick, nach dem sich Eigenart und Nerven richten. */
+  private momentAt(match: MatchState, aim: PointMm, finishing: boolean): Moment {
+    const last = match.visitDarts[match.visitDarts.length - 1];
+    const aimed = boardOf(match.format).fieldAt(aim);
+    return { dart: match.dartInVisit, missed: last !== undefined && isMissed(last), aimed, finishing, again: this.knack.isAgain(aimed), visit: 1 + Math.floor(match.unitDarts[match.seat] / 3) };
+  }
+
+  /** Greift die Eigenart gerade? Dann leuchtet der Dart in der Hand und ihr Name steht über der Scheibe. */
+  private isKnackOn(match: MatchState, aim: PointMm): boolean {
+    return this.knack.isOn(match.seats[match.seat].gear, this.momentAt(match, aim, false), this.thrower.assist);
+  }
+
   /** Was Training und Eigenart an genau diesem Dart ändern. */
   private tweak(aim: PointMm): Tweak {
     const { match } = this;
     const gear = match?.seats[match.seat].gear;
     if (!match || !gear) return NO_TWEAK;
-    const last = match.visitDarts[match.visitDarts.length - 1];
-    const missed = last !== undefined && isMissed(last);
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
-    const finishing = strain?.finishing ?? this.isFinishing(match);
-    const tweak = tweakOf(gear, { dart: match.dartInVisit, missed, aimed: boardOf(match.format).fieldAt(aim), finishing });
+    const tweak = tweakOf(gear, this.momentAt(match, aim, strain?.finishing ?? this.isFinishing(match)));
     return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : tweak;
   }
 
@@ -718,7 +729,12 @@ export class GameApp {
     const holdMs = machine.holdMs(now);
     const params = throwParams(this.dartOf(false).stats);
     const { assist } = this;
-    const tweak = this.tweak(machine.aim);
+    // Während des Haltens gilt das Ziel vom Ausholen. Sonst spränge die Hand, sobald das Gegenhalten ein Feld verlässt.
+    const target = holding ? machine.start : machine.aim;
+    const tweak = this.tweak(target);
+    const knack = this.canHold && this.isKnackOn(match, target);
+    this.scene.glowDart(knack);
+    this.ui.hud.setKnack(knack ? this.knackName : null);
     const swayMm = params.swayMm * assist.sway * tweak.sway;
     machine.swayMm = swayMm;
     if (holding) {
@@ -1183,6 +1199,7 @@ export class GameApp {
     begin(this.runner);
     if (this.runner.state) void this.scene.prepareDarts(this.dartsIn(this.runner.state));
     this.purse = this.store.gained;
+    this.knack.reset();
     this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
     this.story = this.runner.state && startStory(this.runner.state);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
@@ -1372,8 +1389,10 @@ export class GameApp {
   }
 
   /** Trägt jedes Match gegen andere ins Matchbuch ein. */
-  private noteMatch({ format, seats, winner, unitsWon, stats }: MatchState): void {
+  private noteMatch({ matchId, format, seats, winner, unitsWon, stats }: MatchState): void {
     const own = seats.findIndex(({ profile }) => profile === 'owner');
+    // Ein zweiter Tab hat dieses Karriere-Match schon entschieden und eingetragen.
+    if ((this.career || isLeagueId(matchId)) && !this.booking) return;
     if (own < 0 || winner === null || seats.length < 2 || isTraining(format.mode)) return;
     const others = seats.filter((_, i) => i !== own);
     const [other] = others;
@@ -1889,6 +1908,11 @@ export class GameApp {
   }
 
   /** Lohn, eigene Treffer und freie Punkte. `undefined`, wenn es davon nichts gibt. */
+  private get knackName(): string | null {
+    const trait = this.match?.seats.find(({ profile }) => profile === 'owner')?.gear?.trait;
+    return trait ? rpgDe.bench.traits[trait][0] : null;
+  }
+
   private slip({ format, seats }: MatchState): HTMLElement | undefined {
     const { save, purse, booking, featCoins } = this;
     const { gained } = this.store;
@@ -1907,6 +1931,7 @@ export class GameApp {
       sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
       xp: { from: Math.max(0, xp - grown), to: xp },
       hits,
+      knack: this.knackName && this.knack.count > 0 ? rpgDe.knack.count(this.knackName, this.knack.count) : null,
       points: [
         ...(talents > 0 ? [{ label: rpgDe.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
         ...(polish > 0 ? [{ label: rpgDe.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
@@ -2041,13 +2066,17 @@ export class GameApp {
     if (!match || !runner || !this.canHold) return;
     this.hush();
     const key = dartKey(match);
-    const tweak = this.tweak(aim);
+    const meant = meantPoint(aim, { swayMm: this.swayShown, leftMm: leftOf({ aim, from, swayShown: this.swayShown }) });
+    const tweak = this.tweak(meant);
+    const wasOn = this.isKnackOn(match, meant);
     this.lastTweak = { finishing: this.isFinishing(match), tiredMs: tweak.tiredMs };
     const raw = resolveThrow(
       { aim, from, swayShown: this.swayShown, holdMs, calibrationMs: this.calibrationMs(kind), dart: this.dartOf(false).stats, assist, board: boardOf(match.format), tweak },
       streamFor(key, 'skill')
     );
     const settled = settleLanding(raw.point, match.stuck, { bounce: assist.bounce, board: match.format.board, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
+    if (wasOn || settled.held) this.knack.count += 1;
+    this.knack.landed(boardOf(match.format).fieldAt(meant), settled.kind === 'stuck' ? settled.field.id : 'MISS');
     // Beim Wasserglas zählt nur das Halten. Wer da früh loslässt, soll keinen Zeitausgleich lernen.
     if (assist.timing > 0 && match.format.drill !== 'ruhe') {
       const { rawMs } = raw.breakdown.timing;
@@ -2088,6 +2117,7 @@ export class GameApp {
   private onLand({ id, path, payload: { throwId, settled } }: Flight<Launched>): void {
     if (settled.settled.kind === 'stuck') this.scene.stick(id, path);
     else this.scene.drop(id, path);
+    if (settled.settled.held && this.knackName) this.ui.hud.flashKnack(this.knackName);
     this.scene.pulseImpact(settled.settled);
     this.soundImpact(settled);
     const own = this.match?.seats[this.match.seat].kind === 'human';

@@ -22,6 +22,8 @@ export interface SlipContent {
   xp: { from: number; to: number };
   /** Eigene Treffer als Bild. */
   hits: HTMLElement | null;
+  /** Wie oft die Eigenart wirkte. */
+  knack?: string | null;
   /** Freie Punkte, je ein Knopf dorthin. */
   points: readonly { label: string; run: () => void }[];
 }
@@ -29,7 +31,7 @@ export interface SlipContent {
 const share = ({ xp, from, to }: LevelProgress): number => (to === null ? 1 : (xp - from) / (to - from));
 
 /** Der Lohn auf dem Kneipenzettel. Ein Klick irgendwohin zeigt sofort die Endwerte. */
-export const createSlip = ({ coins, sources, xp, hits, points }: SlipContent, isCalm: boolean): HTMLElement => {
+export const createSlip = ({ coins, sources, xp, hits, knack, points }: SlipContent, isCalm: boolean): HTMLElement => {
   const last = progressIn(PLAYER_LEVELS, xp.to);
   const count = h('strong', { 'aria-hidden': 'true' });
   const level = h('b', { 'aria-hidden': 'true' });
@@ -50,7 +52,8 @@ export const createSlip = ({ coins, sources, xp, hits, points }: SlipContent, is
       { class: 'slip__gain' },
       coins > 0 && h('p', { class: 'slip__coins' }, picture('muenze'), count, h('span', { class: 'sr-only' }, careerDe.earned(coins))),
       coins > 0 && parts.length > 1 && h('small', {}, parts.map(([name, n]) => `${name} ${n}`).join(' · ')),
-      gained > 0 && h('div', { class: 'slip__level' }, level, h('span', { class: 'slip__bar', 'aria-hidden': 'true' }, bar), h('small', {}, last.level >= MAX_LEVEL ? rpgDe.top : rpgDe.gain(gained, last)))
+      gained > 0 && h('div', { class: 'slip__level' }, level, h('span', { class: 'slip__bar', 'aria-hidden': 'true' }, bar), h('small', {}, last.level >= MAX_LEVEL ? rpgDe.top : rpgDe.gain(gained, last))),
+      !!knack && h('small', { class: 'slip__knack' }, knack)
     ),
     hits,
     points.length > 0 && h('div', { class: 'slip__points' }, ...points.map(({ label, run }) => button(label, run)))

@@ -1,3 +1,4 @@
+import { TraitWatch } from '../src/game/rpg/traitWatch';
 import { RANK_XP } from '../src/game/career/fieldStats';
 import { describe, expect, it } from 'vitest';
 import { bookRecord, buy, dailyCoins, priceOf, UNLOCKS } from '../src/game/career/career';
@@ -10,7 +11,7 @@ import { practiceMode, type PracticeState } from '../src/game/flow/modes/practic
 import { MISS_FIELD, fieldById } from '../src/game/rules/board';
 import { createRng } from '../src/game/rules/rng';
 import { toScoredDart } from '../src/game/rules/x01';
-import { MAX_STAT, MIN_STAT, NO_TWEAK, dressedSet, gearFor, isGear, lookKey, ownGear, plainGear, statSources, tweakOf, validPolish, withGear } from '../src/game/rpg/gear';
+import { MAX_STAT, MIN_STAT, NO_TWEAK, dressedSet, TRAIT_EFFECT, gearFor, isGear, lookKey, ownGear, plainGear, statSources, tweakOf, validPolish, withGear } from '../src/game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, partKey, type Parts } from '../src/game/rpg/parts';
 import { FULL_PRACTICE, MAX_LEVEL, MAX_SKILL, PLAYER_LEVELS, SKILL_LEVELS, TALENTS, canLearn, freePoints, learn, playerLevel, practise, rpgOf, skillLevel, talentPoints } from '../src/game/rpg/player';
 import { MAX_SET_LEVEL, SET_LEVELS, polishPoints, setLevel } from '../src/game/rpg/setLevel';
@@ -44,7 +45,7 @@ describe('Werte aus Set, Schliff, Teilen und Training', () => {
       expect(plainGear(set.id).stats).toEqual(set.stats);
       expect(lookKey(dressedSet(save, set.id))).toBe(lookKey(set));
     }
-    expect(tweakOf({ nerve: 0, stamina: 0, trait: null }, { dart: 2, missed: true, aimed: fieldById('D20'), finishing: true })).toEqual(NO_TWEAK);
+    expect(tweakOf({ nerve: 0, stamina: 0, trait: null }, { dart: 2, missed: true, aimed: fieldById('D20'), finishing: true, again: true, visit: 9 })).toEqual(NO_TWEAK);
   });
 
   it('bleibt zwischen 40 und 90, Training hebt höchstens 6, Schliff zusammen höchstens 4', () => {
@@ -102,7 +103,7 @@ describe('Werte aus Set, Schliff, Teilen und Training', () => {
 });
 
 describe('Eigenarten und Fertigkeiten im Augenblick', () => {
-  const calm = { dart: 1, missed: false, aimed: fieldById('S20'), finishing: false };
+  const calm = { dart: 1, missed: false, aimed: fieldById('S20'), finishing: false, again: false, visit: 2 };
   const best = { nerve: 6, stamina: 6 };
 
   it('jede Eigenart hilft genau in ihrem Augenblick und nie zum Nachteil', () => {
@@ -116,9 +117,37 @@ describe('Eigenarten und Fertigkeiten im Augenblick', () => {
     }
   });
 
-  it('Nerven wirken nur beim Schlusswurf, Ausdauer hält den Arm länger frisch', () => {
+  it('Nerven wirken nur beim Schlusswurf', () => {
     expect(tweakOf({ ...best, trait: null }, calm).sway).toBe(1);
-    expect(tweakOf({ ...best, trait: null }, { ...calm, finishing: true }).sway).toBeCloseTo(0.82);
+    expect(tweakOf({ ...best, trait: null }, { ...calm, finishing: true }).sway).toBeCloseTo(0.88);
+  });
+
+  it('wird ab Set-Stufe 9 stärker, in jedem ihrer Augenblicke', () => {
+    const save = at(9);
+    save.rpg = withGear(save, 'stammgast', { trait: 'doppelnase' });
+    expect(ownGear(save).traitUp).toBe(true);
+    expect(ownGear(at(8)).traitUp).toBeUndefined();
+    const second = { ...calm, aimed: fieldById('D16'), again: true };
+    const [plain, better] = [undefined, true as const].map((traitUp) => tweakOf({ nerve: 0, stamina: 0, trait: 'doppelnase', ...(traitUp && { traitUp }) }, second));
+    expect(better.sway).toBeLessThan(plain.sway);
+    expect(better.residual).toBeLessThan(plain.residual);
+    for (const effect of Object.values(TRAIT_EFFECT)) for (const [now, later] of Object.values(effect)) expect(later).not.toBe(now);
+  });
+
+  it('leuchtet nur, wenn sie auch hilft, und merkt sich das verfehlte Doppel', () => {
+    const watch = new TraitWatch();
+    const gear = { ...plainGear('stammgast'), trait: 'fruehstarter' as const };
+    expect(watch.isOn(gear, { ...calm, dart: 0 }, 'normal')).toBe(true);
+    expect(watch.isOn(gear, { ...calm, dart: 0 }, 'ruhig')).toBe(false);
+    expect(watch.isOn(gear, calm, 'normal')).toBe(false);
+    expect(watch.isOn(undefined, calm, 'normal')).toBe(false);
+    watch.landed(fieldById('D16'), 'S16');
+    expect([watch.isAgain(fieldById('D16')), watch.isAgain(fieldById('D8'))]).toEqual([true, false]);
+    watch.landed(fieldById('D16'), 'D16');
+    expect(watch.isAgain(fieldById('D16'))).toBe(false);
+  });
+
+  it('Ausdauer hält den Arm länger frisch', () => {
     const { tiredMs } = tweakOf({ ...best, trait: null }, calm);
     const phases = swayPhases(createRng(4));
     const size = (tired?: number): number => Math.hypot(...Object.values(swayAt(6000, 10, phases, tired)));

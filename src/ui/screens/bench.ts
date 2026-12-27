@@ -1,8 +1,8 @@
 import { isUnlocked } from '../../game/career/career';
 import type { DartSet } from '../../game/darts/catalogue';
-import { gearFor, validPolish, withGear } from '../../game/rpg/gear';
+import { gearFor, statSources, totals, validPolish, withGear } from '../../game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, PART_SHIFT, partById, partKey, type PartKind, type Parts } from '../../game/rpg/parts';
-import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, polishPoints, setLevel } from '../../game/rpg/setLevel';
+import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, TRAIT_UP_LEVEL, polishPoints, setLevel } from '../../game/rpg/setLevel';
 import { FINISH_IDS, STAT_IDS, TRAIT_IDS, type SetGear } from '../../game/rpg/state';
 import { idleStats } from '../../game/throw/dartEffects';
 import { button, h } from '../dom';
@@ -10,6 +10,7 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { rpgDe } from '../texts/rpg.de';
 import { lockBox } from './lock';
+import { traitCard } from './traitCard';
 
 const t = rpgDe.bench;
 
@@ -141,6 +142,7 @@ export const polishTab = (bench: Bench): (Node | null)[] => {
     ...from(TRAIT_LEVEL, t.trait, () =>
       options('eigenart', t.trait, [{ id: NONE, title: t.none, text: t.noTrait }, ...TRAIT_IDS.map((id) => ({ id, title: t.traits[id][0], text: t.traits[id][1] }))], gear.trait ?? NONE, (id) => put({ trait: TRAIT_IDS.find((entry) => entry === id) ?? null }))
     ),
+    level >= TRAIT_LEVEL && gear.trait ? traitCard(gear.trait, { ...set.stats, ...totals(statSources(app.save, set)) }, app.save.owner.assist, level >= TRAIT_UP_LEVEL) : null,
     ...from(MASTER_LEVEL, t.master, () => h('div', { class: 'later later--done' }, h('strong', {}, t.master), h('small', {}, t.masterText)))
   ];
 };

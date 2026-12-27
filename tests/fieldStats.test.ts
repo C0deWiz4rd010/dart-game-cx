@@ -4,6 +4,7 @@ import { NUMBERS, RANK_COINS, addFieldDart, allFields, doubleAdvice, emptyFields
 import { startRecorder } from '../src/game/career/stats';
 import { STEEL, fieldById } from '../src/game/rules/board';
 import { defaultSave, parseSave } from '../src/game/save/schema';
+import { leftOf, meantPoint, type ThrowBreakdown } from '../src/game/throw/resolveThrow';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
 import { HEAT, heatOf } from '../src/ui/screens/hitMap';
 
@@ -23,6 +24,20 @@ describe('Trefferkarte', () => {
     expect(quoteOf(stats, 16)).toEqual({ number: 16, made: 1, aimed: 3, share: 1 / 3 });
     expect(quoteOf(stats, 25)).toMatchObject({ made: 0, aimed: 1 });
     expect(quoteOf(stats, 7).share).toBe(0);
+  });
+
+  it('rechnet einen sauber gehaltenen Dart dem Ziel zu, nicht dem Gegenhalten', () => {
+    const from = STEEL.aimPoint('D20');
+    const sway = { x: 4, y: 9 };
+    const aim = { x: from.x - sway.x, y: from.y - sway.y };
+    expect(STEEL.fieldAt(aim).id).not.toBe('D20');
+    const breakdown = { swayMm: sway, leftMm: leftOf({ aim, from, swayShown: sway }) } as ThrowBreakdown;
+    const held = { ...dart('D20', 'D20'), aim, breakdown };
+    expect(meantPoint(aim, breakdown)).toEqual(from);
+    expect(quoteOf(after(held), 20)).toMatchObject({ made: 1, aimed: 1 });
+    // Wer wirklich neu zielt, meint das neue Ziel.
+    const moved = STEEL.aimPoint('D16');
+    expect(meantPoint(moved, { swayMm: sway, leftMm: leftOf({ aim: moved, from, swayShown: sway }) })).toEqual(moved);
   });
 
   it('rät erst bei genug Versuchen und klarem Unterschied', () => {

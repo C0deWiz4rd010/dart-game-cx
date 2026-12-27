@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createFigureMaterials } from '../characters/materials';
+import { haloMaterial } from './RoomGlow';
 import { dartMaterials } from './dartFactory';
 
 /** Zahl und Art der Lampen stecken im Shader. An der Wurflinie, in der Bar und beim eigenen Arm sind es verschiedene. */
@@ -55,7 +56,8 @@ export class Programs {
         new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2, tangent: 4, color: 3 }), body),
         new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2 }), flight)
       ]),
-      new THREE.Mesh(triangle({ position: 3, uv: 2 }), wall)
+      new THREE.Mesh(triangle({ position: 3, uv: 2 }), wall),
+      new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2, color: 3 }), haloMaterial(dot()))
     );
   }
 

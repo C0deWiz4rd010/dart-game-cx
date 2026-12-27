@@ -29,4 +29,6 @@ export const polishPoints = (level: number): number => Math.min(4, Math.floor(le
 export const MAX_POLISH_PER_STAT = 2;
 export const FINISH_LEVEL = 5;
 export const TRAIT_LEVEL = 7;
+/** Hier wird die Eigenart einmal stärker. */
+export const TRAIT_UP_LEVEL = 9;
 export const MASTER_LEVEL = 10;

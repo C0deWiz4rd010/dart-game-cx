@@ -1571,3 +1571,27 @@
   font-size: 0.95rem;
   line-height: 1.3;
 }
+
+/* Die Eigenart hilft gerade */
+.knack {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.15rem 0.7rem 0.15rem 0.55rem;
+  border: 1.5px solid var(--brass);
+  border-radius: 99px;
+  background: rgba(40, 24, 8, 0.88);
+  color: #ffd98a;
+  font: 700 1rem var(--font-display);
+  pointer-events: none;
+}
+
+.knack[hidden] { display: none; }
+.knack::before { content: '✦ '; }
+.knack--flash { animation: knack-flash 0.5s ease-out; }
+
+@keyframes knack-flash {
+  from { background: #ffc94a; color: #2b1808; transform: scale(1.25); }
+}
+
+.slip__knack { font-style: italic; }

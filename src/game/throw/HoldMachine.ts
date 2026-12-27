@@ -71,6 +71,11 @@ export class HoldMachine {
     return this.kind;
   }
 
+  /** Ziel beim Ausholen, ohne Ausholen das jetzige. */
+  get start(): PointMm {
+    return this.samples[0]?.aim ?? this.aimMm;
+  }
+
   get aim(): PointMm {
     return this.aimMm;
   }
@@ -156,7 +161,7 @@ export class HoldMachine {
     const holdMs = t - this.heldSince;
     if (holdMs < ABORT_BEFORE_MS) return { type: 'abort' };
     if (this.kind === 'touch') this.aimMm = this.aimAt(t - TOUCH_REWIND_MS);
-    return { type: 'throw', aim: this.aimMm, from: this.samples[0]?.aim ?? this.aimMm, holdMs, kind: this.kind };
+    return { type: 'throw', aim: this.aimMm, from: this.start, holdMs, kind: this.kind };
   }
 
   /** Holt aus, ohne dass etwas gedrückt bleibt. Der nächste Druck wirft. */

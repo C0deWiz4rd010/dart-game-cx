@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Handedness } from '../save/schema';
+import { haloMaterial, soft } from '../three/RoomGlow';
 import type { DartView } from '../three/dartFactory';
 import { GRIP_Z } from '../three/dartShape';
 import type { RoomLight } from '../three/room';
@@ -33,6 +34,8 @@ export interface ReleasePose {
   tip: THREE.Vector3;
 }
 
+const GLOW_MS = 180;
+
 /**
  * Eigener Arm mit eigener Kamera. So bleibt die Hand beim Heranzoomen gleich groß.
  * Gerechnet wird immer für die rechte Hand, für Linkshänder ist die ganze Gruppe gespiegelt.
@@ -55,6 +58,10 @@ export class FirstPersonArm {
   private sign = 1;
   private wide = 0;
   private dart: DartView | null = null;
+  /** Lichtfleck am Dart. Entsteht erst, wenn er zum ersten Mal gebraucht wird. */
+  private glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  private glowOn = false;
+  private power = 0;
 
   constructor(private readonly parts: ArmParts) {
     this.scene.add(this.mirror);
@@ -121,6 +128,15 @@ export class FirstPersonArm {
     if (state.kind === 'ready' || state.kind === 'pick') this.state = state;
   }
 
+  setGlow(on: boolean): void {
+    this.glowOn = on;
+    if (!on || this.glow) return;
+    const geometry = new THREE.PlaneGeometry(0.15, 0.15);
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([1, 0.72, 0.28]).flat(), 3));
+    this.glow = new THREE.Mesh(geometry, haloMaterial(soft()));
+    this.scene.add(this.glow);
+  }
+
   get hasDart(): boolean {
     return this.dart !== null;
   }
@@ -156,6 +172,13 @@ export class FirstPersonArm {
       this.dart = null;
     }
     if (this.state.kind !== 'hidden') this.solve();
+    this.power = THREE.MathUtils.clamp(this.power + (this.glowOn && this.dart ? dtMs : -dtMs) / GLOW_MS, 0, 1);
+    if (!this.glow) return;
+    this.glow.visible = this.power > 0 && this.dart !== null;
+    if (this.glow.visible && this.dart) {
+      this.dart.root.getWorldPosition(this.glow.position);
+      this.glow.material.color.setScalar(0.8 * this.power);
+    }
   }
 
   /** Wo der Dart die Hand verlässt, umgerechnet in die Hauptszene: gleicher Bildpunkt, gleiche Größe. */
@@ -182,6 +205,8 @@ export class FirstPersonArm {
 
   dispose(): void {
     this.hide();
+    this.glow?.geometry.dispose();
+    this.glow?.material.dispose();
     this.parts.materials.dispose();
     this.parts.release();
   }

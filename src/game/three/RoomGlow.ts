@@ -28,7 +28,7 @@ const DUST = 44;
 const DUST_ROOM = { x: [-2.4, 2.4], y: [1.1, 2.3], z: [3, 4.6] };
 const DUST_LAMP = { x: [-0.45, 0.45], y: [2.02, 2.6], z: [0.15, 0.6] };
 
-const soft = (): THREE.CanvasTexture => {
+const paint = (): THREE.CanvasTexture => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ink = canvas.getContext('2d');
@@ -41,13 +41,21 @@ const soft = (): THREE.CanvasTexture => {
   return new THREE.CanvasTexture(canvas);
 };
 
+let dot: THREE.CanvasTexture | null = null;
+/** Weicher Lichtfleck, für alle derselbe. */
+export const soft = (): THREE.CanvasTexture => (dot ??= paint());
+
+/** Für Lichthöfe im Raum und das Leuchten in der Hand. Beide teilen sich so den Shader. */
+export const haloMaterial = (map: THREE.Texture): THREE.MeshBasicMaterial =>
+  new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+
 /** Lichthöfe um Lampen und Leuchtschriften, dazu Staub in der Luft. Je ein Zeichenaufruf. */
 export class RoomGlow {
   readonly group = new THREE.Group();
   private readonly map = soft();
   private readonly halos = new THREE.Mesh(
     new THREE.BufferGeometry(),
-    new THREE.MeshBasicMaterial({ map: this.map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+    haloMaterial(this.map)
   );
   private readonly dust: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly home: Float32Array;

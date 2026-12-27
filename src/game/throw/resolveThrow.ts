@@ -41,8 +41,18 @@ export interface RawLanding {
 /** Größte Zielhöhe, die ein langsamer Dart noch erreicht, falls jemand weit über die Scheibe zielt. */
 const FALLBACK_ANGLE = Math.PI / 4;
 
+/**
+ * Worauf wirklich gezielt wurde. Wer das Schwanken ausgleicht, schiebt das Ziel dagegen, sein Fadenkreuz bleibt aber beim Ziel vom Ausholen.
+ * Ohne diese Rechnung gälte ein sauber gehaltenes Doppel als Wurf daneben.
+ */
+export const meantPoint = (aim: PointMm, breakdown: Pick<ThrowBreakdown, 'swayMm' | 'leftMm'> | null): PointMm => {
+  if (!breakdown?.leftMm) return aim;
+  const { swayMm, leftMm } = breakdown;
+  return { x: aim.x + swayMm.x - leftMm.x, y: aim.y + swayMm.y - leftMm.y };
+};
+
 /** Verglichen wird mit dem Ziel beim Ausholen. Wer währenddessen neu zielt, dem wird nie mehr als das Schwanken selbst angerechnet. */
-const leftOf = ({ aim, from, swayShown }: ThrowInput): PointMm => {
+export const leftOf = ({ aim, from, swayShown }: Pick<ThrowInput, 'aim' | 'from' | 'swayShown'>): PointMm => {
   if (!from) return swayShown;
   const left = { x: aim.x + swayShown.x - from.x, y: aim.y + swayShown.y - from.y };
   return Math.hypot(left.x, left.y) < Math.hypot(swayShown.x, swayShown.y) ? left : swayShown;

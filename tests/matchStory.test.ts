@@ -51,6 +51,14 @@ describe('Matchkurve', () => {
     expect(storyDe.line({ kind: 'turn', no: 2, score: 121 }, names)).toBe('Die Wende: Aufnahme 2 mit 121 Punkten');
   });
 
+  it('nennt keine Wende, wenn der Gegner danach wieder vorn lag', () => {
+    const { story, state } = play(1, ['S20 S20 S20', 'T20 S20 S20', 'T20 S20 S10', 'S20 S20 S1', 'S1 S1 S1', 'S1 S1 S1'], 301);
+    expect(state.winner).toBeNull();
+    const visits = story.legs[0].visits;
+    const won: MatchStory = { ...story, legs: [{ winner: 0, visits: [...visits.map((visit) => (visit.seat === 1 && visit.no === 3 ? { ...visit, rest: 40 } : visit)), { ...visits[0], no: 4, score: 148, rest: 0 }] }] };
+    expect(storyLine(won)).toEqual({ kind: 'late' });
+  });
+
   it('erzählt vergebene Darts und knappe Niederlagen', () => {
     const missed = play(1, ['T20 T20 S10', 'T20 T20 S10', 'S5 S5 MISS', 'D5 D5 D5', 'S2 S2 S2', 'S1 S1 S1', 'D12']);
     expect(missed.state.winner).toBe(0);

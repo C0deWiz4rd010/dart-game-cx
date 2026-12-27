@@ -69,7 +69,7 @@ export const BALANCED_ASSISTS = ['locker', 'normal', 'profi'] as const satisfies
 export const MAX_BAND = 0.07;
 
 /** Was außer den vier Werten am Platz steht. */
-export type Body = Pick<Gear, 'nerve' | 'stamina' | 'trait'>;
+export type Body = Pick<Gear, 'nerve' | 'stamina' | 'trait' | 'traitUp'>;
 export const NO_BODY: Body = { nerve: 0, stamina: 0, trait: null };
 
 /** Schnitt über ganze Legs 501 mit Doppel-Out. Gleicher Startwert heißt für jeden Dart gleiche Hand und gleiches Glück. */
@@ -81,6 +81,7 @@ export const measureSet = (dart: DartStats, player: Player, assist: AssistId, le
     let rest: number = cfg.start;
     let dartsThrown = 0;
     let visit = 0;
+    let missedDouble = '';
     for (; rest > 0 && visit < MAX_VISITS; visit += 1) {
       let open = beginVisit(rest);
       const stuck: PointMm[] = [];
@@ -88,10 +89,12 @@ export const measureSet = (dart: DartStats, player: Player, assist: AssistId, le
       for (const d of [0, 1, 2] as const) {
         const key: DartKey = { matchSeed, leg, visit, seat: 0, dart: d };
         const { aim } = chooseTarget({ rest: open.rest, dartsLeft: (DARTS_PER_VISIT - d) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
-        const tweak = tweakOf(body, { dart: d, missed: last !== null && isMissed(last), aimed: STEEL.fieldAt(aim), finishing: isFinishDart(open.rest, cfg.out) });
+        const tweak = tweakOf(body, { dart: d, missed: last !== null && isMissed(last), aimed: STEEL.fieldAt(aim), finishing: isFinishDart(open.rest, cfg.out), again: missedDouble === STEEL.fieldAt(aim).id, visit: visit + 1 });
         const settled = settleLanding(throwAt(aim, dart, player, assist, key, 'ring', tweak).point, stuck, { bounce: ASSISTS[assist].bounce, bounceTimes: tweak.bounce }, streamFor(key, 'settle'));
         if (settled.kind === 'stuck') stuck.push(settled.point);
         last = toScoredDart(settled);
+        const target = STEEL.fieldAt(aim);
+        missedDouble = target.isDouble && last.fieldId !== target.id ? target.id : '';
         const step = applyDart(cfg, open, last);
         open = step.visit;
         dartsThrown += 1;

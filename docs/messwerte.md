@@ -213,3 +213,16 @@ Musterspieler auf „Normal“, `node tools/balance/mastery.mjs`. Zahlen je Stuf
 | schwach | 1.701 Darts | 7/2/0 | 19/4/0 | 20/5/3 |
 | mittel | 927 Darts | 7/3/0 | 15/6/2 | 20/9/5 |
 | gut | 496 Darts | 4/3/0 | 14/7/5 | 19/11/7 |
+
+### Eigenarten nach dem Umbau (Schritt M)
+
+`node tools/balance/traits.mjs 1500`. Das beste Ende wird jetzt mit frischem Zufall nachgemessen (4.500 Legs), sonst gewinnt bei der Auswahl, wer nur Glück hatte. Die Werte sind deshalb etwas niedriger als in Schritt A, auch ohne Änderung am Spiel.
+
+| Hilfe | schwach | mittel | gut |
+|---|---|---|---|
+| Locker | +3,3 % | +4,1 % | +5,6 % |
+| Normal | +6,5 % | +8,3 % | +8,6 % |
+| Profi | +6,7 % | +8,8 % | **+9,4 %** |
+| Ruhig | +2,9 % | +4,2 % | +5,3 % |
+
+Einzeln auf „Normal“ (schwach / mittel / gut), in Klammern ab Set-Stufe 9: Zweiter Atem 0,7 / 0,6 / 0,2 % (1,1 / 0,7 / 0,3), Magnetisch 0,8 / 1,2 / 1,0 % (0,7 / 1,5 / 1,3), Frühstarter 0,3 / 1,0 / 0,7 % (1,0 / 1,5 / 1,2), Doppelnase 0,8 / 1,0 / 0,6 % (1,0 / 1,1 / 1,0), Dauerläufer 0,9 / 0,6 / 0,2 % (0,9 / 1,1 / 0,4), Schlussakt −0,1 / 0,6 / 0,9 %. Bullenauge bleibt in 501 bei 0 %, weil dort kaum jemand aufs Bull zielt. In Bull-Spielen hilft es mehr. Unterschiede unter 0,3 % sind Messrauschen.
