@@ -98,7 +98,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 4. **Lohn:** Wer unter Druck trifft, bekommt mehr Erfahrung für Nerven und den Titel „Eiskalt“.
 5. **Fair:** Aus bei Übung, Einwerfen und Tutorial. Bei „Gleiche Bedingungen“ und zu zweit gilt derselbe Druck für alle. „Locker“ und „Ruhig“ halbieren ihn, in den Optionen lässt er sich ganz abschalten.
 
-### H. Druck, den man fühlt
+### ✅ H. Druck, den man fühlt
 1. Pulsanzeige am eigenen Porträt: Messingring mit Herzschlag, ruhig grün bis rot, dazu ein Symbol, nicht nur Farbe.
 2. Leiser Herzschlag im Klang und als Vibration, Publikum wird still, Rand dunkelt ab (vorhandenes `stageLight.ts`).
 3. Hand zittert, Schweißtropfen, bei Entlastung ein Ausatmen.

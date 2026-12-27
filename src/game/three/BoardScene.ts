@@ -363,7 +363,7 @@ export class BoardScene {
     crowd?.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
     crowd?.set('clap', this.cheerMs > 300 ? 0.9 : 0);
     crowd?.set('slump', this.sighMs > 0 ? 1 : 0);
-    crowd?.set('hush', this.sighMs > 0 ? 0 : this.stage.tension);
+    crowd?.set('hush', this.sighMs > 0 ? 0 : this.stage.gloom);
     crowd?.update(dtMs, reducedMotion);
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);
     this.sighMs = Math.max(this.sighMs - dtMs, 0);
@@ -683,6 +683,16 @@ export class BoardScene {
   setAim(state: ReticleState, pull: number): void {
     this.reticle.set(state);
     this.arm?.setAim(boardToWorld(state.aim, this.position).project(this.camera), pull, state.sway);
+  }
+
+  /** Druck auf den, der wirft, 0 bis 1: Die Hand zittert, der Raum wird dunkler und stiller. */
+  setNerves(strain: number): void {
+    this.stage.strain = strain;
+    if (this.arm) this.arm.nerves = strain;
+  }
+
+  exhale(): void {
+    this.arm?.exhale();
   }
 
   /** Haltung der Wurfhand nach dem Spielstil. */

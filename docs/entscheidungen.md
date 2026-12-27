@@ -442,3 +442,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 7G | Zu zweit und bei gleichen Bedingungen dämpft nichts, „Locker“ und „Ruhig“ halbieren | Alle tragen dieselbe Last | `flow/pressure.ts` | `pressure.test.ts` |
 | 7G | Der Knopf heißt „Durchatmen“, der Kniff des Ruhepols jetzt „Ruhige Hand“ | Zwei gleich klingende Knöpfe nebeneinander verwirren | `ui/hud/breathButton.ts` | Bilder in vier Größen |
 | 7G | Ein ausgemachtes Leg ab 40 Punkten Druck bringt einen Übungspunkt für Nerven und zählt für den Orden „Eiskalt“ (zehnmal) | Nerven wachsen da, wo man sie braucht | `GameApp.learnFrom`, `album/medals.ts` | `medals.test.ts` |
+| 7H | Der Ring um das Porträt zeigt Druck als Länge, Farbe und Herzschlag in Zahlen, ab der Hälfte mit Schweißtropfen | Drei Zeichen für dasselbe, so hilft er auch ohne Farbsehen | `ui/hud/pulseRing.ts` | `pulseShow.test.ts`, Bilder |
+| 7H | Zittern der Hand ist nur Zugabe im Bild, die Spitze zeigt weiter genau auf das Ziel | Was man sieht, darf den Wurf nicht verfälschen | `characters/FirstPersonArm.ts` | Bilder |
+| 7H | Dunkelheit durch Druck ist ein eigener Wert neben der Spannung der Entscheidung (`StageLight.strain`) | Das Seufzen des Publikums hängt weiter nur an der Entscheidung | `three/stageLight.ts` | `pulseShow.test.ts` |
+| 7H | In der Kneipe erscheint der Ring erst, wenn es heiß wird | Beim lockeren Spiel soll nichts stören | `pulseShow.ts` | `pulseShow.test.ts` |

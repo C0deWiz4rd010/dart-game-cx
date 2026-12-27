@@ -8,6 +8,7 @@ const BREATH_MS = 750;
 /** Gedrückt halten, bis der Ring voll ist. Wer mit der Tastatur auf dem Knopf steht, drückt einfach Enter. */
 export class BreathButton {
   readonly el: HTMLButtonElement;
+  readonly note = h('p', { class: 'breath__note', role: 'status', hidden: true }, t.tip);
   private timer = 0;
 
   constructor(private readonly onBreath: () => void) {
@@ -31,10 +32,18 @@ export class BreathButton {
     this.el.append(icon('puls'), h('span', { 'aria-hidden': 'true' }, t.breathe), h('small', { 'aria-hidden': 'true' }, t.hold));
   }
 
+  /** Sprechblase am Knopf, bis man geworfen oder durchgeatmet hat. */
+  explain(on: boolean): void {
+    this.note.hidden = !on || this.el.hidden;
+  }
+
   set shown(on: boolean) {
     if (this.el.hidden === !on) return;
     this.el.hidden = !on;
-    if (!on) this.hold(false);
+    if (!on) {
+      this.hold(false);
+      this.note.hidden = true;
+    }
   }
 
   hold(on: boolean): void {

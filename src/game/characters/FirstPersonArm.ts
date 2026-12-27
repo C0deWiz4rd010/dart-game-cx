@@ -47,6 +47,10 @@ const BRASS = '#ffdb8f';
 const STILL = { x: 0, y: 0 };
 /** So weit schwankt eine ungeübte Hand. */
 const FULL_SWAY_MM = 24;
+/** Feines Zittern: zwei Wellen, die nie zusammenpassen. */
+const SHIVER_HZ = [8.3, 11.9] as const;
+/** Beim Ausatmen sinkt die Hand einmal ab. */
+const SIGH_MS = 1300;
 const SIGNS: Record<SignId, RegExp> = { daumen: /^thumb/, victory: /^(index|middle)/, eins: /^index/, rock: /^(index|pinky)/ };
 
 export interface ArmLook {
@@ -95,6 +99,10 @@ export class FirstPersonArm {
   private shake = 0;
   /** Richtung des Schwankens, 1 = so weit wie eine ungeübte Hand. */
   private readonly drift = new THREE.Vector2();
+  /** 0 bis 1, siehe `setNerves` in `BoardScene`. */
+  nerves = 0;
+  private shiverMs = 0;
+  private sighMs = SIGH_MS;
   private glowOn = false;
   private power = 0;
 
@@ -213,6 +221,10 @@ export class FirstPersonArm {
     if (!holdsDart(this.state)) this.state = { kind, ms: 0 };
   }
 
+  exhale(): void {
+    this.sighMs = 0;
+  }
+
   hide(): void {
     this.dart?.release();
     this.dart = null;
@@ -229,6 +241,8 @@ export class FirstPersonArm {
       this.dart = null;
     }
     this.breathMs = (this.breathMs + dtMs) % BREATH_MS;
+    this.shiverMs += dtMs;
+    this.sighMs = Math.min(this.sighMs + dtMs, SIGH_MS);
     if (this.state.kind !== 'hidden') this.solve();
     this.power = THREE.MathUtils.clamp(this.power + (this.glowOn && this.dart ? dtMs : -dtMs) / GLOW_MS, 0, 1);
     if (!this.glow) return;
@@ -304,7 +318,9 @@ export class FirstPersonArm {
     const loose = 0.1 * this.shake;
     // Die Hand geht dem Schwanken nach, bei ruhiger Hand also kaum. Die Spitze zeigt weiter genau zum Zielpunkt.
     const { x, y } = this.drift;
-    return { ...pose, right: pose.right + 0.007 * x * this.sign, up: pose.up + 0.0022 * breath + 0.007 * y, pitch: pose.pitch + 0.012 * breath + 0.03 * y, pinch: pose.pinch - loose, open: pose.open + loose };
+    const [a, b] = SHIVER_HZ.map((hz) => this.nerves * Math.sin((2 * Math.PI * hz * this.shiverMs) / 1000));
+    const sink = Math.sin(Math.PI * (this.sighMs / SIGH_MS)) ** 2;
+    return { ...pose, right: pose.right + 0.007 * x * this.sign + 0.0011 * a, up: pose.up + 0.0022 * breath + 0.007 * y + 0.0011 * b - 0.012 * sink, pitch: pose.pitch + 0.012 * breath + 0.03 * y + 0.01 * a - 0.03 * sink, pinch: pose.pinch - loose, open: pose.open + loose };
   }
 
   private solve(): void {

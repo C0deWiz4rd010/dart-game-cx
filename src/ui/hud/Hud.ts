@@ -1,6 +1,8 @@
 import { guardTaps } from '../tapGuard';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
+import { h } from '../dom';
 import { BreathButton } from './breathButton';
+import { PulseRing } from './pulseRing';
 import { SparkButton } from './sparkButton';
 import { de } from '../strings.de';
 import { medalPicture } from '../medalPicture';
@@ -127,6 +129,10 @@ export class Hud {
   private readonly knack: HTMLElement;
   private readonly spark: SparkButton;
   readonly breath: BreathButton;
+  private readonly rings = Array.from({ length: 4 }, () => new PulseRing());
+  /** Dunkler Rand um die Scheibe. */
+  private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
+  private strain = 0;
   private readonly quests: QuestSlip;
   private readonly deeds: DeedSlip;
   private knackName: string | null = null;
@@ -207,10 +213,12 @@ export class Hud {
       this.stage.focus({ preventScroll: true });
       onBreath();
     });
-    this.bank.after(this.spark.el, this.breath.el);
+    this.bank.after(this.spark.el, this.breath.el, this.breath.note);
+    this.root.prepend(this.edge);
+    this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
     this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
     this.deeds = new DeedSlip(onDeed);
-    this.breath.el.after(this.quests.tab, this.quests.panel, this.deeds.el);
+    this.breath.note.after(this.quests.tab, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
     // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
     this.stage.addEventListener('pointerdown', () => {
@@ -228,6 +236,18 @@ export class Hud {
       this.stage.focus({ preventScroll: true });
       onBank();
     });
+  }
+
+  /** Druck je Platz, 0 bis 1, `null` ohne Anzeige. */
+  setPulses(felt: readonly (number | null)[]): void {
+    this.rings.forEach((ring, i) => ring.set(felt[i] ?? null));
+  }
+
+  setStrain(strain: number): void {
+    const step = Math.round(strain * 25) / 25;
+    if (step === this.strain) return;
+    this.strain = step;
+    this.edge.style.opacity = String(step);
   }
 
   /** Name der Eigenart, solange sie bei diesem Dart hilft. Wird in jedem Bild gerufen. */

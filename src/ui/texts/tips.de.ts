@@ -1,4 +1,5 @@
 import type { TipId } from '../../game/save/schema';
+import { pressureDe } from './pressure.de';
 
 const list: Record<TipId, { title: string; points: readonly string[] }> = {
   automat: {
@@ -13,6 +14,7 @@ const list: Record<TipId, { title: string; points: readonly string[] }> = {
     title: 'Sterne an deiner Scheibe',
     points: ['Die bekommst du für Zahlen, die du oft triffst.', 'Einer ist Bronze, zwei sind Silber, drei sind Gold. Sie bringen Münzen und Erfahrung, am Spiel ändern sie nichts.']
   },
+  puls: { title: 'Durchatmen', points: [pressureDe.tip] },
   training: {
     title: 'Training bei Lotte',
     points: ['Sechs Übungen, jede hebt einen deiner Werte um höchstens 6.', 'Mehr Sterne bringen mehr Punkte. Die ersten fünf Übungen am Tag zählen voll, danach die Hälfte.', 'Bei „Gleiche Bedingungen“ zählt Training nicht, dann werfen alle gleich.']

@@ -2094,3 +2094,154 @@
   .breath small { font-size: 0.52rem; }
   .shell[data-handedness='left'] .spark + .breath { justify-self: start; margin: 0.4rem 0 0 0.4rem; }
 }
+
+.breath__note {
+  position: relative;
+  z-index: 2;
+  grid-area: stage;
+  align-self: end;
+  justify-self: start;
+  max-width: 13.5rem;
+  margin: 0 0 calc(0.8rem + 90px) 0.8rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 14px 14px 14px 3px;
+  background: #f6ecd2;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4);
+  color: #3a2614;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.breath__note[hidden] { display: none; }
+.spark:not([hidden]) ~ .breath__note { margin-bottom: calc(0.8rem + 178px); }
+.shell[data-handedness='left'] .breath__note { justify-self: end; margin-right: 0.8rem; margin-left: 0; border-radius: 14px 14px 3px 14px; }
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .spark ~ .breath__note,
+  .spark:not([hidden]) ~ .breath__note {
+    align-self: start;
+    justify-self: end;
+    max-width: 11rem;
+    margin: calc(0.8rem + 66px) 0.4rem 0 0;
+    border-radius: 14px 3px 14px 14px;
+    font-size: 0.78rem;
+  }
+}
+
+/* --- Puls am Porträt ------------------------------------------------------------------------------ */
+.pulse {
+  --felt: 0;
+  --heat: #5fce8a;
+  --beat: 0.9s;
+  position: relative;
+  z-index: 1;
+  grid-area: portrait;
+  place-self: center;
+  width: 52px;
+  height: 52px;
+  /* Der Ring steht über, die Punkte daneben sollen nicht rücken. */
+  margin: -4px;
+  pointer-events: none;
+}
+
+.pulse[hidden] { display: none; }
+
+/* Der Bogen wächst von unten über links nach rechts, der Rest bleibt Messing. */
+.pulse__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 205deg, var(--heat) calc(var(--felt) * 310deg), rgba(125, 79, 18, 0.95) calc(var(--felt) * 310deg + 4deg) 310deg, transparent 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 82%);
+  mask: radial-gradient(closest-side, transparent 80%, #000 82%);
+  filter: drop-shadow(0 0 calc(var(--felt) * 6px) var(--heat));
+  animation: pulse-beat var(--beat) ease-out infinite;
+}
+
+.pulse__beat {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 4px 0 3px;
+  border: 1px solid var(--heat);
+  border-radius: 99px;
+  background: #1c120a;
+  color: #fff3dc;
+  font: 700 0.66rem/1.25 var(--font-display);
+  transform: translateX(-50%);
+}
+
+.pulse__beat .icon { width: 10px; height: 10px; color: var(--heat); stroke-width: 2.6; animation: pulse-heart var(--beat) ease-out infinite; }
+
+.pulse__drop {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 0 50% 50% 50%;
+  background: linear-gradient(135deg, #f0fbff, #7cc8ee);
+  box-shadow: 0 0 2px rgba(10, 40, 60, 0.7);
+  opacity: 0;
+  transform: rotate(45deg);
+}
+
+.pulse--sweat .pulse__drop { opacity: 1; animation: pulse-drop 2.1s ease-in infinite; }
+
+@keyframes pulse-beat {
+  0%, 60%, 100% { transform: scale(1); }
+  12% { transform: scale(1.06); }
+  26% { transform: scale(1); }
+  34% { transform: scale(1.035); }
+}
+
+@keyframes pulse-heart {
+  0%, 60%, 100% { transform: scale(1); }
+  12% { transform: scale(1.35); }
+  26% { transform: scale(1); }
+  34% { transform: scale(1.18); }
+}
+
+@keyframes pulse-drop {
+  0% { opacity: 0; transform: translateY(-4px) rotate(45deg) scale(0.5); }
+  25%, 55% { opacity: 1; transform: translateY(0) rotate(45deg); }
+  100% { opacity: 0; transform: translateY(18px) rotate(45deg); }
+}
+
+[data-motion='reduced'] .pulse--sweat .pulse__drop { opacity: 1; }
+
+.hud--crew .pulse { width: 46px; height: 46px; }
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .pulse { width: 42px; height: 42px; }
+}
+
+@media (max-width: 620px) {
+  .hud--crew .pulse {
+    grid-area: score;
+    justify-self: end;
+    align-self: start;
+    width: auto;
+    height: auto;
+  }
+  .hud--crew .pulse__ring, .hud--crew .pulse__drop { display: none; }
+  .hud--crew .pulse__beat { position: static; transform: none; }
+}
+
+/* Unter Druck engt sich der Blick ein. Die Scheibe selbst bleibt hell. */
+.hud > .edge {
+  grid-column: stage;
+  grid-row: 1 / -2;
+  opacity: 0;
+  background: radial-gradient(ellipse 74% 66% at 50% 48%, transparent 62%, rgba(16, 4, 6, 0.55) 86%, rgba(12, 2, 4, 0.85));
+  pointer-events: none;
+}
+[data-motion='reduced'] .hud > .edge { display: none; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hud > .edge { grid-row: 1 / -1; }
+}

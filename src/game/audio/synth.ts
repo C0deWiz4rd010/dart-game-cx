@@ -41,7 +41,10 @@ export type SoundId =
   | 'pop'
   | 'splash'
   | 'tick'
-  | 'screw';
+  | 'screw'
+  // Druck
+  | 'heart'
+  | 'exhale';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -714,6 +717,26 @@ const screw = (rng: Rng, sr: number): Track => {
   return finish(track, 0.22, { fadeOut: 0.05 });
 };
 
+/** Herzschlag von innen: zwei dumpfe Stöße. Die Obertöne machen ihn auch auf kleinen Lautsprechern hörbar. */
+const heart = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.5);
+  for (const [at, level] of [[0.005, 1], [0.2 + rng.next() * 0.008, 0.62]] as const) {
+    addTone(track, at, [58, level, 0.07], { attack: 0.006, drop: 0.25 });
+    addTone(track, at, [116, 0.55 * level, 0.045], { attack: 0.005, drop: 0.2 });
+    addTone(track, at, [205, 0.2 * level, 0.022], { attack: 0.003, drop: 0.2 });
+    addNoise(track, at, 0.35 * level, { attack: 0.004, tau: 0.018, length: 0.09, hz: 240, q: 0.7, type: 'low' });
+  }
+  return finish(track, 0.42, { fadeOut: 0.05 });
+};
+
+/** Ausatmen durch den Mund, wird dabei tiefer. */
+const exhale = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 1.2);
+  const tune = vary(rng, 0.08);
+  for (const [at, level, hz, tau] of [[0, 0.5, 1750, 0.16], [0.12, 0.6, 1300, 0.22], [0.3, 0.45, 950, 0.26]] as const) addNoise(track, at, level, { attack: 0.12, tau, length: 0.85, hz: hz * tune, q: 0.9 });
+  return finish(track, 0.2, { fadeOut: 0.2 });
+};
+
 /** Platzender Ballon: sehr kurzer Druckstoß, danach flattert das Gummi. */
 const pop = (rng: Rng, sr: number): Track => {
   const track = createTrack(rng, sr, 0.24);
@@ -833,7 +856,9 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   splash: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: splash },
   tick: { rate: SOFT_RATE, variants: 2, room: true, drill: true, create: tick },
   errand: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: errand },
-  screw: { rate: IMPACT_RATE, variants: 2, room: false, bench: true, create: screw }
+  screw: { rate: IMPACT_RATE, variants: 2, room: false, bench: true, create: screw },
+  heart: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: heart },
+  exhale: { rate: SOFT_RATE, variants: 2, room: false, feast: true, create: exhale }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

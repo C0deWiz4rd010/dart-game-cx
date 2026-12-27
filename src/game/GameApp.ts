@@ -149,6 +149,7 @@ import { planField } from './flow/rest';
 import { styleAt } from './flow/spark';
 import { HOT, canBreathe, feltBy, loadOf, underPressure } from './flow/pressure';
 import { pressureFor } from './career/stage';
+import { PulseShow } from './pulseShow';
 import { pressureDe } from '../ui/texts/pressure.de';
 import { styleDe } from '../ui/texts/style.de';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
@@ -507,6 +508,15 @@ export class GameApp {
         this.audio.play('whoosh', { rate: 0.5 });
       }
     });
+    this.nerves = new PulseShow({
+      hud: this.ui.hud,
+      audio: this.audio,
+      scene: this.scene,
+      felt: (match, seat) => this.feltAt(match, seat),
+      calm: () => this.isCalm,
+      vibration: () => this.save.settings.vibration,
+      knows: () => this.save.tips?.includes('puls') === true
+    });
     this.input = new ThrowInput(this.ui.hud.stage, this.keys, {
       canAim: () => !this.clock.paused && !this.lessonsOver && this.match?.seats[this.match.seat].kind === 'human',
       canHold: () => this.canHold,
@@ -616,12 +626,26 @@ export class GameApp {
     return this.feltMemo.felt;
   }
 
+  /** Die Sprechblase am Knopf hat ihren Dienst getan. */
+  private knowPulse(): void {
+    if (this.ui.hud.breath.note.hidden) return;
+    this.change((save) => void (save.tips = [...(save.tips ?? []), 'puls']));
+    this.nerves.hint(false);
+  }
+
+  /** Druck auf einen Platz, wie ihn die Anzeige zeigt. */
+  private feltAt(match: MatchState, seat: number): number | null {
+    const { profile } = match.seats[seat];
+    return match.pulse && profile ? feltBy(match, seat, this.save[profile].assist) : null;
+  }
+
   private breathe(): void {
     const { match } = this;
     if (!match || !canBreathe(match, this.feltIn(match))) return;
     this.runner?.send({ t: 'breathe' });
     if (this.match?.pulse?.breathed !== true) return;
-    this.audio.play('whoosh', { gain: 0.35, rate: 0.45 });
+    this.nerves.relieve();
+    this.knowPulse();
     buzz('land', this.save.settings.vibration);
     this.syncHud();
   }
@@ -638,6 +662,7 @@ export class GameApp {
     return names.filter((name) => name !== null).join(' · ') || null;
   }
 
+  private readonly nerves: PulseShow;
   private feltMemo: { match: MatchState; assist: AssistId; felt: number } | null = null;
 
   private toggleSpark(): void {
@@ -882,6 +907,7 @@ export class GameApp {
     this.scene.animate(dtMs);
     this.ui.hud.setMessage(this.messages.tick(nowMs));
     this.syncTime();
+    this.nerves.step(dtMs, this.match);
   }
 
   /** Uhr und wandernde Lichter ändern sich auch ohne Wurf. */
@@ -1357,7 +1383,7 @@ export class GameApp {
     const isTrial = seats.some(({ trial }) => trial);
     this.recorder = isTrial ? null : this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     if (this.runner.state && !isTrial) this.extras.begin(this.runner.state);
-    if (questsOf(this.save, this.counting).length > 0) this.audio.prepareFeast();
+    if (questsOf(this.save, this.counting).length > 0 || this.runner.state?.pulse) this.audio.prepareFeast();
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
     this.ui.router.go('match');
@@ -1765,6 +1791,7 @@ export class GameApp {
         this.history = [{ name: state.seats[effect.seat].name, ...visitLine(state, effect.seat, effect.score, effect.bust, this.visit.fields), strong: isStrongVisit(state.format.mode, effect.score, effect.bust) }, ...this.history];
         this.visit.closed = true;
         this.markVisit(state, effect.seat, effect.bust ? 0 : effect.score);
+        if (!bot && effect.score >= 100 && this.before && (this.feltAt(this.before, effect.seat) ?? 0) >= 0.3) this.nerves.relieve();
         this.ui.hud.setHistory(this.history);
         break;
       case 'clearDarts': {
@@ -1826,12 +1853,19 @@ export class GameApp {
     this.audio.play('good', { gain: 0.6 });
   }
 
+  /** Zu Beginn der eigenen Aufnahme steht kurz da, was nervös macht. */
+  private tellPulse(state: MatchState): void {
+    const text = this.nerves.reason(state);
+    if (text) this.messages.push({ kind: 'strain', text, sub: pressureDe.rising }, this.clock.nowMs);
+  }
+
   private onPhase(state: MatchState, bot: boolean): void {
     const { hud } = this.ui;
     this.pace(null);
     this.bigThrow.stop();
     this.setMood();
     if (state.dartInVisit === 0 && ['aiming', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
+    if (state.dartInVisit === 0 && state.phase === 'aiming' && !bot) this.tellPulse(state);
     if (state.phase === 'unitEnd' || state.phase === 'result') this.scene.stage.glow();
     hud.setSkippable(bot && ['botAiming', 'flight', 'landed', 'visitEnd'].includes(state.phase));
     // Während der eigene Dart fliegt, darf man schon weiterzielen.
@@ -2328,6 +2362,7 @@ export class GameApp {
       const { rawMs } = raw.breakdown.timing;
       this.lateBy = { profile: this.throwerId, kind, ms: rawMs };
     }
+    this.knowPulse();
     runner.send({ t: 'holdStart' });
     runner.send({ t: 'release', settled: { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown } });
     this.probe?.onThrow(raw.breakdown, kind);
@@ -2520,6 +2555,7 @@ export class GameApp {
     if (!this.match) return;
     this.ui.hud.render(hudModel(this.match));
     this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
+    this.nerves.hint(true);
     this.ui.hud.setDart(this.scene.stripPicture(this.dartOf(this.match.seats[this.match.seat].kind === 'bot'), () => this.syncHud()));
     this.ui.hud.setQuests(questsOf(this.save, this.counting));
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');

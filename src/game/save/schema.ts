@@ -155,7 +155,7 @@ export const GUEST_IDS = ['guest', 'guest2', 'guest3'] as const;
 export type ProfileId = 'owner' | (typeof GUEST_IDS)[number];
 
 /** Orte mit einer kurzen Einführung beim ersten Besuch. */
-export const TIP_IDS = ['automat', 'werkbank', 'training', 'sterne'] as const;
+export const TIP_IDS = ['automat', 'werkbank', 'training', 'sterne', 'puls'] as const;
 export type TipId = (typeof TIP_IDS)[number];
 
 export interface SaveV2 {

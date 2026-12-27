@@ -1,9 +1,26 @@
+import type { Why } from '../../game/flow/pressure';
+
 /** Texte zum Druck im Match. */
 export const pressureDe = {
   option: 'Nervosität in wichtigen Matches',
   breathe: 'Durchatmen',
   hold: 'halten',
   iced: 'Eiskalt! Nerven +1',
+  tip: 'Dein Herz klopft, die Hand wird unruhig. Halt den Knopf gedrückt und atme durch.',
+  rising: 'Dein Puls steigt',
+  /** `other` fehlt, wenn mehr als zwei spielen. */
+  why: {
+    stage: () => 'Großes Publikum',
+    semi: () => 'Halbfinale',
+    final: () => 'Finale',
+    ball: () => 'Matchdart',
+    danger: (other) => (other ? `${other} steht kurz vor dem Sieg` : 'Gleich kann es vorbei sein'),
+    big: (other) => (other ? `Starke Aufnahme von ${other}` : 'Starke Aufnahme'),
+    max: (other) => (other ? `180 von ${other}` : '180'),
+    finish: (other) => (other ? `Hohes Finish von ${other}` : 'Hohes Finish'),
+    bust: () => 'Überworfen',
+    missed: () => 'Doppel verpasst'
+  } satisfies Record<Why, (other: string | null) => string> as Record<Why, (other: string | null) => string>,
   help: {
     title: 'Nerven behalten',
     text: 'Je mehr auf dem Spiel steht, desto nervöser wirst du: in der Stadthalle, im Finale, beim Matchdart oder nach einer 180 des Gegners. Dann schwankt die Hand stärker und das grüne Fenster wird etwas schmaler. Starke Aufnahmen beruhigen.',

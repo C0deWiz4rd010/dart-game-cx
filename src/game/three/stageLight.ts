@@ -26,10 +26,17 @@ const ease = (k: number): number => k * k * (3 - 2 * k);
 export class StageLight {
   /** 0 = wie immer, 1 = ganz dunkel. */
   tension = 0;
+  /** Druck auf den, der wirft. Macht den Raum ebenfalls dunkler, aber nie so sehr wie die Entscheidung. */
+  strain = 0;
   private level = 0;
   private warmMs = 0;
   private beat = 0;
   private pulse = 0;
+
+  /** Wie dunkel und still es werden soll. */
+  get gloom(): number {
+    return this.warmMs > 0 ? this.tension : Math.max(this.tension, 0.7 * this.strain);
+  }
 
   /** Die Entscheidung ist gefallen. */
   glow(): void {
@@ -43,7 +50,7 @@ export class StageLight {
   }
 
   reset(): void {
-    this.tension = this.level = this.warmMs = this.pulse = 0;
+    this.tension = this.strain = this.level = this.warmMs = this.pulse = 0;
   }
 
   /** `steady`, solange jemand zielt: Dann klingt nur der Jubel aus, sonst ändert sich nichts. */
@@ -52,8 +59,9 @@ export class StageLight {
     this.beat = this.pulse > 0 ? this.beat + dtMs / 1000 : 0;
     if (steady) return;
     // Nach dem Treffer kommt das Licht schneller zurück, als es gegangen ist.
+    const goal = this.gloom;
     const step = dtMs / (this.warmMs > 0 ? DIM_MS / 2 : DIM_MS);
-    this.level = this.level < this.tension ? Math.min(this.level + step, this.tension) : Math.max(this.level - step, this.tension);
+    this.level = this.level < goal ? Math.min(this.level + step, goal) : Math.max(this.level - step, goal);
     this.warmMs = Math.max(this.warmMs - dtMs, 0);
   }
 
