@@ -118,9 +118,14 @@ export class LightDesk {
     return scale(GOLD, 0.75);
   }
 
+  /** Das Doppel einer laufenden Wette. */
+  get betColour(): Rgb {
+    return VIOLET;
+  }
+
   /** Andere Felder, mit denen es genauso schnell geht. */
   get alsoColour(): Rgb {
-    return scale(this.colourblind ? BLUE : GREEN, 0.5);
+    return scale(this.colourblind ? BLUE : GREEN, 0.75);
   }
 
   private tint(colour: Rgb): Rgb {

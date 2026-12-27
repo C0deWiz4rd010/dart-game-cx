@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UNLOCKS } from '../src/game/career/career';
-import { BETS_PER_DAY, BET_BAND_WINS, BETTORS, answerBet, judgeBet, offerBet, openBet, parseBets, settleBet, type Bet } from '../src/game/extras/bet';
+import { BETS_PER_DAY, BET_BAND_WINS, BETTORS, answerBet, isBetNear, judgeBet, offerBet, openBet, parseBets, settleBet, type Bet } from '../src/game/extras/bet';
 import { createMatch, type FlowEffect, type MatchState } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import { fieldById } from '../src/game/rules/board';
@@ -36,6 +36,7 @@ describe('Checkout-Wette', () => {
         if ('good' in prize) expect(UNLOCKS.find(({ id }) => id === prize.good)!.price).toBeLessThanOrEqual(140);
         else expect(prize.coins).toBeLessThanOrEqual(80);
         expect(betDe.dares[from]).toBeTruthy();
+        for (const [moment, lines] of Object.entries(betDe.says)) expect(lines[from]?.length, `${from} ${moment}`).toBeLessThanOrEqual(40);
       }
     expect(offers(121).some(({ prize }) => 'good' in prize)).toBe(true);
     expect(new Set(offers(80).map(({ from }) => from)).size).toBe(BETTORS.length - 1);
@@ -94,5 +95,20 @@ describe('Checkout-Wette', () => {
     expect(parseSave({ ...defaultSave(), bets })?.bets).toEqual(bets);
     expect(parseBets({ day: 5, n: -3, won: 'x', open: { from: 'niemand' } })).toEqual({ day: '', n: 0, won: 0, last: '' });
     expect(parseBets({ open: { ...bet('D16', { good: 'set:kronjuwel' }), prize: { coins: 1e9 } } }).open?.prize).toEqual({ coins: 80 });
+  });
+});
+
+describe('Wette am Rand der Scheibe', () => {
+  it('meldet sich genau dann, wenn dieser Dart sie gewinnen kann', () => {
+    expect(isBetNear(bet('D16'), stand(32, 1))).toBe(true);
+    expect(isBetNear(bet('D16'), stand(48, 1))).toBe(false);
+    expect(isBetNear(bet('D25'), stand(50, 1))).toBe(true);
+    expect(isBetNear(bet(null), stand(40, 1))).toBe(true);
+    expect(isBetNear(bet(null), stand(80, 1))).toBe(false);
+    expect(isBetNear(bet('D16'), { ...stand(32, 1), seat: 1 })).toBe(false);
+  });
+
+  it('zeigt auf dem Schild Doppel, Bull oder Rest', () => {
+    expect([bet('D16'), bet('D25'), bet(null)].map(betDe.goal)).toEqual(['D16', 'Bull', '80']);
   });
 });

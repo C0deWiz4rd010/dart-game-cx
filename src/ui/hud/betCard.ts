@@ -6,7 +6,8 @@ import { h } from '../dom';
 import { face } from '../screens/face';
 import { prizeView } from '../screens/goods';
 import { betDe as t } from '../texts/bet.de';
-import type { Deed, Quest } from './quests';
+import type { Deed } from './quests';
+import type { WagerView } from './wager';
 
 /** Ein Gast kommt an die Linie und wettet. `true` heißt abgemacht. */
 export const askBet = (save: SaveV2, bet: Bet): Promise<boolean> => {
@@ -27,8 +28,11 @@ export const askBet = (save: SaveV2, bet: Bet): Promise<boolean> => {
   });
 };
 
-/** Die laufende Wette steht oben auf dem Auftragszettel. */
-export const betQuest = (save: SaveV2, bet: Bet): Quest => ({ id: 'wette', title: t.task(bet), from: `${t.from(rivalById(bet.from).name)} · ${prizeView(save, bet.prize).name}`, n: 0, target: 1 });
+/** Die laufende Wette, wie sie am Rand der Scheibe sitzt. */
+export const wagerView = (save: SaveV2, bet: Bet, isNear: boolean): WagerView => {
+  const { art, name: prize } = prizeView(save, bet.prize);
+  return { who: bet.from, name: rivalById(bet.from).name, goal: t.goal(bet), task: t.task(bet), prize: `${t.prize}: ${prize}`, art, isNear };
+};
 
 export const betDeed = (save: SaveV2, bet: Bet, prize: BetPrize): Deed => {
   const { art, name } = prizeView(save, prize);

@@ -35,7 +35,7 @@ const x01 = (format?: MatchFormat): Guide => {
     tips: [
       'Zum Punkten auf die Triple 20 oder Triple 19 zielen. Neben der 20 liegen nur die 1 und die 5.',
       ...(out === 'single' ? [] : ['Stell dir einen geraden Rest. 32 ist ideal: Doppel 16, und wer knapp die einfache 16 trifft, hat Doppel 8.']),
-      'Ab 170 zeigt das Spiel dir einen Weg zum Finish.'
+      'Ab 170 zeigt dir die Scheibe den Weg: Golden gefüllt ist das nächste Feld, golden umrandet kommt danach. Gestrichelte Felder gehen genauso.'
     ]
   };
 };

@@ -1,4 +1,6 @@
 import { guardTaps } from '../tapGuard';
+import { betDe } from '../texts/bet.de';
+import { Wager, type WagerView } from './wager';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
 import { BreathButton } from './breathButton';
@@ -142,6 +144,7 @@ export class Hud {
   private dartAt = -1;
   readonly photo = new Photo();
   private readonly quests: QuestSlip;
+  private readonly wager: Wager;
   private readonly deeds: DeedSlip;
   private knackName: string | null = null;
   private knackUntil = 0;
@@ -220,9 +223,11 @@ export class Hud {
     this.root.prepend(this.edge);
     this.bubble.before(this.photo.el);
     this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
-    this.quests = new QuestSlip(() => this.stage.focus({ preventScroll: true }));
+    const back = () => this.stage.focus({ preventScroll: true });
+    this.quests = new QuestSlip(back);
+    this.wager = new Wager(back, (who, moment) => betDe.says[moment][who], ({ name, task, prize }) => betDe.spoken(name, task, prize));
     this.deeds = new DeedSlip(onDeed);
-    this.breath.note.after(this.quests.tab, this.quests.panel, this.deeds.el);
+    this.breath.note.after(this.quests.tab, this.wager.el, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
     // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
     this.stage.addEventListener('pointerdown', () => {
@@ -410,6 +415,17 @@ export class Hud {
   setQuests(quests: readonly Quest[]): void {
     this.root.classList.toggle('hud--quests', quests.length > 0);
     this.quests.set(quests);
+  }
+
+  /** Die laufende Wette, `null` ohne. */
+  setWager(view: WagerView | null): void {
+    this.wager.set(view);
+  }
+
+  /** Die Wette ist entschieden. Ohne Satz verschwindet sie gleich. */
+  closeWager(text?: string): void {
+    if (text) this.wager.leave(text);
+    else this.wager.clear();
   }
 
   /** Auftrag oder Tagesziel geschafft: groß und mit Klang. */

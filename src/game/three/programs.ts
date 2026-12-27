@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bandMaterials } from '../characters/band';
 import { createFigureMaterials } from '../characters/materials';
 import { crowdMaterial } from './Crowd';
+import { fieldLightMaterial } from './FieldLight';
 import { haloMaterial } from './RoomGlow';
 import { dartMaterials } from './dartFactory';
 
@@ -62,7 +63,8 @@ export class Programs {
       ]),
       new THREE.Mesh(triangle({ position: 3, uv: 2 }), wall),
       new THREE.Mesh(triangle({ position: 3, uv: 2, up: 4, clap: 4, slump: 4, who: 4 }), crowdMaterial(dot())),
-      new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2, color: 3 }), haloMaterial(dot()))
+      new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2, color: 3 }), haloMaterial(dot())),
+      new THREE.Mesh(triangle({ position: 3, at: 4, look: 2, tint: 3 }), fieldLightMaterial())
     );
   }
 

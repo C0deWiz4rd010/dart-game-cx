@@ -1,6 +1,7 @@
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
+import './styles/wager.css';
 import './styles/screens.css';
 import './styles/things.css';
 import './styles/wide.css';
