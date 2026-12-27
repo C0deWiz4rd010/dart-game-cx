@@ -785,6 +785,14 @@ export class BoardScene {
     this.layer.stick(id);
   }
 
+  tieDarts(): void {
+    this.layer.tie();
+  }
+
+  shineDart(): void {
+    this.layer.shine();
+  }
+
   drop(id: number, path: FlightPath): void {
     this.updateFlight(id, path, Infinity);
     this.layer.drop(id);

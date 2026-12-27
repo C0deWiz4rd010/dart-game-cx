@@ -252,6 +252,8 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
 3. Hilfe, Einführung und Bildergalerie im Repo aktualisieren.
 
 ### Z. Ansager (ganz zuletzt)
+**Johns Vorgabe vom 27.12.2026, sie geht den Punkten darunter vor:** Der Ansager darf ruhig übertreiben, so wie auf der großen WM-Bühne in London (lang gezogenes „One hundred and eeeeighty“, „Game shot, and the match“). Er spricht **nur Englisch** und ist **nur bei den großen Turnieren** zu hören (Stadtmeisterschaft und Kronenmeisterschaft), nie in der Kneipe, der Liga oder am Automaten. Deutsche Stimmen entfallen. Weiterhin eigene Typen, kein echter Ansager wird nachgeahmt.
+
 1. Neue Stimmen mit dem vorhandenen Werkzeug in `C:\Meine Projekte\tools\ansager`: acht frische Typen, englisch und deutsch, ruhiger und natürlicher als bisher. Keine Nachahmung echter Ansager.
 2. **Halt:** Du hörst die Proben und wählst. Ich kann nicht hören, nur messen.
 3. Optionen: Ansager an/aus, Stimme wählen mit Hörprobe, Lautstärke, „nur große Momente“ oder „jede Aufnahme“. **Von Haus aus aus**, bis dir eine Stimme gefällt.

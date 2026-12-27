@@ -1932,8 +1932,6 @@ export class GameApp {
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
-    // Mias Glöckchen hört man nur beim Jubel. Bei jedem Wurf nervt es.
-    if (id !== 'bust' && this.ownBand === 'mia') this.clock.after(300, () => this.audio.play('bell', { gain: 0.14, rate: 3.4 }));
     // Brunos Nieten klirren, wenn die Faust hochgeht.
     if (id !== 'bust' && this.ownBand === 'bruno') [260, 330, 430].forEach((ms, i) => this.clock.after(ms, () => this.audio.play('nextToDart', { gain: 0.5 - i * 0.12, rate: 1.5 + i * 0.15 })));
   }
@@ -2568,12 +2566,21 @@ export class GameApp {
     this.scene.pulseImpact(settled.settled, this.match?.seats[this.match.seat].profile === 'owner' ? wornOf(this.save).glow : undefined);
     this.soundImpact(settled);
     if (this.ownBand === 'rex' && settled.settled.kind === 'stuck' && settled.settled.field.score > 20) this.scene.glitter(settled.settled.point);
+    this.charmDarts(settled.settled.kind === 'stuck');
     const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
     const pop = this.match && hitPop(settled.settled, this.match);
     const place = pop && this.scene.onScreen(settled.settled.point);
     if (pop && place) this.ui.hud.popHit(place, pop);
     if (own || this.show.isFull) this.hitPause();
+  }
+
+  /** Stille Kleinigkeiten nach dem Einstecken: Glanz auf der Gravur, Fäden von Mias Band. */
+  private charmDarts(isStuck: boolean): void {
+    const { match } = this;
+    if (!match || !isStuck || match.seats[match.seat].profile !== 'owner') return;
+    if ((this.ownDart() as DressedSet).look?.engraved) this.scene.shineDart();
+    if (this.ownBand === 'mia') this.scene.tieDarts();
   }
 
   private hitPause(): void {

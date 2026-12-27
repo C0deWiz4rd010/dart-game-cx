@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advise, idleSkills } from '../src/game/rpg/drills';
 import { emptyRpg } from '../src/game/rpg/state';
 import { ASSISTS, ASSIST_IDS } from '../src/game/throw/assist';
+import { sagAt } from '../src/game/three/DartCharms';
 import { LATE_MS, effectsOf, idleStats } from '../src/game/throw/dartEffects';
 import type { DartStats } from '../src/game/throw/dartStats';
 import { resolveThrow } from '../src/game/throw/resolveThrow';
@@ -41,5 +42,14 @@ describe('Wertelupe', () => {
     expect(['arm', 'timing']).not.toContain(advise(rpg, 'ruhig')?.id);
     const late = { throws: 40, spread: 10, sway: 10, timing: 900, finish: 0, tired: 0 };
     expect(advise({ ...rpg, faults: late }, 'ruhig')?.why).not.toBe('timing');
+  });
+});
+
+describe('Mias Fäden', () => {
+  it('hängen an den Darts fest, dazwischen durch, und kommen zur Ruhe', () => {
+    for (const ms of [0, 100, 400, 2000]) expect([sagAt(0, ms, 0.2), sagAt(1, ms, 0.2)]).toEqual([0, 0]);
+    const still = sagAt(0.5, 5000, 0.2);
+    expect(still).toBeCloseTo(0.026, 6);
+    expect(Math.max(...[60, 90, 120].map((ms) => sagAt(0.5, ms, 0.2)))).toBeGreaterThan(still);
   });
 });

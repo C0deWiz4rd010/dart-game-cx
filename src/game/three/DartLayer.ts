@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { DressedSet } from '../rpg/gear';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardMarks } from './BoardMarks';
+import { DartCharms } from './DartCharms';
 import type { DartModelCache, DartView } from './dartFactory';
 import { FLOOR_Y, NEIGHBOUR_M, PULL_GAP_MS, QUIVER_MS, fallStep, pulledTo, quiverAt, rollAt, shadowOf, wobbleAt, type Falling, type Feel, type ShadowSpot } from './dartMotion';
 import { DART_PENETRATION } from './dartShape';
@@ -67,6 +68,7 @@ export class DartLayer {
   private pulled: { view: DartView; ms: number; from: THREE.Vector3; hole: boolean }[] = [];
   private readonly ahead = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
+  private readonly charms: DartCharms;
   private streak: THREE.Mesh | null = null;
   private air: THREE.MeshBasicMaterial | null = null;
   /** Darts dieses Matches, unsichtbar in der Szene. So sind Bilder und Shader schon da, wenn der erste fliegt. */
@@ -77,7 +79,9 @@ export class DartLayer {
     private readonly cache: DartModelCache,
     /** Schatten und Einstiche. In der Bar gibt es keine, dort steht man zu weit weg. */
     private readonly marks: BoardMarks | null = null
-  ) {}
+  ) {
+    this.charms = new DartCharms(scene);
+  }
 
   /** Wohin man greift, um sie zu ziehen. */
   get stuckAt(): THREE.Vector3 | null {
@@ -165,6 +169,17 @@ export class DartLayer {
     this.stuck.push({ ...flying, ...this.restOf(root, id), ms: 0, strength: 1 });
   }
 
+  /** Mias Fäden zwischen den drei Darts einer Aufnahme. */
+  tie(): void {
+    if (this.stuck.length === 3) this.charms.tie(this.stuck.map(({ view }) => view.root), this.calm);
+  }
+
+  /** Ein goldener Glanz läuft über den zuletzt gesteckten Dart. */
+  shine(): void {
+    const last = this.stuck[this.stuck.length - 1];
+    if (last && !this.calm) this.charms.shine(last.view.root);
+  }
+
   /** Nachzittern quer zur Achse, meist auf und ab. */
   private restOf(root: THREE.Object3D, id: number): Pick<Stuck, 'rest' | 'axis'> {
     const lean = Math.sin(id * 7.1) * 0.7;
@@ -198,6 +213,7 @@ export class DartLayer {
       dart.ms = this.calm ? QUIVER_MS : dart.ms + dtMs;
       dart.view.root.quaternion.copy(dart.rest).multiply(this.turn.setFromAxisAngle(dart.axis, quiverAt(dart.ms, dart.feel, dart.strength)));
     }
+    this.charms.animate(dtMs);
     this.pulled = this.pulled.filter((dart) => this.pullOn(dart, dtMs));
     this.marks?.shade(this.shadowSpots());
   }
@@ -270,6 +286,7 @@ export class DartLayer {
 
   /** Räumt sofort alles ab. Einstiche bleiben. */
   clear(withPulled = true): void {
+    this.charms.clear();
     const gone = [...this.flying.values(), ...this.falling, ...this.stuck, ...(withPulled ? this.pulled : [])];
     gone.forEach(({ view }) => view.release());
     this.flying.clear();
