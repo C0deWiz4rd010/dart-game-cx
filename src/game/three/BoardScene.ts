@@ -27,11 +27,12 @@ import { PHOTO_HALF_M, PORTRAIT_HALF_M, Rival } from './Rival';
 import { Confetti } from './Confetti';
 import { Programs, releaseMaps, uploadMaps } from './programs';
 import { roomLight, studioLight } from './reflections';
+import { PalaceShow } from './PalaceShow';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import type { Expression } from '../characters/types';
-import { DUEL_X, RIVAL_Z, isPair, viewOf, type Shot, type Subject, type Who } from './shots';
+import { DUEL_X, RIVAL_Z, isPair, marchZ, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard, SCREEN } from './LedBoard';
 import { TargetMark } from './TargetMark';
@@ -146,6 +147,8 @@ export class BoardScene {
   private readonly keyLight = new THREE.DirectionalLight('#ffffff', KEY_POWER);
   private readonly rimLight = new THREE.DirectionalLight('#ffffff', 0.7);
   private readonly confetti = new Confetti();
+  /** Entsteht mit dem ersten Einmarsch. */
+  private palace: PalaceShow | null = null;
   private room: Room | null = null;
   private roomId: RoomId | null = null;
   /** Welcher Raum wirklich zu sehen ist, `null` beim Ersatzraum. */
@@ -645,7 +648,20 @@ export class BoardScene {
     this.selfShadow.position.x = side;
     this.footShadow.position.x = -side;
     this.shotMs = 0;
+    if (shot?.kind !== 'march') {
+      this.palace?.hide();
+      this.standAt(RIVAL_Z);
+    }
     this.reticle.object.visible = shot === null;
+  }
+
+  /** Name auf der Leinwand des Palasts, dazu Lichtkegel und Nebel. Gilt bis zum nächsten Schnitt. */
+  announce(name: string): void {
+    if (!this.palace) {
+      this.palace = new PalaceShow();
+      this.scene.add(this.palace.group);
+    }
+    this.palace.show(name);
   }
 
   /** Spitze des Darts in der Hand des Gegners, genau in diesem Augenblick. */
@@ -835,6 +851,7 @@ export class BoardScene {
     this.targetMark.calm = this.options.reducedMotion;
     this.targetMark.update(dtMs, this.shot === null);
     if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
+    this.palace?.update(dtMs, resolveQuality(this.options.quality) !== 'low');
     this.poseMs += dtMs;
     this.shotMs += dtMs;
     this.liveMs.self = Math.max(this.liveMs.self - dtMs, 0);
@@ -938,8 +955,14 @@ export class BoardScene {
     return this.whoIn(shot) === 'self' ? this.self.subject : subject;
   }
 
+  /** Beide rücken vor, auch wenn man nur einen sieht: Die Lampe für alle hängt am Gegner. */
+  private standAt(z: number): void {
+    for (const { position } of [this.self.group, this.selfShadow, this.rival.group, this.footShadow]) position.z = z;
+  }
+
   private placeShot(shot: Shot): void {
-    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / (shot.kind === 'winner' ? shot.ms : DRIFT_MS), 1);
+    const drift = this.options.reducedMotion ? 0 : Math.min(this.shotMs / ('ms' in shot ? shot.ms : DRIFT_MS), 1);
+    if (shot.kind === 'march') this.standAt(marchZ(drift));
     const { eye, target, tangents } = viewOf(shot, this.subjectOf(shot), drift);
     this.useFit((this.fitInput && fitCamera({ ...this.fitInput, tangents })) || this.baseFit);
     this.camera.position.set(eye.x, eye.y, eye.z);

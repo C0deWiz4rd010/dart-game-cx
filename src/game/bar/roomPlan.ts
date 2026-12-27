@@ -16,7 +16,8 @@ export const PLAN_TILT = 56;
 export const PLANS: Record<SiteId, PlanView> = {
   kneipe: { cx: 0, cz: 2.17, wide: 10.3, ratio: 1.28 },
   halle: { cx: 0, cz: 2.42, wide: 15.6, ratio: 1.48 },
-  spielhalle: { cx: 0, cz: 1.52, wide: 11.4, ratio: 1.55 }
+  spielhalle: { cx: 0, cz: 1.52, wide: 11.4, ratio: 1.55 },
+  palast: { cx: -1.65, cz: 5.1, wide: 21, ratio: 1.6 }
 };
 
 const [UP, DOWN] = [Math.cos((PLAN_TILT * Math.PI) / 180), Math.sin((PLAN_TILT * Math.PI) / 180)];
@@ -28,7 +29,7 @@ export const onPlan = (site: SiteId, at: { x: number; y?: number; z: number }): 
 };
 
 /** Häuser auf dem Stadtplan. Palast, Hafen und Festzelt sieht man schon, bevor man hineinkann. */
-export type TownId = SiteId | 'palast' | 'hafen' | 'zelt';
+export type TownId = SiteId | 'hafen' | 'zelt';
 
 /** Der Stadtplan in eigenen Einheiten, `tools/blender/stadt.py` stellt die Häuser genau dorthin. */
 export const TOWN = { wide: 12, ratio: 1.28, tilt: 48 };

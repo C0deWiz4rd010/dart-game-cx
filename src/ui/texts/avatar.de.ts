@@ -16,6 +16,10 @@ export const avatarDe = {
   tryGesture: 'Nur zur Ansicht. Im Spiel jubelst du so erst, wenn dir die Geste gehört.',
   none: 'Ohne',
   surprise: 'Überrasch mich',
+  looks: {
+    rocker: 'Rockröhre', tolle: 'Tolle mit Stil', surf: 'Sonne im Haar', dj: 'Plattendreher', skate: 'Vom Skatepark', college: 'Uni-Auswahl', wald: 'Frisch aus dem Wald',
+    buch: 'Kluger Kopf', neon: 'Neonnacht', meister: 'Alte Schule', reise: 'Einmal um die Welt', werk: 'Aus der Werkstatt', sport: 'Vollprofi', winter: 'Dick eingepackt'
+  } as Record<string, string>,
   locked: 'Gesperrt',
   tryOn: 'Nur zur Ansicht. Im Spiel trägst du es erst, wenn es dir gehört.',
   colors: { skin: 'Haut', hair: 'Haare', top: 'Oberteil', bottom: 'Hose', accent: 'Akzent' },

@@ -12,7 +12,7 @@ const TIMEOUT_MS = 10000;
 export type RoomId = SiteId | `${SiteId}-bar`;
 
 /** Fertig beleuchtete Bilder: die Wand mit der Scheibe und alles hinter der Wurflinie, in den begehbaren Räumen dazu die ganze Scheibenseite. */
-const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'] };
+const ATLASES: Record<RoomId, readonly string[]> = { kneipe: ['wand', 'raum'], halle: ['wand', 'raum'], 'kneipe-bar': ['wand', 'raum', 'vorn'], 'halle-bar': ['wand', 'raum', 'vorn'], spielhalle: ['wand', 'raum'], 'spielhalle-bar': ['wand', 'raum', 'vorn'], palast: ['wand', 'raum'], 'palast-bar': ['wand', 'raum', 'vorn'] };
 
 export interface RoomLight {
   key: string;
@@ -26,6 +26,7 @@ export interface RoomLight {
 const PUB: RoomLight = { key: '#ffe9c9', rim: '#8db8ff', rimPower: 0.7, sky: '#fff1dc', ground: '#3a3f55' };
 const HALL: RoomLight = { key: '#fff1de', rim: '#8f6bff', rimPower: 2.2, sky: '#efe6ff', ground: '#3d2f70' };
 const ARCADE: RoomLight = { key: '#ffe3f4', rim: '#38d6ff', rimPower: 2.2, sky: '#ffe0f2', ground: '#23407a' };
+const PALACE: RoomLight = { key: '#fff0d6', rim: '#ffab52', rimPower: 1.9, sky: '#ffeed8', ground: '#5a2634' };
 
 /** Licht auf Figuren, Hand und Darts, passend zum gebackenen Licht des Raums. */
 export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
@@ -34,13 +35,15 @@ export const ROOM_LIGHT: Record<RoomId, RoomLight> = {
   halle: HALL,
   'halle-bar': { ...HALL, rimPower: 1.6 },
   spielhalle: ARCADE,
-  'spielhalle-bar': { ...ARCADE, rimPower: 1.4 }
+  'spielhalle-bar': { ...ARCADE, rimPower: 1.4 },
+  palast: PALACE,
+  'palast-bar': { ...PALACE, rimPower: 1.4 }
 };
 
 export interface Room {
   readonly group: THREE.Group;
   readonly isFallback: boolean;
-  /** Die Ränge der Halle oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
+  /** Die Ränge der Halle, die Fans im Palast oder die Stammgäste am Tresen. In der Bar und der Spielhalle fehlt es. */
   readonly crowd: Crowd | null;
   /** In der Spielhalle flimmern die Bildschirme, `cheer` 0..1. */
   animate(dtMs: number, cheer: number): void;

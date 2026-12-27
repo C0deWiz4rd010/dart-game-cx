@@ -1,7 +1,7 @@
 import { FIGURES, type FigureId } from '../characters/figures';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine';
+export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine' | 'laufsteg';
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */

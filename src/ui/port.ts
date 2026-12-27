@@ -97,6 +97,8 @@ export interface BarPort {
   routeTo(id: TargetId): Spot[];
   /** Malt das eigene Gesicht, sobald das nächste Bild entsteht. */
   portrait(canvas: HTMLCanvasElement): void;
+  /** Im Palast: über den Laufsteg zur Bühne, das Publikum jubelt. */
+  parade(): void;
   /** Hinüber zum anderen Ort. Der Bildschirm ist dabei schon dunkel, danach kommt `onReady`. */
   travel(site: SiteId): void;
   /** Beginnt ein Turnier. Die Gegner kommen dazu auf die Bühne, also ebenfalls nur im Dunkeln. */

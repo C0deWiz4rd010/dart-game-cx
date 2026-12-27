@@ -19,6 +19,8 @@ export interface Reach {
   thumb: THREE.Vector3;
   /** 0 offene Hand, 1 Faust. */
   curl: number;
+  /** Diese Finger bleiben auch in der Faust gestreckt. */
+  raised?: RegExp;
 }
 
 /** Arm und Finger lösen sich weich vom Clip und gleiten von Punkt zu Punkt. */
@@ -62,6 +64,9 @@ const turnTo = (along: THREE.Vector3, thumb: THREE.Vector3): THREE.Quaternion =>
   return new THREE.Quaternion().setFromRotationMatrix(axes.makeBasis(x, new THREE.Vector3().crossVectors(z, x), z));
 };
 
+/** Drehung der Hand, damit Finger und Daumen in diese Richtungen zeigen. */
+export const handTurn = (side: Side, along: THREE.Vector3, thumb: THREE.Vector3): THREE.Quaternion => turnTo(along, thumb).multiply(turnTo(alongOf(side), FORWARD).invert());
+
 const aim = (from: THREE.Vector3, to: THREE.Vector3): THREE.Quaternion => new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize());
 
 const twistOf = (q: THREE.Quaternion, axis: THREE.Vector3): number => {
@@ -74,7 +79,7 @@ interface Arm {
   fore: THREE.Object3D;
   twist: THREE.Object3D;
   hand: THREE.Object3D;
-  fingers: { bone: THREE.Object3D; relax: THREE.Quaternion; fist: THREE.Quaternion }[];
+  fingers: { bone: THREE.Object3D; relax: THREE.Quaternion; fist: THREE.Quaternion; straight: THREE.Quaternion }[];
   /** Länge und Ruhelage von Oberarm und Unterarm. */
   upperRest: THREE.Vector3;
   foreRest: THREE.Vector3;
@@ -121,7 +126,7 @@ export class Reacher {
     const { side, touch } = last;
     const shoulder = this.placeOf(arm.upper);
     const { at, along, thumb } = this.inModel(last);
-    const hand = turnTo(along, thumb).multiply(turnTo(alongOf(side), FORWARD).invert());
+    const hand = handTurn(side, along, thumb);
     const line = at.sub(touchOf(touch, side, this.size).applyQuaternion(hand)).sub(shoulder);
     const [upperLength, foreLength] = [arm.upperRest.length(), arm.foreRest.length()];
     const distance = Math.min(line.length(), (upperLength + foreLength) * LONGEST);
@@ -145,7 +150,7 @@ export class Reacher {
     arm.fore.quaternion.slerp(upper.invert().multiply(first), this.share);
     arm.twist.quaternion.slerp(first.invert().multiply(second), this.share);
     arm.hand.quaternion.slerp(second.invert().multiply(hand), this.share);
-    for (const { bone, relax, fist } of arm.fingers) bone.quaternion.slerp(finger.copy(relax).slerp(fist, last.curl), this.share);
+    for (const { bone, relax, fist, straight } of arm.fingers) bone.quaternion.slerp(last.raised?.test(bone.name) ? straight : finger.copy(relax).slerp(fist, last.curl), this.share);
   }
 
   private inModel({ of, along, thumb }: Reach): Pick<Reach, 'at' | 'along' | 'thumb'> {
@@ -178,27 +183,39 @@ export class Reacher {
     const fingers = Object.keys(GRIPS.fist).flatMap((name) => {
       // Ring- und kleiner Finger teilen sich an ganzen Figuren ein Gelenk.
       const bone = this.model.getObjectByName(name.replace(/^ring_/, 'ringPinky_').replace(/R$/, side));
-      return bone ? [{ bone, relax: gripOf('relax', name, side), fist: gripOf('fist', name, side) }] : [];
+      return bone ? [{ bone, relax: gripOf('relax', name, side), fist: gripOf('fist', name, side), straight: STRAIGHT }] : [];
     });
-    foldThumb(fingers.filter(({ bone }) => bone.name.startsWith('thumb')), side);
+    const thumb = fingers.filter(({ bone }) => bone.name.startsWith('thumb'));
+    const bones = thumb.map(({ bone }) => bone);
+    const [folded, spread] = [thumbTurns(bones, side, THUMB), thumbOut(bones, side)];
+    thumb.forEach((entry, i) => {
+      entry.fist.copy(folded[i]);
+      entry.straight = spread[i];
+    });
     [upper, fore, twist, hand, ...fingers.map(({ bone }) => bone)].forEach(this.keep);
     return { upper, fore, twist, hand, fingers, upperRest: fore.position.clone(), foreRest: twist.position.clone().add(hand.position) };
   }
 }
 
 const finger = new THREE.Quaternion();
+/** In der Ruhelage der Knochen ist jeder Finger gerade. */
+const STRAIGHT = new THREE.Quaternion();
 
 /** Richtung der drei Daumenglieder in der Faust, zerlegt nach Fingern, Daumenseite und Handfläche. Er liegt quer vor den Fingern. */
 const THUMB = [[0.75, 0.5, 0.5], [0.55, -0.15, 0.75], [0.2, -0.8, 0.5]] as const;
 
-const foldThumb = (thumb: Arm['fingers'], side: Side): void => {
+/** Abgespreizt, wie bei „Daumen hoch“. */
+const THUMB_OUT = [[0.35, 1, 0.1], [0.05, 1, 0], [-0.1, 1, 0]] as const;
+
+const thumbTurns = (thumb: readonly THREE.Object3D[], side: Side, way: typeof THUMB | typeof THUMB_OUT): THREE.Quaternion[] => {
   const before = new THREE.Quaternion();
-  thumb.forEach(({ bone, fist }, i) => {
-    const next = thumb[i + 1]?.bone.position ?? bone.position;
-    const [a, z, p] = THUMB[i];
-    const wanted = alongOf(side).multiplyScalar(a).addScaledVector(FORWARD, z).add(palmOf(side).multiplyScalar(p));
-    const turned = aim(next, wanted);
-    fist.copy(before.invert().multiply(turned));
+  return thumb.map((bone, i) => {
+    const next = thumb[i + 1]?.position ?? bone.position;
+    const [a, z, p] = way[i];
+    const turned = aim(next, alongOf(side).multiplyScalar(a).addScaledVector(FORWARD, z).add(palmOf(side).multiplyScalar(p)));
+    const own = before.invert().multiply(turned).clone();
     before.copy(turned);
+    return own;
   });
 };
+export const thumbOut = (thumb: readonly THREE.Object3D[], side: Side): THREE.Quaternion[] => thumbTurns(thumb, side, THUMB_OUT);

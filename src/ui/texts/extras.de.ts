@@ -51,7 +51,6 @@ export const extrasDe = {
     /** Beschriftung des Zettels im Match. */
     slip: (n: number): string => (n === 1 ? 'Dein Auftrag, antippen zum Lesen' : `Deine ${n} Aufträge, antippen zum Lesen`),
     offer: 'Auftrag annehmen',
-    offerText: (text: string, coins: number): string => `${text}. Lohn: ${careerDe.coins(coins)}`,
     full: (limit: number): string => `${limit > 3 ? 'Vier' : 'Drei'} Aufträge sind genug. Erledige erst einen davon.`,
     swap: 'Tauschen',
     open: (text: string, n: number, target: number): string => `Dein Auftrag: ${text}${target > 1 ? ` (${n} von ${target})` : ''}`,

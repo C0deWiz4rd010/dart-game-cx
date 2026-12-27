@@ -18,7 +18,8 @@ const FADE_MS = 400;
 const PULSE: Record<SiteId, readonly [Rgb, Rgb]> = {
   kneipe: [[0.6, 0.24, 0.1], [0.14, 0.42, 0.3]],
   halle: [[0.42, 0.3, 0.75], [0.6, 0.44, 0.16]],
-  spielhalle: [[0.75, 0.2, 0.6], [0.2, 0.6, 0.6]]
+  spielhalle: [[0.75, 0.2, 0.6], [0.2, 0.6, 0.6]],
+  palast: [[0.6, 0.42, 0.14], [0.55, 0.14, 0.34]]
 };
 
 const ease = (k: number): number => k * k * (3 - 2 * k);

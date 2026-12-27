@@ -10,7 +10,7 @@ import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { shopDe } from '../texts/shop.de';
 import { change, type Bench } from './bench';
-import { partImage, printImage, setImage, statChips } from './goods';
+import { partImage, printImage, setImage, softly, statChips } from './goods';
 import { printSheet, sheetSwitch } from './printSheet';
 import { shopStart } from './shop';
 
@@ -74,7 +74,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
           'span',
           { class: 'good__card' },
           picture(set.id, kind, id),
-          h('span', { class: 'good__name' }, h('strong', {}, nameOf(id)), h('small', {}, part ? t.shift(rpgDe.stats[part.up], rpgDe.stats[part.down], PART_SHIFT) : t.stock)),
+          h('span', { class: 'good__name' }, h('strong', {}, softly(nameOf(id))), h('small', {}, part ? t.shift(rpgDe.stats[part.up], rpgDe.stats[part.down], PART_SHIFT) : t.stock)),
           h('span', { class: 'good__tag' }, tag)
         )
       );

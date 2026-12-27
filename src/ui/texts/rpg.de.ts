@@ -195,7 +195,12 @@ export const rpgDe = {
     throws: (n: number) => (n === 1 ? '1 Wurf' : `${n.toLocaleString('de')} Würfe`),
     values: 'Werte mit diesem Pfeil',
     skills: 'Fertigkeiten',
-    skillOf: (n: number) => `${n} von 6`
+    skillOf: (n: number) => `${n} von 6`,
+    parts: 'Was möchtest du sehen?',
+    tabs: { koennen: 'Können', talente: 'Talente', weg: 'Weg', pfeil: 'Pfeil' },
+    web: 'Gefüllt sind deine Stufen. Die gestrichelte Linie zeigt, wie viel du für die nächste schon geübt hast.',
+    how: 'So wirst du besser',
+    howText: 'Bei Lotte trainiert jede Übung genau eine Fertigkeit. Sterne bringen Übungspunkte, genug Punkte heben die Stufe. Danach streust, schwankst oder verkrampfst du in jedem Match wirklich weniger.'
   },
 
   talents: {

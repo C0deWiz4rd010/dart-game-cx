@@ -1,5 +1,6 @@
 import { drillFormat, humanSeat } from '../../game/flow/matchSetup';
 import { DRILLS, advise, idleSkills } from '../../game/rpg/drills';
+import { effectsAt } from '../../game/rpg/lift';
 import { MAX_SKILL, fullDrillsLeft, rpgOf, skillLevel, skillProgress } from '../../game/rpg/player';
 import { SKILL_IDS, type RpgState, type SkillId } from '../../game/rpg/state';
 import { localDay } from '../../game/systems/day';
@@ -12,6 +13,7 @@ import { rpgDe } from '../texts/rpg.de';
 import { trainingDe as t } from '../texts/training.de';
 import { face } from './face';
 import { styleChoice } from './styleChoice';
+import { skillValue } from './skillLift';
 import { tip } from './tip';
 import { createFrame, type FramedScreen } from './frame';
 
@@ -36,7 +38,8 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
     const [skill, effect] = rpgDe.skills[id];
     const { level, xp, to } = skillProgress(rpg, id);
     const { text } = t.drills[id];
-    return [text, `${t.value(skill, level)}. ${effect}`, level < MAX_SKILL && to !== null ? t.next(to - xp, level + 1) : t.full, `${t.need(DRILLS[id].stars)}. ${t.best(rpg.stars[id])}.`].map((line) => h('p', {}, line));
+    const real = idleSkills(app.save.owner.assist).includes(id) ? rpgDe.lens.idle : t.effect(rpgDe.lift.what[id], skillValue(id, effectsAt(app.save, id, level)), level < MAX_SKILL ? skillValue(id, effectsAt(app.save, id, level + 1)) : null, level + 1);
+    return [text, `${t.value(skill, level)}. ${effect}.`, real, level < MAX_SKILL && to !== null ? t.next(to - xp, level + 1) : t.full, `${t.need(DRILLS[id].stars)}. ${t.best(rpg.stars[id])}.`].map((line) => h('p', {}, line));
   };
 
   return createFrame(router, 'training', t.title, (refresh) => {

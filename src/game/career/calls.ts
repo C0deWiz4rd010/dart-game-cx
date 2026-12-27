@@ -4,6 +4,7 @@ import type { SiteId } from '../bar/sites';
 import { guestsOf } from '../bar/guests';
 import { isFull, offerOf } from '../extras/errands';
 import type { SaveV2 } from '../save/schema';
+import { isStage } from './venues';
 import { nextUp, openMatches, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
 
@@ -33,7 +34,7 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   const match = matchFor(save, site, id);
   const step = site === 'spielhalle' ? nextStep(save.career) : null;
   const league = step && id === (step.rivalId === MACHINE ? 'strikeomat' : step.rivalId) ? step : null;
-  const offer = site === 'halle' ? null : offerOf(save, id);
+  const offer = isStage(site) ? null : offerOf(save, id);
   // Neulingen bietet Kalle erst das Tutorial an, noch keinen Auftrag.
   const waits = id === 'kalle' && isNewcomer(save);
   const errand = offer && (offer.n !== null || (!isFull(save) && !waits)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;

@@ -1,0 +1,491 @@
+/* Spielerbogen: Figur mit Plätzen links und rechts, darunter vier kurze Seiten */
+.screen--profile {
+  grid-template: 'view' minmax(0, 47fr) 'panel' minmax(0, 53fr) / minmax(0, 1fr);
+}
+
+.screen--profile .screen__view,
+.screen--profile .screen__over {
+  grid-area: view;
+  min-width: 0;
+  min-height: 0;
+}
+
+.screen--profile .screen__panel {
+  grid-area: panel;
+}
+
+.screen--profile .screen__over {
+  position: relative;
+  z-index: 1;
+}
+
+.kit {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kit__side {
+  position: absolute;
+  top: 0.7rem;
+  bottom: 4.4rem;
+  left: 0.7rem;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: 0.8rem;
+}
+
+.kit__side + .kit__side {
+  right: 0.7rem;
+  left: auto;
+}
+
+.kit__slot {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  width: 84px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  color: #ffe9c4;
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-shadow: 0 1px 3px #000, 0 0 8px #000;
+}
+
+.kit__round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #3f7a64, #12352a 78%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 0 0 3px #d8a24a, inset 0 0 0 4px rgba(40, 20, 4, 0.7);
+}
+
+.kit__round img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Der Messingring liegt über dem Bild. */
+.kit__round::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #d8a24a, inset 0 0 0 4px rgba(40, 20, 4, 0.6);
+  content: '';
+}
+
+.kit__round--band img {
+  width: 82%;
+  height: auto;
+}
+
+.kit__round .icon {
+  width: 55%;
+  height: 55%;
+  opacity: 0.55;
+}
+
+.kit__round--glow[data-glow] {
+  background: radial-gradient(circle, #fff 6%, var(--glow) 40%, #14251d 82%);
+}
+
+.kit__round--glow[data-glow='regenbogen'] {
+  background: conic-gradient(#ff7ac3, #ff7a2e, #ffd257, #54ffc2, #8fd6ff, #b18cff, #ff7ac3);
+}
+
+.kit__slot[aria-expanded='true'] .kit__round::after,
+.kit__row input:checked + .kit__round::after {
+  box-shadow: inset 0 0 0 4px #ffe08c, 0 0 12px #ffcf6a;
+}
+
+.kit__slot[aria-expanded='true'] .kit__round,
+.kit__row input:checked + .kit__round {
+  overflow: visible;
+}
+
+.kit__slot[aria-expanded='true'] .kit__round img,
+.kit__row input:checked + .kit__round img {
+  border-radius: 50%;
+}
+
+.kit__row input:checked + .kit__round--band img,
+.kit__slot[aria-expanded='true'] .kit__round--band img {
+  border-radius: 0;
+}
+
+.kit__foot {
+  position: absolute;
+  right: 0;
+  bottom: 0.6rem;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.kit.is-open .kit__foot {
+  bottom: 0;
+}
+
+.kit__look {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kit__look .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.kit__tray {
+  position: relative;
+  width: 100%;
+  padding: 0.5rem 3.7rem 0.45rem 0;
+  background: linear-gradient(rgba(12, 7, 3, 0), rgba(12, 7, 3, 0.88) 26%);
+}
+
+.kit__row {
+  display: flex;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  overflow-x: auto;
+  border: 0;
+  overscroll-behavior-x: contain;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+.kit__row label {
+  position: relative;
+  flex: none;
+}
+
+.kit__row input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit__row .kit__round {
+  width: 50px;
+  height: 50px;
+}
+
+.kit__row input:focus-visible + .kit__round {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.kit__row .is-locked .kit__round > * {
+  filter: grayscale(0.9) brightness(0.6);
+}
+
+.kit__row .is-locked .kit__round--glow {
+  filter: grayscale(0.7) brightness(0.6);
+}
+
+/* Kleines Schloss: Bügel und Kasten */
+.kit__row .is-locked::before,
+.kit__row .is-locked::after {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  content: '';
+  pointer-events: none;
+}
+
+.kit__row .is-locked::before {
+  bottom: 10px;
+  width: 12px;
+  height: 11px;
+  margin-right: 3px;
+  border: 2.5px solid #ffe0a0;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+
+.kit__row .is-locked::after {
+  bottom: 0;
+  width: 18px;
+  height: 13px;
+  border-radius: 3px;
+  background: linear-gradient(#ffdf98, #c98d32);
+  box-shadow: 0 1px 3px #000;
+}
+
+.kit__text {
+  min-height: 2.5em;
+  margin: 0;
+  padding: 0 0.9rem;
+  color: #f6e6c8;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.kit__text strong {
+  color: #ffd98a;
+}
+
+.kit__close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.kit__close .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Licht hinter und vor der Figur */
+.kit::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 34% 46% at 50% 88%, var(--glow, transparent), transparent 72%);
+  opacity: 0.55;
+  content: '';
+  mix-blend-mode: screen;
+}
+
+.kit__fx,
+.kit__fx::before,
+.kit__fx::after {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  content: '';
+}
+
+.kit__fx i {
+  position: absolute;
+  top: -12px;
+  left: calc(var(--x) * 1%);
+  width: 8px;
+  height: 12px;
+  opacity: 0;
+}
+
+.kit__fx--spot {
+  animation: kit-show 2.4s ease both;
+  background: radial-gradient(ellipse 30% 58% at 50% 56%, transparent 60%, rgba(0, 0, 0, 0.82));
+}
+
+.kit__fx--spot::before {
+  opacity: 0.32;
+  background: linear-gradient(rgba(255, 240, 200, 0.75), rgba(255, 240, 200, 0.12));
+  clip-path: polygon(46% 0, 54% 0, 78% 100%, 22% 100%);
+  mix-blend-mode: screen;
+}
+
+.kit__fx--neon {
+  animation: kit-show 2.4s ease both;
+}
+
+.kit__fx--neon::before,
+.kit__fx--neon::after {
+  background: radial-gradient(ellipse 60% 80% at 0 60%, rgba(255, 50, 160, 0.75), transparent), radial-gradient(ellipse 60% 80% at 100% 40%, rgba(40, 200, 255, 0.75), transparent);
+  animation: kit-pulse 0.48s ease-in-out 5 alternate both;
+  mix-blend-mode: screen;
+}
+
+.kit__fx--neon::after {
+  transform: scaleX(-1);
+  animation-delay: 0.24s;
+}
+
+.kit__fx--konfetti {
+  opacity: 1;
+}
+
+.kit__fx--konfetti i {
+  background: hsl(calc(var(--i) * 67deg) 90% 65%);
+  animation: kit-fall 2.2s calc(var(--i) * 45ms) cubic-bezier(0.3, 0.2, 0.7, 1) both;
+}
+
+@keyframes kit-show {
+  0%, 100% { opacity: 0; }
+  12%, 80% { opacity: 1; }
+}
+
+@keyframes kit-pulse {
+  from { opacity: 0.1; }
+  to { opacity: 0.9; }
+}
+
+@keyframes kit-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc((var(--x) - 50) * 0.6px), 46vh) rotate(700deg); }
+}
+
+[data-motion='reduced'] .kit__fx {
+  display: none;
+}
+
+/* Kopf der Tafel und Seiten */
+.profile__head {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.screen--profile .tabs label .todo {
+  top: 2px;
+  right: 4px;
+}
+
+.web__card {
+  text-align: center;
+}
+
+.web__card .note {
+  margin: 0;
+}
+
+.web {
+  width: min(100%, 380px);
+}
+
+.web__ring {
+  stroke-width: 1.8;
+}
+
+.web__ring--1 { stroke: #b87444; }
+.web__ring--2 { stroke: #b9c3cb; }
+.web__ring--3 {
+  fill: rgba(8, 26, 19, 0.45);
+  stroke: #e6b548;
+}
+
+.profile__how {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.profile__how > * {
+  margin: 0;
+}
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .kit__side {
+    top: 0.3rem;
+    bottom: 3.7rem;
+    left: 0.3rem;
+    gap: 0.35rem;
+  }
+
+  .kit__side + .kit__side {
+    right: 0.3rem;
+  }
+
+  .kit__slot {
+    width: 76px;
+    font-size: 0.75rem;
+  }
+
+  .kit__round {
+    width: 50px;
+    height: 50px;
+  }
+
+  .kit__row .kit__round {
+    width: 44px;
+    height: 44px;
+  }
+
+  .kit__text {
+    font-size: 0.8rem;
+  }
+}
+
+@media (min-width: 640px) and (orientation: landscape), (orientation: landscape) and (max-height: 480px), (min-width: 900px) {
+  .screen--profile {
+    grid-template: 'panel view' minmax(0, 1fr) / min(50vw, 480px) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 561px) {
+  .screen--profile {
+    grid-template-columns: clamp(600px, 54vw, 1050px) minmax(0, 1fr);
+  }
+
+  .kit__side {
+    left: 6%;
+    gap: 1.6rem;
+  }
+
+  .kit__side + .kit__side {
+    right: 6%;
+  }
+
+  .kit__slot {
+    width: 110px;
+    font-size: 1rem;
+  }
+
+  .kit__slot .kit__round {
+    width: 92px;
+    height: 92px;
+  }
+
+  .kit__row {
+    justify-content: center;
+  }
+
+  .kit__row .kit__round {
+    width: 62px;
+    height: 62px;
+  }
+
+  .kit__tray {
+    padding-inline: 4.4rem;
+  }
+
+  .kit__text {
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .profile__head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 1.4rem;
+  }
+
+  .screen--profile .profile--pfeil {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .profile--koennen .profile__how {
+    grid-column: 1 / -1;
+  }
+}

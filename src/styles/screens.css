@@ -1642,6 +1642,25 @@
   gap: 0.5rem;
 }
 
+.surprise__box {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.surprise__box .surprise {
+  flex: none;
+}
+
+.surprise__name {
+  min-width: 0;
+  margin: 0;
+  color: var(--brass);
+  font-family: var(--font-display);
+  line-height: 1.15;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .looks__card {
     transition: none;
@@ -2176,6 +2195,16 @@
     gap: 0.4rem;
   }
 
+  .bar__card .bar__actions .deal {
+    min-height: 46px;
+    padding-block: 0.2rem 0.25rem;
+  }
+
+  .bar__card .deal > .picture {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
   /* Der Turnierplan soll samt Knopf auf den Bildschirm passen. */
   .bar__card .bracket,
   .bar__card .bracket ol {
@@ -2234,6 +2263,102 @@
 
 .bar__actions--many button {
   padding-inline: 0.4rem;
+}
+
+/* Wofür man antritt, sieht man an der Farbe: Rot und Gold zählt, Grün ist Spaß, Papier ist ein Auftrag. */
+.bar__actions .deal {
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  column-gap: 0.7rem;
+  align-items: center;
+  min-height: 58px;
+  padding: 0.4rem 0.8rem 0.45rem 0.6rem;
+  border-radius: 14px;
+  font-size: 1rem;
+  text-align: left;
+}
+
+.bar__actions .deal::before {
+  content: none;
+}
+
+.deal > .picture,
+.deal > .call {
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.deal > .call {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.2rem;
+}
+
+.deal > strong,
+.deal > .deal__text {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.deal > strong {
+  align-self: end;
+  font-size: 1.08rem;
+  line-height: 1.15;
+}
+
+.deal > .deal__text {
+  align-self: start;
+  line-height: 1.25;
+  opacity: 0.95;
+}
+
+.deal > .deal__gain {
+  display: flex;
+  grid-area: 1 / 3 / span 2;
+  align-items: center;
+  gap: 0.2rem;
+  font: 700 1.05rem/1 var(--font-display);
+  opacity: 1;
+}
+
+.deal__gain .picture {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.deal > strong:nth-last-child(1) {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.bar__actions .deal--match {
+  background: linear-gradient(rgba(255, 255, 255, 0.16), transparent 45%), linear-gradient(#b32a20, #7c140f);
+  box-shadow: inset 0 0 0 2px #e6b04a, 0 4px 0 #430806, 0 6px 14px rgba(0, 0, 0, 0.4);
+  color: #fff6e4;
+}
+
+.bar__actions .deal--friendly {
+  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%), linear-gradient(#2c6e58, #17473a);
+  box-shadow: inset 0 0 0 1px rgba(190, 240, 214, 0.35), 0 4px 0 #0a2a21, 0 6px 14px rgba(0, 0, 0, 0.35);
+  color: #effaf2;
+}
+
+.bar__actions .deal--errand {
+  background: linear-gradient(rgba(255, 240, 200, 0.35), rgba(240, 205, 140, 0.2)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
+  box-shadow: inset 0 0 0 1px rgba(90, 50, 10, 0.3), 0 4px 0 #8d6d3c, 0 6px 14px rgba(0, 0, 0, 0.35);
+  color: #38200f;
+}
+
+.bar__actions .deal:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
 .bar__actions span {
@@ -4227,8 +4352,7 @@
   background: radial-gradient(circle, #fff 8%, var(--glow) 42%, #14251d 78%);
 }
 
-.reward[data-glow='regenbogen'],
-.glowdot[data-glow='regenbogen'] {
+.reward[data-glow='regenbogen'] {
   background: conic-gradient(#ff7ac3, #ff7a2e, #ffd257, #54ffc2, #8fd6ff, #b18cff, #ff7ac3);
 }
 
@@ -4311,45 +4435,8 @@
   filter: none;
 }
 
-.wear {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.wear h3,
-.wear .note {
-  margin: 0;
-}
-
-.bandpic {
-  width: 44px;
-  height: auto;
-}
-
 .reward .bandpic {
   width: 38px;
-}
-
-.wear .chips span:has(.bandpic) {
-  padding: 0.15rem 0.8rem 0.15rem 0.35rem;
-}
-
-.wear .chips span:has(.glowdot),
-.wear .chips span:has(.bandpic) {
-  display: flex;
-  gap: 0.3rem;
-  align-items: center;
-}
-
-.glowdot {
-  display: inline-block;
-  width: 0.85em;
-  height: 0.85em;
-  margin-right: 0.35em;
-  border-radius: 50%;
-  background: var(--glow);
-  box-shadow: 0 0 6px var(--glow);
-  vertical-align: -0.08em;
 }
 
 .ceremony--level .ceremony__stage {

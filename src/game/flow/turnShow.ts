@@ -35,8 +35,8 @@ const SHORTEST_MS = 310;
 /** Zeit vom Aufstellen bis zum Loslassen. */
 export const aimMs = (style: TurnStyle, dart: number, tempo: Tempo): number => Math.max(Math.round(PACE[style][dart === 0 ? 'firstMs' : 'nextMs'] * AIMING[tempo]), SHORTEST_MS);
 
-/** Dauer der Siegerkamera, danach erscheint die Ergebniskarte. */
-export const WINNER_MS = 3000;
+/** So lange steht der Sieger nach seiner Geste noch im Bild, dann erscheint die Ergebniskarte. */
+export const WINNER_HOLD_MS = 600;
 /** So lange ist ein eigener großer Moment im Bild. Vorspulen geht jederzeit. */
 export const MOMENT_MS = 1500;
 

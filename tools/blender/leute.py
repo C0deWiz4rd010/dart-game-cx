@@ -24,6 +24,73 @@ HAIR = [paint(f"haar{i}", h, 0.75) for i, h in enumerate(("#1b1512", "#4a2d1a", 
 PLAID = [paint(f"kneipe{i}", h, 0.85) for i, h in enumerate(("#7d3a32", "#3f5a4a", "#40506e", "#b9a27c", "#6b4a63"))]
 BELT = paint("guertel", "#2a1a10", 0.5)
 
+#: Verkleidungen im Kronenpalast: Name, Farbe des Hemds und die Farben am Kopf
+DRESS = {
+    "krone": ("#7a1f3a", "#e0a92e", "#c4302a"),
+    "narr": ("#3d2f8f", "#d8382e", "#e8c23a"),
+    "hase": ("#e9e1d6", "#f1e9df", "#e79aa8"),
+    "wikinger": ("#6b4a2a", "#8d97a3", "#eadfc4"),
+    "kueken": ("#e8b72c", "#f0c433", "#e0702a"),
+    "tuete": ("#2a8c86", "#e2489a", "#f3d34a"),
+    "zylinder": ("#20242e", "#15171d", "#c4302a"),
+    "koch": ("#eeeae0", "#f4f1e8", "#d8d2c4"),
+    "banane": ("#e9cc32", "#f0d53c", "#5a3d1a"),
+}
+DRESS_PAINT = {name: tuple(paint(f"kostuem-{name}-{i}", colour, 0.75) for i, colour in enumerate(colours)) for name, colours in DRESS.items()}
+
+
+def costume(s, kind, head, size, steps):
+    """Was auf dem Kopf sitzt. Alles folgt dem Kopf, also auch jeder Haltung."""
+    x, y, z = head
+    _, one, two = DRESS_PAINT[kind]
+    # Von weitem reichen Kanten statt Rundungen.
+    plain = steps < 6
+    dot, round_ = ((3, 2), (steps, 3)) if plain else ((5, 3), (steps, 5))
+
+    def ring(r, h, dx=0.0, dz=0.0, zig=0.0):
+        return [(x + dx + r * size * math.cos(t), y + (h + zig * (i % 2)) * size, z + 0.01 + dz + r * size * math.sin(t)) for i, t in enumerate(k / steps * math.tau for k in range(steps))]
+
+    def cone(at, r, tip, mat, n=3 if steps < 6 else 5):
+        base = [(at[0] + r * math.cos(t), at[1], at[2] + r * math.sin(t)) for t in (k / n * math.tau for k in range(n))]
+        s.add([base, [tuple(tip[a] + (p[a] - at[a]) * 0.06 for a in range(3)) for p in base]], mat)
+
+    if kind == "krone":
+        s.add([ring(0.112, 0.05), ring(0.13, 0.14, zig=0.09), ring(0.09, 0.09)], one, caps=False)
+        s.ball((x, y + 0.08 * size, z + 0.01), (0.1 * size, 0.07 * size, 0.1 * size), two, (steps, 3))
+    elif kind == "narr":
+        s.add([ring(0.114, 0.035), ring(0.11, 0.1), ring(0.04, 0.15)], one)
+        for side, mat in ((-1, one), (1, two)):
+            tip = (x + side * 0.25 * size, y + 0.12 * size, z)
+            cone((x + side * 0.05 * size, y + 0.1 * size, z + 0.01), 0.07 * size, tip, mat)
+            s.ball(tip, (0.028 * size,) * 3, DRESS_PAINT["krone"][1], dot)
+    elif kind == "hase":
+        s.add([ring(0.108, 0.06), ring(0.1, 0.11), ring(0.03, 0.135)], one)
+        for side in (-1, 1):
+            s.ball((x + side * 0.055 * size, y + 0.25 * size, z + 0.01), (0.034 * size, 0.15 * size, 0.018 * size), one, (4, 3) if plain else (6, 4))
+            if not plain:
+                s.ball((x + side * 0.055 * size, y + 0.25 * size, z - 0.006 * size), (0.018 * size, 0.11 * size, 0.012 * size), two, dot)
+    elif kind == "wikinger":
+        s.add([ring(0.116, 0.02), ring(0.112, 0.08), ring(0.07, 0.135), ring(0.01, 0.15)], one)
+        for side in (-1, 1):
+            root = (x + side * 0.1 * size, y + 0.07 * size, z + 0.01)
+            cone(root, 0.032 * size, (x + side * 0.21 * size, y + 0.21 * size, z), two)
+    elif kind == "kueken":
+        s.ball((x, y + 0.02 * size, z + 0.02), (0.112 * size, 0.135 * size, 0.115 * size), one, round_, lambda depth: 0.045 * size if depth < -0.04 * size else -0.12 * size)
+        cone((x, y + 0.07 * size, z - 0.09 * size), 0.035 * size, (x, y + 0.055 * size, z - 0.18 * size), two)
+    elif kind == "tuete":
+        s.add([ring(0.085, 0.09), ring(0.004, 0.33)], one)
+        s.ball((x, y + 0.34 * size, z + 0.01), (0.032 * size,) * 3, two, dot)
+    elif kind == "zylinder":
+        s.add([ring(0.17, 0.075), ring(0.17, 0.088), ring(0.102, 0.09)], one)
+        s.add([ring(0.105, 0.09), ring(0.105, 0.125)], two, caps=False)
+        s.add([ring(0.102, 0.12), ring(0.112, 0.28)], one)
+    elif kind == "koch":
+        s.add([ring(0.106, 0.06), ring(0.104, 0.15)], two, caps=False)
+        s.ball((x, y + 0.21 * size, z + 0.01), (0.15 * size, 0.09 * size, 0.15 * size), one, (steps, 3) if plain else (steps, 4))
+    elif kind == "banane":
+        s.add([ring(0.125, -0.02), ring(0.125, 0.1), ring(0.1, 0.22), ring(0.05, 0.36, dz=0.03 * size), ring(0.02, 0.42, dz=0.05 * size)], one)
+        s.ball((x, y + 0.43 * size, z + 0.06 * size), (0.022 * size,) * 3, two, dot)
+
 
 class Shape:
     """Sammelt die Teile einer Person in einem Netz. Tausend Einzelobjekte wären in Blender sehr langsam."""
@@ -115,7 +182,7 @@ FINE, NEAR, FAR = (16, (9, 6), 9, 9, (7, 5)), (12, (8, 5), 7, 8, (6, 4)), (8, (5
 NEAR_BAR, FAR_BAR = (9, (5, 3), 5, 5, (5, 3)), (6, (4, 3), 4, 4, (5, 3))
 
 
-def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=None, drink=None, colour=None, cap=False):
+def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=None, drink=None, colour=None, cap=False, dress=None):
     """Zuschauer aus runden Formen, er schaut nach -z. `seated` sitzt am Tresen, `drink` ist (Bier, Schaum), `sign` ein Schild in den Händen."""
     round_, small, face, tube, tiny = shape
 
@@ -127,6 +194,8 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
     tilt, bald = rng.uniform(-0.03, 0.03), rng.random() < 0.1
     if seated:
         shirt, wide = PLAID[int(rng.permutation(5)[0])] if colour is None else PLAID[colour], wide * 1.12
+    if dress:
+        shirt = DRESS_PAINT[dress][0]
     # Die Stammgäste haben große Köpfe wie alle Figuren des Spiels.
     skull = 1.42 if seated else 1.0
     # Hinten reicht das Haar tiefer als über der Stirn.
@@ -147,8 +216,11 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
             k = max(h - low, 0) / up
             return bend * k * k, drop * k * k
 
-        s.turned(spine, [(0.15 * wide, low), (0.155 * wide, low + up * 0.25), (0.185 * wide, neck - 0.24), (0.205 * wide, neck - 0.13), (0.185 * wide, neck - 0.06), (0.12, neck - 0.015), (0.06, neck + 0.01)], shirt, round_, 0.6)
-        s.turned(spine, [(0.05 * skull, neck - 0.03), (0.046 * skull, neck + 0.09)], skin, 10 if seated else 6)
+        # Ganz hinten zählt nur der Umriss.
+        plain = round_ <= 5
+        torso = [(0.15 * wide, low), (0.155 * wide, low + up * 0.25), (0.185 * wide, neck - 0.24), (0.205 * wide, neck - 0.13), (0.185 * wide, neck - 0.06), (0.12, neck - 0.015), (0.06, neck + 0.01)]
+        s.turned(spine, [torso[k] for k in (0, 2, 3, 6)] if plain else torso, shirt, round_, 0.6)
+        s.turned(spine, [(0.05 * skull, neck - 0.03), (0.046 * skull, neck + 0.09)], skin, 10 if seated else 3 if plain else 6)
         if seated:
             s.turned(spine, [(0.15 * wide, low + 0.015), (0.166 * wide, low + 0.02), (0.166 * wide, low + 0.055), (0.15 * wide, low + 0.06)], BELT, round_, 0.62)
             s.turned(spine, [(0.1, neck - 0.012), (0.105, neck + 0.022), (0.07, neck + 0.03)], shirt, round_, 0.8)
@@ -165,6 +237,8 @@ def person(rng, x, y, z, shape, detail, near=True, turn=0.0, seated=False, sign=
             s.ball((hx, hy + 0.015, hz + 0.013), big(0.093, 0.122, 0.106), hair, (round_, face), lambda depth: 0.03 * skull if depth < -0.045 * skull else length * skull)
         if cap:
             s.ball((hx, hy + 0.075 * skull, hz + 0.005), big(0.108, 0.062, 0.125), shirt, (round_, 5), lambda depth: -0.012)
+        if dress:
+            costume(s, dress, (hx, hy, hz), skull * 1.06, 8 if near else 5 if plain else 6)
         for i, side in enumerate((-1, 1)):
             out, rise, inward, high = reach[i]
             shoulder = Vector((side * 0.18 * wide, neck - 0.1 - sink, -ahead * 0.8))

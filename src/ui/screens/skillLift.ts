@@ -119,6 +119,9 @@ const VALUE: Record<SkillId, (effects: LiftEffects) => number> = {
   auge: (e) => e.spreadMm, ruhe: (e) => e.swayMm, arm: (e) => e.slipMm, timing: (e) => e.windowMs, nerven: (e) => e.finishMm, ausdauer: (e) => e.tiredMs / 1000
 };
 
+/** Dieselbe Zahl als Text mit Einheit. */
+export const skillValue = (skill: SkillId, effects: LiftEffects): string => t.unit[skill](VALUE[skill](effects));
+
 /** Links die alte Stufe, rechts die neue, dieselbe Hand. Darunter die echten Zahlen. */
 export const skillLift = (lift: Lift, assist: AssistId, motion: MotionSetting): HTMLElement => {
   const { skill, from, to, before, now, least, most } = lift;

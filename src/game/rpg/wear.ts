@@ -2,7 +2,7 @@ import { recordOf } from '../album/rivals';
 import type { SaveV2 } from '../save/schema';
 import { fameOf, glowFame } from './fame';
 import { playerLevel, rpgOf, skillLevels } from './player';
-import { GIFTS, ROAD, WEAR_IDS, WEAR_KINDS, type BandId, type Reward, type Wear, type WearKind } from './road';
+import { GIFTS, ROAD, WEAR_KINDS, type BandId, type Reward, type Wear, type WearKind } from './road';
 import { SKILL_IDS, type Handed } from './state';
 
 type Holder = Pick<SaveV2, 'rpg' | 'stats' | 'album' | 'career'>;
@@ -17,7 +17,13 @@ export const isOwned = (save: Holder, kind: WearKind, id: string): boolean => {
   const level = levelOf(kind, id);
   return level !== null && playerLevel(rpgOf(save)).level >= level;
 };
-export const ownedIds = <K extends WearKind>(save: Holder, kind: K): NonNullable<Wear[K]>[] => (WEAR_IDS[kind] as readonly NonNullable<Wear[K]>[]).filter((id) => isOwned(save, kind, id));
+/** Wie man es bekommt: ab einer Stufe, mit genug Ruhm oder als Geschenk. */
+export const unlockOf = (kind: WearKind, id: string): { level: number } | { fame: number } | { from: string; wins: number } => {
+  const gift = kind === 'band' ? GIFTS[id as BandId] : undefined;
+  if (gift) return gift;
+  const fame = kind === 'glow' ? glowFame(id) : null;
+  return fame !== null ? { fame } : { level: levelOf(kind, id) ?? 1 };
+};
 
 /** Was gerade gilt. Etwas, das einem nicht gehört, zählt nicht. */
 export const wornOf = (save: Holder): Wear => {

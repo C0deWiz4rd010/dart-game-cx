@@ -403,6 +403,13 @@ def unwrap(ob):
 
 def join(name, group, eyes):
     group = [ob for ob in group if cull(ob, eyes) > 0]
+    # Mit DREIECKE=1 steht im Protokoll, welcher Stoff wie viele kostet.
+    if os.environ.get("DREIECKE"):
+        cost = {}
+        for ob in group:
+            title = ("mensch " if ob.name.startswith("person") else "") + (ob.data.materials[0].name if ob.data.materials and not ob.name.startswith("person") else "")
+            cost[title] = cost.get(title, 0) + sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        c.say(name, *sorted(cost.items(), key=lambda item: -item[1])[:14])
     for ob in group:
         unwrap(ob)
     bpy.ops.object.select_all(action="DESELECT")

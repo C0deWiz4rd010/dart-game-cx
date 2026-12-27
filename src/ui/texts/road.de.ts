@@ -43,7 +43,12 @@ export const roadDe = {
   kinds: { band: 'Armband', sign: 'Handzeichen', entrance: 'Auftritt', glow: 'Leuchtfarbe' } as Record<WearKind, string>,
   names,
   none: { band: 'Ohne', sign: 'Faust', entrance: 'Zurückhaltend', glow: 'Wie immer' } as Record<WearKind, string>,
-  wear: 'Anlegen und zeigen',
+  noneText: { band: 'Das Handgelenk bleibt frei', sign: 'Der Klassiker nach einem großen Wurf', entrance: 'Du nickst nur kurz in die Runde', glow: 'Treffer leuchten warm wie Messing' } as Record<WearKind, string>,
+  close: 'Fertig',
+  locked: (how: string) => `${how}. Nur zur Ansicht`,
+  fromLevel: (level: number) => `Ab Stufe ${level}`,
+  fromFame: (fame: number) => `Ab ${fame.toLocaleString('de')} Ruhm`,
+  fromGift: (from: string, have: number, wins: number) => `Geschenk von ${from} nach ${wins === 1 ? 'einem Sieg' : `${wins} Siegen`}, bisher ${have}`,
   next: (kind: string, name: string, level: number) => `${kind}: ${name} ab Stufe ${level}`,
   gift: (name: string, from: string, have: number, wins: number) => `${name}: ${from} schenkt es dir nach ${wins === 1 ? '1 Sieg' : `${wins} Siegen`}, bisher ${have}`,
   rewardOf: (reward: Reward): readonly [name: string, kind: string] =>

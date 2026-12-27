@@ -3,7 +3,7 @@ import { spreadPins, type PlanPoint } from '../../game/bar/planPins';
 import { PLANS, TOWN, TOWN_SPOTS, onPlan, onTown, type TownId } from '../../game/bar/roomPlan';
 import { SITES, type SiteId } from '../../game/bar/sites';
 import type { Call } from '../../game/career/calls';
-import { tierReached } from '../../game/career/ladder';
+import { siteOpen } from '../../game/career/venues';
 import { h } from '../dom';
 import { picture, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
@@ -15,10 +15,10 @@ import { face } from './face';
 
 const PICTURES: Record<PlaceId, PictureId> = {
   scheibe: 'scheibe', pokale: 'pokal', orden: 'orden', tafel: 'tafel', koffer: 'pfeile', vitrine: 'laden', spiegel: 'spiegel', musikbox: 'musikbox', tuer: 'tuer',
-  turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter'
+  turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter'
 };
-/** Häuser, in die man schon hineinkann. */
-const OPEN: readonly TownId[] = ['kneipe', 'spielhalle', 'halle'];
+/** Häuser, die es schon gibt. */
+const BUILT: readonly TownId[] = ['kneipe', 'spielhalle', 'halle', 'palast'];
 /** Köpfe sitzen über dem Punkt am Boden. */
 const HEAD_M = 1;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -148,7 +148,7 @@ export const planCard = ({ app, calls, go, travel }: PlanContext): HTMLElement =
 
   const drawTown = (): void => {
     backdrop('plan-stadt', TOWN.ratio, planDe.townMap);
-    const isOpen = (id: TownId): boolean => OPEN.includes(id) && (id !== 'halle' || tierReached(app.save.career, 'stadt'));
+    const isOpen = (id: TownId): boolean => BUILT.includes(id) && siteOpen(app.save.career, id as SiteId);
     const houses = new Map<TownId, HTMLElement>();
     const choose = (id: TownId, event: MouseEvent): void => {
       houses.forEach((house, key) => house.setAttribute('aria-pressed', String(key === id)));
@@ -160,7 +160,7 @@ export const planCard = ({ app, calls, go, travel }: PlanContext): HTMLElement =
         h('h3', { class: 'plan__name' }, name),
         h('p', {}, text),
         here && h('p', { class: 'plan__wish' }, planDe.here),
-        !isOpen(id) && h('p', { class: 'plan__wish' }, id === 'halle' ? planDe.locked.halle : planDe.locked.fog),
+        !isOpen(id) && h('p', { class: 'plan__wish' }, id === 'halle' || id === 'palast' ? planDe.locked[id] : planDe.locked.fog),
         ...wishes.slice(0, 2).map(([who, call]) => h('p', { class: 'plan__wish' }, `${nameOf(app, who)}: ${wishesOf(call)[0]}`)),
         start && h('div', { class: 'plan__go' }, start)
       );

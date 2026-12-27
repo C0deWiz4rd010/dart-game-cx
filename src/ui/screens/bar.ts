@@ -11,10 +11,11 @@ import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
-import { coinChip } from '../picture';
+import { coinChip, picture } from '../picture';
 import { barDe } from '../texts/bar.de';
+import { careerDe } from '../texts/career.de';
 import { callAt, marksOf } from './callMarks';
-import { cardOf, nameOf, shopItems } from './barCards';
+import { cardOf, nameOf, shopItems, type BarAction } from './barCards';
 import { planCard } from './planCard';
 import { planDe } from '../texts/plan.de';
 import { backOnce, type FramedScreen } from './frame';
@@ -40,6 +41,16 @@ const DOUBLE_MS = 400;
 const DOUBLE_PX = 24;
 const HINT_MS = 7000;
 const FADE_MS = 160;
+
+/** Matches, Freundschaftsspiele und Aufträge bekommen Bild und Farbe, alles andere bleibt ein schlichter Knopf. */
+const actionButton = ({ label, text, kind, picture: image, gain, run }: BarAction, i: number): HTMLElement =>
+  kind
+    ? h('button', { type: 'button', class: `deal deal--${kind}`, onclick: run },
+      image ? picture(image) : h('span', { class: 'call call--errand', 'aria-hidden': 'true' }, '!'),
+      h('strong', {}, label),
+      text !== undefined && h('span', { class: 'deal__text' }, text),
+      gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerDe.coins(gain))))
+    : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
 export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
@@ -178,6 +189,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     const { title, note = '', says, text, extra = [], actions } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
+    }, parade: () => {
+      close();
+      app.bar.parade();
     } });
     show(id, title, note, [
       says ? h('p', { class: 'bar__says' }, `„${says}“`) : null,
@@ -185,8 +199,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       ...extra,
       actions.length > 0 ? h(
         'div',
-        { class: actions.length > 2 ? 'bar__actions bar__actions--many' : 'bar__actions' },
-        ...actions.map((action, i) => h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: action.run }, h('strong', {}, action.label), action.text !== undefined && h('span', {}, action.text)))
+        { class: actions.filter(({ kind }) => !kind).length > 2 || (actions.length > 2 && actions[0].kind) ? 'bar__actions bar__actions--many' : 'bar__actions' },
+        ...actions.map(actionButton)
       ) : null
     ]);
   };

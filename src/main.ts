@@ -9,6 +9,7 @@ import './styles/bench.css';
 import './styles/notes.css';
 import './styles/guide.css';
 import './styles/plan.css';
+import './styles/kit.css';
 import './styles/lift.css';
 import './styles/touch.css';
 import './styles/debug.css';

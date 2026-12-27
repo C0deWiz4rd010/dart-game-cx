@@ -7,7 +7,8 @@ import { readGlb } from '../glb.mjs';
 const SHELLS = {
   kneipe: { file: 'kneipe-bar', x0: -4.52, x1: 4.52, z0: -0.1, z1: 6.5, high: 3, open: 2.42, glow: 1.75 },
   halle: { file: 'halle-bar', x0: -7, x1: 7, z0: -0.15, z1: 7.2, high: 3.3, base: -1.3, open: 2.75, glow: 1.4 },
-  spielhalle: { file: 'spielhalle-bar', x0: -5.12, x1: 5.12, z0: -0.2, z1: 5.25, high: 3.15, open: 2.5, glow: 1.4 }
+  spielhalle: { file: 'spielhalle-bar', x0: -5.12, x1: 5.12, z0: -0.2, z1: 5.25, high: 3.15, open: 2.5, glow: 1.4 },
+  palast: { file: 'palast-bar', x0: -11.35, x1: 7.05, z0: -0.15, z1: 13.4, high: 3.3, base: -1.15, open: 2.7, glow: 1.3 }
 };
 
 export function writePlans(root, build, { PLANS, PLAN_TILT, TOWN, TOWN_SPOTS }) {

@@ -156,7 +156,7 @@ Heute ist „Wohin?“ in der begehbaren Bar eine graue Liste aus Knöpfen. Der 
 
 ## Block 5: Neue Orte
 
-### N. Der Kronenpalast
+### ✅ N. Der Kronenpalast
 Große Bühne im Geist der berühmten WM-Hallen, mit eigenem Namen.
 1. Historische Glaskuppel, lange Biertische, kostümierte Fans, Banner, Lichtbrücken, große Leinwand. Neues `palast.py` auf Basis von `raumkit.py` und `leute.py`.
 2. Einmarsch durch die Menge mit Licht, Nebel, Musik und Namen auf der Leinwand. Überspringbar.

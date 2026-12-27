@@ -56,6 +56,8 @@ const GREET_M = 1.7;
 const MARK_MS = 700;
 const EYE_SHARE = 0.86;
 /** Man steht vor der Scheibe und schaut in die Kneipe. */
+/** Hinteres Ende des Laufstegs im Palast. */
+const PARADE = { x: 0, z: 10 };
 const START = { at: { x: 0.55, z: 2.45 }, heading: -0.12 };
 
 /** Namen stehen nur über Gästen in der Nähe, sonst hinge der Raum voller Schilder. */
@@ -246,7 +248,7 @@ export class BarStage {
     if (honours) this.trophies.show(honours);
     this.medals.show(medals);
     this.finds.show(finds);
-    if (cup) this.cupBoard.show(cup);
+    if (cup && (where === 'halle' || where === 'palast')) this.cupBoard.show(cup, where);
     else this.cupBoard.clear();
     if (scores) this.scoreBoard.show(scores);
     else this.scoreBoard.clear();
@@ -434,6 +436,14 @@ export class BarStage {
   /** Eine Saison hat begonnen, während man vor der Tafel steht. */
   rewrite(honours: Honours): void {
     this.trophies.show(honours);
+  }
+
+  /** Einmarsch üben: vom Ende des Laufstegs bis an die Scheibe. */
+  parade(): void {
+    if (this.duel) return;
+    this.forget();
+    this.walker.at = { ...PARADE };
+    this.go({ x: 0, z: 2.57 }, { x: 0, z: 0 }, null);
   }
 
   /** Bleibt stehen und will nirgends mehr hin. */

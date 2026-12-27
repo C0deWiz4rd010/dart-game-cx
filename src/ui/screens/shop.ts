@@ -23,7 +23,7 @@ import { rpgDe } from '../texts/rpg.de';
 import { shopDe as t } from '../texts/shop.de';
 import { createFrame, type FramedScreen } from './frame';
 import { isPrintGood } from './printSheet';
-import { imageOf, statChips, titleOf, tryThrow } from './goods';
+import { imageOf, softly, statChips, titleOf, tryThrow } from './goods';
 
 /** Wo der Laden aufgeht, z. B. am Regal mit den Teilen. */
 export const shopStart: { shelf: ShelfId | null } = { shelf: null };
@@ -230,7 +230,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
               'span',
               { class: 'good__card' },
               h('img', { src: imageOf(good), alt: '', width: 120, height: 80, loading: 'lazy' }),
-              h('strong', {}, titleOf(good)),
+              h('strong', {}, softly(titleOf(good))),
               h('span', { class: 'good__tag' }, tag(good)),
               fresh.has(good.id) && good.state !== 'owned' && h('i', { class: 'good__new' }, t.isNew)
             )

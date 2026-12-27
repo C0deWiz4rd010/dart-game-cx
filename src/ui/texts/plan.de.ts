@@ -18,6 +18,7 @@ const places: Record<PlaceId, string> = {
   strikeomat: 'Lottes E-Dart, mit Lämpchen und Lärm.',
   gewinne: 'Plüsch, Pokale und Lottes strenger Blick.',
   training: 'Übungen für Auge, Ruhe und Arm.',
+  laufsteg: 'Der Weg, den alle Großen gegangen sind.',
   bestenliste: 'Wer hier oben steht, hat zu viel Kleingeld.'
 };
 
@@ -26,7 +27,7 @@ const town: Record<TownId, readonly [string, string]> = {
   kneipe: ['Zum Pfeil', 'Deine Stammkneipe. Kalle hat schon eingeschenkt.'],
   spielhalle: ['Strike Zone', 'Neon, Münzen und Lotte. E-Dart bis die Lampen glühen.'],
   halle: ['Stadthalle', 'Hier wird um die Stadtmeisterschaft gespielt.'],
-  palast: ['Kronenpalast', 'Die größte Bühne von allen. Von hier sieht man nur die Kuppel leuchten.'],
+  palast: ['Kronenpalast', 'Die größte Bühne von allen, unter einer Kuppel aus Glas.'],
   hafen: ['Zum Klabauter', 'Eine schiefe Hütte am Steg. Es riecht bis hierher nach Teer.'],
   zelt: ['Festzelt', 'Blasmusik weht herüber. Irgendwer lacht sehr laut.']
 };
@@ -45,7 +46,7 @@ export const planDe = {
   places,
   town,
   /** Warum es dort noch nicht hingeht. */
-  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
+  locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', fog: 'Liegt noch im Nebel. Im Moment führt kein Weg dorthin.' },
   map: (name: string) => `Lageplan: ${name}`,
   townMap: 'Stadtplan'
 } as const;

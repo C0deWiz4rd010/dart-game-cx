@@ -18,7 +18,8 @@ const places: Record<PlaceId, string> = {
   strikeomat: 'Strike-O-Mat',
   gewinne: 'Gewinntheke',
   training: 'Trainingsecke',
-  bestenliste: 'Bestenliste'
+  bestenliste: 'Bestenliste',
+  laufsteg: 'Laufsteg'
 };
 
 /** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */
@@ -73,7 +74,7 @@ export const barDe = {
     fresh: 'Neu hier? Komm, ich zeig dir, wie man wirft.',
     learn: 'Einführung',
     round: 'Lokalrunde',
-    roundText: (price: string, xp: number, drills: number) => `Eine Runde für alle: ${price}, ${xp > 0 ? `+${xp} Erfahrung` : `${drills} Übungen mehr zählen heute voll`}`,
+    roundText: (price: string, xp: number, drills: number) => `${price}, ${xp > 0 ? `+${xp} Erfahrung` : `${drills} Übungen mehr zählen voll`}`,
     shop: 'Einrichtung',
     shopText: (n: number, all: number) => (n === all ? 'Alles da' : `${n} von ${all} Stücken`)
   },
@@ -100,8 +101,18 @@ export const barDe = {
   darts: { text: 'Deine Pfeile und was es sonst noch gibt.', go: 'Koffer öffnen' },
   mirror: { text: 'Neue Frisur? Anderes Hemd?', go: 'Aussehen ändern', sheet: 'Spielerbogen', sheetText: 'Stufe, Werte und Talente' },
   music: { on: 'Es läuft Musik.', off: 'Die Musik ist aus.', silent: 'Der Ton ist in den Optionen ausgeschaltet.', start: 'Musik an', stop: 'Musik aus' },
-  door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
-  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone' },
+  door: { text: 'Wohin soll es gehen?', locked: 'Nebenan blinkt die Spielhalle. Ab der Stadtmeisterschaft geht es hier auch zur Stadthalle.', go: 'Rausgehen', hall: 'Zur Stadthalle', hallText: 'Auf die Bühne der Stadtmeisterschaft', pub: 'Zurück in die Kneipe', palace: 'Zum Kronenpalast', palaceText: 'Bühneneingang für geladene Gäste', arcade: 'Zur Spielhalle', arcadeText: 'E-Dart bei Lotte in der Strike Zone' },
+  sites: { kneipe: 'Zum Pfeil', halle: 'Stadthalle', spielhalle: 'Strike Zone', palast: 'Kronenpalast' },
+  palace: {
+    title: 'Kronenmeisterschaft',
+    noCup: 'Der Spielplan hängt bald hier.',
+    home: 'aus dem „Zum Pfeil“',
+    cup: 'Der große Kronenpokal. Anfassen verboten, Staunen erlaubt.',
+    stage: 'Die größte Bühne von allen. Heute darfst du sie ausprobieren.',
+    walk: 'Rotes Licht, roter Teppich, alle Köpfe drehen sich um.',
+    walkGo: 'Einmarsch üben',
+    walkText: 'Durch die Fans bis zur Scheibe'
+  },
   hall: {
     noCup: 'Das nächste Turnier wartet auf dich.',
     ready: 'Die Bühne gehört dir. Fordere die Stadt heraus.',

@@ -4,6 +4,7 @@ import { banded } from '../../game/rpg/wear';
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
 import { OWN_POSTURES, type OwnPosture } from '../../game/characters/posture';
+import { SKINS, rollLook } from '../../game/characters/looks';
 import { LOGOS } from '../../game/characters/logos';
 import { isUnlocked } from '../../game/career/career';
 import { GUEST_IDS, type AvatarConfig, type ProfileId as Who } from '../../game/save/schema';
@@ -22,13 +23,15 @@ import { lockBox } from './lock';
 type Tab = keyof typeof t.tabs;
 /** So lange geht die Figur, wenn man eine Haltung antippt. */
 const STROLL_MS = 3200;
+/** So lange steht ein gewürfelter Typ ganz im Bild. */
+const ROLL_MS = 2800;
 type ColourKey = keyof AvatarConfig['colors'];
 
 const VIEW_OF: Record<Tab, AvatarViewId> = { head: 'head', hair: 'head', outfit: 'body', accessory: 'head', colors: 'body', logo: 'chest', gesture: 'party' };
 
 /** Vorschläge. Jede andere Farbe geht über das eigene Farbfeld. */
 const SWATCHES: Record<ColourKey, readonly string[]> = {
-  skin: ['#f3d0b5', '#e3b08c', '#d9a07a', '#b97a55', '#8d5a3b', '#5e3b28'],
+  skin: SKINS,
   hair: ['#2a211f', '#5a3a26', '#8b5a2f', '#c9a24a', '#b5502e', '#b9b4ab', '#4f6fb5', '#b0508a'],
   top: ['#2f7f79', '#a8413c', '#34568f', '#d08a2e', '#5d7a3a', '#6b4a8c', '#2b2d33', '#d9d2c2'],
   bottom: ['#33405c', '#3a3c42', '#5b4a3a', '#4c5a45', '#7a3f3a', '#b7a98c'],
@@ -36,7 +39,6 @@ const SWATCHES: Record<ColourKey, readonly string[]> = {
 };
 
 const NONE = 'ohne';
-const pickOne = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Dasselbe Zeichen wie auf dem Shirt. */
@@ -260,19 +262,23 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
           )
         )
       );
-      /** Würfelt nur, was man auch tragen darf. */
+      const rolled = h('p', { class: 'surprise__name', 'aria-live': 'polite' });
+      /** Würfelt einen stimmigen Typ aus dem, was man auch tragen darf. */
       const surprise = button(t.surprise, () => {
-        const outfits = Array.from({ length: AVATAR_COUNTS.outfit }, (_, i) => i).filter(owned);
-        const any = (count: number): number => pickOne(Array.from({ length: count }, (_, i) => i));
-        const colors = Object.fromEntries((Object.keys(SWATCHES) as ColourKey[]).map((key) => [key, pickOne(SWATCHES[key])])) as AvatarConfig['colors'];
-        set({ head: any(AVATAR_COUNTS.head), hair: any(AVATAR_COUNTS.hair), outfit: pickOne(outfits), accessory: pickOne([null, null, ...Array.from({ length: AVATAR_COUNTS.accessory }, (_, i) => i)]), logo: pickOne([null, ...LOGOS.map(({ id }) => id)]), colors });
-        stage?.play('good');
+        const { avatar, look } = rollLook(owned);
+        set(avatar);
+        // Den ganzen Typ zeigen, auch wenn gerade der Kopf im Bild ist.
+        clearTimeout(strolling);
+        stage?.focus('party');
+        stage?.play(look.clip);
+        strolling = setTimeout(() => stage?.focus(VIEW_OF[tab]), ROLL_MS);
+        rolled.textContent = t.looks[look.id];
         fill();
       }, 'ghost');
       surprise.classList.add('surprise');
       surprise.prepend(icon('dice'));
       fill();
-      return [tabs, box, surprise];
+      return [tabs, box, h('div', { class: 'surprise__box' }, surprise, rolled)];
     },
     {
       headEnd: () => {

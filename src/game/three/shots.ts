@@ -17,6 +17,8 @@ export type Shot =
   | { kind: 'reaction'; wide: boolean; who?: Who }
   /** Die Kamera fährt im Bogen um den Sieger. */
   | { kind: 'winner'; who: Who; ms: number }
+  /** Einmarsch im Palast: Die Figur kommt über den Laufsteg, die Kamera weicht vor ihr zurück. */
+  | { kind: 'march'; who: Who; ms: number }
   /** Der eigene Wurf von schräg vorn, der ganze Wurfarm ist im Bild. */
   | { kind: 'throw'; who: Who }
   /** Beide nebeneinander, für Auftritt und Ergebnis. */
@@ -54,6 +56,12 @@ const view = (eye: Vec3, target: Vec3, halfW: number, halfH: number): View => {
   return { eye, target, tangents: { kx: halfW / distance, ky: halfH / distance } };
 };
 
+/** Der Weg über den Laufsteg, vom Portal bis kurz vor die Bühne. */
+const MARCH = { from: 10.2, to: 4.9 };
+export const marchZ = (drift: number): number => MARCH.from + (MARCH.to - MARCH.from) * drift;
+/** Tempo in Metern je Sekunde. */
+export const marchSpeed = (ms: number): number => ((MARCH.from - MARCH.to) * 1000) / ms;
+
 /** `drift` 0..1 rückt die Kamera langsam heran, damit das Bild lebt. */
 export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): View => {
   if (shot.kind === 'impact') {
@@ -87,6 +95,11 @@ export const viewOf = (shot: Shot, { heightM: h, side }: Subject, drift = 0): Vi
     const distance = 2.35 - 0.25 * ease;
     const eye = { x: -Math.sin(angle) * distance, y: h * (0.62 + 0.2 * ease), z: RIVAL_Z - Math.cos(angle) * distance };
     return view(eye, { x: 0, y: h * 0.74, z: RIVAL_Z - 0.05 }, 0.57 - 0.03 * ease, h * (0.4 - 0.03 * ease));
+  }
+  if (shot.kind === 'march') {
+    // Tief und weit weg genug, dass über dem Kopf die Leinwand mit dem Namen steht.
+    const z = marchZ(drift);
+    return view({ x: side * (0.62 - 0.9 * drift), y: 0.95, z: z - 3.1 }, { x: 0, y: 1.32, z }, 0.95, 1.36);
   }
   if (shot.kind === 'lounge') {
     return view({ x: -side * 0.8, y: h * 0.88, z: RIVAL_Z - 2.15 + 0.1 * drift }, { x: 0, y: h * 0.76, z: RIVAL_Z }, 0.5, h * 0.36);

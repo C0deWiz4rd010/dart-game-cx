@@ -7,9 +7,11 @@ import { PLACES } from '../src/game/bar/guests';
 import { SITES } from '../src/game/bar/sites';
 import { CharacterActor } from '../src/game/characters/CharacterActor';
 import { FIGURES, type FigureId } from '../src/game/characters/figures';
+import { GESTURE_IDS, winClip } from '../src/game/characters/gestures';
 import { glassHold } from '../src/game/characters/reach';
+import { clipMs } from '../src/game/characters/timing';
 import { GameClock } from '../src/game/flow/GameClock';
-import { WINNER_MS } from '../src/game/flow/turnShow';
+import { WINNER_HOLD_MS } from '../src/game/flow/turnShow';
 import { BarToast } from '../src/game/three/BarToast';
 import { Guest } from '../src/game/three/BarGuest';
 import { Rival } from '../src/game/three/Rival';
@@ -85,7 +87,7 @@ describe('Fauststoß nach dem Match', () => {
     const { party, run, shots, self, rival } = await show(id);
     const touched = vi.fn();
     party.onTouch = touched;
-    expect(party.finale('self', 'win', false, WINNER_MS, true)).toBe(WINNER_MS);
+    expect(party.finale('self', 'win', false, true)).toBe(MEET_MS + clipMs('win') + WINNER_HOLD_MS);
     let closest = Infinity;
     for (let ms = 0; ms < 700; ms += 1000 / 60) {
       run(1);
@@ -99,16 +101,19 @@ describe('Fauststoß nach dem Match', () => {
     expect(party.isGreeting).toBe(false);
   });
 
-  it('nach der Wiederholung bleibt das Zweierbild, und die Karte kommt nicht später', async () => {
-    const { party, run, shots } = await show('bruno');
-    expect(party.finale('rival', 'win', false, 1500, true)).toBe(1500);
-    run(1500);
-    expect(shots).toEqual(['meet']);
+  it('jede Siegergeste läuft ganz durch, bevor die Karte kommt', async () => {
+    for (const clip of ['win', ...GESTURE_IDS.map((id) => winClip(id))] as const) {
+      const { party, run, shots } = await show('bruno');
+      const ms = party.finale('rival', clip, false, true);
+      expect(ms - MEET_MS).toBeGreaterThan(clipMs(clip));
+      run(ms);
+      expect(shots).toEqual(['meet', 'winner']);
+    }
   });
 
   it('wer vorspult, sieht keine Kamerafahrt mehr hinter der Karte', async () => {
     const { party, run, shots, self } = await show('bruno');
-    party.finale('self', 'win', false, WINNER_MS, true);
+    party.finale('self', 'win', false, true);
     run(300);
     expect(party.isGreeting).toBe(true);
     party.finale('self', 'win', true);

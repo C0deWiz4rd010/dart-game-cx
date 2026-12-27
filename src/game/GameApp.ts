@@ -11,7 +11,7 @@ import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, gearFor, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { liftOf, shirtStars, type Lift } from './rpg/lift';
-import { playerLevel, practise, rpgOf, skillLevels, styleOf } from './rpg/player';
+import { playerLevel, practise, rpgOf, skillLevels, skillProgress, styleOf } from './rpg/player';
 import { freePoints, hasTalent } from './rpg/talents';
 import type { EntranceId } from './rpg/road';
 import type { BandId } from './rpg/road';
@@ -78,8 +78,9 @@ import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
-import { cupPlan, hallGuests } from './career/hall';
-import { opponentAt, tierReached } from './career/ladder';
+import { cupPlan } from './career/hall';
+import { opponentAt } from './career/ladder';
+import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { decorKey, ownedDecor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
@@ -93,7 +94,7 @@ import { GameClock } from './flow/GameClock';
 import { dartKey, type FlowEffect, type MatchConfig, type MatchState, type Phase, type SeatConfig } from './flow/matchFlow';
 import { MatchRunner } from './flow/matchRunner';
 import { LESSONS, advance, lessonOf, lessonTarget, startTutorial, type TutorialEvent, type TutorialState } from './flow/tutorial';
-import { WINNER_MS, humanMood, playoffResult, type Mood, type StyleInput, type VisitResult } from './flow/turnShow';
+import { humanMood, playoffResult, type Mood, type StyleInput, type VisitResult } from './flow/turnShow';
 import { PRACTICE_FORMAT, bestKey, botSeat, engineFor, fewerDarts, hasHeadStart, humanSeat, isTraining, matchConfig, rematchConfig, scoreKey, x01Format } from './flow/matchSetup';
 import type { MatchFormat } from './flow/modeEngine';
 import type { ChallengeState } from './flow/modes/challengeMode';
@@ -114,7 +115,7 @@ import { localDay } from './systems/day';
 import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
-import { REPLAY, ThrowReplay, replayMs } from './three/ThrowReplay';
+import { REPLAY, ThrowReplay } from './three/ThrowReplay';
 import { withNote } from './career/chronicle';
 import { stampOf } from './career/stamp';
 import { storyCard } from '../ui/hud/storyCard';
@@ -178,7 +179,7 @@ const CARD_MS = 2200;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
-const FORCE_HALL = new URLSearchParams(window.location.search).has('halle');
+const FORCE_VENUE = (['halle', 'palast'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
 const STEP_GAIN = 0.55;
@@ -389,6 +390,11 @@ export class GameApp {
         wave: () => {
           this.scene.bar.wave();
           this.crowd(1);
+        },
+        parade: () => {
+          this.scene.bar.parade();
+          this.crowd(1);
+          this.clock.after(2600, () => this.scene.bar.isOpen && this.crowd(0.7));
         },
         whereabouts: () => this.scene.bar.whereabouts,
         routeTo: (id) => this.scene.bar.routeTo(id),
@@ -992,8 +998,8 @@ export class GameApp {
   /** Mit `isWelcome` begrüßt das Publikum, wer auf die Bühne kommt. */
   private enterBar(isWelcome = false): void {
     const { career } = this.save;
-    // Nach dem Zurücksetzen ist die Halle wieder zu.
-    if (this.site === 'halle' && !tierReached(career, 'stadt')) this.site = 'kneipe';
+    // Nach dem Zurücksetzen sind Halle und Palast wieder zu.
+    if (!siteOpen(career, this.site)) this.site = 'kneipe';
     this.venue = this.site;
     this.showBoard(this.site === 'spielhalle' ? 'soft' : 'steel');
     this.scene.releaseHidden();
@@ -1014,7 +1020,7 @@ export class GameApp {
   }
 
   private barCall(): BarCall {
-    return this.site === 'halle' ? this.hallCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
+    return isStage(this.site) ? this.stageCall() : this.site === 'spielhalle' ? this.arcadeCall() : this.pubCall();
   }
 
   /** So viele Gäste sind auf diesem Gerät zu sehen, ohne Kalle oder Lotte. */
@@ -1033,8 +1039,7 @@ export class GameApp {
 
   /** Wer im Vorbeigehen etwas sagt und wer gleich beim Eintreten. In der Halle stehen die Turniergegner in fremder Haut. */
   private greeters(present: readonly FigureId[]): Pick<BarCall, 'remark' | 'welcome'> {
-    const isHall = this.site === 'halle';
-    const who = (id: FigureId): string => (isHall ? hallGuests(this.save.career).find(({ baseId }) => baseId === id)?.id : null) ?? id;
+    const who = (id: FigureId): string => stageGuest(this.save.career, this.site, id)?.id ?? id;
     const rival = this.freshRival;
     return { remark: (id) => remark(this.save, who(id)), welcome: present.find((id) => who(id) === rival) ?? (this.site === 'spielhalle' && rival === 'lotte' ? 'lotte' : null) };
   }
@@ -1085,20 +1090,21 @@ export class GameApp {
     return MEDALS.filter(({ id }) => hasMedal(this.save, id)).map(({ id }) => id);
   }
 
-  private hallCall(): BarCall {
+  private stageCall(): BarCall {
     const { career } = this.save;
-    const guests = hallGuests(career).map((opponent) => {
+    const { site } = this;
+    const guests = stageGuests(career, site).map((opponent) => {
       const id = opponent.baseId as FigureId;
       return { id, spec: guestSpec(inPawn(this.save, opponent)) ?? FIGURES[id] };
     });
     const { title, rounds, you } = careerDe.cup;
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'halle'), decor: [], cup: { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: site === 'palast' ? { title: barDe.palace.title, rounds, plan: null, empty: barDe.palace.noCup } : { title, rounds, plan: cupPlan(career, you), empty: barDe.hall.noCup }, scores: null };
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
   private travel(site: SiteId): void {
     if (!this.barGovernor) return;
-    const isWelcome = site === 'halle' && this.site !== 'halle';
+    const isWelcome = site === 'halle' && this.site !== site;
     this.site = site;
     this.barVisit += 1;
     this.scene.leaveBar();
@@ -1673,7 +1679,8 @@ export class GameApp {
       const { level } = playerLevel(rpg);
       const [name] = rpgDe.skills[drill];
       this.announce([], 0, [...(raised !== null ? [trainingDe.raised(name, raised)] : []), ...(level > before ? [rpgDe.levelUp(level)] : [])]);
-      this.news.unshift(points > 0 ? trainingDe.points(name, points) : trainingDe.none);
+      const { xp, to, level: skill } = skillProgress(rpg, drill);
+      this.news.unshift(points === 0 ? trainingDe.none : raised === null && to !== null ? trainingDe.onward(name, points, to - xp, skill + 1) : trainingDe.points(name, points));
     });
   }
 
@@ -1841,7 +1848,7 @@ export class GameApp {
   private applaud(state: MatchState): void {
     const result = this.visitResult(state);
     const rpg = rpgOf(this.save);
-    const level = applauseFor(result.score, ownerThrows(state), this.venue === 'halle', rpg);
+    const level = applauseFor(result.score, ownerThrows(state), this.isArena, rpg);
     if (level > 0) this.crowd(level);
     else if (!isTraining(state.format.mode) && sighsAt(result, this.scene.stage.tension, ownerThrows(state), rpg)) this.scene.sigh();
   }
@@ -1850,9 +1857,9 @@ export class GameApp {
     const id = ({ bust: 'bust', oneEighty: 'oneEighty', legWin: 'win', matchWin: 'win' } as const)[kind as 'bust'];
     if (!id) return;
     this.audio.play(this.arcade ? ({ bust: 'arcadeBust', oneEighty: 'arcadeMax', win: 'arcadeWin' } as const)[id] : id);
-    if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.venue === 'halle')) this.crowd(own ? 1 : 0.6);
+    if (kind === 'oneEighty' || kind === 'matchWin' || (kind === 'legWin' && this.isArena)) this.crowd(own ? 1 : 0.6);
     if ((kind === 'legWin' || kind === 'matchWin') && this.venue === 'kneipe') this.clock.after(TOAST_MS, () => this.ambience.shot('glas', 0.5));
-    if (kind === 'matchWin' && own && (this.venue === 'halle' || (this.match && ownerThrows(this.match) && hasTalent(rpgOf(this.save), 'konfetti')))) this.scene.setConfetti(true);
+    if (kind === 'matchWin' && own && (this.isArena || (this.match && ownerThrows(this.match) && hasTalent(rpgOf(this.save), 'konfetti')))) this.scene.setConfetti(true);
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
@@ -1959,9 +1966,9 @@ export class GameApp {
         const { winner } = state;
         hud.setSkippable(true);
         this.withCast(state, winner ?? this.castSeat, () => {
-          const party = (ms?: number): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, ms, state.seats.length === 2));
+          const party = (): number => (winner === null ? 0 : this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), this.isCalm, state.seats.length === 2));
           const again = this.bigThrow.show(state, () => {
-            this.pace(party(WINNER_MS - replayMs(REPLAY.match)), () => this.showResult(state));
+            this.pace(party(), () => this.showResult(state));
           });
           if (again) return this.speak(state, 'lose');
           const partyMs = party();
@@ -2042,14 +2049,15 @@ export class GameApp {
   }
 
   /** Der Gegner tritt auf, sofern seine Figur schon geladen ist. Ein Tipp auf „Vorspulen“ beginnt sofort. */
-  private playIntro(state: MatchState, waited = false): void {
+  private playIntro(state: MatchState, waited = false, marched = false): void {
     const rival = this.castSeat >= 0 ? state.seats[this.castSeat] : undefined;
     const calm = this.isCalm;
     const { career } = this;
     const card = rival && career && state.seats.length === 2 ? duelCard(this.save, career) : null;
     const isSeries = career?.kind === 'feud';
-    // Die Karte wartet nicht auf die Figur.
-    if (!waited) this.ui.hud.setDuel(card);
+    const marches = this.venue === 'palast' && rival !== undefined && !calm && !marched && state.seats.length === 2 && !this.isMachine(rival);
+    // Die Karte wartet nicht auf die Figur. Im Palast kommt sie erst nach dem Einmarsch.
+    if (!waited && !marches) this.ui.hud.setDuel(card);
     if (rival && !calm && !waited && !this.show.isThere) {
       this.ui.hud.setSkippable(true);
       this.pace(isSeries ? SERIES_MS : ENTRANCE_WAIT_MS, () => this.begin());
@@ -2057,6 +2065,12 @@ export class GameApp {
         if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
       });
     }
+    const marchMs = marches ? this.march(rival) : 0;
+    if (marchMs > 0) {
+      this.ui.hud.setSkippable(true);
+      return this.pace(marchMs, () => this.playIntro(state, true, true));
+    }
+    if (marches || marched) this.ui.hud.setDuel(card);
     const shown = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm, wornOf(this.save).entrance);
     // Die Karte zur Serie steht länger, sonst liest sie niemand. Ein Tipp geht sofort weiter.
     const ms = Math.max(shown, isSeries ? SERIES_MS : card ? CARD_MS : 0);
@@ -2069,6 +2083,16 @@ export class GameApp {
     else this.notice(lineUp(state));
     this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
+  }
+
+  /** Beide kommen über den Laufsteg des Palasts. Liefert die Dauer. */
+  private march(rival: SeatConfig): number {
+    const names = { rival: rival.name, self: this.playerName };
+    return this.show.march(names, (who) => {
+      this.crowd(1);
+      this.notice(names[who], who === 'self' ? barDe.palace.home : rival.rivalId ? de.rivals[rival.rivalId]?.title : undefined);
+      this.clock.after(1900, () => this.match?.phase === 'intro' && this.crowd(0.6));
+    });
   }
 
   /** Licht und Lärm zum eigenen Auftritt. */
@@ -2527,12 +2551,12 @@ export class GameApp {
     this.ui.setHand(this.save.owner.handedness);
   }
 
-  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle` zeigt die Stadthalle immer. */
+  /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle` und `?palast` zeigen diese Orte immer. */
   private setVenue(match: CareerMatch | null, board: BoardId): void {
     const { current } = this.ui.router;
     // Ein freies Spiel findet dort statt, wo man gerade ist.
     const here = current === 'bar' ? this.site : current === 'match' ? this.venue : 'kneipe';
-    this.venue = FORCE_HALL ? 'halle' : board === 'soft' ? 'spielhalle' : match ? venueOf(match) : here === 'spielhalle' ? 'kneipe' : here;
+    this.venue = FORCE_VENUE ?? (board === 'soft' ? 'spielhalle' : match ? venueOf(match) : here === 'spielhalle' ? 'kneipe' : here);
     void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();
@@ -2555,9 +2579,14 @@ export class GameApp {
     this.applySpace();
   }
 
+  /** Große Bühne mit Publikum: Stadthalle oder Kronenpalast. */
+  private get isArena(): boolean {
+    return isStage(this.venue);
+  }
+
   private applySpace(): void {
     // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
-    this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.venue === 'halle' ? 'arena' : 'pub');
+    this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.isArena ? 'arena' : 'pub');
   }
 
   /** In der Halle reagiert das Publikum, in der Spielhalle die ganze Technik, in der Kneipe die Stammgäste am Tresen. */
@@ -2572,7 +2601,7 @@ export class GameApp {
       this.clock.after(1150, () => this.audio.play('arcadeTurn', { gain: 0.3 * level, rate: 1.25, pan: 0.8 }));
     }
     if (this.venue === 'kneipe') this.scene.cheer(level);
-    if (this.venue !== 'halle') return;
+    if (!this.isArena) return;
     this.clock.after(180, () => this.audio.play('applause', { gain: level, rate: 0.88, pan: -0.4 }));
     this.clock.after(420, () => this.audio.play('applause', { gain: level * 0.8, rate: 1.1, pan: 0.4 }));
     this.scene.cheer(level);

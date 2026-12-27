@@ -6,7 +6,7 @@ export type LoopId = 'kneipe' | 'finale' | 'neon' | 'stimmen' | 'automaten';
 export type ShotId = 'jubel' | 'glas';
 type ClipId = LoopId | ShotId;
 
-export type Venue = 'kneipe' | 'halle' | 'spielhalle';
+export type Venue = 'kneipe' | 'halle' | 'spielhalle' | 'palast';
 /** `menu` außerhalb des Matches, `show` bei Auftritt und Ergebnis, `play`, solange geworfen wird. */
 export type Mood = 'menu' | 'show' | 'play';
 
@@ -19,7 +19,8 @@ const SHOT_IDS: readonly ShotId[] = ['jubel', 'glas'];
 const LEVELS: Record<Venue, Record<Mood, Partial<Record<LoopId, number>>>> = {
   kneipe: { menu: { kneipe: 0.4, stimmen: 0.18 }, show: { kneipe: 0.3, stimmen: 0.32 }, play: { kneipe: 0.13, stimmen: 0.2 } },
   halle: { menu: { finale: 0.35, stimmen: 0.18 }, show: { finale: 0.45, stimmen: 0.4 }, play: { finale: 0.09, stimmen: 0.28 } },
-  spielhalle: { menu: { neon: 0.36, stimmen: 0.08, automaten: 0.42 }, show: { neon: 0.4, stimmen: 0.2, automaten: 0.36 }, play: { neon: 0.13, stimmen: 0.08, automaten: 0.24 } }
+  spielhalle: { menu: { neon: 0.36, stimmen: 0.08, automaten: 0.42 }, show: { neon: 0.4, stimmen: 0.2, automaten: 0.36 }, play: { neon: 0.13, stimmen: 0.08, automaten: 0.24 } },
+  palast: { menu: { finale: 0.35, stimmen: 0.26 }, show: { finale: 0.5, stimmen: 0.5 }, play: { finale: 0.08, stimmen: 0.34 } }
 };
 
 /** Welche Schleife wie laut laufen soll. */

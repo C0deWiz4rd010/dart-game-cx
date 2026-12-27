@@ -8,7 +8,7 @@ import { PLAYER_LEVELS, playerLevel, rpgOf } from '../src/game/rpg/player';
 import { GIFTS, ROAD, WEAR_IDS, WEAR_KINDS, parseWear } from '../src/game/rpg/road';
 import { FAME_RANKS } from '../src/game/rpg/fame';
 import { emptyRpg, parseRpg } from '../src/game/rpg/state';
-import { isOwned, ownedIds, riseOf, withHanded, withWear, wornOf } from '../src/game/rpg/wear';
+import { isOwned, riseOf, withHanded, withWear, wornOf } from '../src/game/rpg/wear';
 import { LEVELS_PER_TALENT, talentPoints } from '../src/game/rpg/talents';
 import { STYLE_LEVEL } from '../src/game/rpg/style';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
@@ -39,7 +39,7 @@ describe('Weg durch die Stufen', () => {
     expect(wornOf(two)).toEqual({ band: 'leder' });
     expect(wornOf(withWear(two, 'band', null))).toEqual({});
     expect(isOwned(at(30), 'band', 'mia')).toBe(false);
-    expect(ownedIds(at(30), 'band')).toEqual(['leder', 'schweiss', 'uhr']);
+    expect(WEAR_IDS.band.filter((id) => isOwned(at(30), 'band', id))).toEqual(['leder', 'schweiss', 'uhr']);
     const friend = { ...at(1), album: { rivals: { mia: { met: 4, won: 3, lost: 1, high: 0, own: 0, stages: [3, 0, 0], rematches: 0 } } } } as unknown as SaveV2;
     expect(isOwned(friend, 'band', 'mia')).toBe(true);
   });

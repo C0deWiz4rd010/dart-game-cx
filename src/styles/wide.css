@@ -15,7 +15,6 @@
   /* Hier zeigt die Bühne nur Beiwerk, die Seite selbst ist wichtiger. */
   .screen--album,
   .screen--album.album--page,
-  .screen--profile,
   .screen--stats {
     grid-template-columns: clamp(600px, 56vw, 1100px) minmax(0, 1fr);
   }

@@ -9,6 +9,8 @@ import { GRIP_Z } from '../three/dartShape';
 import type { RoomLight } from '../three/room';
 import { ARM_RELEASE_MS, PICK_MS, MANNERS, PLAIN_MANNER, SIGN_POSE, armPose, gestureDone, holdsDart, type ArmGesture, type ArmManner, type ArmPose, type ArmState } from './armPose';
 import grips from './grips.json';
+import { handTurn, thumbOut } from './reach';
+import { SIGN_FINGERS } from './signs';
 import type { FigureMaterials } from './materials';
 import type { FigureSpec } from './types';
 
@@ -42,8 +44,9 @@ const BREATH_MS = 3800;
 const UP = new THREE.Vector3(0, 1, 0);
 /** Mit dem Handrücken zum Werfer sieht man jeden Finger. */
 const SIGN_YAW = -1.2;
+/** Faust quer vor dem Bild, der Daumen steht senkrecht. */
+const THUMB_UP = handTurn('R', new THREE.Vector3(-0.85, 0.2, -0.5), new THREE.Vector3(0.05, 1, 0.1));
 const BRASS = '#ffdb8f';
-/** Welche Finger ein Handzeichen ausstreckt. */
 const STILL = { x: 0, y: 0 };
 /** So weit schwankt eine ungeübte Hand. */
 const FULL_SWAY_MM = 24;
@@ -51,7 +54,6 @@ const FULL_SWAY_MM = 24;
 const SHIVER_HZ = [8.3, 11.9] as const;
 /** Beim Ausatmen sinkt die Hand einmal ab. */
 const SIGH_MS = 1300;
-const SIGNS: Record<SignId, RegExp> = { daumen: /^thumb/, victory: /^(index|middle)/, eins: /^index/, rock: /^(index|pinky)/ };
 
 export interface ArmLook {
   style: StyleId | null;
@@ -88,6 +90,9 @@ export class FirstPersonArm {
   private manner: ArmManner = PLAIN_MANNER;
   /** Finger, die beim Jubeln ausgestreckt bleiben. */
   private raised: RegExp | null = null;
+  private thumbUp = false;
+  /** Der abgespreizte Daumen, Glied für Glied. */
+  private readonly spread = new Map<string, THREE.Quaternion>();
   private glowId: GlowId | null = null;
   private readonly wrist: Wrist;
   private band: BandId | null = null;
@@ -120,6 +125,8 @@ export class FirstPersonArm {
       this.bones.set(child.name, child);
       this.rest.set(child.name, child.getWorldPosition(new THREE.Vector3()));
     });
+    const thumb = [...GRIPS.fist.keys()].filter((name) => name.startsWith('thumb') && this.bones.has(name));
+    thumbOut(thumb.map((name) => this.bone(name)), 'R').forEach((turn, i) => this.spread.set(thumb[i], turn));
     const socket = this.bone('socket_dart_R');
     this.socketTurn = socket.quaternion.clone().invert();
     this.socketOffset = socket.position.clone();
@@ -199,7 +206,8 @@ export class FirstPersonArm {
     const manner = style ? MANNERS[style] : PLAIN_MANNER;
     this.manner = sign ? { ...manner, cheer: { ...SIGN_POSE, yaw: sign === 'daumen' ? 0 : SIGN_YAW } } : manner;
     this.lively = lively;
-    this.raised = sign ? SIGNS[sign] : null;
+    this.raised = sign ? SIGN_FINGERS[sign] : null;
+    this.thumbUp = sign === 'daumen';
     this.glowId = glow ?? null;
     this.tint();
   }
@@ -328,6 +336,7 @@ export class FirstPersonArm {
     const { grip, turn } = this.dartFrame(pose);
     const hand = turn.multiply(this.socketTurn);
     if (pose.yaw) hand.premultiply(new THREE.Quaternion().setFromAxisAngle(UP, pose.yaw));
+    if (this.thumbUp && this.state.kind === 'cheer') hand.slerp(THUMB_UP, pose.fist);
     const wrist = grip.sub(this.socketOffset.clone().applyQuaternion(hand));
 
     // Reicht der Arm nicht bis zur Hand, kommt die Schulter mit. Sie ist nie im Bild.
@@ -362,7 +371,8 @@ export class FirstPersonArm {
       for (const grip_ of ['pinch', 'open', 'fist'] as const) {
         const share = pose[grip_];
         const wanted = grip_ === 'fist' && this.state.kind === 'cheer' && this.raised?.test(name) ? 'open' : grip_;
-        if (share > 0) q.slerp(GRIPS[wanted].get(name) as THREE.Quaternion, share);
+        const spread = wanted !== grip_ && this.spread.get(name);
+        if (share > 0) q.slerp(spread || (GRIPS[wanted].get(name) as THREE.Quaternion), share);
       }
     }
   }

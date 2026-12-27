@@ -14,6 +14,8 @@ export const trainingDe = {
   advice: 'Lottes Rat',
   value: (name: string, n: number) => `${name}: ${n} von 6`,
   next: (points: number, value: number) => `Noch ${points.toLocaleString('de')} ${points === 1 ? 'Übungspunkt' : 'Übungspunkte'} bis ${value}`,
+  effect: (what: string, now: string, next: string | null, level: number) => `${what} Jetzt ${now}${next === null ? '' : `, mit Stufe ${level} ${next}`}.`,
+  onward: (name: string, points: number, left: number, level: number) => `${name}: +${points.toLocaleString('de')}, noch ${left.toLocaleString('de')} bis Stufe ${level}`,
   full: 'Höher geht es nicht. Üben bringt weiter Erfahrung.',
   best: (stars: number) => (stars === 0 ? 'Noch kein Stern' : `Bestes Ergebnis: ${many(stars, 'Stern', 'Sterne')}`),
   stars: (n: number) => `${n} von 3 Sternen`,

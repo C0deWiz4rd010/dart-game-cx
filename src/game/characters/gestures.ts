@@ -1,3 +1,4 @@
+import type { EntranceId } from '../rpg/road';
 import type { ClipId } from './types';
 
 /** Persönlicher Jubel je Gegner. Dieselbe Kennung steht im Laden hinter `geste:`. */
@@ -9,6 +10,9 @@ export const GESTURES = {
   selma: 'glasses',
   rex: 'bow'
 } as const satisfies Record<string, ClipId>;
+
+/** Auftritt der eigenen Figur. Länger als der des Gegners darf er nie dauern. */
+export const ENTRANCE_CLIP: Record<EntranceId, ClipId> = { gruss: 'intro', spot: 'flex', neon: 'airGuitar', verbeugung: 'bow', konfetti: 'win' };
 
 export const GESTURE_IDS = Object.keys(GESTURES) as (keyof typeof GESTURES)[];
 

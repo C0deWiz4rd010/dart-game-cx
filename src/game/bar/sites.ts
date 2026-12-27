@@ -2,9 +2,10 @@ import { ARCADE, ARCADE_PLACES, ARCADE_SEATS, ARCADE_VIEW, LOTTE } from './arcad
 import { PUB_VIEW, type ViewSpace } from './camera';
 import { PUB, type FloorPlan, type Spot } from './floor';
 import { BENCH_Y, KALLE, PLACES, type Host, type Place } from './guests';
+import { PALACE, PALACE_PLACES, PALACE_SEATS, PALACE_VIEW } from './palace';
 import { BAR_PLACES, HALL_PLACES, type BarPlace } from './places';
 
-export type SiteId = 'kneipe' | 'halle' | 'spielhalle';
+export type SiteId = 'kneipe' | 'halle' | 'spielhalle' | 'palast';
 
 /** Ein Ort, durch den man gehen kann. */
 export interface Site {
@@ -95,5 +96,15 @@ export const SITES: Record<SiteId, Site> = {
     seats: ARCADE_SEATS,
     door: { at: { x: 2.15, z: 2.2 }, heading: -1.75 },
     light: { sky: '#e3cfff', ground: '#3a1d52', power: 1.2, lamp: '#ffe4f2' }
+  },
+  palast: {
+    plan: PALACE,
+    view: PALACE_VIEW,
+    places: PALACE_PLACES,
+    host: null,
+    seats: PALACE_SEATS,
+    // Man kommt durch die Bühnentür in die Umkleide und schaut zum Durchgang auf die Bühne.
+    door: { at: { x: -10.1, z: 1.35 }, heading: 1.35 },
+    light: { sky: '#ffe6c8', ground: '#3a1620', power: 1.2, lamp: '#ffe8c4' }
   }
 };

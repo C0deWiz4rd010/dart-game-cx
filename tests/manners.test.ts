@@ -25,9 +25,17 @@ describe('Manieren', () => {
 
   it('jeder bleibt sich treu', () => {
     expect(mannerOf('selma', visit(180), false).expression).toBe('squint');
-    expect(mannerOf('mia', visit(140), false)).toMatchObject({ expression: 'cheer', clip: 'clap' });
+    expect(mannerOf('mia', visit(140), false)).toMatchObject({ expression: 'angry', clip: null });
     expect(mannerOf('rex', visit(180), false)).toMatchObject({ expression: 'angry', clip: 'shake' });
     expect(mannerOf('heinz', visit(180), false).clip).toBe('rub');
+  });
+
+  it('niemand freut sich über gute Würfe des anderen', () => {
+    for (const id of IDS) for (const score of [70, 100, 140, 180]) {
+      const { clip, expression } = mannerOf(id, visit(score), false);
+      expect(clip, id).not.toBe('clap');
+      expect(['cheer', 'smile', 'grin', 'wink'], `${id} ${score}`).not.toContain(expression);
+    }
   });
 
   it('Druck verrät sich, aber über Patzer des anderen atmet jeder auf', () => {

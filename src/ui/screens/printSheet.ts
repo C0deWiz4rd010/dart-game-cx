@@ -8,7 +8,7 @@ import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { shopDe } from '../texts/shop.de';
 import { change, type Bench } from './bench';
-import { printImage, setImage } from './goods';
+import { printImage, setImage, softly } from './goods';
 
 const t = rpgDe.print;
 const NONE = 'ohne';
@@ -47,7 +47,7 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
           'span',
           { class: 'good__card' },
           id ? h('span', { class: 'piece' }, h('img', { src: printImage(id), alt: '', width: 120, height: 80 })) : h('span', { class: 'piece piece--flight' }, h('img', { src: setImage(set.id), alt: '', width: 240, height: 160 })),
-          h('strong', {}, id ? t.motifs[id] : t.stock),
+          h('strong', {}, id ? softly(t.motifs[id]) : t.stock),
           h('span', { class: 'good__tag' }, !isOwned && good ? careerDe.coins(good.price) : id === (fitted?.motif ?? null) ? rpgDe.bench.isFitted : rpgDe.bench.own)
         )
       );

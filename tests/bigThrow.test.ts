@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BigThrow, bigKind } from '../src/game/flow/bigThrow';
 import type { MatchState } from '../src/game/flow/matchFlow';
-import { MOMENT_MS, WINNER_MS } from '../src/game/flow/turnShow';
+import { MOMENT_MS } from '../src/game/flow/turnShow';
 import { REPLAY, replayMs, sceneAt } from '../src/game/three/ThrowReplay';
 
 const POINTS = [{ x: 0, y: 103 }, { x: 4, y: 101 }, { x: -5, y: 99 }];
@@ -34,10 +34,10 @@ describe('Wiederholung von außen', () => {
     expect(play.mock.calls[0][0]).toMatchObject({ point: POINTS[2], others: POINTS.slice(0, 2) });
   });
 
-  it('hält niemanden auf: höchstens 2,5 Sekunden, und der Sieg dauert nicht länger als sonst', () => {
+  it('hält niemanden auf: höchstens 2,5 Sekunden, vor dem Jubel noch kürzer', () => {
     expect(replayMs(REPLAY.moment)).toBeLessThanOrEqual(2500);
     expect(replayMs(REPLAY.moment)).toBeGreaterThan(MOMENT_MS);
-    expect(replayMs(REPLAY.match)).toBeLessThanOrEqual(WINNER_MS / 2);
+    expect(replayMs(REPLAY.match)).toBeLessThanOrEqual(1500);
   });
 
   it('teilt die Zeit lückenlos auf die Bilder auf', () => {

@@ -1,24 +1,25 @@
 import { dressed, type Guise } from '../characters/figures';
 import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
-import { clipMs, releaseMs } from '../characters/timing';
+import { clipMs, releaseMs, walkPace } from '../characters/timing';
+import { ENTRANCE_CLIP } from '../characters/gestures';
 import type { EntranceId } from '../rpg/road';
 import type { GameClock } from '../flow/GameClock';
-import { FACES, MOMENT_MS, PACE, WINNER_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
+import { FACES, MOMENT_MS, PACE, WINNER_HOLD_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
-import { viewOf, type Who } from './shots';
+import { marchSpeed, viewOf, type Who } from './shots';
 import { MEET_MS, WIPE_MS, bumpFists, wipeBrow } from './meeting';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
 const INTRO_MS = 2200;
+/** So lange läuft jeder über den Laufsteg. */
+const MARCH_MS = 3900;
 /** So lange zögert, wem der Druck zusetzt, vor jedem Dart. */
 const HESITATE_MS = 180;
 const GLANCE_MS = 420;
-/** Auftritt der eigenen Figur. Länger als der des Gegners darf er nie dauern. */
-const ENTRANCE_CLIP: Record<EntranceId, ClipId> = { gruss: 'intro', spot: 'flex', neon: 'airGuitar', verbeugung: 'bow', konfetti: 'win' };
 
 /** Kennung aus `ai/roster.ts` oder eine umgefärbte Figur. */
 export type Guest = string | Guise | null;
@@ -29,8 +30,6 @@ export const guestSpec = (who: Guest): FigureSpec | null => (who === null ? null
  * Regie für alle Figuren: den Zug des Gegners und die Auftritte des eigenen Avatars. Sie bekommt Anweisungen vom Ablauf und gibt nur zurück, wie lange die
  * Phase stehen soll. Ob eine Animation fehlt oder hängt, ist für das Match egal.
  */
-/** Kürzer lohnt sich die Fahrt um den Sieger nicht. */
-const SHORTEST_WINNER_MS = 1000;
 
 export class RivalShow {
   private style: TurnStyle = 'compact';
@@ -105,6 +104,26 @@ export class RivalShow {
       view.setExpression('smile');
       view.play('intro');
     }
+  }
+
+  /** Einmarsch im Palast: erst der Gegner, dann man selbst. `onStep` meldet, wer gerade kommt. Liefert die Dauer, 0 ohne Figuren. */
+  march(names: Record<Who, string>, onStep: (who: Who) => void): number {
+    if (!this.isThere) return 0;
+    this.cancel();
+    (['rival', 'self'] as const).forEach((who, i) => {
+      const run = (): void => {
+        this.scene.setShot({ kind: 'march', who, ms: MARCH_MS });
+        this.scene.announce(names[who]);
+        const view = this.view(who);
+        view?.setExpression('smile');
+        view?.play('march');
+        view?.pace(walkPace(marchSpeed(MARCH_MS), view.spec.legScale));
+        onStep(who);
+      };
+      if (i === 0) run();
+      else this.cue(i * MARCH_MS, run);
+    });
+    return 2 * MARCH_MS;
   }
 
   /** Auftritt vor dem ersten Dart. Liefert, wie lange er dauert. */
@@ -203,9 +222,10 @@ export class RivalShow {
 
   /**
    * Schlussbild: Zu zweit gibt es erst die Faust, dann feiert der Sieger allein, danach stehen beide nebeneinander.
-   * Liefert die Dauer der ersten beiden Teile, 0 ohne sie.
+   * Liefert die Dauer der ersten beiden Teile, 0 ohne sie. Die Geste läuft immer ganz durch, auch nach einer Wiederholung.
    */
-  finale(winner: Who, clip: ClipId, calm: boolean, ms = WINNER_MS, meets = false): number {
+  finale(winner: Who, clip: ClipId, calm: boolean, meets = false): number {
+    const ms = clipMs(clip) + WINNER_HOLD_MS;
     const loser: Who = winner === 'self' ? 'rival' : 'self';
     this.cancel();
     this.scene.rivalDart(null);
@@ -215,14 +235,12 @@ export class RivalShow {
     };
     if (meets && !calm && this.isThere) {
       this.meet(winner, loser);
-      const leftMs = ms - MEET_MS;
       this.cue(MEET_MS, () => {
         this.part();
         feel();
-        // Nach der Wiederholung hat er schon gejubelt, für eine eigene Fahrt bleibt dann keine Zeit.
-        if (leftMs >= SHORTEST_WINNER_MS) this.scene.setShot({ kind: 'winner', who: winner, ms: leftMs });
+        this.scene.setShot({ kind: 'winner', who: winner, ms });
       });
-      return ms;
+      return MEET_MS + ms;
     }
     feel();
     if (calm || !this.view(winner)) {

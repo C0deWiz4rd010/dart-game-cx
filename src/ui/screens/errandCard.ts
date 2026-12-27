@@ -12,6 +12,7 @@ import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { face } from './face';
 import { dailyView } from './statsView';
+import type { BarAction } from './barCards';
 import { postit, type NoteColor } from './stickies';
 
 const t = extrasDe.errands;
@@ -76,7 +77,7 @@ export const noteBoard = (app: AppPort, refresh: () => void): HTMLElement | null
 };
 
 /** Auf der Karte eines Gastes: was er möchte und der Knopf dazu. */
-export const errandOffer = (app: AppPort, who: string, again: () => void): { says?: string; text?: string; action?: { label: string; text: string; run: () => void } } => {
+export const errandOffer = (app: AppPort, who: string, again: () => void): { says?: string; text?: string; action?: BarAction } => {
   const offer = offerOf(app.save, who);
   if (!offer) return {};
   const { errand: { id, target }, coins, n } = offer;
@@ -84,7 +85,7 @@ export const errandOffer = (app: AppPort, who: string, again: () => void): { say
   if (isFull(app.save)) return { text: t.full(errandLimit(app.save)) };
   return {
     says: t.saysOf(id),
-    action: { label: t.offer, text: t.offerText(t.textOf(id), coins), run: () => {
+    action: { label: t.offer, text: t.textOf(id), kind: 'errand', gain: coins, run: () => {
       app.change((save) => void (save.errands = accept(save, who)));
       again();
     } }
