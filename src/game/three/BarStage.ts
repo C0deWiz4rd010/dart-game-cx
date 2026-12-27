@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
 import { untilWall, type FloorPlan, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
@@ -304,6 +305,7 @@ export class BarStage {
     this.cupBoard.clear();
     this.scoreBoard.clear();
     this.gestureMs = 0;
+    releaseMaps(this.group);
     this.group.removeFromParent();
     void this.library.trim();
   }

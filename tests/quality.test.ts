@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QualityGovernor, type Tier } from '../src/game/systems/QualityGovernor';
+import { rememberTier, rememberedTier } from '../src/game/systems/deviceTier';
 import { createRng } from '../src/game/rules/rng';
 
 const turn = (governor: QualityGovernor, dt: () => number, visible = true): Tier | null => {
@@ -39,6 +40,36 @@ describe('QualityGovernor', () => {
   it('versucht die höhere Stufe genau einmal wieder und steigt nie über den Anfang', () => {
     expect(play(new QualityGovernor('medium'), { high: 40, medium: 28, low: 16.7 })).toEqual(['low', 'medium', 'low']);
     expect(play(new QualityGovernor('medium'), { high: 16.7, medium: 16.7, low: 16.7 })).toEqual([]);
+  });
+
+  it('nimmt ständige Ruckler ernst, auch wenn die meisten Bilder pünktlich kommen', () => {
+    const governor = new QualityGovernor('medium');
+    let n = 0;
+    expect(turn(governor, () => ((n += 1) % 5 === 0 ? 34 : 16.7))).toBe('low');
+  });
+
+  it('meldet, wenn auch die niedrigste Stufe nicht reicht', () => {
+    const governor = new QualityGovernor('low', 'medium');
+    expect(turn(governor, () => 16.7)).toBeNull();
+    expect(governor.tight).toBe(false);
+    turn(governor, () => 40);
+    expect([governor.tier, governor.tight]).toEqual(['low', true]);
+  });
+
+  it('merkt sich die Stufe dieses Geräts für zwei Wochen, aber nie eine bessere als den Anfang', () => {
+    const day = 86_400_000;
+    const items = new Map<string, string>();
+    const storage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value) };
+    expect(rememberedTier(storage, 'medium', 0)).toBe('medium');
+    rememberTier(storage, 'low', 5 * day);
+    expect(rememberedTier(storage, 'medium', 6 * day)).toBe('low');
+    expect(rememberedTier(storage, 'medium', 20 * day)).toBe('medium');
+    expect(rememberedTier(storage, 'medium', 2 * day)).toBe('medium');
+    rememberTier(storage, 'high', 5 * day);
+    expect(rememberedTier(storage, 'medium', 5 * day)).toBe('medium');
+    items.set('dart-strike-geraet', '{kaputt');
+    expect(rememberedTier(storage, 'high', 0)).toBe('high');
+    expect(rememberedTier(null, 'high', 0)).toBe('high');
   });
 
   it('behält das gute Bild, wenn weniger Auflösung nichts bringt', () => {

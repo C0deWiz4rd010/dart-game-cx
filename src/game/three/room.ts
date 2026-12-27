@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { SiteId } from '../bar/sites';
 import { ArcadeScreens } from './arcadeScreens';
-import { loadGltf, loadTexture } from './assets';
+import { mapScale } from '../systems/responsive';
+import { loadGltf, loadTexture, shrink } from './assets';
 import { OCHE_Z } from './units';
 
 const TIMEOUT_MS = 10000;
@@ -105,7 +106,7 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
   const crowd: THREE.Object3D[] = [];
   ATLASES[id].forEach((atlas, i) => {
     const mesh = gltf.scene.getObjectByName(atlas);
-    const map = maps[i] as THREE.Texture;
+    const map = shrink(maps[i], mapScale()) as THREE.Texture;
     map.flipY = false;
     if (!(mesh instanceof THREE.Mesh)) return map.dispose();
     (mesh.material as THREE.Material).dispose();

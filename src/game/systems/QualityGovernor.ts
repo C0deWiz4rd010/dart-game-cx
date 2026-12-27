@@ -8,6 +8,9 @@ const GAP_MS = 250;
 /** Unter etwa 42 Bildern je Sekunde ist es zu langsam, ab etwa 55 gut. */
 const SLOW_MS = 24;
 const GOOD_MS = 18.2;
+/** Ab hier fällt ein einzelnes Bild als Ruckler auf. Ist es jedes siebte, hilft auch ein guter Mittelwert nichts. */
+const HITCH_MS = 30;
+const HITCH_SHARE = 0.15;
 /** So viele gute Züge, bis die höhere Stufe noch eine zweite und letzte Chance bekommt. */
 const GOOD_TURNS = 8;
 
@@ -21,6 +24,8 @@ export class QualityGovernor {
   private goodTurns = 0;
   private retried = false;
   private capped = false;
+  /** Selbst die niedrigste Stufe ruckelt. Dann bleibt nur noch, weniger Bildpunkte zu zeichnen. */
+  tight = false;
   /** Bildzeit vor dem letzten Rückschritt. */
   private before = 0;
 
@@ -43,8 +48,10 @@ export class QualityGovernor {
   decide(): Tier | null {
     if (this.capped || this.times.length < FRAMES_NEEDED) return null;
     const sorted = [...this.times].sort((a, b) => a - b);
-    // Drei Viertel aller Bilder sind mindestens so schnell. Einzelne Ruckler zählen damit nicht.
-    const typical = sorted[Math.floor(sorted.length * 0.75)];
+    const hitches = sorted.filter((ms) => ms > HITCH_MS).length / sorted.length;
+    // Drei Viertel aller Bilder sind mindestens so schnell. Einzelne Ruckler zählen damit nicht, ständige schon.
+    const quarter = sorted[Math.floor(sorted.length * 0.75)];
+    const typical = hitches > HITCH_SHARE ? Math.max(quarter, HITCH_MS) : quarter;
     this.times = [];
     const at = ORDER.indexOf(this.current);
     if (typical > SLOW_MS) {
@@ -54,6 +61,7 @@ export class QualityGovernor {
         return (this.current = ORDER[at + 1]);
       }
       this.before = at > 0 ? typical : 0;
+      if (at === 0) this.tight = true;
       return at > 0 ? (this.current = ORDER[at - 1]) : null;
     }
     this.before = 0;

@@ -23,7 +23,7 @@ import { DrillProps } from './DrillProps';
 import { fitCamera, rimTangents, type FitInput, type FitResult } from './cameraFit';
 import { Rival } from './Rival';
 import { Confetti } from './Confetti';
-import { Programs, uploadMaps } from './programs';
+import { Programs, releaseMaps, uploadMaps } from './programs';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './shots';
 import { ImpactParticles } from './ImpactParticles';
@@ -57,6 +57,7 @@ const ZOOM_MS = 220;
 /** So lange rückt die Kamera in einer Einstellung langsam heran. */
 const DRIFT_MS = 4000;
 const PORTRAIT_PX = 56;
+const PORTRAIT_LEAST = 136;
 const siteOf = (id: RoomId): SiteId => id.replace('-bar', '') as SiteId;
 
 /** Licht von der Theke zur Scheibe. In der Bar ist es schwächer, dort hat jede Figur Licht von der Kamera. */
@@ -90,7 +91,7 @@ export class BoardScene {
   readonly bar = new BarStage(this.scene, this.library, this.darts, this.upload);
   readonly rival = new Rival(this.library, this.upload);
   /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
-  readonly self = new Rival(this.library, this.upload, false);
+  readonly self = new Rival(this.library, this.upload, 'self');
   /** Lebendiges Porträt des Gegners für die Anzeige. */
   readonly portrait = document.createElement('canvas');
   /** Standbild der eigenen Figur. Sie wird sonst nicht gezeichnet, ein lebendes Bild wäre teuer. */
@@ -119,6 +120,8 @@ export class BoardScene {
   private isRunning = false;
   /** Noch nicht auf Figur und Arm angewandte Zeit. Beide werden nur einmal je Bild gerechnet. */
   private poseMs = 0;
+  /** Solange den Gegner niemand sieht, sammelt sich seine Zeit nur an. */
+  private rivalMs = 0;
   private shot: Shot | null = null;
   /** Die Kamera springt in eine andere Einstellung. */
   onCut: () => void = () => {};
@@ -194,7 +197,9 @@ export class BoardScene {
 
   /** Legt die Darts eines Matches bereit, damit der erste Wurf nicht stockt. */
   async prepareDarts(darts: Parameters<DartLayer['prepare']>[0]): Promise<void> {
-    for (const view of this.layer.prepare(darts)) {
+    const views = this.layer.prepare(darts);
+    this.darts.clearUnused();
+    for (const view of views) {
       await view.ready;
       await this.upload(view.root);
     }
@@ -476,6 +481,13 @@ export class BoardScene {
     return soft ? this.led : null;
   }
 
+  /** Gibt den Bildspeicher von allem frei, was in diesem Match oder Raum nicht vorkommt. Beim Blättern in Menüs nicht aufrufen, sonst wandern die Bilder hin und her. */
+  releaseHidden(isDrill = false): void {
+    if (this.boardId === 'soft') releaseMaps(this.board.group);
+    else if (this.led) releaseMaps(this.led.group);
+    if (!isDrill) this.drill.release();
+  }
+
   updateOptions(options: BoardSceneOptions): void {
     const { quality, reducedMotion, handedness, pixels = false } = this.options;
     if (options.quality === quality && options.reducedMotion === reducedMotion && options.handedness === handedness && (options.pixels ?? false) === pixels) return;
@@ -519,10 +531,14 @@ export class BoardScene {
     return this.rival.tip();
   }
 
-  private updatePoses(): void {
+  private updatePoses(isRivalSeen = true): void {
+    this.rivalMs += this.poseMs;
+    if (isRivalSeen && this.rivalMs > 0) {
+      this.rival.update(this.rivalMs);
+      this.rivalMs = 0;
+    }
     if (this.poseMs === 0) return;
     this.arm?.update(this.poseMs);
-    this.rival.update(this.poseMs);
     if (this.isShown('self')) this.self.update(this.poseMs);
     this.poseMs = 0;
   }
@@ -641,14 +657,18 @@ export class BoardScene {
     this.zoomPhase = target > this.zoomPhase ? Math.min(this.zoomPhase + step, 1) : Math.max(this.zoomPhase - step, target);
   }
 
+  /** Braucht das Porträt in diesem Bild ein neues Gesicht? */
+  private get isPortraitDue(): boolean {
+    if (!this.portraitWanted) return false;
+    if (this.portraitEmpty) return true;
+    // Beim Halten zählt jedes Bild, und in seinen eigenen Einstellungen ist der Gegner ohnehin groß zu sehen.
+    if (this.zoomAnchor || (this.shot && this.shot.kind !== 'impact')) return false;
+    return this.frames % PORTRAIT_EVERY[resolveQuality(this.options.quality)] === 0;
+  }
+
   /** Zeichnet das Porträt in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. */
   private drawPortrait(): void {
-    this.frames += 1;
-    // Beim Halten zählt jedes Bild, und in seinen eigenen Einstellungen ist der Gegner ohnehin groß zu sehen.
-    if (!this.portraitWanted) return;
-    if (!this.portraitEmpty && (this.zoomAnchor || (this.shot && this.shot.kind !== 'impact'))) return;
-    const every = PORTRAIT_EVERY[resolveQuality(this.options.quality)];
-    if ((this.portraitEmpty || this.frames % every === 0) && this.copyPortrait(this.rival, this.portrait)) this.portraitEmpty = false;
+    if (this.copyPortrait(this.rival, this.portrait)) this.portraitEmpty = false;
   }
 
   /** Ein Bild je Figur reicht. Es entsteht, sobald sie geladen ist und gerade nicht gezielt wird. */
@@ -668,12 +688,15 @@ export class BoardScene {
     const ink = canvas.getContext('2d');
     if (!camera || !ink) return false;
     const { domElement } = this.renderer;
-    const px = Math.floor(PORTRAIT_PX * this.renderer.getPixelRatio());
+    const ratio = this.renderer.getPixelRatio();
+    // Kleinere Leinwände hält der Browser im Hauptspeicher. Dann wartet jede Kopie, bis die Grafikkarte fertig ist.
+    const px = Math.max(Math.floor(PORTRAIT_PX * ratio), PORTRAIT_LEAST);
+    const side = px / ratio;
     if (canvas.width !== px) canvas.width = canvas.height = px;
     const size = this.renderer.getSize(new THREE.Vector2());
     this.renderer.setScissorTest(true);
-    this.renderer.setScissor(0, 0, PORTRAIT_PX, PORTRAIT_PX);
-    this.renderer.setViewport(0, 0, PORTRAIT_PX, PORTRAIT_PX);
+    this.renderer.setScissor(0, 0, side, side);
+    this.renderer.setViewport(0, 0, side, side);
     this.renderer.render(this.scene, camera);
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, size.x, size.y);
@@ -710,11 +733,13 @@ export class BoardScene {
   render(): void {
     this.isRunning = true;
     if (this.bar.isOpen) return this.bar.render(this.renderer);
-    this.updatePoses();
+    this.frames += 1;
+    const isDue = this.isPortraitDue;
+    this.updatePoses(isDue || this.isShown('rival'));
     this.drawSelf();
     this.self.setShown(false);
     this.rival.setShown(true);
-    this.drawPortrait();
+    if (isDue) this.drawPortrait();
     this.self.setShown(this.isShown('self'));
     this.rival.setShown(this.isShown('rival'));
     this.selfShadow.visible = this.self.view !== null && this.isShown('self');

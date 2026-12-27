@@ -119,6 +119,11 @@ export class DrillProps {
     this.loading ??= this.load();
   }
 
+  /** Nimmt das Bild von der Grafikkarte, bis wieder geübt wird. */
+  release(): void {
+    this.map?.dispose();
+  }
+
   /** Zeigt genau diesen Stand. Was fehlt, fällt herunter oder platzt. `null` räumt alles weg. */
   set(view: DrillView | null, leftHanded = false): void {
     if (view === null) return this.clear();

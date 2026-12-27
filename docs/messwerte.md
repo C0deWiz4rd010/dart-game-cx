@@ -91,3 +91,15 @@ Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet da
 | Nächstes Match | 6 | 0 | 559 ms | 503 ms |
 
 Im Profil steckt der Rest fast ganz im Zeichnen ohne Grafikkarte, die eigene Rechenarbeit liegt je Abschnitt unter 150 ms.
+
+### Bildspeicher
+
+Gerechnet aus allen Bildern auf der Grafikkarte, Stufe „Mittel“, nach mehreren Runden Übung, Automat, Bar und Match. Die Grenze ist 96 MB.
+
+| Ort | Vorher | Nachher | Stufe „Niedrig“ |
+|---|---|---|---|
+| Match in der Kneipe | 132 MB | 94 MB | 47 MB |
+| Match am Automaten | 138 MB | 96 MB | 36 MB |
+| Bar | 119 MB | 75 MB | 32 MB |
+
+Texturen, Geometrien und Shader bleiben ab der zweiten Runde gleich.

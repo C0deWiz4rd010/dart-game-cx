@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { FramePacer } from '../systems/FramePacer';
+import { getPixelRatio } from '../systems/responsive';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /** Fester Ausschnitt: Höhe der Mitte und halbe Bildgröße in Metern. */
@@ -27,6 +29,7 @@ export class ModelStage {
   private dragging: number | null = null;
   private pointerX = 0;
   private pointerY = 0;
+  private readonly pacer = new FramePacer();
   private yaw = 0.5;
   private pitch = 0.15;
   private radius = 0.3;
@@ -43,7 +46,8 @@ export class ModelStage {
   constructor(private readonly host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    this.renderer.setPixelRatio(getPixelRatio());
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     this.environment = pmrem.fromScene(room, 0.04).texture;
@@ -142,6 +146,8 @@ export class ModelStage {
   }
 
   private readonly loop = (now: number): void => {
+    this.frame = requestAnimationFrame(this.loop);
+    if (!this.pacer.due(now, 'smooth')) return;
     const dt = Math.min(now - (this.last || now), 100);
     this.last = now;
     if (this.dragging === null) {
@@ -161,7 +167,6 @@ export class ModelStage {
     );
     this.camera.lookAt(0, height, 0);
     this.renderer.render(this.scene, this.camera);
-    this.frame = requestAnimationFrame(this.loop);
   };
 
   private resize(): void {

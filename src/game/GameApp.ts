@@ -94,7 +94,9 @@ import { ThrowReplay } from './three/ThrowReplay';
 import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
-import { resolveQuality, setMeasuredTier, startTier } from './systems/responsive';
+import { rememberTier, rememberedTier } from './systems/deviceTier';
+import { FramePacer, type Pace } from './systems/FramePacer';
+import { resolveQuality, setChosenQuality, setMeasuredTier, startTier } from './systems/responsive';
 import { browserAwake, browserInstall, startScreen } from '../appInstall';
 import { setupOffline } from '../pwa';
 import { GUEST_COUNT, type BarCall } from './three/BarStage';
@@ -131,7 +133,6 @@ const TOAST_MS = 700;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
 /** In Werkstatt und Editor steht die Kneipe still, dort zählt das Modell im Vordergrund. */
-const STILL_EVERY = 12;
 const STILL_SCREENS: readonly ScreenId[] = ['workshop', 'avatar', 'profile'];
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
@@ -218,7 +219,8 @@ export class GameApp {
   private newVersion: (() => void) | null = null;
   private readonly install = browserInstall();
   private readonly awake = browserAwake();
-  private readonly governor = new QualityGovernor(startTier());
+  private readonly device = browserStorage();
+  private readonly governor = new QualityGovernor(rememberedTier(this.device, startTier()), startTier());
   /** Die Bar misst für sich. Sechs Figuren sagen nichts über das Tempo im Match. */
   private barGovernor: QualityGovernor | null = null;
   private barVisit = 0;
@@ -244,9 +246,14 @@ export class GameApp {
   private lastTweak = { finishing: false, tiredMs: Infinity };
   private lastFrame = 0;
   private probe: MeasurePort | null = null;
-  private frames = 0;
+  private readonly pacer = new FramePacer();
+  /** Zeit, die in der Bar vergangen, aber noch nicht zu sehen ist. */
+  private barMs = 0;
 
   constructor(root: HTMLElement) {
+    // Raum und Figuren laden gleich in der passenden Größe.
+    setChosenQuality(this.save.settings.quality);
+    setMeasuredTier(this.governor.tier);
     const app = this;
     const port: AppPort = {
       get save() {
@@ -611,21 +618,23 @@ export class GameApp {
 
   /** Ein Bild. Prüfskripte rufen das unter ?debug im Zeitraffer direkt auf. */
   tick(now: number): void {
-    this.debug?.begin();
+    const pace = this.paceNow();
+    const isDue = this.pacer.due(now, pace);
+    if (isDue) this.debug?.begin();
     const dtMs = Math.min(now - this.lastFrame, 100);
-    if (this.runner && !this.clock.paused) this.governor.frame(now - this.lastFrame, !document.hidden);
-    this.barGovernor?.frame(now - this.lastFrame, !document.hidden);
+    if (isDue && this.runner && !this.clock.paused) this.governor.frame(this.pacer.sinceMs, !document.hidden);
+    if (isDue) this.barGovernor?.frame(this.pacer.sinceMs, !document.hidden);
     if (this.barGovernor && this.scene.bar.isResting) this.tuneBar(this.barGovernor);
     this.input.frame(now, dtMs);
     if (this.tutorial && this.canHold) this.teach({ t: 'aim', aim: this.input.machine.aim, dtMs });
     this.lastFrame = now;
     const before = this.clock.renderMs;
     this.clock.frame(now);
-    if (this.barGovernor) {
-      this.scene.strollBar(this.clock.renderMs - before);
-    }
+    this.barMs += this.clock.renderMs - before;
+    if (this.barGovernor && isDue) this.scene.strollBar(this.barMs);
+    if (isDue) this.barMs = 0;
     // Kommen beide in diesem Bild an der Scheibe an, ist die Bar schon zu und die Lautstärke zurückgestellt.
-    if (this.barGovernor) {
+    if (this.barGovernor && isDue) {
       this.onBarFrame();
       const { voices, music } = this.scene.bar.hearing;
       this.ambience.place(voices, music);
@@ -635,9 +644,19 @@ export class GameApp {
     for (const flight of this.flights.active) {
       this.scene.updateFlight(flight.id, flight.path, this.clock.renderMs - flight.startMs);
     }
-    this.frames += 1;
-    if (!STILL_SCREENS.includes(this.ui.router.current) || this.frames % STILL_EVERY === 1) this.scene.render();
+    if (!isDue) return;
+    this.scene.render();
     this.debug?.end(now);
+  }
+
+  /** Wie oft gerade gezeichnet werden muss. */
+  private paceNow(): Pace {
+    const { current } = this.ui.router;
+    if (this.isHonouring) return 'none';
+    if (STILL_SCREENS.includes(current) || this.clock.paused) return 'still';
+    if (current === 'bar') return 'smooth';
+    if (!this.match || current !== 'match') return 'menu';
+    return this.canHold || this.flights.active.length > 0 || this.replay.isOn ? 'full' : 'smooth';
   }
 
   /** Zeigt Ziel, Schwanken und Ring. Genau dieses Schwanken zählt beim Loslassen. */
@@ -728,7 +747,6 @@ export class GameApp {
   /** Menüs über einem laufenden Match halten es an, alle anderen beenden es. Gesichert ist es nach jedem Dart. */
   private onScreen(id: ScreenId, view: HTMLElement): void {
     this.input.cancel();
-    this.frames = 0;
     this.awake.set(id === 'match' || id === 'bar');
     if (id !== 'bar') this.leaveBar();
     if (id === 'match') {
@@ -758,6 +776,7 @@ export class GameApp {
     if (this.site === 'halle' && !tierReached(career, 'stadt')) this.site = 'kneipe';
     this.venue = this.site;
     this.showBoard(this.site === 'spielhalle' ? 'soft' : 'steel');
+    this.scene.releaseHidden();
     this.applySpace();
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
     this.barGovernor ??= new QualityGovernor(this.governor.tier);
@@ -864,7 +883,7 @@ export class GameApp {
     this.ambience.place(1, 1);
     void this.scene.setRoom(this.venue);
     // Im Match gilt wieder, was im Match gemessen wurde.
-    setMeasuredTier(this.governor.tier);
+    setMeasuredTier(this.governor.tier, this.governor.tight);
     this.scene.layout();
     this.applyThrower();
   }
@@ -1058,6 +1077,7 @@ export class GameApp {
   private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null, thrower = 0): void {
     this.closeMatch();
     this.showBoard(boardOf(format).id);
+    this.scene.releaseHidden(format.mode === 'drill');
     const matchId = career?.id ?? '';
     this.career = career;
     this.setVenue(career, boardOf(format).id);
@@ -1928,6 +1948,7 @@ export class GameApp {
   private applySave(): void {
     const { settings } = this.save;
     applyMotion(prefersReducedMotion(settings.reducedMotion));
+    setChosenQuality(settings.quality);
     this.audio.setEnabled(settings.sound);
     this.ambience.setEnabled(settings.sound);
     this.setMood();
@@ -1963,8 +1984,9 @@ export class GameApp {
   /** Zwischen zwei Zügen, damit sich das Bild nie beim Zielen ändert. */
   private tuneQuality(): void {
     const tier = this.governor.decide();
-    if (!tier || this.save.settings.quality !== 'auto') return;
-    setMeasuredTier(tier);
+    if (this.save.settings.quality !== 'auto' || (!tier && !this.governor.tight)) return;
+    setMeasuredTier(this.governor.tier, this.governor.tight);
+    if (tier) rememberTier(this.device, tier);
     this.scene.layout();
     this.applySpace();
   }

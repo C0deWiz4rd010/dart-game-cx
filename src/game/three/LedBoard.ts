@@ -3,7 +3,8 @@ import { SOFT } from '../rules/board';
 import { DARK_LAMP, LAMP_SLOTS, NUMBER_LAMP, lampAt } from '../rules/lamps';
 import { LightDesk } from '../flow/lightShow';
 import { DotScreen, SCREEN_H, SCREEN_W } from '../flow/dotScreen';
-import { assetUrl, loadGltf, loadTexture } from './assets';
+import { mapScale, startTier } from '../systems/responsive';
+import { assetUrl, loadGltf, loadTexture, shrink } from './assets';
 import { ARC_STEPS, SOFT_PALETTES, buildFaceGeometry, buildNumberGeometry, buildWireGeometry, createNumberTexture, type PaletteId } from './boardGeometry';
 import { BULL_WORLD, MM } from './units';
 
@@ -155,7 +156,7 @@ void main() {
   }
 
   private async upgrade(): Promise<void> {
-    const [detail, normal, baked, model, sheet] = await Promise.all([
+    const [detail, normal, full, model, sheet] = await Promise.all([
       loadTexture('board/edart-detail.webp', { anisotropy: 8, timeoutMs: TIMEOUT_MS }),
       loadTexture('board/edart-normal.webp', { anisotropy: 8, timeoutMs: TIMEOUT_MS }),
       loadTexture('room/edart-kasten.webp', { srgb: true, anisotropy: 8, timeoutMs: TIMEOUT_MS }),
@@ -163,8 +164,11 @@ void main() {
       pixelsOf('board/pit.png')
     ]);
     this.screen.sheet = sheet;
-    this.faceMaterial.map = detail;
-    this.faceMaterial.normalMap = normal;
+    // Der Kasten ist mit 1536 Punkten doppelt so schwer wie mit 1024, am Handy sieht man den Unterschied nicht.
+    const scale = mapScale();
+    const baked = shrink(full, startTier() === 'high' ? scale : (2 / 3) * scale);
+    this.faceMaterial.map = shrink(detail, scale);
+    this.faceMaterial.normalMap = shrink(normal, scale);
     this.faceMaterial.normalScale.set(0.9, 0.9);
     this.faceMaterial.needsUpdate = true;
     const part = (name: string): THREE.Mesh | null => {

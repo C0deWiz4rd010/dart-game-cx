@@ -96,6 +96,9 @@ const nextFrame = (): Promise<void> =>
     };
   });
 
+/** Nimmt die Bilder eines Modells von der Grafikkarte. Three.js lädt sie von selbst wieder hoch, sobald es zu sehen ist. */
+export const releaseMaps = (object: THREE.Object3D): void => mapsOf(object).forEach((map) => map.dispose());
+
 /** Bringt alle Bilder eines Modells auf die Grafikkarte, je Bild eins. Sonst lädt Three.js sie alle in dem Moment hoch, in dem es zum ersten Mal zu sehen ist. */
 export const uploadMaps = async (renderer: THREE.WebGLRenderer, object: THREE.Object3D): Promise<void> => {
   for (const map of mapsOf(object)) {

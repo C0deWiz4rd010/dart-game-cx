@@ -49,6 +49,25 @@ export const loadTexture = async (path: string, options: TextureOptions = {}): P
   }
 };
 
+/** Zeichnet eine Karte kleiner neu, bevor sie zum ersten Mal auf die Grafikkarte kommt. */
+export const shrink = (map: THREE.Texture | null, scale: number): THREE.Texture | null => {
+  if (!map || scale === 1) return map;
+  const image = map.image as HTMLImageElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  const ink = canvas.getContext('2d');
+  if (!ink) return map;
+  ink.imageSmoothingQuality = 'high';
+  ink.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const small = new THREE.CanvasTexture(canvas);
+  small.colorSpace = map.colorSpace;
+  small.anisotropy = map.anisotropy;
+  small.flipY = map.flipY;
+  map.dispose();
+  return small;
+};
+
 /** Lädt ein Modell samt Animationen. Fehler oder Zeitüberschreitung ergeben null, nie eine Ausnahme. */
 export const loadGltf = async (path: string, timeoutMs: number): Promise<GLTF | null> => {
   try {
