@@ -18,6 +18,9 @@ const TABLE_KEYS: Record<string, Key> = {
 /** So weit nach oben gewischt ist ein Stups. */
 const NUDGE_PX = 46;
 
+/** So weit vor dem Finger fährt der Schläger beim Lufthockey. */
+const AHEAD_CM = 9;
+
 /** So weit muss der Finger rutschen, damit es eine neue Richtung ist. */
 const SWIPE_PX = 14;
 
@@ -68,6 +71,10 @@ export class Controls {
       screen.addEventListener('pointerdown', this.thumb);
       screen.addEventListener('pointermove', this.push);
       for (const name of ['pointerup', 'pointercancel'] as const) screen.addEventListener(name, this.raise);
+    } else if (touchMode === 'schieber') {
+      screen.addEventListener('pointerdown', this.grab);
+      screen.addEventListener('pointermove', this.drag);
+      for (const name of ['pointerup', 'pointercancel'] as const) screen.addEventListener(name, this.loose);
     } else if (touchMode !== 'pult') {
       screen.addEventListener('pointerdown', this.touch);
       screen.addEventListener('pointermove', this.touch);
@@ -102,6 +109,35 @@ export class Controls {
     this.held[thumb.key] -= 1;
   };
 
+  /** Zwei Leute teilen sich Bildschirm und Tasten. */
+  isDuo = false;
+  /** Finger am Lufthockeytisch und wem sie gehören. */
+  private readonly hands = new Map<number, 'point' | 'other'>();
+  private other: Pad['point'] = null;
+
+  private readonly grab = (event: PointerEvent): void => {
+    if (!this.active || (event.target instanceof Element && event.target.closest('button, .cab__panel'))) return;
+    this.screen.setPointerCapture(event.pointerId);
+    const spot = this.toGame(event.clientX, event.clientY);
+    this.hands.set(event.pointerId, this.isDuo && spot && spot.y < 0 ? 'other' : 'point');
+    this.drag(event);
+  };
+
+  private readonly drag = (event: PointerEvent): void => {
+    const isMouse = event.pointerType === 'mouse';
+    const whose = this.hands.get(event.pointerId) ?? (isMouse && this.active ? 'point' : null);
+    if (!whose) return;
+    const spot = this.toGame(event.clientX, event.clientY);
+    // Der Finger soll den Schläger nicht verdecken, darum fährt der ein Stück voraus.
+    this[whose] = spot && { x: spot.x, y: spot.y + (isMouse ? 0 : whose === 'other' ? AHEAD_CM : -AHEAD_CM) };
+  };
+
+  private readonly loose = (event: PointerEvent): void => {
+    const whose = this.hands.get(event.pointerId);
+    if (!whose || !this.hands.delete(event.pointerId) || event.pointerType === 'mouse') return;
+    if (![...this.hands.values()].includes(whose)) this[whose] = null;
+  };
+
   /** Beim Wischen: von hier aus zählt die nächste Richtung. */
   private anchor: { x: number; y: number } | null = null;
   private swipe: Dir | null = null;
@@ -123,6 +159,8 @@ export class Controls {
   };
 
   private readonly lift = (): void => {
+    this.hands.clear();
+    this.other = null;
     this.point = null;
     this.anchor = null;
     this.swipe = null;
@@ -160,7 +198,11 @@ export class Controls {
   read(): Pad {
     const is = (key: Key): boolean => this.held[key] > 0 || this.flash.has(key) || this.swipe === key;
     const axis = (low: Key, high: Key): -1 | 0 | 1 => (is(low) === is(high) ? 0 : is(low) ? -1 : 1);
-    const pad: Pad = { ...IDLE, x: axis('links', 'rechts'), y: axis('hoch', 'runter'), a: is('a'), b: is('b'), point: this.point };
+    const code = (low: string, high: string): -1 | 0 | 1 => (this.down.has(low) === this.down.has(high) ? 0 : this.down.has(low) ? -1 : 1);
+    const own = this.isDuo ? { x: code('ArrowLeft', 'ArrowRight'), y: code('ArrowUp', 'ArrowDown') } : { x: axis('links', 'rechts'), y: axis('hoch', 'runter') };
+    // Wer lieber Tasten nimmt, soll nicht gegen eine liegen gebliebene Maus spielen.
+    if ((own.x || own.y) && this.hands.size === 0) this.point = null;
+    const pad: Pad = { ...IDLE, ...own, a: is('a'), b: is('b'), point: this.point, ...(this.isDuo && { second: { x: code('KeyA', 'KeyD'), y: code('KeyW', 'KeyS'), point: this.other } }) };
     this.flash.clear();
     return pad;
   }

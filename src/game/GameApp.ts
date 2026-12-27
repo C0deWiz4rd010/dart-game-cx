@@ -390,6 +390,7 @@ export class GameApp {
         attend: (id) => this.scene.bar.attend(id),
         rest: (on) => void (this.isAtCabinet = on),
         tune: () => this.audio.prepareTable(),
+        figure: (id) => this.scene.figure(this.look(id)),
         paint: (guest) => this.scene.paintGuest(guest),
         get tonight() {
           return app.tonight();

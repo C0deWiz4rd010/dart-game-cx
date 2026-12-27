@@ -60,7 +60,9 @@ export type SoundId =
   | 'spring'
   | 'glass'
   | 'sink'
-  | 'jackpot';
+  | 'jackpot'
+  | 'clack'
+  | 'rail';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -756,6 +758,27 @@ const jackpot = (rng: Rng, sr: number): Track => {
   return finish(track, 0.32, { fadeOut: 0.1 });
 };
 
+/** Schläger auf Puck: hartes, trockenes Klacken mit hohlem Tisch darunter. */
+const clack = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.2);
+  const tune = vary(rng, 0.09);
+  addPlastic(track, 0, 1);
+  addTone(track, 0, [980 * tune, 0.7, 0.012], { attack: 0.0004, drop: 0.85 });
+  addTone(track, 0, [172 * tune, 0.8, 0.03], { attack: 0.0006, drop: 0.7 });
+  addNoise(track, 0, 1.2, { attack: 0.0003, tau: 0.005, length: 0.03, hz: 2600 * tune, q: 0.7 });
+  return finish(track, 0.34);
+};
+
+/** Puck an der Bande: leiser und dumpfer. */
+const rail = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.16);
+  const tune = vary(rng, 0.1);
+  addPlastic(track, 0, 0.6);
+  addTone(track, 0, [620 * tune, 0.6, 0.014], { attack: 0.0005, drop: 0.8 });
+  addNoise(track, 0, 0.8, { attack: 0.0004, tau: 0.007, length: 0.035, hz: 1500 * tune, q: 0.7 });
+  return finish(track, 0.2);
+};
+
 /** Dicker Taster mit Feder: runter, kurz darauf wieder hoch. */
 const key = (rng: Rng, sr: number): Track => {
   const track = createTrack(rng, sr, 0.14);
@@ -1149,7 +1172,9 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   spring: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: spring },
   glass: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: glass },
   sink: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: sink },
-  jackpot: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: jackpot }
+  jackpot: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: jackpot },
+  clack: { rate: SOFT_RATE, variants: 4, room: true, table: true, create: clack },
+  rail: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: rail }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

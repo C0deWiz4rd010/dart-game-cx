@@ -1009,6 +1009,24 @@ def kralle():
     return (0.0, 0, 0.12), 2.35
 
 
+def puck():
+    """Puck im Flug und grüner Schläger, Zeichen von „Luftnummer“."""
+    MATS["orange"] = principled("orange", srgb("#ff8a1f"), 0.3)
+    MATS["creme"] = principled("creme", srgb("#fff3d6"), 0.35)
+    MATS["mint"] = principled("mint", srgb("#1fd9a4"), 0.28)
+    MATS["dunkel"] = principled("dunkel", srgb("#0b8f74"), 0.35)
+    m = [(0.0001, -0.12), (0.62, -0.12), (0.7, -0.05), (0.7, 0.14), (0.63, 0.22), (0.55, 0.22), (0.5, 0.16), (0.3, 0.12), (0.24, 0.24), (0.2, 0.5), (0.24, 0.64), (0.3, 0.76), (0.28, 0.88), (0.16, 0.96), (0.0001, 0.98)]
+    lathe(m, "mint", 48, at=(0.32, -0.1, -0.42))
+    lathe([(0.655, 0.16), (0.67, 0.225), (0.6, 0.25), (0.53, 0.225)], "creme", 48, at=(0.32, -0.1, -0.42))
+    slab([(0.5 * math.cos(math.tau * i / 48), 0.5 * math.sin(math.tau * i / 48)) for i in range(48)], 0.2, "orange", 0.05, at=(-0.42, -0.2, 0.42))
+    slab([(0.4 * math.cos(math.tau * i / 48), 0.4 * math.sin(math.tau * i / 48)) for i in range(48)], 0.22, "creme", 0.03, at=(-0.42, -0.21, 0.42))
+    pts = [(0.34 * (1 if i % 2 == 0 else 0.48) * math.sin(math.pi * i / 5), 0.34 * (1 if i % 2 == 0 else 0.48) * math.cos(math.pi * i / 5)) for i in range(10)]
+    slab(pts, 0.26, "orange", 0.03, at=(-0.42, -0.23, 0.42))
+    for i, (x, z, long) in enumerate(((-1.02, 0.78, 0.34), (-1.12, 0.46, 0.44), (-1.02, 0.14, 0.34))):
+        tube([(x - long / 2, 0, z), (x + long / 2, 0, z)], 0.045, "mint" if i % 2 else "creme")
+    return (-0.16, 0, 0.1), 2.3
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1053,7 +1071,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcadeOf, bookPlay, buyRoll, canPlay, FREE_PER_DAY, HOUSE, insert, MARKS, parseArcade, ranking, ROLL, ticketsFor, TICKETS_PER_DAY, type ArcadeState } from '../src/game/arcade/purse';
+import { arcadeOf, bookHockey, bookPlay, buyRoll, canPlay, FREE_PER_DAY, HOUSE, insert, MARKS, parseArcade, ranking, ROLL, ticketsFor, TICKETS_PER_DAY, type ArcadeState } from '../src/game/arcade/purse';
 import type { MachineId } from '../src/game/arcade/core';
 import { defaultSave, parseSave } from '../src/game/save/schema';
 
@@ -49,6 +49,16 @@ describe('Marken und Lose der Spielhalle', () => {
       expect(list.map(({ points }) => points)).toEqual([...list.map(({ points }) => points)].sort((a, b) => b - a));
       expect(list.filter(({ own }) => own)).toEqual([{ name: 'MARA', points: 15000, own: true }]);
     }
+  });
+
+  it('lässt am Lufthockeytisch nur der Reihe nach aufsteigen', () => {
+    const first = bookHockey(fresh(), 'heinz');
+    expect(first.hockey).toEqual({ foe: 'kalle', beaten: 1 });
+    expect(bookHockey(first, 'heinz')).toBe(first);
+    expect(bookHockey(first, 'duo')).toBe(first);
+    expect(parseArcade(first)?.hockey).toEqual(first.hockey);
+    // Wer in der Datei schummelt, spielt wieder gegen Heinz.
+    expect(parseArcade({ ...first, hockey: { foe: 'lotte', beaten: 1 } })?.hockey).toEqual({ foe: 'heinz', beaten: 1 });
   });
 
   it('übersteht Speichern und kaputte Dateien', () => {

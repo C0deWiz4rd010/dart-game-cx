@@ -27,6 +27,7 @@ const places: Record<PlaceId, string> = {
   plane: 'Unter der Plane',
   flipper: 'Kometenjagd',
   greifer: 'Greif zu!',
+  hockey: 'Luftnummer',
   weltraum: 'Weltraum',
   keksklau: 'Keksklau',
   faust: 'Faustkönig',

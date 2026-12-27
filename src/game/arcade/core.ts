@@ -10,6 +10,10 @@ export interface Pad {
   a: boolean;
   b: boolean;
   point: { x: number; y: number } | null;
+  /** Die zweite Person an Geräten für zwei. */
+  second?: Pick<Pad, 'x' | 'y' | 'point'>;
+  /** Der Automat spielt im Stand allein. */
+  demo?: true;
 }
 export const IDLE: Pad = { x: 0, y: 0, a: false, b: false, point: null };
 
@@ -33,6 +37,8 @@ export abstract class Game implements Run {
   lives: number | null = 3;
   level = 1;
   over = false;
+  /** Zwei Leute an einem Gerät. */
+  readonly forTwo: boolean = false;
   /** Schritte seit dem Start. */
   time = 0;
   private cues: Cue[] = [];

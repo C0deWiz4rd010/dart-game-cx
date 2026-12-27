@@ -16,6 +16,7 @@ import type { Spot } from '../game/bar/floor';
 import type { SiteId } from '../game/bar/sites';
 import type { Sign } from '../game/bar/signs';
 import type { FigureId } from '../game/characters/figures';
+import type { CharacterView } from '../game/characters/types';
 import type { MatchRequest } from './screens/setup';
 
 /** Was die Bildschirme vom Spiel wissen und verlangen dürfen. */
@@ -82,6 +83,8 @@ export interface BarPort {
   rest(on: boolean): void;
   /** Rechnet die Klänge der Spielhallengeräte. */
   tune(): void;
+  /** Lädt eine Figur, wie sie heute angezogen ist. Wer sie bekommt, räumt sie auch weg. */
+  figure(id: FigureId): Promise<CharacterView>;
   /** Malt ein Spielgerät in 3D auf die große Leinwand. */
   paint(guest: Guest): void;
   /** Wessen Schild man auch von weitem sieht. */

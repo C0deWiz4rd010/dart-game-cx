@@ -14,7 +14,7 @@ import { CharacterLibrary } from '../characters/CharacterLibrary';
 import type { SiteId, VenueId } from '../bar/sites';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
-import type { FigureSpec } from '../characters/types';
+import type { CharacterView, FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { ArmRack } from './ArmRack';
@@ -1023,6 +1023,11 @@ export class BoardScene {
     this.camera.lookAt(target.x, target.y, target.z);
     this.camera.rotateZ(this.roll);
     this.camera.updateMatrixWorld();
+  }
+
+  /** Eine einzelne Figur für ein Gerät der Spielhalle. */
+  figure(spec: FigureSpec): Promise<CharacterView> {
+    return this.library.create(spec, {}, 'guest');
   }
 
   /** Ein Gerät aus der Spielhalle leiht sich die Leinwand. */

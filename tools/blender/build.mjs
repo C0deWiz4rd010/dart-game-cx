@@ -1,5 +1,6 @@
 // Baut Modelle und Texturen mit Blender ohne Fenster.
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
+// hockey: Tisch, Schläger und Puck von „Luftnummer“
 // greifer: Kasten, Greifer und Plüschtiere von „Greif zu!“
 // flipper: Tisch, Kugelbild und bewegte Teile von „Kometenjagd“
 // orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
@@ -49,12 +50,13 @@ export async function writeJson() {
   });
   const table = await load('arcade/flipperTable.ts');
   const { BOX, CHUTE, CLAW } = await load('arcade/greifer.ts');
+  const { TABLE } = await load('arcade/hockeyRivals.ts');
   const { PLUSH } = await load('arcade/plush.ts');
   const { MEDALS } = await load('album/medals.ts');
   const medals = MEDALS.map(({ id, group, metal, motif }) => ({ id, group, metal, motif }));
   mkdirSync(BUILD, { recursive: true });
   const file = join(BUILD, 'masse.json');
-  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts, prints }, medals, flipper: { ...table }, greifer: { BOX, CHUTE, CLAW, PLUSH } }, null, 1));
+  writeFileSync(file, JSON.stringify({ mm: BOARD_MM, rings: RING_RADII, segments: SEGMENTS, soft, dart: { ...dart, parts, prints }, medals, flipper: { ...table }, greifer: { BOX, CHUTE, CLAW, PLUSH }, hockey: { ...TABLE } }, null, 1));
   return { file, sets: DART_SETS.map(({ id }) => id) };
 }
 

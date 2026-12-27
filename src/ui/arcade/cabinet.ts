@@ -59,7 +59,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
   sizes.observe(glass);
 
   /** Im Stand spielt der Automat von allein ein bisschen vor sich hin. */
-  const demo = (): Pad => ({ ...IDLE, x: ([-1, 0, 1, 0] as const)[Math.floor(game.time / 40) % 4], y: ([0, 1, 0, -1] as const)[Math.floor(game.time / 55) % 4], a: game.time % 16 < 8 });
+  const demo = (): Pad => ({ ...IDLE, demo: true, x: ([-1, 0, 1, 0] as const)[Math.floor(game.time / 40) % 4], y: ([0, 1, 0, -1] as const)[Math.floor(game.time / 55) % 4], a: game.time % 16 < 8 });
 
   const turn = (next: Mode): void => {
     mode = next;
@@ -99,12 +99,16 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     const box = h('div', { class: 'cab__slot' }, go, buy, h('small', {}, free > 0 ? t.free(free) : state.tokens > 0 ? t.tokens(state.tokens) : t.none));
     return box;
   };
+  const menu = (): Node | null => spec.menu?.(app, () => {
+    game = spec.make(createRng(seed()), true, purse());
+  }) ?? null;
   const attract = (): void => {
     turn('attract');
     const isTouch = matchMedia('(pointer: coarse)').matches;
     show([
       h('p', { class: 'cab__goal' }, text.goal),
       h('p', { class: 'cab__how' }, isTouch ? text.touch : text.keys),
+      menu(),
       scores()
     ], [
       slot(t.start),
@@ -124,6 +128,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     app.change((save) => void (save.arcade = paid));
     app.sound('coin');
     game = spec.make(createRng(seed()), easy, purse());
+    controls.isDuo = game.forTwo;
     face?.begin?.();
     panel.hidden = true;
     turn('play');
@@ -143,13 +148,14 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     app.change((save) => void (save.arcade = booked.state));
     const next = MARKS[id]?.find((mark) => mark > game.score);
     if (booked.isBest) app.sound('arcadeWin');
+    const [title, line] = face?.verdict?.(game) ?? [booked.isBest ? t.best : t.over, t.points(game.score)];
     show([
-      h('h3', {}, booked.isBest ? t.best : t.over),
-      h('p', { class: 'cab__score' }, t.points(game.score)),
+      h('h3', {}, title),
+      h('p', { class: 'cab__score' }, line),
       face?.haul?.(game) ?? null,
       booked.tickets > 0 ? h('p', { class: 'cab__tickets' }, t.tickets(booked.tickets)) : booked.state.won >= TICKETS_PER_DAY ? h('p', { class: 'cab__how' }, t.full) : null,
-      next !== undefined && h('p', { class: 'cab__how' }, t.next(next - game.score)),
-      scores()
+      next !== undefined && !game.forTwo && h('p', { class: 'cab__how' }, t.next(next - game.score)),
+      menu() ?? scores()
     ], [
       slot(t.again),
       leave(t.close)
@@ -161,7 +167,12 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     const dtMs = Math.min(now - last, 100);
     rest = Math.min(rest + (now - last) / 1000, MOST_STEPS * STEP_S);
     last = now;
-    if (mode === 'pause' || mode === 'over') return void (rest = 0);
+    if (mode === 'pause' || mode === 'over') {
+      rest = 0;
+      // Am 3D-Gerät geht der Jubel hinter der Karte weiter.
+      if (mode === 'over' && spec.isSolid) face?.paint(game, dtMs, 0, true);
+      return;
+    }
     // Auch das Bild, in dem die Partie endet, gehört noch dazu.
     const isPlaying = mode === 'play';
     let isDone = false;
@@ -181,7 +192,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     }
     face?.paint(game, dtMs, rest, isPlaying);
     if (!isDone) return;
-    app.sound('arcadeBust');
+    if (!spec.menu) app.sound('arcadeBust');
     over();
   };
   const hide = (): void => {
