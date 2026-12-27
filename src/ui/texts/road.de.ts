@@ -1,0 +1,57 @@
+import type { Reward, Wear, WearKind } from '../../game/rpg/road';
+
+type Names = { [K in WearKind]: Record<NonNullable<Wear[K]>, readonly [name: string, text: string]> };
+
+const names: Names = {
+  band: {
+    leder: ['Lederband', 'Vom Flohmarkt, mit Tasche fürs Kleingeld: 3 Münzen mehr je Sieg'],
+    schweiss: ['Schweißband', 'Frottee, der Streifen hat die Farbe deines Trikots'],
+    mia: ['Freundschaftsband', 'Von Mia geknüpft, das Glöckchen bimmelt bei jedem Wurf'],
+    uhr: ['Taschenuhr am Band', 'Von Heinz, sie tickt hörbar, wenn du ausmachen kannst'],
+    bruno: ['Nietenband', 'Aus Brunos Werkstatt, die Nieten klirren beim Jubeln'],
+    rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern']
+  },
+  sign: {
+    daumen: ['Daumen hoch', 'Schlicht und herzlich'],
+    victory: ['Victory', 'Zwei Finger für die Kamera'],
+    eins: ['Nummer eins', 'Der Zeigefinger sagt alles'],
+    rock: ['Rockhand', 'Laut, auch ohne Ton']
+  },
+  entrance: {
+    gruss: ['Winken', 'Ein Gruß in die Runde'],
+    spot: ['Licht aus, Spot an', 'Der Raum wird dunkel, dann gehört er dir'],
+    neon: ['Neongewitter', 'Alle Lichter pulsieren zu deinem Auftritt'],
+    verbeugung: ['Verbeugung', 'Ganz alte Schule'],
+    konfetti: ['Konfettiregen', 'Feiern, bevor es losgeht']
+  },
+  glow: {
+    minze: ['Minze', 'Treffer leuchten hellgrün'],
+    rosa: ['Rosa', 'Treffer leuchten rosa'],
+    eis: ['Eis', 'Treffer leuchten eisblau'],
+    violett: ['Violett', 'Treffer leuchten violett'],
+    feuer: ['Feuer', 'Treffer leuchten orange'],
+    regenbogen: ['Regenbogen', 'Treffer leuchten in allen Farben']
+  }
+};
+
+/** Texte zur Stufenleiste, zum Anlegen und zum Aufstieg. */
+export const roadDe = {
+  title: 'Dein Weg',
+  kinds: { band: 'Armband', sign: 'Handzeichen', entrance: 'Auftritt', glow: 'Leuchtfarbe' } as Record<WearKind, string>,
+  names,
+  none: { band: 'Ohne', sign: 'Faust', entrance: 'Zurückhaltend', glow: 'Wie immer' } as Record<WearKind, string>,
+  wear: 'Anlegen und zeigen',
+  next: (kind: string, name: string, level: number) => `${kind}: ${name} ab Stufe ${level}`,
+  gift: (name: string, from: string, have: number, wins: number) => `${name}: ${from} schenkt es dir nach ${wins === 1 ? '1 Sieg' : `${wins} Siegen`}, bisher ${have}`,
+  rewardOf: (reward: Reward): readonly [name: string, kind: string] =>
+    reward.kind === 'talent' ? ['Talentpunkt', 'Für einen Bierdeckel'] : reward.kind === 'style' ? ['Spielstil', 'Wähl ihn bei Lotte'] : [(names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][0], roadDe.kinds[reward.kind]],
+  up: {
+    kicker: 'Kalle schlägt die Glocke',
+    title: (from: number, to: number) => (to - from > 1 ? `Stufe ${to}, gleich ${to - from} Stufen auf einmal!` : `Stufe ${to}!`),
+    fresh: 'Neu für dich',
+    since: 'Seit der letzten Feier',
+    average: 'Schnitt',
+    from: 'vorher',
+    now: 'jetzt'
+  }
+};

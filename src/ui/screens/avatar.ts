@@ -1,3 +1,4 @@
+import { banded } from '../../game/rpg/wear';
 import { AVATAR_COUNTS, avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { GESTURE_IDS, winClip } from '../../game/characters/gestures';
 import { LOGOS } from '../../game/characters/logos';
@@ -64,7 +65,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
     draft = structuredClone(saved());
     gesture = app.save[who].gesture ?? null;
   };
-  const show = (): void => void stage?.show(avatarSpec(draft, app.save[who].handedness));
+  const show = (): void => void stage?.show(who === 'owner' ? banded(avatarSpec(draft, app.save[who].handedness), app.save) : avatarSpec(draft, app.save[who].handedness));
   const store = (): void => {
     const outfit = owned(draft.outfit) ? draft.outfit : saved().outfit;
     app.change((save) => void (save[who].avatar = { ...structuredClone(draft), outfit }));

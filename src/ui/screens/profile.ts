@@ -1,3 +1,4 @@
+import { banded } from '../../game/rpg/wear';
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { dartSetById } from '../../game/darts/catalogue';
 import { ownGear, statSources } from '../../game/rpg/gear';
@@ -15,6 +16,8 @@ import type { Router } from '../router';
 import { trainingDe } from '../texts/training.de';
 import { rpgDe } from '../texts/rpg.de';
 import { styleDe } from '../texts/style.de';
+import { roadDe } from '../texts/road.de';
+import { roadStrip, wearPicker } from './road';
 import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
@@ -53,6 +56,8 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
           'div',
           { class: 'stack profile' },
           h('div', { class: 'bio' }, h('h2', {}, save.owner.name), levelBar(playerLevel(rpg))),
+          h('div', { class: 'way' }, h('h3', {}, roadDe.title), roadStrip(app)),
+          wearPicker(app, refresh),
           h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL)))), h('p', { class: 'profile__style' }, h('strong', {}, styleDe.title), `: ${style ? `${styleDe.list[style].name}, ${styleDe.list[style].trick}` : styleDe.none}`), button(trainingDe.title, () => router.go('training'))),
           talents(refresh),
           h('div', {}, h('h3', {}, `${t.values}: ${set.name}`), radar({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total }, set.stats), statLens({ now: ownGear(save).stats, before: set.stats, versus: rpgDe.lens.stock, assist: save.owner.assist })),
@@ -73,7 +78,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
         // Wer einen Punkt frei hat, kommt meist deswegen.
         if (freePoints(rpgOf(app.save)) > 0) screen.el.querySelector('.talents')?.scrollIntoView();
         stage ??= new AvatarStage(screen.view, prefersReducedMotion(app.save.settings.reducedMotion));
-        void stage.show(avatarSpec(avatarOf('owner', app.save.owner.avatar), app.save.owner.handedness));
+        void stage.show(banded(avatarSpec(avatarOf('owner', app.save.owner.avatar), app.save.owner.handedness), app.save));
       },
       onLeave: () => {
         stage?.dispose();

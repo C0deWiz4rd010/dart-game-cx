@@ -3,6 +3,7 @@
 import type { Rng } from '../rules/rng';
 
 export type SoundId =
+  | 'bell'
   | 'thud'
   | 'wire'
   | 'bounce'
@@ -507,6 +508,9 @@ const win = melody(1.6, 0.36, [
   [0.62, 392, 0.6, 0.2]
 ]);
 
+/** Kalles Messingglocke: zwei Schläge mit schwebenden Obertönen. */
+const bell = melody(2.4, 0.34, [0, 0.42].flatMap((at): Note[] => [[at, 1244.5, 1, 0.62], [at, 1249.2, 0.7, 0.55], [at, 2489, 0.45, 0.4], [at, 3372, 0.36, 0.24], [at, 5230, 0.2, 0.1], [at, 622.3, 0.35, 0.7]]));
+
 const applause = (rng: Rng, sr: number): Track => {
   const seconds = 2.4;
   const track = createTrack(rng, sr, seconds);
@@ -755,6 +759,8 @@ export interface SoundSpec {
   arcade?: true;
   /** Nur in den Übungen der Trainingsecke. */
   drill?: true;
+  /** Erst zur Feier eines Aufstiegs. */
+  feast?: true;
   create: (rng: Rng, sr: number) => Track;
 }
 
@@ -776,6 +782,7 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   bust: { rate: SOFT_RATE, variants: 1, room: false, create: bust },
   oneEighty: { rate: SOFT_RATE, variants: 1, room: false, create: oneEighty },
   win: { rate: SOFT_RATE, variants: 1, room: false, create: win },
+  bell: { rate: SOFT_RATE, variants: 1, room: false, feast: true, create: bell },
   applause: { rate: SOFT_RATE, variants: 1, room: true, create: applause },
   step: { rate: SOFT_RATE, variants: 5, room: true, create: step },
   hole: { rate: IMPACT_RATE, variants: 6, room: true, arcade: true, create: hole },

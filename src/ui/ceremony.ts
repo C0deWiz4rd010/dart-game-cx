@@ -1,6 +1,9 @@
 import type { Honoured } from '../game/album/award';
 import { COASTER_ROWS } from '../game/album/coasters';
 import { medalById } from '../game/album/medals';
+import type { FigureSpec } from '../game/characters/types';
+import type { Rise } from '../game/rpg/wear';
+import { AvatarStage } from '../game/three/AvatarStage';
 import { MedalStage } from '../game/three/MedalStage';
 import { button, h } from './dom';
 import { guardTaps } from './tapGuard';
@@ -8,6 +11,9 @@ import { coasterPicture, medalPicture } from './medalPicture';
 import { coasterDe } from './texts/coasters.de';
 import { careerDe } from './texts/career.de';
 import { medalDe } from './texts/medals.de';
+import { roadDe } from './texts/road.de';
+import { face } from './screens/face';
+import { riseBody } from './screens/road';
 
 /** Ab so vielen Orden auf einmal kommt eine gemeinsame Seite, etwa bei einem Stand von früher. */
 const CROWD = 4;
@@ -19,7 +25,17 @@ interface Page {
   picture: HTMLElement | null;
   medal: string | null;
   metal?: string;
+  /** Die eigene Figur vor dem Spiegel. */
+  spec?: FigureSpec;
+  extra?: (Node | null)[];
 }
+
+export interface LevelUp {
+  rise: Rise;
+  spec: FigureSpec;
+}
+
+const levelPage = ({ rise, spec }: LevelUp): Page => ({ kicker: roadDe.up.kicker, title: roadDe.up.title(rise.from, rise.to), lines: [], picture: null, medal: null, spec, extra: riseBody(rise) });
 
 const pagesOf = (items: readonly Honoured[]): Page[] => {
   const medals = items.flatMap((item) => (item.kind === 'medal' ? [item.id] : []));
@@ -43,9 +59,9 @@ const pagesOf = (items: readonly Honoured[]): Page[] => {
 const picturesOf = (row: string): HTMLElement[] => (COASTER_ROWS.find(({ id }) => id === row)?.coasters ?? []).map(({ id }) => coasterPicture(id));
 
 /** Verleihung: je Ehrung eine Seite, Escape überspringt den Rest. */
-export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: (medal: boolean) => void): Promise<void> =>
+export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: (kind: 'medal' | 'level' | 'other') => void, up: LevelUp | null = null): Promise<void> =>
   new Promise((resolve) => {
-    const pages = pagesOf(items);
+    const pages = [...(up ? [levelPage(up)] : []), ...pagesOf(items)];
     if (pages.length === 0) return resolve();
     const opener = document.activeElement;
     const t = medalDe.award;
@@ -53,6 +69,11 @@ export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: 
     const body = h('div', { class: 'ceremony__text', 'aria-live': 'polite' });
     const dialog = h('dialog', { class: 'dialog ceremony', 'aria-labelledby': 'ceremony-title' });
     let stage: MedalStage | null = null;
+    let mirror: AvatarStage | null = null;
+    const unhang = (): void => {
+      mirror?.dispose();
+      mirror = null;
+    };
     let at = -1;
     const next = button('', () => turn(), 'primary');
     const skip = button(t.skip, () => dialog.close(), 'ghost');
@@ -62,9 +83,23 @@ export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: 
       at += 1;
       const page = pages[at];
       if (!page) return dialog.close();
-      const { kicker, title, lines, picture, medal, metal } = page;
+      const { kicker, title, lines, picture, medal, metal, spec, extra = [] } = page;
       dialog.dataset.metal = metal ?? '';
-      if (medal) {
+      dialog.classList.toggle('ceremony--level', spec !== undefined);
+      unhang();
+      if (spec) {
+        const glass = h('div', { class: 'mirror' });
+        stageHost.replaceChildren(glass);
+        try {
+          mirror = new AvatarStage(glass, calm);
+          mirror.focus('party', true);
+          const shown = mirror;
+          void mirror.show(spec).then(() => shown.play('win'));
+        } catch {
+          // Ohne zweite Grafikfläche bleibt der Spiegel leer, die Belohnungen stehen darunter.
+          glass.append(face('kalle', ''));
+        }
+      } else if (medal) {
         const entry = medalById(medal);
         stageHost.querySelectorAll(':scope > :not(canvas)').forEach((node) => node.remove());
         try {
@@ -79,15 +114,16 @@ export const showCeremony = (items: readonly Honoured[], calm: boolean, onPage: 
         stage = null;
         stageHost.replaceChildren(...(picture ? [picture] : []));
       }
-      body.replaceChildren(h('small', {}, kicker), h('h2', { id: 'ceremony-title' }, title), ...lines.map((line) => h('p', {}, line)));
+      body.replaceChildren(h('small', {}, kicker), h('h2', { id: 'ceremony-title' }, title), ...lines.map((line) => h('p', {}, line)), ...extra.filter((node) => node !== null));
       const last = at === pages.length - 1;
       next.textContent = last ? t.done : t.next;
       skip.hidden = last;
-      onPage(medal !== null || picture?.className === 'ceremony__crowd');
+      onPage(spec ? 'level' : medal !== null || picture?.className === 'ceremony__crowd' ? 'medal' : 'other');
     };
     dialog.append(stageHost, body, h('div', { class: 'dialog__actions' }, skip, next));
     dialog.addEventListener('close', () => {
       stage?.dispose();
+      unhang();
       dialog.remove();
       // Hat sich der Bildschirm inzwischen geändert, geht es bei dem weiter, was jetzt zu sehen ist.
       const isSeen = opener instanceof HTMLElement && opener !== document.body && opener.isConnected && opener.getClientRects().length > 0;

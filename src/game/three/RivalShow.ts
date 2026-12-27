@@ -1,6 +1,7 @@
 import { dressed, type Guise } from '../characters/figures';
 import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
-import { releaseMs } from '../characters/timing';
+import { clipMs, releaseMs } from '../characters/timing';
+import type { EntranceId } from '../rpg/road';
 import type { GameClock } from '../flow/GameClock';
 import { MOMENT_MS, PACE, WINNER_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
@@ -12,6 +13,8 @@ import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
 const INTRO_MS = 2200;
+/** Auftritt der eigenen Figur. Länger als der des Gegners darf er nie dauern. */
+const ENTRANCE_CLIP: Record<EntranceId, ClipId> = { gruss: 'intro', spot: 'flex', neon: 'airGuitar', verbeugung: 'bow', konfetti: 'win' };
 
 /** Kennung aus `ai/roster.ts` oder eine umgefärbte Figur. */
 export type Guest = string | Guise | null;
@@ -95,12 +98,13 @@ export class RivalShow {
   }
 
   /** Auftritt vor dem ersten Dart. Liefert, wie lange er dauert. */
-  intro(calm: boolean): number {
+  intro(calm: boolean, entrance?: EntranceId): number {
     if (!this.view('rival') || calm) return 0;
     this.scene.setShot(this.isThere ? { kind: 'duel' } : { kind: 'reaction', wide: true });
     this.act('rival', { clip: 'intro', expression: 'smile' });
     // Nicht dieselbe Bewegung im Gleichschritt
-    this.act('self', { clip: 'good', expression: 'smile' });
+    const clip = entrance ? ENTRANCE_CLIP[entrance] : 'good';
+    this.act('self', { clip, expression: 'smile' }, Math.max(1, clipMs(clip) / INTRO_MS));
     return INTRO_MS;
   }
 
@@ -195,10 +199,10 @@ export class RivalShow {
     this.scene.setShot(this.isThere ? { kind: 'duel' } : this.view(winner) ? { kind: 'reaction', wide: true, who: winner } : { kind: 'board' });
   }
 
-  private act(who: Who, { clip, expression }: Pick<Mood, 'clip' | 'expression'>): void {
+  private act(who: Who, { clip, expression }: Pick<Mood, 'clip' | 'expression'>, timeScale = 1): void {
     const view = this.view(who);
     view?.setExpression(expression);
-    if (clip) view?.play(clip);
+    if (clip) view?.play(clip, { timeScale });
   }
 
   /** Der Spieler ist dran, der Gegner schaut zu. */

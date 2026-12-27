@@ -66,14 +66,16 @@ export function packGlb(path) {
     const [remap, count] = MeshoptEncoder.reorderMesh(indices, true, true);
     for (const [name, index] of Object.entries(primitive.attributes)) {
       const { type, componentType } = json.accessors[index];
-      if (componentType !== 5126) throw new Error(`${basename(path)}: ${name} ist keine Fließkommazahl`);
-      const width = WIDTH[type];
-      const values = read(index);
+      const isColour = name.startsWith('COLOR') && componentType !== 5126;
+      if (componentType !== 5126 && !isColour) throw new Error(`${basename(path)}: ${name} ist keine Fließkommazahl`);
+      // Blender schreibt Farben als ganze Zahlen und mit einer Deckkraft, die keiner braucht.
+      const width = isColour ? 3 : WIDTH[type];
+      const values = isColour ? Float32Array.from(read(index).filter((_, i) => i % WIDTH[type] < 3), (value) => value / (componentType === 5121 ? 255 : 65535)) : read(index);
       const sorted = new Float32Array(count * width);
       remap.forEach((to, from) => to < count && sorted.set(values.subarray(from * width, (from + 1) * width), to * width));
       const exp = MeshoptEncoder.encodeFilterExp(sorted, count, width * 4, BITS[name] ?? UV_BITS, 'SharedComponent');
       const edge = (pick) => Array.from({ length: width }, (_, k) => sorted.reduce((best, value, i) => (i % width === k ? pick(best, value) : best), sorted[k]));
-      const accessor = { componentType, count, type, ...(name === 'POSITION' && { min: edge(Math.min), max: edge(Math.max) }) };
+      const accessor = { componentType: 5126, count, type: isColour ? 'VEC3' : type, ...(name === 'POSITION' && { min: edge(Math.min), max: edge(Math.max) }) };
       primitive.attributes[name] = add(accessor, MeshoptEncoder.encodeVertexBuffer(exp, count, width * 4), width * 4, 'ATTRIBUTES', 'EXPONENTIAL');
     }
     const wide = count > 65535;

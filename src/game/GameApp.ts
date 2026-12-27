@@ -12,6 +12,9 @@ import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { playerLevel, practise, rpgOf, styleOf } from './rpg/player';
 import { freePoints, hasTalent } from './rpg/talents';
+import type { EntranceId } from './rpg/road';
+import type { BandId } from './rpg/road';
+import { banded, riseOf, withHanded, wornOf } from './rpg/wear';
 import { applauseFor } from './flow/applause';
 import { pubGuests } from './career/calls';
 import { hitPicture, type Hit } from '../ui/hitPicture';
@@ -139,6 +142,9 @@ import { Calibration, evaluateTiming, ringProgress, type InputKind } from './thr
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 /** So lange steht das Ergebnis allein da, bevor ein Orden verliehen wird. */
+const BELL_MS = 350;
+/** Takt der Taschenuhr am Handgelenk. */
+const WATCH_MS = 420;
 const HONOUR_MS = 900;
 const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800, result: 1400 };
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
@@ -617,7 +623,8 @@ export class GameApp {
 
   private figureOf(who: ProfileId): FigureSpec {
     const { avatar, handedness } = this.save[who];
-    return avatarSpec(avatarOf(who, avatar), handedness);
+    const spec = avatarSpec(avatarOf(who, avatar), handedness);
+    return who === 'owner' ? banded(spec, this.save) : spec;
   }
 
   private armOf(who: ProfileId): FigureSpec {
@@ -752,6 +759,8 @@ export class GameApp {
     return this.canHold || this.flights.active.length > 0 || this.replay.isOn ? 'full' : 'smooth';
   }
 
+  private beat = -1;
+
   /** Zeigt Ziel, Schwanken und Ring. Genau dieses Schwanken zählt beim Loslassen. */
   private showAim(now: number): void {
     const { match } = this;
@@ -778,6 +787,10 @@ export class GameApp {
       this.swayShown = NO_SWAY;
     }
     this.scene.drill.hold(holding ? holdMs : null, this.swayShown);
+    // Die Taschenuhr zählt mit, wenn der nächste Dart das Leg beenden kann.
+    const beat = holding && this.ownBand === 'uhr' && this.isFinishing(match) ? Math.floor(holdMs / WATCH_MS) : -1;
+    if (beat > this.beat) this.audio.play('tick', { gain: 0.35, rate: beat % 2 ? 1.15 : 1.4 });
+    this.beat = beat;
     const human = match.seats[match.seat].kind === 'human';
     // Der Zoom bleibt bis zum Einschlag stehen.
     this.scene.focus(holding || (human && this.flights.active.length > 0) ? machine.aim : null);
@@ -1314,6 +1327,7 @@ export class GameApp {
         ...(booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : [])
       ]);
       Object.assign(save, booking.save);
+      if (booking.levelUp) this.audio.prepareFeast();
     });
     this.showRanks();
     this.recorder = emptied(rec);
@@ -1372,12 +1386,22 @@ export class GameApp {
 
   /** Überreicht alles, was sich angesammelt hat. Mitten im Match wartet es. */
   private honour(): void {
-    if (this.probe || this.honours.length === 0 || this.isHonouring || this.replay.isOn) return;
+    const rise = riseOf(this.save);
+    if (this.probe || (this.honours.length === 0 && !rise) || this.isHonouring || this.replay.isOn) return;
     this.keepHonours();
+    if (rise) this.audio.prepareFeast();
     this.isHonouring = true;
     this.scene.bar.hushed = true;
     const items = this.honours.splice(0);
-    void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (medal) => this.audio.play(medal ? 'win' : 'good')).then(() => {
+    void showCeremony(items, prefersReducedMotion(this.save.settings.reducedMotion), (kind) => {
+      // Die Glocke entsteht erst jetzt, wenn der Aufstieg aus einem alten Stand kommt.
+      if (kind === 'level') setTimeout(() => this.audio.play('bell'), BELL_MS);
+      else this.audio.play(kind === 'medal' ? 'win' : 'good');
+    }, rise && { rise, spec: this.figureOf('owner') }).then(() => {
+      if (rise) {
+        this.store.update((save) => void Object.assign(save, withHanded(save, rise)));
+        this.applyThrower();
+      }
       this.isHonouring = false;
       this.scene.bar.hushed = false;
       this.keepHonours();
@@ -1666,6 +1690,8 @@ export class GameApp {
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
+    // Brunos Nieten klirren, wenn die Faust hochgeht.
+    if (id !== 'bust' && this.ownBand === 'bruno') [260, 330, 430].forEach((ms, i) => this.clock.after(ms, () => this.audio.play('nextToDart', { gain: 0.5 - i * 0.12, rate: 1.5 + i * 0.15 })));
   }
 
   /** Eine getroffene Ansage bejubelt der ganze Raum, die anderen Kniffe bekommen ein leises Lob. */
@@ -1843,8 +1869,9 @@ export class GameApp {
         if (this.match?.seed === state.seed && this.match.phase === 'intro') this.playIntro(state, true);
       });
     }
-    const ms = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm);
+    const ms = !rival || calm ? 0 : this.isMachine(rival) ? this.show.introMachine() : this.show.intro(calm, wornOf(this.save).entrance);
     if (ms === 0) return this.begin();
+    if (rival && !this.isMachine(rival)) this.enter(wornOf(this.save).entrance);
     this.ui.hud.setSkippable(true);
     const { career } = this;
     if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
@@ -1853,8 +1880,22 @@ export class GameApp {
     this.pace(ms, () => this.begin());
   }
 
+  /** Licht und Lärm zum eigenen Auftritt. */
+  private enter(entrance: EntranceId | undefined): void {
+    if (entrance === 'spot') {
+      this.scene.stage.blackout();
+      this.clock.after(1100, () => {
+        this.scene.stage.glow();
+        if (this.match?.phase === 'intro') this.crowd(0.5);
+      });
+    }
+    if (entrance === 'neon') this.crowd(0.9);
+    if (entrance === 'konfetti') this.scene.setConfetti(true);
+  }
+
   private begin(): void {
     this.pace(null);
+    this.scene.setConfetti(false);
     this.hush();
     this.runner?.send({ t: 'start' });
   }
@@ -2158,8 +2199,15 @@ export class GameApp {
     });
   }
 
+  /** Armband an der Hand, die gerade wirft. */
+  private get ownBand(): BandId | undefined {
+    return this.match?.seats[this.match.seat].profile === 'owner' ? wornOf(this.save).band : undefined;
+  }
+
   private launch(throwId: number, settled: SettledThrow, bot: boolean): void {
     this.audio.play('whoosh');
+    // Mias Glöckchen bimmelt mit der Hand.
+    if (!bot && this.ownBand === 'mia') this.audio.play('bell', { gain: 0.16, rate: 3.4 });
     const to = boardToWorld(settled.settled.point, new Vector3());
     const machine = bot && this.match !== null && this.isMachine(this.match.seats[this.match.seat]);
     const { from, delayMs } = machine ? { from: FLAP, delayMs: 0 } : bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
@@ -2173,8 +2221,9 @@ export class GameApp {
     if (settled.settled.kind === 'stuck') this.scene.stick(id, path);
     else this.scene.drop(id, path);
     if (settled.settled.held && this.knackName) this.ui.hud.flashKnack(this.knackName);
-    this.scene.pulseImpact(settled.settled);
+    this.scene.pulseImpact(settled.settled, this.match?.seats[this.match.seat].profile === 'owner' ? wornOf(this.save).glow : undefined);
     this.soundImpact(settled);
+    if (this.ownBand === 'rex' && settled.settled.field.score > 20) this.scene.glitter(settled.settled.point);
     const own = this.match?.seats[this.match.seat].kind === 'human';
     this.runner?.send({ t: 'landed', throwId });
     const pop = this.match && hitPop(settled.settled, this.match);
@@ -2300,7 +2349,11 @@ export class GameApp {
     });
     // In der Bar ist der Arm nicht zu sehen, sein Bildspeicher gehört dort den Gästen.
     if (this.scene.bar.isOpen) return;
-    this.scene.setManner(this.throwerId === 'owner' ? styleOf(rpgOf(this.save)) : null, !prefersReducedMotion(settings.reducedMotion));
+    const isOwner = this.throwerId === 'owner';
+    const { band } = isOwner ? wornOf(this.save) : {};
+    if (band === 'mia') this.audio.prepareFeast();
+    if (band === 'uhr') this.audio.prepareDrill();
+    this.scene.setManner({ style: isOwner ? styleOf(rpgOf(this.save)) : null, lively: !prefersReducedMotion(settings.reducedMotion), ...(isOwner && wornOf(this.save)) });
     this.scene.wearArm(this.armOf(this.throwerId));
   }
 

@@ -1,4 +1,5 @@
 import { partById, NO_PARTS, PART_KINDS, type Parts } from './parts';
+import { parseWear, type Wear } from './road';
 import { STYLE_IDS, type StyleId } from './style';
 
 export const STAT_IDS = ['precision', 'stability', 'speed', 'forgiveness'] as const;
@@ -50,7 +51,24 @@ export interface RpgState {
   style?: StyleId;
   sets: Record<string, SetGear>;
   faults?: Faults;
+  /** Angelegtes und Gezeigtes. */
+  wear?: Wear;
+  /** Stand bei der letzten Feier. Daran sieht man, was seitdem besser geworden ist. */
+  handed?: Handed;
 }
+
+export interface Handed {
+  level: number;
+  /** Fertigkeiten in der Reihenfolge von `SKILL_IDS`. */
+  skills: number[];
+  average: number | null;
+}
+
+const parseHanded = (value: unknown): Handed => {
+  const raw = asRecord(value);
+  const skills = Array.isArray(raw.skills) ? raw.skills : [];
+  return { level: Math.round(asNumber(raw.level, 30)), skills: SKILL_IDS.map((_, i) => Math.round(asNumber(skills[i], 6))), average: typeof raw.average === 'number' ? asNumber(raw.average, 180) : null };
+};
 
 const bySkill = (read: (id: SkillId) => number): Record<SkillId, number> => Object.fromEntries(SKILL_IDS.map((id) => [id, read(id)])) as Record<SkillId, number>;
 
@@ -106,6 +124,8 @@ export const parseRpg = (value: unknown): RpgState => {
     talents: [...new Set((Array.isArray(raw.talents) ? raw.talents : []).filter((id): id is string => typeof id === 'string'))].slice(0, 20),
     sets,
     ...(style && { style }),
-    ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) })
+    ...(raw.faults !== undefined && { faults: parseFaults(raw.faults) }),
+    ...(raw.wear !== undefined && { wear: parseWear(raw.wear) }),
+    ...(raw.handed !== undefined && { handed: parseHanded(raw.handed) })
   };
 };

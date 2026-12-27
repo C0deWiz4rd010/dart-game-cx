@@ -150,7 +150,7 @@ describe('AudioBus', () => {
     bus.setSpace('arena');
     bus.unlock();
     expect(drain()).toBeGreaterThan(100);
-    const variants = (arcade: boolean, drill = false): number => SOUND_IDS.filter((id) => (arcade || !SOUNDS[id].arcade) && (drill || !SOUNDS[id].drill)).reduce((sum, id) => sum + SOUNDS[id].variants, 0);
+    const variants = (arcade: boolean, drill = false): number => SOUND_IDS.filter((id) => (arcade || !SOUNDS[id].arcade) && (drill || !SOUNDS[id].drill) && !SOUNDS[id].feast).reduce((sum, id) => sum + SOUNDS[id].variants, 0);
     expect(ctx.buffers).toHaveLength(variants(false) + 1);
     expect(ctx.buffers.reduce((sum, b) => sum + b.channels * b.length * 4, 0)).toBeLessThan(3.1e6);
     expect(ctx.reverb.buffer?.rate).toBe(48000);

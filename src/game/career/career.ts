@@ -31,6 +31,8 @@ type Earner = Pick<SaveV2, 'rpg' | 'stats' | 'owner' | 'chronicle'>;
 /** Lohn je weiterem Sieg in Folge, ab dem dritten. */
 const STREAK = { from: 3, coins: 15 } as const;
 const REVENGE = 1.5;
+/** Das Lederband hat eine Tasche fürs Kleingeld. */
+export const LEATHER_COINS = 3;
 /** Das letzte Match gegen diese Figur ging verloren. */
 const isRevenge = ({ chronicle }: Earner, vs: string): boolean => {
   const met = (chronicle?.matches ?? []).filter((note) => note.vs === vs);
@@ -46,7 +48,7 @@ const tipped = (save: Earner, coins: number, vs: string): number => {
   const rpg = rpgOf(save);
   const share = 1 + (hasTalent(rpg, 'trinkgeld') ? 0.1 : 0) + (hasTalent(rpg, 'auswaertsspiel') ? 0.1 : 0);
   const revenge = hasTalent(rpg, 'revanche') && isRevenge(save, vs) ? REVENGE : 1;
-  return Math.round(coins * ASSISTS[save.owner.assist].coins * share * revenge) + (hasTalent(rpg, 'lauf') && onStreak(save) ? STREAK.coins : 0);
+  return Math.round(coins * ASSISTS[save.owner.assist].coins * share * revenge) + (hasTalent(rpg, 'lauf') && onStreak(save) ? STREAK.coins : 0) + (rpg.wear?.band === 'leder' ? LEATHER_COINS : 0);
 };
 const winCoins = (save: Earner, { id, strength }: Pick<Opponent, 'id' | 'strength'>, factor = 1): number => tipped(save, (COINS.winBase + strength) * factor, id);
 export const leagueWinCoins = (save: Earner, career: CareerState, step: LeagueStep): number => Math.round(tipped(save, leagueCoins(career, step), step.rivalId) * (hasTalent(rpgOf(save), 'bonusrunde') ? 1.25 : 1));

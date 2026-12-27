@@ -32,7 +32,8 @@ import { DUEL_X, RIVAL_Z, viewOf, type Shot, type Subject, type Who } from './sh
 import { FIBRES, ImpactParticles } from './ImpactParticles';
 import { LedBoard } from './LedBoard';
 import { TargetMark } from './TargetMark';
-import type { StyleId } from '../rpg/style';
+import type { ArmLook } from '../characters/FirstPersonArm';
+import { GLOW_COLOUR, GLOW_IDS, type GlowId } from '../rpg/road';
 import { setRimColour } from '../characters/materials';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
@@ -370,14 +371,14 @@ export class BoardScene {
     void this.rack.load(spec);
   }
 
-  private manner: { style: StyleId | null; lively: boolean } = { style: null, lively: true };
+  private manner: ArmLook = { style: null, lively: true };
 
   private changeArm(next: FirstPersonArm, before: FirstPersonArm | null): void {
     before?.hide();
     next.scene.environment = this.scene.environment;
     next.scene.environmentIntensity = 0.6;
     next.setLight(ROOM_LIGHT[this.shownRoom ?? 'kneipe']);
-    next.setManner(this.manner.style, this.manner.lively);
+    next.setManner(this.manner);
     this.layout();
     this.renderer.compile(next.scene, next.camera);
     if (this.held) next.pick(this.darts.acquire(this.held, 'hand'));
@@ -649,9 +650,9 @@ export class BoardScene {
   }
 
   /** Haltung der Wurfhand nach dem Spielstil. */
-  setManner(style: StyleId | null, lively: boolean): void {
-    this.manner = { style, lively };
-    this.arm?.setManner(style, lively);
+  setManner(look: ArmLook): void {
+    this.manner = look;
+    this.arm?.setManner(look);
   }
 
   showFlight(id: number, set: DartSet): void {
@@ -701,16 +702,26 @@ export class BoardScene {
     for (const point of points) this.layer.place(boardToWorld(point, this.position), set);
   }
 
-  pulseImpact({ kind, field, point }: Settled): void {
+  /** `glow` ist die Leuchtfarbe des Werfenden. */
+  pulseImpact({ kind, field, point }: Settled, glow?: GlowId): void {
     const hit = kind === 'stuck' && field.ring !== 'miss';
     const strength = !hit || field.ring === 'single' ? 1 : field.score >= 50 ? 3 : 2;
     this.kickMs = this.options.reducedMotion ? 0 : KICK_MS;
     this.kick = strength * 0.012;
     const count = hit ? strength * (resolveQuality(this.options.quality) === 'low' ? 3 : 6) : 0;
-    const color = ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
+    const color = glow ? GLOW_COLOUR[glow] : ['#cfe3ff', '#54ffc2', '#ffe178'][strength - 1];
     const at = boardToWorld(point, this.position);
-    this.particles.burst(at, count, color);
+    if (glow === 'regenbogen') GLOW_IDS.slice(0, -1).forEach((id) => this.particles.burst(at, Math.ceil(count / 4), GLOW_COLOUR[id]));
+    else this.particles.burst(at, count, color);
     this.splinter(at, point, field, kind);
+  }
+
+  /** Glitzer vom Armband, nur bei einem guten Treffer. */
+  glitter(point: PointMm): void {
+    if (this.options.reducedMotion) return;
+    const few = resolveQuality(this.options.quality) === 'low';
+    const at = boardToWorld(point, this.position);
+    for (const colour of ['#ffffff', '#ff7ac3', '#ffd257']) this.particles.burst(at, few ? 2 : 5, colour);
   }
 
   /** Woraus die Scheibe an dieser Stelle ist: Fasern aus Sisal, Funken vom Draht, Splitterglanz vom Kunststoff. */

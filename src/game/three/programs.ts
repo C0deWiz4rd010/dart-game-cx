@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bandMaterials } from '../characters/band';
 import { createFigureMaterials } from '../characters/materials';
 import { haloMaterial } from './RoomGlow';
 import { dartMaterials } from './dartFactory';
@@ -50,6 +51,8 @@ export class Programs {
     dart.flight.map = dot();
     // So sieht ein Dart aus, bis seine Bilder geladen sind.
     const plain = dartMaterials('#ffffff');
+    const band = bandMaterials();
+    this.standIns.add(new THREE.Mesh(triangle({ position: 3, normal: 3, color: 3 }), band.matt));
     const wall = new THREE.MeshBasicMaterial({ map: dot(), toneMapped: false });
     this.standIns.add(
       ...[dart, plain].flatMap(({ body, flight }) => [

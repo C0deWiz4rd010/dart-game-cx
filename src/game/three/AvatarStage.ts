@@ -15,6 +15,8 @@ const FRONT = new Vector3(0.9, 1.5, 2.6);
 export type AvatarViewId = keyof typeof VIEWS;
 
 /** Der eigene Avatar im Editor, drehbar mit Finger oder Maus. */
+const keyOf = ({ id, hand, band }: FigureSpec): string => `${id}|${hand}|${band ?? ''}`;
+
 export class AvatarStage {
   private readonly stage: ModelStage;
   private readonly library = new CharacterLibrary();
@@ -37,10 +39,10 @@ export class AvatarStage {
 
   /** Farben gelten sofort. Andere Bausteine erscheinen, sobald sie geladen sind, bis dahin bleibt der alte Stand stehen. */
   async show(spec: FigureSpec): Promise<void> {
-    const key = `${spec.id}|${spec.hand}`;
+    const key = keyOf(spec);
     this.wanted = key;
     const { view } = this;
-    if (view && `${view.spec.id}|${view.spec.hand}` === key) return view.setColours(spec.palette);
+    if (view && keyOf(view.spec) === key) return view.setColours(spec.palette);
     const next = await this.library.create(spec);
     if (this.closed || this.wanted !== key) return next.dispose();
     this.view?.dispose();

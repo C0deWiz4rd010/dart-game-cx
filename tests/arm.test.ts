@@ -64,7 +64,7 @@ describe('Eigener Arm', () => {
     for (const hand of ['right', 'left'] as const) {
       arm.setLayout(w, h, scale, hand);
       for (const style of [null, ...STYLE_IDS]) {
-      arm.setManner(style, true);
+      arm.setManner({ style, lively: true });
       ready();
       for (const id of FIELDS) {
         const ndc = boardToWorld(aimPoint(id), new THREE.Vector3()).project(camera);
@@ -88,7 +88,7 @@ describe('Eigener Arm', () => {
       }
       }
     }
-    arm.setManner(null, true);
+    arm.setManner({ style: null, lively: true });
     expect(closest, where).toBeGreaterThan(0.1);
   });
 

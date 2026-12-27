@@ -1,3 +1,4 @@
+import type { BandId } from '../rpg/road';
 import type * as THREE from 'three';
 import type { Handedness } from '../save/schema';
 
@@ -57,6 +58,8 @@ export interface FigureSpec {
   features: FaceFeatures;
   /** Nur beim Avatar: Er entsteht aus einzelnen Dateien statt aus einer mit seiner Kennung. */
   parts?: AvatarParts;
+  /** Armband an der Wurfhand. */
+  band?: BandId;
 }
 
 export interface PlayOptions {

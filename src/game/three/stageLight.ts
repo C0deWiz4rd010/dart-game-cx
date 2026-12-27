@@ -37,6 +37,11 @@ export class StageLight {
     this.warmMs = WARM_MS;
   }
 
+  /** Licht aus, ohne Übergang. Nur zusammen mit einem Schnitt der Kamera. */
+  blackout(): void {
+    this.level = this.tension = 1;
+  }
+
   reset(): void {
     this.tension = this.level = this.warmMs = this.pulse = 0;
   }

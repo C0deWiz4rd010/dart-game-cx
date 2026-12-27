@@ -4239,3 +4239,233 @@
 .options--styles strong { display: flex; align-items: center; gap: 0.4rem; }
 .options--styles .icon { flex: none; width: 24px; height: 24px; }
 .profile__style { margin: 0.5rem 0; }
+
+/* Weg durch die Stufen, Anlegen und Aufstieg */
+.reward {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fbefd3, #e0c48c);
+  box-shadow: 0 2px 5px rgba(20, 8, 0, 0.6), inset 0 0 0 2px #b98d52;
+  color: #42250e;
+}
+
+.reward .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.reward--talent {
+  background: radial-gradient(circle at 35% 30%, #ffe08c, #d99a24);
+}
+
+.reward--style {
+  background: radial-gradient(circle at 35% 30%, #e4584a, #96231c);
+  color: #fff3dc;
+}
+
+.reward--glow {
+  background: radial-gradient(circle, #fff 8%, var(--glow) 42%, #14251d 78%);
+}
+
+.reward[data-glow='regenbogen'],
+.glowdot[data-glow='regenbogen'] {
+  background: conic-gradient(#ff7ac3, #ff7a2e, #ffd257, #54ffc2, #8fd6ff, #b18cff, #ff7ac3);
+}
+
+.way {
+  min-width: 0;
+}
+
+.road {
+  position: relative;
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0.6rem 0.4rem 0.7rem;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--wood);
+  box-shadow: inset 0 0 0 2px rgba(30, 14, 4, 0.5), inset 0 3px 12px rgba(20, 8, 0, 0.55);
+  list-style: none;
+  overscroll-behavior-x: contain;
+}
+
+.road li {
+  position: relative;
+  display: grid;
+  flex: 0 0 96px;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0 0.2rem;
+  color: #ffe6bd;
+  line-height: 1.12;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(20, 8, 0, 0.9);
+}
+
+/* Die Leiste zwischen den Schildern: Messing, soweit man gekommen ist. */
+.road li::before {
+  position: absolute;
+  top: calc(1.35rem + 26px);
+  right: 50%;
+  width: 96px;
+  height: 5px;
+  background: rgba(24, 10, 2, 0.65);
+  content: '';
+}
+
+.road li:first-child::before {
+  display: none;
+}
+
+.road .is-done::before {
+  background: linear-gradient(#ffd98a, #b57a22);
+}
+
+.road li .reward {
+  z-index: 1;
+}
+
+.road li b {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.road li strong {
+  font-size: 0.8rem;
+}
+
+.road li small {
+  font-size: 0.7rem;
+  opacity: 0.9;
+}
+
+.road li:not(.is-done) .reward {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+.road .is-next .reward {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+  filter: none;
+}
+
+.wear {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.wear h3,
+.wear .note {
+  margin: 0;
+}
+
+.bandpic {
+  width: 44px;
+  height: auto;
+}
+
+.reward .bandpic {
+  width: 38px;
+}
+
+.wear .chips span:has(.bandpic) {
+  padding: 0.15rem 0.8rem 0.15rem 0.35rem;
+}
+
+.wear .chips span:has(.glowdot),
+.wear .chips span:has(.bandpic) {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.glowdot {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 6px var(--glow);
+  vertical-align: -0.08em;
+}
+
+.ceremony--level .ceremony__stage {
+  display: grid;
+  place-items: center;
+}
+
+.mirror {
+  position: relative;
+  height: 88%;
+  aspect-ratio: 0.84;
+  overflow: hidden;
+  border: 9px solid #a8641f;
+  border-radius: 50% / 44%;
+  background: radial-gradient(circle at 35% 25%, #6d8a80, #1c3a30 70%);
+  box-shadow: 0 0 0 3px #f0bb55, 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 26px rgba(0, 0, 0, 0.6);
+}
+
+.mirror::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 38% 46%, transparent 54%);
+  content: '';
+  pointer-events: none;
+}
+
+.mirror canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.rise__rewards,
+.rise__stats {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rise__rewards {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.rise__rewards li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.rise__rewards strong,
+.rise__rewards small {
+  display: block;
+}
+
+.ceremony--level h3 {
+  margin: 0.8rem 0 0;
+  text-align: left;
+}
+
+.rise__stats li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem 1.4rem 2.6rem;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.rise__stats li > :not(:first-child) {
+  text-align: right;
+}
+
+.rise__stats .is-better b {
+  color: var(--brass);
+}

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { Wrist } from './band';
+import { GLOW_COLOUR, type BandId, type GlowId, type SignId } from '../rpg/road';
 import type { StyleId } from '../rpg/style';
 import type { Handedness } from '../save/schema';
 import { haloMaterial, soft } from '../three/RoomGlow';
 import type { DartView } from '../three/dartFactory';
 import { GRIP_Z } from '../three/dartShape';
 import type { RoomLight } from '../three/room';
-import { ARM_RELEASE_MS, PICK_MS, MANNERS, PLAIN_MANNER, armPose, gestureDone, holdsDart, type ArmGesture, type ArmManner, type ArmPose, type ArmState } from './armPose';
+import { ARM_RELEASE_MS, PICK_MS, MANNERS, PLAIN_MANNER, SIGN_POSE, armPose, gestureDone, holdsDart, type ArmGesture, type ArmManner, type ArmPose, type ArmState } from './armPose';
 import grips from './grips.json';
 import type { FigureMaterials } from './materials';
 import type { FigureSpec } from './types';
@@ -37,6 +39,20 @@ export interface ReleasePose {
 
 const GLOW_MS = 180;
 const BREATH_MS = 3800;
+const UP = new THREE.Vector3(0, 1, 0);
+/** Mit dem Handrücken zum Werfer sieht man jeden Finger. */
+const SIGN_YAW = -1.2;
+const BRASS = '#ffdb8f';
+/** Welche Finger ein Handzeichen ausstreckt. */
+const SIGNS: Record<SignId, RegExp> = { daumen: /^thumb/, victory: /^(index|middle)/, eins: /^index/, rock: /^(index|pinky)/ };
+
+export interface ArmLook {
+  style: StyleId | null;
+  lively: boolean;
+  sign?: SignId;
+  glow?: GlowId;
+  band?: BandId;
+}
 
 /**
  * Eigener Arm mit eigener Kamera. So bleibt die Hand beim Heranzoomen gleich groß.
@@ -63,6 +79,12 @@ export class FirstPersonArm {
   /** Lichtfleck am Dart. Entsteht erst, wenn er zum ersten Mal gebraucht wird. */
   private glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   private manner: ArmManner = PLAIN_MANNER;
+  /** Finger, die beim Jubeln ausgestreckt bleiben. */
+  private raised: RegExp | null = null;
+  private glowId: GlowId | null = null;
+  private readonly wrist: Wrist;
+  private band: BandId | null = null;
+  private shirt: string | undefined;
   /** Atem und lockere Finger, aus bei „Weniger Bewegung“. */
   private lively = true;
   private breathMs = 0;
@@ -72,6 +94,7 @@ export class FirstPersonArm {
   private power = 0;
 
   constructor(private readonly parts: ArmParts) {
+    this.wrist = new Wrist(parts.root);
     this.scene.add(this.mirror);
     this.mirror.add(parts.root);
     this.key.position.set(0.5, 1.4, 0.6);
@@ -117,6 +140,8 @@ export class FirstPersonArm {
 
   setColours(palette: FigureSpec['palette']): void {
     this.parts.materials.setColours(palette);
+    this.shirt = palette.shirt;
+    void this.wrist.wear(this.band, this.shirt);
   }
 
   /** Nimmt einen Dart auf. Der bisherige geht zurück. */
@@ -138,21 +163,32 @@ export class FirstPersonArm {
 
   setGlow(on: boolean): void {
     this.glowOn = on;
-    if (!on || this.glow) return;
+    if (!on || this.glow) return void this.tint();
     const geometry = new THREE.PlaneGeometry(0.15, 0.15);
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([1, 0.72, 0.28]).flat(), 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([1, 1, 1]).flat(), 3));
     this.glow = new THREE.Mesh(geometry, haloMaterial(soft()));
     this.scene.add(this.glow);
+    this.tint();
+  }
+
+  private tint(): void {
+    this.glow?.material.color.set(this.glowId ? GLOW_COLOUR[this.glowId] : BRASS);
   }
 
   get hasDart(): boolean {
     return this.dart !== null;
   }
 
-  /** Haltung nach dem Spielstil. */
-  setManner(style: StyleId | null, lively: boolean): void {
-    this.manner = style ? MANNERS[style] : PLAIN_MANNER;
+  /** Haltung nach dem Spielstil, dazu Handzeichen und Leuchtfarbe. */
+  setManner({ style, lively, sign, glow, band }: ArmLook): void {
+    this.band = band ?? null;
+    void this.wrist.wear(this.band, this.shirt);
+    const manner = style ? MANNERS[style] : PLAIN_MANNER;
+    this.manner = sign ? { ...manner, cheer: { ...SIGN_POSE, yaw: sign === 'daumen' ? 0 : SIGN_YAW } } : manner;
     this.lively = lively;
+    this.raised = sign ? SIGNS[sign] : null;
+    this.glowId = glow ?? null;
+    this.tint();
   }
 
   /** Zielpunkt in Bildkoordinaten −1..1, `draw` 0..1 = wie weit ausgeholt ist, `shake` 0..1 = wie stark die Hand schwankt. */
@@ -220,6 +256,7 @@ export class FirstPersonArm {
   }
 
   dispose(): void {
+    this.wrist.dispose();
     this.hide();
     this.glow?.geometry.dispose();
     this.glow?.material.dispose();
@@ -266,6 +303,7 @@ export class FirstPersonArm {
     const pose = this.livePose();
     const { grip, turn } = this.dartFrame(pose);
     const hand = turn.multiply(this.socketTurn);
+    if (pose.yaw) hand.premultiply(new THREE.Quaternion().setFromAxisAngle(UP, pose.yaw));
     const wrist = grip.sub(this.socketOffset.clone().applyQuaternion(hand));
 
     // Reicht der Arm nicht bis zur Hand, kommt die Schulter mit. Sie ist nie im Bild.
@@ -299,7 +337,8 @@ export class FirstPersonArm {
       if (!q) continue;
       for (const grip_ of ['pinch', 'open', 'fist'] as const) {
         const share = pose[grip_];
-        if (share > 0) q.slerp(GRIPS[grip_].get(name) as THREE.Quaternion, share);
+        const wanted = grip_ === 'fist' && this.state.kind === 'cheer' && this.raised?.test(name) ? 'open' : grip_;
+        if (share > 0) q.slerp(GRIPS[wanted].get(name) as THREE.Quaternion, share);
       }
     }
   }

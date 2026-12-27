@@ -2,6 +2,7 @@
 // Aufruf: node tools/blender/build.mjs board dart [--preview] [--sets=stammgast,blitzpost]
 // orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
 // edart: der Automat mit der Lochscheibe
+// baender: sechs Armbänder fürs Handgelenk
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar
 import { spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
@@ -79,7 +80,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
   }));
   // Schon gepackte Dateien bleiben unberührt.
-  for (const folder of ['board', 'orden', 'room', 'uebung']) {
+  for (const folder of ['baender', 'board', 'orden', 'room', 'uebung']) {
     const at = join(ROOT, 'public/assets', folder);
     for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
   }

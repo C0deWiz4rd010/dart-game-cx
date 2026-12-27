@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AnimationController } from './AnimationController';
+import { Wrist } from './band';
 import { FaceController } from './FaceController';
 import type { FigureMaterials } from './materials';
 import type { CharacterView, ClipId, Expression, FigureSpec, PlayOptions } from './types';
@@ -31,6 +32,7 @@ export class CharacterActor implements CharacterView {
   readonly isFallback: boolean;
   private readonly controller: AnimationController;
   private readonly face: FaceController;
+  private readonly wrist: Wrist;
   private readonly bones: Record<'chest' | 'neck' | 'head' | 'upperArm_R' | 'upperArm_L', THREE.Object3D>;
   private readonly base = new Map<THREE.Object3D, THREE.Quaternion>();
   private readonly target = new THREE.Vector3();
@@ -52,6 +54,8 @@ export class CharacterActor implements CharacterView {
     this.dartSocket = bone('socket_dart_R');
     this.controller = new AnimationController(parts.root, parts.clips);
     this.face = new FaceController(parts.root, parts.materials.cell);
+    this.wrist = new Wrist(parts.root);
+    void this.wrist.wear(spec.band ?? null, spec.palette.shirt);
     this.play('idle', { fadeMs: 0 });
     this.update(0);
   }
@@ -98,6 +102,7 @@ export class CharacterActor implements CharacterView {
 
   dispose(): void {
     this.controller.dispose();
+    this.wrist.dispose();
     this.root.removeFromParent();
     this.parts.materials.dispose();
     this.parts.release();
