@@ -3106,6 +3106,123 @@
   fill: rgba(255, 212, 94, 0.75);
 }
 
+/* Chronik */
+.weeks { cursor: pointer; touch-action: manipulation; }
+
+.weeks__mark {
+  stroke: var(--line);
+  stroke-dasharray: 2 3;
+}
+
+.weeks__sign {
+  fill: var(--brass);
+  font-size: 11px;
+}
+
+.weeks__text {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+}
+
+.trend:has(.weeks__slider:focus-visible) {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.weeks__marks,
+.book {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weeks__marks b { color: var(--brass); }
+
+.weeks__marks small {
+  float: right;
+  color: var(--muted);
+}
+
+.form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.form span {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  font: 700 1.1rem var(--font-display);
+}
+
+.form__won {
+  background: linear-gradient(#ffd27a, #d8942c);
+  color: #2b1808;
+}
+
+.form__lost {
+  border: 2px solid var(--muted);
+  color: var(--muted);
+}
+
+.book__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem 0.45rem 0.5rem;
+  border-left: 4px solid #7d5a3a;
+  border-radius: 8px;
+  background: linear-gradient(#f7edd3, #e9d9b3);
+  color: #37220f;
+}
+
+.book__item--won { border-left-color: #2f7d4f; }
+
+.book__item .face {
+  width: 44px;
+  height: 44px;
+  margin: 3px;
+  color: #fff;
+}
+
+.book__item strong,
+.book__item small { display: block; }
+
+.book__item small {
+  color: #5f4227;
+  font-size: 0.82rem;
+}
+
+.book__end {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+}
+
+.book__end b { font: 700 1.25rem var(--font-display); }
+
+.stamp {
+  padding: 0 0.35rem;
+  border: 2px solid currentcolor;
+  border-radius: 4px;
+  color: #a3261f;
+  font: 700 0.8rem var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.stamp--cup,
+.stamp--league { color: #8a5a00; }
+
 /* Trefferkarte */
 .map__board {
   display: block;

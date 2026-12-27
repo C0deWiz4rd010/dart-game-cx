@@ -17,6 +17,7 @@ import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
+import { chronicleOf, withTally } from './chronicle';
 import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
 import { addStats, type Recorder } from './stats';
 
@@ -275,6 +276,7 @@ export const bookRecord = (save: SaveV2, rec: Recorder): Booking => {
     stats: addStats(save.stats, stats),
     setStats: { ...save.setStats, [setId]: merged },
     fields: fieldBook,
+    chronicle: withTally(chronicleOf(save), rec.day, rec.tally),
     rpg: grown,
     tuningLog: [...save.tuningLog, ...legs].slice(-LOG_LENGTH),
     wallet: { ...save.wallet, coins: save.wallet.coins + coins },

@@ -132,7 +132,7 @@ export const careerDe = {
   },
   stats: {
     title: 'Statistik',
-    tabs: { overview: 'Überblick', throws: 'Würfe' },
+    tabs: { overview: 'Überblick', throws: 'Würfe', chronicle: 'Chronik' },
     tile: 'Schnitt, Bestwerte und Orden',
     averageText: 'Punkte im Schnitt mit drei Darts',
     trend: (n: number, start: number) => `Schnitt der letzten ${n} Legs in ${start}. Gefüllt heißt gewonnen.`,

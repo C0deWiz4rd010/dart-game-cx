@@ -2,6 +2,7 @@ import { parseAlbum, type AlbumState } from '../album/state';
 import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
+import { parseChronicle, type Chronicle } from '../career/chronicle';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
 import { parseGrouping, type Grouping } from '../career/grouping';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
@@ -176,6 +177,8 @@ export interface SaveV2 {
   bestThrow?: BestThrow;
   /** Wie eng die eigenen Darts um ihr Ziel liegen, je Monat. */
   grouping?: Grouping;
+  /** Wochen, Matchbuch und Marken. Fehlt in älteren Ständen. */
+  chronicle?: Chronicle;
   /** Treffer je Feld und Doppelquoten, je Scheibe. */
   fields?: FieldBook;
 }
@@ -402,6 +405,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(weekly && { weekly }),
     ...(bestThrow && { bestThrow }),
     ...(grouping && { grouping }),
+    ...(raw.chronicle !== undefined && { chronicle: parseChronicle(raw.chronicle) }),
     ...(raw.fields !== undefined && { fields: parseFieldBook(raw.fields) }),
     ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {

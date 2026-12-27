@@ -14,6 +14,7 @@ import { albumStart } from './album';
 import { errandList } from './errandCard';
 import { ghostList } from './ghostList';
 import { groupCard } from './groupPicture';
+import { chronicleView } from './chronicle';
 import { hitMap } from './hitMap';
 import { createFrame, type FramedScreen } from './frame';
 import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
@@ -120,6 +121,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
         )
       );
       if (tab === 'throws') return [h('div', { class: 'stack' }, tabs, ...groupCard(save.grouping), save.fields?.steel || save.fields?.soft ? hitMap(app) : h('p', { class: 'note' }, t.empty))];
+      if (tab === 'chronicle') return [h('div', { class: 'stack' }, tabs, ...chronicleView(save))];
       return [
         h(
           'div',

@@ -41,6 +41,8 @@ export const ARCADE_RIVALS: readonly RivalSpec[] = [
 /** Der eigene Geist hat keinen Gegner dahinter, er wirft in normalem Tempo. */
 export const tempoOf = (id: string | null): RivalTraits['tempo'] => [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id)?.traits.tempo ?? 'normal';
 
+export const isRival = (id: string): boolean => [...RIVALS, ...ARCADE_RIVALS].some((entry) => entry.id === id);
+
 export const rivalById = (id: string): RivalSpec => {
   const rival = [...RIVALS, ...ARCADE_RIVALS].find((entry) => entry.id === id);
   if (!rival) throw new Error(`Unbekannter Gegner: ${id}`);

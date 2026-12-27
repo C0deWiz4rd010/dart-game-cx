@@ -96,6 +96,10 @@ import { ExtrasKeeper } from './extras/keeper';
 import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
 import { REPLAY, ThrowReplay, replayMs } from './three/ThrowReplay';
+import { withNote } from './career/chronicle';
+import { stampOf } from './career/stamp';
+import { storyCard } from '../ui/hud/storyCard';
+import { startStory, tellStory, type MatchStory } from './flow/matchStory';
 import { fieldsDe } from '../ui/texts/fields.de';
 import { extrasDe } from '../ui/texts/extras.de';
 import { buzz } from './systems/haptics';
@@ -222,6 +226,8 @@ export class GameApp {
   private purse = { coins: 0, xp: 0 };
   /** Eigene Treffer, `null` in einem fortgesetzten Match, dort fehlen die ersten. */
   private ownHits: Hit[] | null = null;
+  /** Verlauf der Reste für den Zettel, `null` ohne X01 oder nach dem Weiterspielen. */
+  private story: MatchStory | null = null;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
@@ -1178,6 +1184,7 @@ export class GameApp {
     if (this.runner.state) void this.scene.prepareDarts(this.dartsIn(this.runner.state));
     this.purse = this.store.gained;
     this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
+    this.story = this.runner.state && startStory(this.runner.state);
     this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
     if (this.runner.state) this.extras.begin(this.runner.state);
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
@@ -1364,6 +1371,29 @@ export class GameApp {
     });
   }
 
+  /** Trägt jedes Match gegen andere ins Matchbuch ein. */
+  private noteMatch({ format, seats, winner, unitsWon, stats }: MatchState): void {
+    const own = seats.findIndex(({ profile }) => profile === 'owner');
+    if (own < 0 || winner === null || seats.length < 2 || isTraining(format.mode)) return;
+    const others = seats.filter((_, i) => i !== own);
+    const [other] = others;
+    const vs = others.length > 1 ? null : (this.career?.opponent.id ?? other.rivalId);
+    const { darts, points } = stats[own];
+    const stamp = stampOf(this.booking, this.story, own, winner === own);
+    this.store.update((save) => {
+      save.chronicle = withNote(save, {
+        day: localDay(),
+        mode: bestKey(format) ?? format.mode,
+        vs,
+        ...(vs === null && { name: others.map(({ name }) => name).join(', ') }),
+        won: winner === own,
+        ...(others.length === 1 && { legs: [unitsWon[own], unitsWon[1 - own]] as [number, number] }),
+        ...(format.mode === 'x01' && darts > 0 && { avg: Math.round((30 * points) / darts) / 10 }),
+        ...(stamp && { stamp })
+      });
+    });
+  }
+
   /** Freie Spiele zählen fürs Album mit. */
   private bookMeeting(seats: readonly SeatConfig[], winner: number | null): void {
     const own = seats.findIndex(({ profile }) => profile === 'owner');
@@ -1495,6 +1525,7 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
+    this.story &&= tellStory(this.story, effect);
     this.arcade?.on(effect, state);
     if (this.arcade && effect.t === 'phase') {
       if (effect.phase === 'intro') this.audio.play('coin');
@@ -1504,7 +1535,7 @@ export class GameApp {
     this.store.batch(() => {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
       safely(() => this.extras.follow(effect, state).forEach((news) => this.announce([], 0, extrasDe.news(news))));
-      if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards, this.adviseAssist]) safely(() => book.call(this, state));
+      if (isResult) for (const book of [this.bookCareer, this.bookDrill, this.recordScore, this.settleAwards, this.noteMatch, this.adviseAssist]) safely(() => book.call(this, state));
     });
     const now = this.clock.nowMs;
     // Beim Vorspulen ist der Zustand schon weiter als der Effekt.
@@ -1858,7 +1889,7 @@ export class GameApp {
   }
 
   /** Lohn, eigene Treffer und freie Punkte. `undefined`, wenn es davon nichts gibt. */
-  private slip({ format }: MatchState): HTMLElement | undefined {
+  private slip({ format, seats }: MatchState): HTMLElement | undefined {
     const { save, purse, booking, featCoins } = this;
     const { gained } = this.store;
     const { xp } = rpgOf(save);
@@ -1871,7 +1902,7 @@ export class GameApp {
     if (coins === 0 && grown === 0 && !hits) return undefined;
     const { match, feats, other } = de.card.sources;
     const won = booking?.coins ?? 0;
-    return createSlip({
+    const slip = createSlip({
       coins,
       sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
       xp: { from: Math.max(0, xp - grown), to: xp },
@@ -1881,6 +1912,9 @@ export class GameApp {
         ...(polish > 0 ? [{ label: rpgDe.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
       ]
     }, prefersReducedMotion(save.settings.reducedMotion));
+    const story = this.story && storyCard(this.story, seats.map(({ name }) => name));
+    if (story) slip.append(story);
+    return slip;
   }
 
   /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */

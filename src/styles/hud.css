@@ -1444,3 +1444,130 @@
 .hud--crew .rank {
   display: none;
 }
+
+/* Matchkurve: ein Streifen Tafel auf dem Zettel */
+.story {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.story__board {
+  padding: 0.3rem 0.35rem 0.4rem;
+  border: 3px solid #7a4a22;
+  border-radius: 8px;
+  background: radial-gradient(120% 90% at 30% 20%, #24352f, #172320);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.story__chart {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.story__lines {
+  animation: story-in 1.1s ease-out;
+}
+
+@keyframes story-in {
+  from { clip-path: inset(-10px 100% -10px 0); }
+  to { clip-path: inset(-10px 0 -10px 0); }
+}
+
+.story__line {
+  fill: none;
+  stroke: #c07e1e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.story__line--1 {
+  stroke: #4690c6;
+  stroke-dasharray: 5 3.4;
+}
+
+.story__grid {
+  stroke: rgba(236, 240, 230, 0.14);
+}
+
+.story__leg {
+  stroke: rgba(236, 240, 230, 0.35);
+  stroke-dasharray: 2 3;
+}
+
+.story__label {
+  fill: #cfd8cf;
+  font-size: 10px;
+}
+
+.story__label--axis { text-anchor: end; }
+
+.story__label--top {
+  fill: #fff;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.story__dot {
+  fill: #c07e1e;
+  stroke: #172320;
+  stroke-width: 1.5;
+}
+
+.story__dot--1 { fill: #4690c6; }
+.story__dot--end { stroke: #fff; }
+
+.story__bust {
+  stroke: #ff8a73;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.story__chance {
+  fill: #172320;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.story__ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+
+.story__board:has(.story__slider:focus-visible) {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.story .story__key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 0.9rem;
+  color: #cfd8cf;
+  font-size: 0.8rem;
+}
+
+.story__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.story__sample {
+  width: 1.3rem;
+  border-top: 3px solid #c07e1e;
+}
+
+.story__sample--1 { border-top: 3px dashed #4690c6; }
+.story__sign--bust { color: #ff8a73; }
+
+.story__text {
+  min-height: 2.6em;
+  padding-top: 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}

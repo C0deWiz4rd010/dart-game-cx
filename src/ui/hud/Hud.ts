@@ -12,6 +12,9 @@ export interface CardAction {
   primary?: boolean;
 }
 
+/** So viele Neuigkeiten stehen offen auf dem Zettel. */
+const LINES_OPEN = 3;
+
 export interface CardContent {
   title: string;
   lines?: string[];
@@ -352,7 +355,15 @@ export class Hud {
       return el;
     };
     add('h2', content.title).id = 'card-title';
-    for (const line of content.lines ?? []) add('p', line);
+    const lines = content.lines ?? [];
+    // Nach dem ersten Match kommt viel auf einmal. Der Zettel soll trotzdem mit Ergebnis und Lohn anfangen.
+    const shown = content.slip && lines.length > LINES_OPEN + 1 ? LINES_OPEN : lines.length;
+    for (const line of lines.slice(0, shown)) add('p', line);
+    if (shown < lines.length) {
+      const rest = add('details');
+      add('summary', de.card.moreNews(lines.length - shown), rest);
+      for (const line of lines.slice(shown)) add('p', line, rest);
+    }
     if (content.picture) parts.push(content.picture);
     if (content.table) {
       const { head: names, rows } = content.table;

@@ -311,6 +311,7 @@ export const de = {
     streak: (n: number) => `${one(n, 'Ziel', 'Ziele')} in Folge`,
     best: 'Neuer Bestwert',
     more: 'Mehr Zahlen',
+    moreNews: (n: number) => `Noch ${n} Neuigkeiten`,
     sources: { match: 'Match', feats: 'Besondere Würfe', other: 'Extra' },
     rows: { legs: 'Legs', average: 'Schnitt', darts: 'Darts', busts: 'Überworfen', numbers: 'Zahlen', points: 'Punkte', closed: 'Geschlossen', solved: 'Geschafft', playoff: 'Stechen, mm' }
   },
