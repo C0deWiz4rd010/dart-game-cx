@@ -330,7 +330,7 @@ export class BoardScene {
     const cheer = reducedMotion ? 0 : this.cheerLevel * Math.min(1, this.cheerMs / 900);
     this.room?.animate(reducedMotion ? 0 : dtMs, cheer);
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
-    this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe'), cheer));
+    this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe')));
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
     if (this.cheerMs <= 0) return;
     this.cheerMs = Math.max(this.cheerMs - dtMs, 0);

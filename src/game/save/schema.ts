@@ -2,6 +2,7 @@ import { parseAlbum, type AlbumState } from '../album/state';
 import { parseUnseen, type Honoured } from '../album/award';
 import { parseCoasters, type CoasterState } from '../album/coasters';
 import { parseHonour, type Honour } from '../album/medals';
+import { parseGrouping, type Grouping } from '../career/grouping';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
 import { parseErrands, type ErrandState } from '../extras/errands';
 import { parseGhosts, type Ghost } from '../extras/ghosts';
@@ -172,6 +173,8 @@ export interface SaveV2 {
   weekly?: WeeklyState;
   /** Wurf des Tages. */
   bestThrow?: BestThrow;
+  /** Wie eng die eigenen Darts um ihr Ziel liegen, je Monat. */
+  grouping?: Grouping;
 }
 
 export const DEFAULT_LOADOUT: DartLoadout = {
@@ -344,6 +347,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const daily = asRecord(raw.daily);
   const weekly = parseWeekly(raw.weekly);
   const bestThrow = parseBestThrow(raw.bestThrow);
+  const grouping = parseGrouping(raw.grouping);
   return {
     version: 2,
     revision: asCount(raw.revision),
@@ -394,6 +398,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
     ...(weekly && { weekly }),
     ...(bestThrow && { bestThrow }),
+    ...(grouping && { grouping }),
     ...(raw.setStats === undefined ? {} : { setStats: asMap(raw.setStats, parseSetStats) }),
     career: {
       tier: asOneOf(career.tier, ['kneipe', 'verein', 'stadt'], 'kneipe'),

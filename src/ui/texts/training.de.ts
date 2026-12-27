@@ -40,6 +40,8 @@ export const trainingDe = {
     tired: 'Du hältst zu lange, da wird jeder Arm müde. Ab zum Marathon.',
     throws: '', lowest: 'Fang da an, wo du am wenigsten geübt hast.'
   } as Record<Advice['why'], string>,
+  idle: 'Zählt bei „Ruhig“ nicht',
+  calmHand: 'Bei deiner Wurfhilfe „Ruhig“ zählt kein Timing. Arm und Timing kannst du dir sparen, solange du so spielst.',
   quickArm: 'Dein Timing sitzt schon besser. Ein schnellerer Pfeil verzeiht den Rest, also ab an die Ballons.',
   done: 'Mehr kann ich dir nicht beibringen. Aber anschauen darfst du mir weiter.',
   at: (places: readonly string[]) => `Vor: ${places.join(', ')}`,

@@ -2,6 +2,7 @@ import { hasMedal, MEDALS } from '../../game/album/medals';
 import { rpgOf } from '../../game/rpg/player';
 import { dailyCoins } from '../../game/career/career';
 import { threeDartAverage } from '../../game/rules/average';
+import type { LegLog } from '../../game/save/schema';
 import { button, facts, h } from '../dom';
 import { medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
@@ -12,8 +13,9 @@ import { medalDe } from '../texts/medals.de';
 import { albumStart } from './album';
 import { errandList } from './errandCard';
 import { ghostList } from './ghostList';
+import { groupCard } from './groupPicture';
 import { createFrame, type FramedScreen } from './frame';
-import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendTop, type TrendPoint } from './statsView';
+import { bestRows, dailyView, lifetimeRows, modeRows, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
 
 const t = careerDe.stats;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -29,7 +31,7 @@ const shape = (tag: string, attrs: Record<string, string | number>, text = ''): 
 };
 
 /** Verlauf des Schnitts. Gewonnene Legs sind gefüllt, verlorene hohl. */
-const chart = (points: TrendPoint[]): HTMLElement => {
+const chart = (points: TrendPoint[], start: number): HTMLElement => {
   const top = trendTop(points);
   const x = (i: number): number => PAD.left + (i * (W - PAD.left - PAD.right)) / Math.max(points.length - 1, 1);
   const y = (value: number): number => H - PAD.bottom - (value / top) * (H - PAD.top - PAD.bottom);
@@ -43,7 +45,26 @@ const chart = (points: TrendPoint[]): HTMLElement => {
     dot.append(shape('title', {}, `${de.number(average)}, ${won ? t.won : t.lost}`));
     svg.append(dot);
   });
-  return h('figure', { class: 'trend' }, svg, h('figcaption', { class: 'note' }, t.trend(points.length)));
+  return h('figure', { class: 'trend' }, svg, h('figcaption', { class: 'note' }, t.trend(points.length, start)));
+};
+
+/** Kurve je Startzahl. Zur Wahl stehen nur Formate mit mindestens zwei Legs. */
+const trend = (log: readonly LegLog[]): HTMLElement | null => {
+  const starts = trendStarts(log);
+  if (starts.length === 0) return null;
+  const box = h('div', {}, chart(trendOf(log, starts[0]), starts[0]));
+  if (starts.length === 1) return box;
+  return h(
+    'div',
+    { class: 'stack' },
+    h(
+      'fieldset',
+      { class: 'tabs' },
+      h('legend', { class: 'sr-only' }, t.trendOf),
+      ...starts.map((start, i) => h('label', {}, h('input', { type: 'radio', name: 'trend', value: String(start), checked: i === 0, onchange: () => box.replaceChildren(chart(trendOf(log, start), start)) }), h('span', {}, String(start))))
+    ),
+    box
+  );
 };
 
 /** Das Ziel des Tages mit Fortschritt. Auch auf der Startseite zu sehen. */
@@ -70,7 +91,6 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
     (refresh) => {
       const { save } = app;
       const { stats } = save;
-      const points = trendOf(save.tuningLog);
       // Die jüngsten zuerst
       const medals = MEDALS.filter(({ id }) => hasMedal(save, id)).sort((a, b) => save.achievements[b.id].localeCompare(save.achievements[a.id]));
       const block = (title: string, entries: [string, string][]): (Node | null)[] => (entries.length > 0 ? [h('h2', {}, title), facts(entries)] : []);
@@ -79,7 +99,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
           ? [h('p', { class: 'note' }, t.empty), button(t.start, () => router.go('opponents'), 'primary')]
           : [
               h('p', { class: 'big' }, h('strong', {}, de.number(threeDartAverage([{ points: stats.points, dartsThrown: stats.darts }]))), h('span', {}, t.averageText)),
-              points.length > 1 ? chart(points) : null,
+              trend(save.tuningLog),
               facts(lifetimeRows(save))
             ];
       return [
@@ -89,6 +109,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen =>
           dailyCard(app),
           errandList(app, refresh),
           ...numbers,
+          ...groupCard(save.grouping),
           ...block(t.bests, bestRows(save)),
           ghostList(app),
           ...block(t.modes, modeRows(save)),

@@ -4,6 +4,7 @@ import { gearFor, validPolish, withGear } from '../../game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, PART_SHIFT, partById, partKey, type PartKind, type Parts } from '../../game/rpg/parts';
 import { FINISH_LEVEL, MASTER_LEVEL, MAX_POLISH_PER_STAT, TRAIT_LEVEL, polishPoints, setLevel } from '../../game/rpg/setLevel';
 import { FINISH_IDS, STAT_IDS, TRAIT_IDS, type SetGear } from '../../game/rpg/state';
+import { idleStats } from '../../game/throw/dartEffects';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -117,13 +118,14 @@ export const polishTab = (bench: Bench): (Node | null)[] => {
   };
   const rows = STAT_IDS.map((id) => {
     const count = polish.filter((entry) => entry === id).length;
+    const idle = idleStats(app.save.owner.assist).includes(id);
     const name = rpgDe.stats[id];
     const step = (label: string, text: string, on: boolean, run: () => void): HTMLElement => h('button', { type: 'button', class: 'step-button', 'aria-label': text, disabled: !on, onclick: run }, label);
     const at = polish.lastIndexOf(id);
     return h(
       'li',
-      {},
-      h('span', {}, name),
+      { class: idle ? 'is-idle' : undefined },
+      h('span', {}, name, idle && h('small', {}, rpgDe.lens.idle)),
       step('−', t.less(name), count > 0, () => put({ polish: polish.filter((_, i) => i !== at) })),
       h('strong', {}, count > 0 ? `+${count}` : '0'),
       step('+', t.more(name), free > 0 && count < MAX_POLISH_PER_STAT, () => put({ polish: [...polish, id] }))

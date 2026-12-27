@@ -46,6 +46,11 @@ export class BigThrow {
     this.isMine = false;
   }
 
+  /** Beim Fortsetzen: Was schon zu sehen war, kommt nicht noch einmal. */
+  hold(): void {
+    this.shown = PER_MATCH;
+  }
+
   /** Liefert, wie lange die Wiederholung dauert, 0 ohne eine. `then` läuft danach, außer jemand überspringt sie. */
   show(state: MatchState, then?: () => void): number {
     const kind = bigKind(state);

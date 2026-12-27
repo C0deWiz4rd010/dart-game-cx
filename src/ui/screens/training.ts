@@ -1,8 +1,9 @@
 import { drillFormat, humanSeat } from '../../game/flow/matchSetup';
-import { DRILLS, advise } from '../../game/rpg/drills';
+import { DRILLS, advise, idleSkills } from '../../game/rpg/drills';
 import { MAX_SKILL, fullDrillsLeft, rpgOf, skillLevel, skillProgress } from '../../game/rpg/player';
 import { SKILL_IDS, type RpgState, type SkillId } from '../../game/rpg/state';
 import { localDay } from '../../game/systems/day';
+import type { AssistId } from '../../game/throw/assist';
 import { button, h } from '../dom';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
@@ -19,8 +20,8 @@ const PICTURES: Record<SkillId, PictureId> = { auge: 'dose', ruhe: 'wasserglas',
 export const starRow = (n: number): HTMLElement => h('span', { class: 'stars', role: 'img', 'aria-label': t.stars(n) }, ...Array.from({ length: 3 }, (_, i) => h('i', { class: i < n ? 'is-on' : undefined }, '★')));
 
 /** Lottes Rat in ihren Worten. */
-export const adviceText = (rpg: RpgState): string => {
-  const advice = advise(rpg);
+export const adviceText = (rpg: RpgState, assist: AssistId): string => {
+  const advice = advise(rpg, assist);
   if (!advice) return t.done;
   return advice.why === 'timing' && advice.id === 'arm' ? t.quickArm : t.says[advice.why];
 };
@@ -39,7 +40,9 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
 
   return createFrame(router, 'training', t.title, (refresh) => {
     const rpg = rpgOf(app.save);
-    const advice = advise(rpg);
+    const { assist } = app.save.owner;
+    const advice = advise(rpg, assist);
+    const idle = idleSkills(assist);
     let picked: SkillId = shown ?? advice?.id ?? 'auge';
     const left = fullDrillsLeft(rpg, localDay());
     const box = h('div', { class: 'league__about', 'aria-live': 'polite' });
@@ -53,18 +56,18 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
     const row = (id: SkillId): HTMLElement =>
       h(
         'label',
-        { class: 'league__item' },
+        { class: idle.includes(id) ? 'league__item league__item--idle' : 'league__item' },
         h('input', { type: 'radio', name: 'drill', value: id, checked: id === picked, onchange: () => { shown = picked = id; fill(); } }),
         h(
           'span',
           { class: 'league__card' },
           picture(PICTURES[id]),
-          h('span', {}, h('strong', {}, t.drills[id].name), h('small', {}, `${rpgDe.skills[id][0]} ${skillLevel(rpg, id)}${advice?.id === id ? ` · ${t.advice}` : ''}`)),
+          h('span', {}, h('strong', {}, t.drills[id].name), h('small', {}, `${rpgDe.skills[id][0]} ${skillLevel(rpg, id)}${advice?.id === id ? ` · ${t.advice}` : idle.includes(id) ? ` · ${t.idle}` : ''}`)),
           starRow(rpg.stars[id])
         )
       );
     const list = h('fieldset', { class: 'league' }, h('legend', { class: 'sr-only' }, t.title), ...SKILL_IDS.map(row));
     fill();
-    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, adviceText(rpg))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, start];
+    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, idle.length > 0 && advice?.why === 'lowest' ? t.calmHand : adviceText(rpg, assist))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, start];
   }, { onEnter: () => app.preview('lotte', undefined, 'soft') });
 };

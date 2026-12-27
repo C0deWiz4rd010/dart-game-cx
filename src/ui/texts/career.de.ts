@@ -1,4 +1,5 @@
 import type { CareerMatch, Unlock } from '../../game/career/career';
+import type { Finding } from '../../game/career/grouping';
 import type { TierId } from '../../game/career/ladder';
 import { avatarDe } from './avatar.de';
 import { barDe } from './bar.de';
@@ -133,7 +134,8 @@ export const careerDe = {
     title: 'Statistik',
     tile: 'Schnitt, Bestwerte und Orden',
     averageText: 'Punkte im Schnitt mit drei Darts',
-    trend: (n: number) => `Schnitt ${n === 1 ? 'des letzten Legs' : `der letzten ${n} Legs`}. Gefüllt heißt gewonnen.`,
+    trend: (n: number, start: number) => `Schnitt der letzten ${n} Legs in ${start}. Gefüllt heißt gewonnen.`,
+    trendOf: 'Schnitt je Leg in',
     trendText: (values: number[]) => `Verlauf des Schnitts, ältestes Leg zuerst: ${values.join(', ')}`,
     won: 'gewonnen',
     lost: 'nicht gewonnen',
@@ -153,5 +155,34 @@ export const careerDe = {
     busts: 'Überworfen',
     bounces: 'Abpraller',
     empty: 'Noch keine Würfe. Spiel ein Leg, dann füllt sich die Seite.'
+  },
+
+  /** Dein Wurfbild auf der Statistikseite. */
+  group: {
+    title: 'Dein Wurfbild',
+    text: (mm: number, n: number) => `Wurfbild aus ${n} Darts: Zwei von drei landen im Umkreis von ${mm} mm.`,
+    size: (mm: number) => `${mm} mm Umkreis`,
+    explain: 'Hier landen zwei von drei Darts, wenn du auf die Mitte zielst.',
+    month: (name: string, n: number) => `${name}, ${n.toLocaleString('de')} Darts`,
+    wait: (n: number) => `Noch ${times(n, 'ein Dart', 'Darts')} im Spiel, dann siehst du hier, wie eng du wirfst.`,
+    says: (finding: Finding): string => {
+      const mm = 'mm' in finding ? Math.round(finding.mm) : 0;
+      switch (finding.key) {
+        case 'low':
+          return `Deine Darts landen im Schnitt ${mm} mm zu tief. Lass einen Tick früher los, dann passt es.`;
+        case 'high':
+          return `Im Schnitt liegst du ${mm} mm zu hoch. Warte beim Loslassen einen Tick länger.`;
+        case 'left':
+          return `Du ziehst ${mm} mm nach links. Ziel etwas weiter rechts.`;
+        case 'right':
+          return `Du ziehst ${mm} mm nach rechts. Ziel etwas weiter links.`;
+        case 'tall':
+          return 'Zur Seite wirfst du sauber, nur die Höhe schwankt. Das liegt am Loslassen, nicht am Zielen.';
+        case 'tighter':
+          return `Letztes Mal waren es noch ${Math.round(finding.was)} mm Umkreis, jetzt nur ${mm}. Das Üben lohnt sich!`;
+        case 'wider':
+          return `Zuletzt lagst du enger beisammen, da waren es ${Math.round(finding.was)} mm. Lass dir beim Zielen mehr Zeit.`;
+      }
+    }
   }
 };

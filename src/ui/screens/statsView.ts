@@ -17,10 +17,19 @@ export interface TrendPoint {
   won: boolean;
 }
 
-/** Schnitt der letzten Legs, ältestes zuerst. */
-export const trendOf = (log: readonly LegLog[]): TrendPoint[] =>
+/** Startzahl aus `x01:501:double`. Andere Einträge haben keine. */
+const startOf = ({ mode }: LegLog): number => Number(mode.split(':')[1]) || 0;
+
+/** Startzahlen mit genug Legs für eine Kurve, die zuletzt gespielte zuerst. */
+export const trendStarts = (log: readonly LegLog[]): number[] => {
+  const legs = log.filter(({ darts }) => darts > 0).map(startOf).reverse();
+  return [...new Set(legs)].filter((start) => start > 0 && legs.filter((other) => other === start).length > 1);
+};
+
+/** Schnitt der letzten Legs mit dieser Startzahl, ältestes zuerst. Kurze Legs haben einen anderen Schnitt als lange. */
+export const trendOf = (log: readonly LegLog[], start: number): TrendPoint[] =>
   log
-    .filter(({ darts }) => darts > 0)
+    .filter((leg) => leg.darts > 0 && startOf(leg) === start)
     .slice(-LEGS_SHOWN)
     .map(({ points, darts, won }) => ({ average: threeDartAverage([{ points, dartsThrown: darts }]), won }));
 

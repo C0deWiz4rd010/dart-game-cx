@@ -11,7 +11,7 @@ import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Tweak } from './rpg/gear';
 import { freePoints, hasTalent, playerLevel, practise, rpgOf } from './rpg/player';
 import { pubGuests } from './career/calls';
-import { hitPicture } from '../ui/hitPicture';
+import { hitPicture, type Hit } from '../ui/hitPicture';
 import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
@@ -67,6 +67,7 @@ import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId } from './bar/sites';
 import { FIGURES, type FigureId } from './characters/figures';
+import { offTarget, withOffset } from './career/grouping';
 import { emptied, isDue, record, startRecorder, type Recorder, type RecorderSetup } from './career/stats';
 import { dartSetById, type DartSet } from './darts/catalogue';
 import { GameClock } from './flow/GameClock';
@@ -218,7 +219,7 @@ export class GameApp {
   /** Verdienst dieses Tabs beim Betreten des Matches. Was danach dazukam, steht auf dem Zettel. */
   private purse = { coins: 0, xp: 0 };
   /** Eigene Treffer, `null` in einem fortgesetzten Match, dort fehlen die ersten. */
-  private ownHits: PointMm[] | null = null;
+  private ownHits: Hit[] | null = null;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
   private news: string[] = [];
   private feats: string[] = [];
@@ -972,8 +973,11 @@ export class GameApp {
     if (!found) return;
     const state = { ...found, seats: seatsToday(this.save, found) };
     this.open(state.format, state.seats, (runner) => {
+      this.bigThrow.hold();
       runner.restore({ ...state, paused: false, holding: false });
+      this.bigThrow.reset();
       this.showStuck();
+      if (['aiming', 'flight', 'landed', 'botAiming'].includes(state.phase)) this.scene.stage.tension = tensionOf(state);
     }, matchOf(this.save, state.matchId), state.seat);
     // Verlassen, während ein Dart flog: Er fliegt noch einmal, gewertet wird er wie geworfen.
     if (state.phase === 'flight' && state.pending) this.launch(state.throwId, state.pending, state.seats[state.seat].kind === 'bot');
@@ -1410,7 +1414,13 @@ export class GameApp {
     this.store.update((save) => {
       const rpg = rpgOf(save);
       save.rpg = { ...rpg, faults: withFault(rpg.faults, breakdown, { finishing: finishing && verdict.kind !== 'checkout', tired: heldMs(settled) > tiredMs }) };
+      save.grouping = withOffset(save.grouping, offTarget(breakdown), localDay());
     });
+  }
+
+  private noteHit({ settled, breakdown }: SettledThrow): void {
+    const off = breakdown && offTarget(breakdown);
+    this.ownHits?.push({ ...settled.point, ...(off && { offMm: Math.hypot(off.x, off.y) }) });
   }
 
   private soundDrill({ format, mode }: MatchState): void {
@@ -1444,6 +1454,7 @@ export class GameApp {
   private skip(): void {
     // Eine Wiederholung mitten im Match endet mit ihrer Aufnahme, die vom Knopf auf der Karte führt zurück zur Karte.
     if (this.replay.isOn && !this.bigThrow.isOn) return this.replay.finish();
+    const cut = this.bigThrow.isOn;
     this.bigThrow.stop();
     const { match } = this;
     this.castCall += 1;
@@ -1451,6 +1462,7 @@ export class GameApp {
     // Das Schlussbild führt sofort zur Karte, ein eigener großer Moment zur nächsten Aufnahme.
     if (match?.phase === 'result') {
       this.pace(null);
+      if (cut) this.poseResult(match);
       return void this.showResult(match);
     }
     if (match && ['visitEnd', 'unitEnd'].includes(match.phase) && match.seats[match.seat].kind === 'human') return void this.next();
@@ -1496,7 +1508,7 @@ export class GameApp {
         this.launch(effect.throwId, effect.settled, effect.bot);
         break;
       case 'dartScored':
-        if (state.seats[effect.seat].profile === 'owner') this.ownHits?.push(effect.settled.settled.point);
+        if (state.seats[effect.seat].profile === 'owner') this.noteHit(effect.settled);
         if (effect.settled.breakdown) note = noteFor(effect.settled.breakdown);
         this.store.batch(() => {
           this.keepTiming();
@@ -1649,6 +1661,12 @@ export class GameApp {
     }
   }
 
+  /** Jubel und Trauer ohne Kamerafahrt, hinter der Ergebniskarte. */
+  private poseResult(state: MatchState): void {
+    const { winner } = state;
+    if (winner !== null) this.show.finale(whoOf(state, winner), this.winClipOf(state, winner), true);
+  }
+
   private winClipOf({ seats }: MatchState, seat: number): ClipId {
     const { rivalId, profile } = seats[seat];
     return winClip(rivalId ?? this.save[profile ?? 'owner'].gesture);
@@ -1777,7 +1795,7 @@ export class GameApp {
         ...this.news,
         ...(hint ? [hint] : [])
       ],
-      ...(tried && { picture: hitPicture(tried.hits, format.board) }),
+      ...(tried && { picture: hitPicture(this.ownHits ?? tried.hits, format.board) }),
       ...(drill && { picture: starRow(stars) }),
       ...(!tried && { slip: this.slip(state) }),
       table: {
@@ -1891,7 +1909,7 @@ export class GameApp {
           hud.setMessage(null);
           this.scene.placeStuck(stuck, this.dartOf(seats[this.match.seat].kind === 'bot'));
           if (winner === null) this.scene.setShot({ kind: 'board' });
-          else this.show.together(seats[winner].profile === 'owner' ? 'self' : 'rival');
+          else if (this.match) this.poseResult(this.match);
           back();
           this.honour();
         } });

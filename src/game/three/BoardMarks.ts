@@ -112,8 +112,9 @@ export class BoardMarks {
     this.holes.mesh.visible = true;
   }
 
-  /** Eine frische Scheibe. */
+  /** Eine frische Scheibe. Stecken noch Darts, kommt ihr Schatten im nächsten Bild zurück. */
   smooth(): void {
+    this.shade([]);
     this.holes.clear();
     this.next = 0;
   }

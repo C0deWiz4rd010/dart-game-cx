@@ -5,7 +5,7 @@ const MANY = 'Punkte|Münzen|Darts|Pfeile|Pfeilen|Würfe|Siege|Siegen|Legs|Runde
 const WRONG = new RegExp(`(^|[^0-9.,:])1 (${MANY})( |$|[.,:!?])`);
 
 /** Hier ist die Zahl immer größer als eins. */
-const NEVER_ONE = /goOnText|stageNote|runner\.spoken|slate|stats\.best|cup\.legs|cup\.prize|daily\.reached|league\.de|award\.many/;
+const NEVER_ONE = /goOnText|stageNote|runner\.spoken|slate|stats\.best|cup\.legs|cup\.prize|daily\.reached|league\.de|award\.many|stats\.trend|careerDe\.group/;
 
 /** Ruft jede Textfunktion mit lauter Einsen auf. Funktionen, die etwas anderes erwarten, werfen oder bleiben ohne Zahl. */
 const findWrong = (value: unknown, path: string, found: string[]): void => {

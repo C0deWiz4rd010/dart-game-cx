@@ -1,3 +1,4 @@
+import { ASSISTS, type AssistId } from '../throw/assist';
 import { causesOf, type ThrowBreakdown } from '../throw/resolveThrow';
 import { MAX_SKILL, skillLevel } from './player';
 import { SKILL_IDS, type Faults, type RpgState, type SkillId } from './state';
@@ -49,20 +50,23 @@ const USUAL_MM = { spread: 5, sway: 10, timing: 9 };
 /** Grund für Lottes Rat, zum Nachschlagen im Text. */
 export type Advice = { id: SkillId; why: keyof Faults | 'lowest' };
 
-const open = (rpg: RpgState, id: SkillId): boolean => skillLevel(rpg, id) < MAX_SKILL;
+/** Übungen, die bei dieser Wurfhilfe nichts bringen. */
+export const idleSkills = (assist: AssistId): SkillId[] => (ASSISTS[assist].timing === 0 ? ['arm', 'timing'] : []);
 
 /** Die Übung, die gerade am meisten bringt. Ohne genug Würfe die am wenigsten geübte. `null`, wenn alles ausgereizt ist. */
-export const advise = (rpg: RpgState): Advice | null => {
-  const left = SKILL_IDS.filter((id) => open(rpg, id));
+export const advise = (rpg: RpgState, assist: AssistId = 'normal'): Advice | null => {
+  const idle = idleSkills(assist);
+  const open = (id: SkillId): boolean => skillLevel(rpg, id) < MAX_SKILL && !idle.includes(id);
+  const left = SKILL_IDS.filter(open);
   if (left.length === 0) return null;
   const { faults } = rpg;
   if (faults && faults.throws >= ENOUGH_THROWS) {
     // Vergebene Schlusswürfe gibt es in jedem Leg. Erst wenn sie einen großen Teil ausmachen, sind sie das Problem.
-    if (faults.finish >= faults.throws / 4 && open(rpg, 'nerven')) return { id: 'nerven', why: 'finish' };
-    if (faults.tired >= faults.throws / 4 && open(rpg, 'ausdauer')) return { id: 'ausdauer', why: 'tired' };
+    if (faults.finish >= faults.throws / 4 && open('nerven')) return { id: 'nerven', why: 'finish' };
+    if (faults.tired >= faults.throws / 4 && open('ausdauer')) return { id: 'ausdauer', why: 'tired' };
     // Ein schnellerer Pfeil verzeiht Zeitfehler, deshalb wechseln sich Timing und Arm ab.
-    const quick: SkillId = open(rpg, 'timing') && skillLevel(rpg, 'timing') <= skillLevel(rpg, 'arm') ? 'timing' : 'arm';
-    const causes = ([['spread', 'auge'], ['sway', 'ruhe'], ['timing', quick]] as const).filter(([, id]) => open(rpg, id));
+    const quick: SkillId = open('timing') && skillLevel(rpg, 'timing') <= skillLevel(rpg, 'arm') ? 'timing' : 'arm';
+    const causes = ([['spread', 'auge'], ['sway', 'ruhe'], ['timing', quick]] as const).filter(([, id]) => open(id));
     if (causes.length > 0) {
       const [why, id] = causes.reduce((best, now) => (faults[now[0]] / USUAL_MM[now[0]] > faults[best[0]] / USUAL_MM[best[0]] ? now : best));
       return { id, why };

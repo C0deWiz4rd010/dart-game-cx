@@ -3,6 +3,12 @@ import type { PartKind } from '../../game/rpg/parts';
 import type { BranchId, TalentId } from '../../game/rpg/player';
 import type { FinishId, SkillId, StatId, TraitId } from '../../game/rpg/state';
 
+/** „3,4 statt 4,0“, ohne Unterschied nur die eine Zahl. */
+const versus = (now: number, before: number, digits: number): string => {
+  const [a, b] = [now, before].map((n) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+  return a === b ? a : `${a} statt ${b}`;
+};
+
 /** Texte für Stufen, Werkbank, Training und Talente. */
 export const rpgDe = {
   level: (n: number) => `Stufe ${n}`,
@@ -55,7 +61,7 @@ export const rpgDe = {
     strip: 'Alles zurück auf Original',
     tryOn: (name: string) => `${name} ist nur zur Ansicht angebaut.`,
     hits: (n: number) => (n === 1 ? 'Trefferbild mit einem Pfeil' : `Trefferbild mit ${n} Pfeilen`),
-    spread: (mm: number) => `Streuung ${mm} mm`,
+    off: (mm: number) => `Im Schnitt ${mm} mm am Ziel vorbei`,
     back: 'Zur Werkbank',
     finishes: { gold: 'Gold', schwarzchrom: 'Schwarzchrom', anlauf: 'Anlauffarben' } as Record<FinishId, string>,
     none: 'Keine',
@@ -75,6 +81,19 @@ export const rpgDe = {
     masterText: 'Dein Name auf dem Barrel, eine Leuchtspur im Flug und ein eigener Klang.',
     test: 'Probewurf',
     testText: 'Fünf Pfeile mit Trefferbild'
+  },
+
+  /** Was die Werte in Millimetern und Millisekunden bedeuten. */
+  lens: {
+    spread: (now: number, before: number) => `Zwei von drei Darts landen im Umkreis von ${versus(now, before, 1)}\u00a0mm`,
+    explain: 'wenn die Hand ruhig ist und du im richtigen Moment loslässt.',
+    sway: (now: number, before: number) => `Deine Hand schwankt ${versus(now, before, 1)} mm`,
+    window: (now: number, before: number) => `${versus(now, before, 0)} ms daneben sind egal`,
+    slip: (now: number, before: number) => `20 ms zu spät: ${versus(now, before, 1)} mm tiefer`,
+    idle: 'Zählt bei deiner Wurfhilfe „Ruhig“ nicht',
+    stock: 'Gestrichelt: ohne deinen Ausbau',
+    fitted: 'Gestrichelt: so, wie es jetzt gebaut ist',
+    other: (name: string) => `Gestrichelt: ${name} in deiner Hand`
   },
 
   skills: {

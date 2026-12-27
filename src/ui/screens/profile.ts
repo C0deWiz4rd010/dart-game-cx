@@ -1,6 +1,6 @@
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { dartSetById } from '../../game/darts/catalogue';
-import { statSources } from '../../game/rpg/gear';
+import { ownGear, statSources } from '../../game/rpg/gear';
 import { BRANCHES, MAX_SKILL, TALENTS, canLearn, freePoints, hasTalent, learn, playerLevel, rpgOf, skillLevels, type TalentId } from '../../game/rpg/player';
 import { SKILL_IDS } from '../../game/rpg/state';
 import { AvatarStage } from '../../game/three/AvatarStage';
@@ -13,6 +13,7 @@ import { radar } from '../radar';
 import type { Router } from '../router';
 import { trainingDe } from '../texts/training.de';
 import { rpgDe } from '../texts/rpg.de';
+import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 
@@ -66,7 +67,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
           h('div', { class: 'bio' }, h('h2', {}, save.owner.name), levelBar(playerLevel(rpg))),
           h('div', {}, h('h3', {}, t.skills), h('ul', { class: 'skills' }, ...SKILL_IDS.map((id) => h('li', {}, h('span', {}, h('strong', {}, rpgDe.skills[id][0]), h('small', {}, rpgDe.skills[id][1])), pips(levels[id], MAX_SKILL)))), button(trainingDe.title, () => router.go('training'))),
           h('div', {}, h('h3', {}, rpgDe.talents.title), h('p', { class: 'note' }, rpgDe.talents.points(freePoints(rpg))), talents(refresh)),
-          h('div', {}, h('h3', {}, `${t.values}: ${set.name}`), radar({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total }, set.stats)),
+          h('div', {}, h('h3', {}, `${t.values}: ${set.name}`), radar({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total }, set.stats), statLens({ now: ownGear(save).stats, before: set.stats, versus: rpgDe.lens.stock, assist: save.owner.assist })),
           h(
             'button',
             { type: 'button', class: 'tile favourite', onclick: () => router.go('workshop') },

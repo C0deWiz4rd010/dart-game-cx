@@ -18,6 +18,7 @@ import { de } from '../strings.de';
 import { rpgDe } from '../texts/rpg.de';
 import { partsTab, polishTab, type Bench } from './bench';
 import { tip } from './tip';
+import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
@@ -123,6 +124,17 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         const mine = worn();
         return radar(now, totals(statSources(app.save, mine)));
       };
+      /** Verglichen wird mit dem, was gerade am meisten sagt: angebaut, in der Hand oder ab Werk. */
+      const lens = (): HTMLElement => {
+        const mine = worn();
+        const { stats } = shown;
+        const [before, versus] = draft
+          ? [totals(statSources(app.save, shown)), rpgDe.lens.fitted]
+          : shown === mine
+            ? [stats, rpgDe.lens.stock]
+            : [{ ...mine.stats, ...totals(statSources(app.save, mine)) }, rpgDe.lens.other(mine.name)];
+        return statLens({ now: { ...stats, ...totals(statSources(app.save, shown, gear())) }, before: { ...stats, ...before }, versus, assist: app.save.owner.assist });
+      };
       const setTab = (): (Node | null)[] => {
         const mine = worn();
         const take = button(t.take, () => {
@@ -134,7 +146,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         return [
           h('p', { class: 'note' }, shown.story),
           lockBox(router, app, lockId(shown), again),
-          h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), net(), values(shown, mine, statSources(app.save, shown), statSources(app.save, mine))),
+          h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), net(), lens(), values(shown, mine, statSources(app.save, shown), statSources(app.save, mine))),
           h(
             'div',
             {},
@@ -146,8 +158,8 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       };
       const content: Record<Tab, () => (Node | null)[]> = {
         set: setTab,
-        parts: () => [net(), ...partsTab(bench())],
-        polish: () => [net(), ...polishTab(bench())],
+        parts: () => [net(), lens(), ...partsTab(bench())],
+        polish: () => [net(), lens(), ...polishTab(bench())],
         record: () => [h('div', {}, h('h3', {}, t.record.title), statistics(app, shown))]
       };
       const details = (): Node[] => {

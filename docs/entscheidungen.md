@@ -332,3 +332,6 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 5E | Auf Haut ist die helle Gegenlichtkante viel schwächer | Sie zeichnete jeden Lidrand als weißen Ring nach | `characters/materials.ts` | – |
 | 5F | Die Wiederholung von außen läuft höchstens zweimal je Match, einer der beiden Plätze gehört dem Matchdart | Öfter zieht sie sich | `flow/bigThrow.ts` | Lust auf mehr oder schon zu viel? |
 | 5F | Nach dem Matchdart: 1,5 s Wiederholung und 1,5 s Jubel statt 3 s Jubel | Die Ergebniskarte soll nicht später kommen als vorher | `three/ThrowReplay.ts` | – |
+| 5G | Das Wurfbild zählt jeden Dart ab dem Punkt, auf den beim Ausholen gezielt wurde. Gezeigt wird die Ellipse mit zwei von drei Darts, je Kalendermonat, ab 30 Darts | Nur so wird die Zahl kleiner, wenn man besser wirft, egal auf welches Feld | `career/grouping.ts` | – |
+| 5G | Lotte sagt nur etwas, wenn der Versatz über 3 mm und klar größer als der Zufall ist | Ein Rat aus Rauschen wäre falsch | `career/grouping.ts` | Stimmt ihr Rat mit deinem Gefühl überein? |
+| 5H | Auf „Ruhig“ sind Tempo und Nachsicht grau, und Lotte rät nicht mehr zu Arm oder Timing | Ohne Zeitfehler ändern sie dort nichts | `throw/dartEffects.ts`, `rpg/drills.ts` | – |

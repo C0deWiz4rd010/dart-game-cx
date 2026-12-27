@@ -11,6 +11,8 @@ const WARM: Rgb = [0.42, 0.24, 0.06];
 export const DIM_MS = 700;
 export const WARM_MS = 1900;
 const PULSE_HZ = 1.6;
+/** So schnell werden die Wände ruhig, sobald jemand ausholt. */
+const FADE_MS = 400;
 
 /** Zwei Farben je Ort, die sich beim Jubel abwechseln. In der Kneipe sind es die beiden Leuchtschriften. */
 const PULSE: Record<SiteId, readonly [Rgb, Rgb]> = {
@@ -27,6 +29,7 @@ export class StageLight {
   private level = 0;
   private warmMs = 0;
   private beat = 0;
+  private pulse = 0;
 
   /** Die Entscheidung ist gefallen. */
   glow(): void {
@@ -35,12 +38,13 @@ export class StageLight {
   }
 
   reset(): void {
-    this.tension = this.level = this.warmMs = 0;
+    this.tension = this.level = this.warmMs = this.pulse = 0;
   }
 
-  /** `steady`, solange jemand zielt: Dann ändert sich nichts. */
+  /** `steady`, solange jemand zielt: Dann klingt nur der Jubel aus, sonst ändert sich nichts. */
   update(dtMs: number, cheer: number, steady: boolean): void {
-    this.beat = cheer > 0 ? this.beat + dtMs / 1000 : 0;
+    this.pulse = steady ? Math.max(this.pulse - dtMs / FADE_MS, 0) : cheer;
+    this.beat = this.pulse > 0 ? this.beat + dtMs / 1000 : 0;
     if (steady) return;
     // Nach dem Treffer kommt das Licht schneller zurück, als es gegangen ist.
     const step = dtMs / (this.warmMs > 0 ? DIM_MS / 2 : DIM_MS);
@@ -49,10 +53,10 @@ export class StageLight {
   }
 
   /** Farbe, mit der die Bilder der Wände malgenommen werden. Zwei weiche Wellen je Sekunde, nie ein Blitz. */
-  walls(site: SiteId, cheer: number): Rgb {
+  walls(site: SiteId): Rgb {
     const dark = ease(this.level);
     const warm = Math.sin(Math.PI * Math.sqrt(this.warmMs / WARM_MS)) ** 2;
-    const wave = cheer * (0.5 - 0.5 * Math.cos(this.beat * PULSE_HZ * 2 * Math.PI));
+    const wave = this.pulse * (0.5 - 0.5 * Math.cos(this.beat * PULSE_HZ * 2 * Math.PI));
     const tint = PULSE[site][Math.floor(this.beat * PULSE_HZ) % 2];
     return [0, 1, 2].map((i) => (1 + (DIM[i] - 1) * dark) * (1 + WARM[i] * warm + tint[i] * wave)) as Rgb;
   }

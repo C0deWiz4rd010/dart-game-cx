@@ -2924,6 +2924,188 @@
   stroke-width: 2.5;
 }
 
+/* Dein Wurfbild: vergrößerte Triple 20 mit den Ellipsen beider Monate */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.group__picture,
+.lens__picture {
+  display: block;
+  width: 100%;
+  border: 3px solid #1a1206;
+  border-radius: 50%;
+  background: #20242a;
+  box-shadow: 0 0 0 3px var(--brass), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.group figcaption {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.group strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.group ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group li::before {
+  content: '';
+  display: inline-block;
+  width: 1.3rem;
+  margin-right: 0.45rem;
+  border-top: 3px solid #ffd45e;
+  vertical-align: middle;
+}
+
+.group .group__key--before::before {
+  border-top: 2px dashed #fff;
+}
+
+.group__cross {
+  stroke: #0a0d10;
+  stroke-width: 0.5;
+  opacity: 0.65;
+}
+
+.group__now,
+.group__before {
+  vector-effect: non-scaling-stroke;
+  paint-order: stroke;
+}
+
+.group__now {
+  fill: rgba(255, 212, 94, 0.42);
+  stroke: #ffd45e;
+  stroke-width: 3;
+}
+
+.group__before {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.group__mean {
+  fill: #ffd45e;
+  stroke: #1a1206;
+  stroke-width: 0.6;
+}
+
+/* Wertelupe: Triple 20 groß, daneben drei kleine Bilder */
+.lens {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.4rem;
+}
+
+.lens figcaption {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.lens figcaption strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.lens small {
+  color: var(--muted);
+}
+
+.lens__key::before {
+  content: '';
+  display: inline-block;
+  width: 1.2rem;
+  margin-right: 0.4rem;
+  border-top: 2px dashed #fff;
+  vertical-align: middle;
+}
+
+.lens ul {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lens__cell {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(8, 26, 19, 0.45);
+}
+
+.lens__cell--idle svg,
+.league__item--idle .picture,
+.polish .is-idle > span {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.lens__small {
+  display: block;
+  width: 100%;
+}
+
+.lens__small * {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lens__small .lens__now {
+  stroke: #ffd45e;
+  stroke-width: 1.8;
+}
+
+.lens__small .lens__before {
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-dasharray: 2.4 2.4;
+}
+
+.lens__small .lens__ideal,
+.lens__small .lens__mark {
+  stroke: var(--mint);
+  stroke-width: 1.2;
+}
+
+.lens__small .lens__track {
+  fill: #20242a;
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.lens__small .lens__zone {
+  fill: rgba(255, 212, 94, 0.75);
+}
+
 /* Trainingsecke */
 .coach-says {
   display: grid;
