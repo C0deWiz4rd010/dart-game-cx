@@ -76,6 +76,43 @@ Schnitt bei 501 mit Doppel-Out. „early“ lässt immer zwischen 0,42 und 0,84 
 
 Ohne Timing („Ruhig“) spielt der Augenblick absichtlich keine Rolle.
 
+### Finale und Aufstieg
+
+Siegchance schwach / mittel / gut in Prozent. Ziel war: 35 bis 50 % im ersten Finale für jemanden, der Dr. Frost jedes zweite Mal schlägt, also „mittel“ auf Normal.
+
+| Match | Locker vorher | jetzt | Normal vorher | jetzt | Profi vorher | jetzt |
+|---|---|---|---|---|---|---|
+| Bruno (Verein) | 65 / 97 / 100 | 61 / 88 / 98 | 37 / 80 / 99 | 36 / 73 / 95 | 28 / 69 / 97 | 30 / 61 / 92 |
+| Dr. Frost im Halbfinale | 24 / 80 / 100 | 32 / 84 / 100 | 4 / 41 / 93 | 9 / 51 / 94 | 3 / 29 / 87 | 6 / 40 / 89 |
+| Erstes Finale | 2 / 44 / 98 | 20 / 87 / 100 | 0 / 7 / 75 | 2 / 35 / 97 | 0 / 5 / 53 | 1 / 24 / 91 |
+| Drittes Finale | – | 5 / 60 / 99 | – | 0 / 13 / 84 | – | 0 / 7 / 67 |
+| Fünftes Finale | – | 1 / 26 / 92 | – | 0 / 1 / 54 | – | 0 / 0 / 33 |
+
+Bruno dauert jetzt 5 bis 7 statt 14 bis 18 eigene Aufnahmen.
+
+### Anwurf in den Automatenspielen
+
+`node tools/balance/firstSeat.mjs`, 1.000 Partien gleich starker Werfer mit Schnitt 50. Siege des ersten Platzes, Ziel zu zweit 45 bis 55 %.
+
+| Spiel | zu zweit vorher | jetzt | zu dritt vorher | jetzt |
+|---|---|---|---|---|
+| Killer | 64 % | 54 % | 33 % | 31 % |
+| Drei gewinnt | 61 % | 54 % | 45 % | 41 % |
+| Leiter und Rutsche | 60 % | 47 % | 49 % | 31 % |
+| Gebietskampf | 37 % | 51 % | 28 % | 35 % |
+
+Cut Throat liegt bei 59 % und bleibt, wie es ist: Dort gelten die üblichen Cricket-Regeln.
+
+### Arcade-Liga
+
+Siegchance für Werfer mit Schnitt 40 / 50 / 60 / 75 (`node tools/balance/firstSeat.mjs liga 800`).
+
+| Schritt | vorher | jetzt |
+|---|---|---|
+| Dr. Frost, Merk dir das | 19 / 40 / 61 / 82 | unverändert |
+| Lotte, Gebietskampf | 7 / 18 / 42 / 72 | 20 / 40 / 61 / 85 |
+| DART-O-MAT, Stufe 1 | 13 / 38 / 67 / 92 | unverändert |
+
 ## Leistung
 
 Gemessen am fertigen Stand in 390×844 ohne Grafikkarte. Der Rechner zeichnet dabei selbst, deshalb stecken in den Blockaden auch Wartezeiten, die ein Handy nicht hat. Verlässlich ist die Zahl der Shader, die in einem Abschnitt neu entstehen.

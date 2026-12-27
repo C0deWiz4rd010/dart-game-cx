@@ -19,7 +19,9 @@ export class MatchRunner {
     private readonly deps: FlowDeps,
     private readonly clock: GameClock,
     private readonly sink: (effect: FlowEffect, state: MatchState) => void,
-    private readonly snapshot: (state: MatchState | null) => void = () => undefined
+    private readonly snapshot: (state: MatchState | null) => void = () => undefined,
+    /** Bekommt den Stand beim Verlassen. */
+    private readonly leave: (state: MatchState) => void = snapshot
   ) {
     this.stopTicks = clock.onStep((dtMs) => this.send({ t: 'tick', dtMs }));
   }
@@ -49,7 +51,7 @@ export class MatchRunner {
   keep(): void {
     const { current } = this;
     if (!current || this.disposed || current.phase === 'result' || current.phase === 'aborted') return;
-    this.guard(() => this.snapshot(reduce(current, { t: 'holdCancel' }, this.deps).state));
+    this.guard(() => this.leave(reduce(current, { t: 'holdCancel' }, this.deps).state));
   }
 
   dispose(): void {

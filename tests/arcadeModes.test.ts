@@ -100,7 +100,7 @@ describe('Klassiker', () => {
     const [a, b, c] = state.own;
     expect(new Set(state.own).size).toBe(3);
     ({ state } = visit(killerMode, state, 0, [`T${b}`, `D${a}`, `S${a}`]));
-    expect(state).toMatchObject({ marks: [3, 0, 0], lives: [5, 5, 5] });
+    expect(state).toMatchObject({ marks: [3, 1, 1], lives: [5, 5, 5] });
     ({ state } = visit(killerMode, state, 0, [`T${b}`, `D${b}`, `S${c}`]));
     expect(state.lives).toEqual([5, 0, 4]);
     expect([0, 1, 2].map((seat) => killerMode.isOut?.(state, seat))).toEqual([false, true, false]);
@@ -151,12 +151,13 @@ describe('Spiele mit Licht', () => {
 
   it('Gebietskampf: Mauern halten, bis sie fallen', () => {
     let { state } = visit(territoryMode, start(territoryMode), 0, ['D20', 'S25', 'MISS']);
-    expect(state.points).toEqual([2, 0]);
-    expect(state.owner[1]).toBe(0);
-    ({ state } = visit(territoryMode, state, 1, ['S20', 'S20', 'S20']));
-    expect(state.points).toEqual([1, 1]);
+    // Wer beginnt, besitzt schon die 20 und die 3, das Bull nimmt das nächste freie Land.
+    expect(state.points).toEqual([3, 0]);
+    expect([state.owner[0], state.owner[1], state.wall[0]]).toEqual([0, 0, 3]);
+    ({ state } = visit(territoryMode, state, 1, ['T20', 'S20', 'MISS']));
+    expect(state.points).toEqual([2, 1]);
     ({ state } = visit(territoryMode, state, 0, ['T20', 'MISS', 'MISS']));
-    expect(state).toMatchObject({ points: [2, 0] });
+    expect(state).toMatchObject({ points: [3, 0] });
     expect(state.wall[0]).toBe(2);
   });
 
@@ -246,6 +247,15 @@ describe('Partyspiele', () => {
     expect(points('twins', ['S20', 'S20', 'T20'])).toBe(20 + 60 + 180);
   });
 
+  it('gleicht den Anwurf aus, aber nur vor der ersten Aufnahme', () => {
+    const second = <S>(mode: ModeEngine<S>): S => mode.beginVisit(mode.beginVisit(start(mode, 3), 1), 2);
+    expect(second(killerMode).marks).toEqual([1, 0, 1]);
+    expect(second(ladderMode).at).toEqual([4, 0, 4]);
+    expect(second(ticTacMode).marks[4]).toEqual([1, 0, 1]);
+    expect(second(territoryMode).points).toEqual([0, 2, 0]);
+    for (const mode of [killerMode, ladderMode, ticTacMode, territoryMode] as ModeEngine<any>[]) expect(JSON.stringify(mode.beginVisit(start(mode, 1), 0))).not.toMatch(/"(marks|at)":\[+[14]/);
+  });
+
   it('Leiter und Rutsche: Kein Ziel ist selbst wieder eine Leiter oder Rutsche, 40 gewinnt', () => {
     for (const to of [...Object.values(LADDERS), ...Object.values(SLIDES)]) {
       expect(LADDERS[to] ?? SLIDES[to]).toBeUndefined();
@@ -253,7 +263,7 @@ describe('Partyspiele', () => {
     expect(landing(4, 1)).toBe(13);
     expect(landing(38, 5)).toBe(LADDER_GOAL);
     const state = { ...start(ladderMode), at: [37, 3] };
-    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('S7'), thrown('S7')).state.at).toEqual([28, 3]);
+    expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('S7'), thrown('S7')).state.at).toEqual([28, 4]);
     expect(ladderMode.applyDart(ladderMode.beginVisit(state, 0), 0, dart('T7'), thrown('T7'))).toMatchObject({ unitWonBy: 0, sessionOver: true });
   });
 });

@@ -78,6 +78,7 @@ export const champion = (career: CareerState, cup: CupState): string | null => {
 /** Der Weg vom Stammtisch zum Pokal: Stufen, offene Gegner und das Turnier. */
 export const createCareer = (router: Router, app: AppPort): FramedScreen => {
   let shown: CareerMatch;
+  let held: string | null = null;
   const beaten = (match: CareerMatch): number => app.save.career.beaten[match.opponent.id] ?? 0;
 
   /** Turnier zuerst, dann wer noch fehlt, sonst der zuletzt gewählte Gegner. */
@@ -152,7 +153,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     t.title,
     (refresh) => {
       const { career } = app.save;
-      shown = suggested();
+      shown = (held && openMatches(career).find(({ id }) => id === held)) || suggested();
       const box = h('div', { class: 'bio' }, ...details(shown));
       const play = button(playText(shown), () => app.playCareer(shown.id), 'primary');
       play.classList.add('sticky');
@@ -180,6 +181,13 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       }
     }
   );
+  // Ein neuer Tag erneuert den Bildschirm. Wer schon gewählt hat, behält seinen Gegner.
+  const { refresh: renew } = screen;
+  screen.refresh = () => {
+    held = shown.id;
+    renew?.();
+    held = null;
+  };
   const strip = (): HTMLElement | null => screen.el.querySelector<HTMLElement>('.rivals');
   return screen;
 };

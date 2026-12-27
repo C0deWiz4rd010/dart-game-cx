@@ -1,7 +1,7 @@
 import { planBotDart } from '../../src/game/ai/botPlanner';
 import { chooseTarget } from '../../src/game/ai/target';
 import { CUP_ROUNDS } from '../../src/game/career/cup';
-import { opponentAt, TIERS } from '../../src/game/career/ladder';
+import { cupOpponentAt, opponentAt, TIERS } from '../../src/game/career/ladder';
 import { rivalById } from '../../src/game/ai/roster';
 import { createMatch, skipToHuman, type FlowDeps } from '../../src/game/flow/matchFlow';
 import { botSeat, engineFor, matchConfig, x01Format } from '../../src/game/flow/matchSetup';
@@ -68,10 +68,10 @@ export const versus = (player: Player, assist: AssistId, rival: { baseId: string
 
 /** Alle Karrierespiele in der Reihenfolge, in der man sie zum ersten Mal spielt. */
 export const careerSteps = (): { label: string; rival: { baseId: string; strength: number }; format: MatchFormat }[] => [
-  ...(['kneipe', 'verein'] as const).flatMap((tier) => TIERS[tier].rivals.map((id) => ({ label: id, rival: opponentAt(id, 0), format: TIERS[tier].format }))),
-  { label: 'cup1 joerg', rival: opponentAt('joerg', 0), format: CUP_ROUNDS[0] },
-  { label: 'cup2 selma', rival: opponentAt('selma', 1), format: CUP_ROUNDS[1] },
-  { label: 'cup3 rex', rival: opponentAt('rex', 0), format: CUP_ROUNDS[2] }
+  ...(['kneipe', 'verein'] as const).flatMap((tier) => TIERS[tier].rivals.map((id) => ({ label: id, rival: opponentAt(id, 0), format: TIERS[tier].own?.[id] ?? TIERS[tier].format }))),
+  { label: 'cup1 joerg', rival: cupOpponentAt('joerg', 0, 0), format: CUP_ROUNDS[0] },
+  { label: 'cup2 selma', rival: cupOpponentAt('selma', 1, 0), format: CUP_ROUNDS[1] },
+  ...[0, 1, 2, 4].map((cups) => ({ label: `Finale ${cups + 1}`, rival: cupOpponentAt('rex', cups, cups), format: CUP_ROUNDS[2] }))
 ];
 
 const LONG = x01Format(501, 'double', 1);

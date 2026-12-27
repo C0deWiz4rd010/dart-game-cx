@@ -15,7 +15,7 @@ import { newMedals } from '../album/medals';
 import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLeagueWin, type LeagueStep } from './league';
 import { createCup, nextPlayerMatch, resolveRound, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
-import { TIERS, TIER_IDS, ladderRivals, opponentOf, tierAfter, tierReached, type Opponent, type TierId } from './ladder';
+import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, type Opponent, type TierId } from './ladder';
 import { addStats, type Recorder } from './stats';
 
 export const COINS = { winBase: 10, loss: 5, cupWin: 250, daily: 40 } as const;
@@ -42,7 +42,7 @@ export interface CareerMatch {
 const cupMatch = (career: CareerState): CareerMatch | null => {
   const next = career.cup && nextPlayerMatch(career.cup);
   if (!career.cup || !next) return null;
-  return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', opponent: opponentOf(career, next.opponent), format: next.format };
+  return { id: `cup:${career.cup.seed}:${next.round}`, kind: 'cup', opponent: cupOpponentOf(career, next.opponent), format: next.format };
 };
 
 /** Steht in der Kennung eines Leitermatches. Ein Turniersieg gegen denselben Gegner darf sie nicht ändern, sonst ginge ein offenes Match leer aus. */
@@ -55,7 +55,7 @@ export const openMatches = (career: CareerState): CareerMatch[] => {
     id: `ladder:${id}:${ladderWins(career, id)}`,
     kind: 'ladder',
     opponent: opponentOf(career, id),
-    format: TIERS[career.tier].format
+    format: ladderFormat(career, id)
   }));
   return cup ? [cup, ...ladder] : ladder;
 };
@@ -93,12 +93,15 @@ export const startCup = (career: CareerState): CareerState =>
     ? { ...career, cup: createCup(career.seedCounter), seedCounter: career.seedCounter + 1 }
     : career;
 
+/** Gegen die anderen spielt Rex immer mit voller Stärke, sonst fehlte er zu oft im Finale. */
+const behindTheScenes = (career: CareerState, id: string): number => Math.max(cupOpponentOf(career, id).strength, id === 'rex' ? opponentAt(id, 0).strength : 0);
+
 const withResult = (career: CareerState, match: CareerMatch, legs: Legs): CareerState => {
   const { id } = match.opponent;
   const won = legs[0] > legs[1];
   // Ein zweiter Tab kann das Turnier schon weitergespielt haben, dann zählt das Match dort nicht noch einmal.
   const current = match.kind === 'cup' && cupMatch(career)?.id === match.id;
-  const cup = current && career.cup ? resolveRound(career.cup, legs, (entrant) => opponentOf(career, entrant).strength) : career.cup;
+  const cup = current && career.cup ? resolveRound(career.cup, legs, (entrant) => behindTheScenes(career, entrant)) : career.cup;
   const next: CareerState = {
     ...career,
     met: { ...career.met, [id]: (career.met[id] ?? 0) + 1 },

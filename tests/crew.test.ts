@@ -85,11 +85,11 @@ describe('Reihum mit bis zu vier Plätzen', () => {
     expect(t.state).toMatchObject({ seat: 1, phase: 'botAiming' });
   });
 
-  it('lässt bei der Revanche unter Menschen den Nächsten beginnen', () => {
+  it('lässt bei der Revanche immer den Nächsten beginnen, auch gegen Bots', () => {
     const t = table(COUNT_UP, P.slice(0, 3), 1, 2);
     expect(rematchConfig(t.state, 9).starter).toBe(0);
     const solo = table(COUNT_UP, [P[0], ...bots(2)], 1, 0);
-    expect(rematchConfig(solo.state, 9).starter).toBe(0);
+    expect(rematchConfig(solo.state, 9).starter).toBe(1);
   });
 
   it('lädt gespeicherte Matches zu zweit und zu viert', () => {

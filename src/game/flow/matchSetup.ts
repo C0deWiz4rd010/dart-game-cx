@@ -1,5 +1,5 @@
 import type { OutRule } from '../rules/x01';
-import { sharesDevice, type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
+import { type MatchConfig, type MatchState, type Seat, type SeatConfig } from './matchFlow';
 import type { ArcadeModeId, MatchFormat, ModeEngine, ModeId } from './modeEngine';
 import type { SkillId } from '../rpg/state';
 import type { ProfileId } from '../save/schema';
@@ -76,12 +76,12 @@ export const matchConfig = (format: MatchFormat, seats: SeatConfig[], seed: numb
   starter
 });
 
-/** Unter Menschen beginnt bei der Revanche der Nächste. Gegen Bots fängt immer derselbe Platz an. */
+/** Bei der Revanche beginnt der Nächste, auch gegen Computergegner. */
 export const rematchConfig = (state: MatchState, seed: number): MatchConfig => {
   // Der Anwurf wechselt mit jedem Leg, der erste ergibt sich also aus der Legzahl.
   const n = state.seats.length;
   const first = (((state.starter - state.unitNo) % n) + n) % n;
-  return matchConfig(state.format, state.seats, seed, sharesDevice(state) ? (first + 1) % n : first);
+  return matchConfig(state.format, state.seats, seed, (first + 1) % n);
 };
 
 /** Schlüssel für den Bestwert, z. B. `x01:501:double` oder `clock`. `null` in Modi, in denen wenige Darts nichts bedeuten. */

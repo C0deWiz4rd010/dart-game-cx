@@ -1,6 +1,6 @@
 import type { CareerState } from '../save/schema';
 import { CUP_ROUNDS, PLAYER, cupPairs, nextPlayerMatch } from './cup';
-import { isOpponent, opponentOf, type Opponent } from './ladder';
+import { cupOpponentOf, isOpponent, opponentOf, type Opponent } from './ladder';
 
 /** Ohne laufendes Turnier trainieren diese in der Halle. */
 const LOCALS: readonly string[] = ['rex', 'selma', 'bruno', 'mia'];
@@ -13,7 +13,7 @@ export const hallGuests = (career: CareerState): Opponent[] => {
   const ids = cup && next ? [next.opponent, ...cupPairs(cup, cup.round).flat().filter((id) => id !== PLAYER && id !== next.opponent)] : LOCALS;
   const out: Opponent[] = [];
   for (const id of ids) {
-    const opponent = opponentOf(career, id);
+    const opponent = (next ? cupOpponentOf : opponentOf)(career, id);
     if (out.length < MOST && !out.some(({ baseId }) => baseId === opponent.baseId)) out.push(opponent);
   }
   return out;

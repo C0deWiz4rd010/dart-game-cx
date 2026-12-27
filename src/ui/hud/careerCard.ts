@@ -27,7 +27,7 @@ export const careerLines = (booking: CareerBooking | null): string[] => {
   return [
     ...(won ? [] : [defeat]),
     ...(cupWon ? [careerDe.cup.won] : []),
-    ...(tierUp ? [careerDe.tierUp(tierUp)] : []),
+    ...(tierUp ? [careerDe.tierUp(tierUp), careerDe.tierHint[tierUp] ?? ''].filter(Boolean) : []),
     ...unlocked.filter((id) => id.startsWith('set:')).map((id) => careerDe.newSet(dartSetById(id.slice(4)).name))
   ];
 };

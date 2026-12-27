@@ -8,7 +8,7 @@ const times = (n: number, single: string, many: string): string => (n === 1 ? si
 
 const tiers: Record<TierId, { name: string; text: string }> = {
   kneipe: { name: 'Kneipe', text: 'Einfach-Out, ein Leg. Schlag alle drei Stammgäste.' },
-  verein: { name: 'Verein', text: 'Ab hier zählt zum Schluss nur ein Doppel. Zwei Legs zum Sieg.' },
+  verein: { name: 'Verein', text: 'Ab hier zählt zum Schluss nur ein Doppel.' },
   stadt: { name: 'Stadtmeisterschaft', text: 'Acht Spieler, drei Runden, ein Pokal. Rex gilt als Favorit.' }
 };
 
@@ -41,6 +41,8 @@ export const careerDe = {
   spend: 'Deine Darts',
   tiers,
   tierUp: (tier: TierId) => `Aufstieg: ${tiers[tier].name}`,
+  /** Was am Aufstieg neu ist und wo man es üben kann. */
+  tierHint: { verein: 'Neu: Das Leg endet auf einem Doppel. Heinz und die Übung „Letzter Pfeil“ sind gut zum Üben.', stadt: 'Neu: 501 Punkte. Im Turnier wartet am Ende Rex.' } as Partial<Record<TierId, string>>,
   coins: (n: number) => times(n, '1 Münze', 'Münzen'),
   earned: (n: number) => `+${times(n, '1 Münze', 'Münzen')}`,
   strength: (n: number) => `Schnitt ${n}`,

@@ -1,6 +1,6 @@
 import type { ModeEngine, Tint } from '../modeEngine';
 import { fieldOf, paint, powerOf, wedge } from './lights';
-import { newTally, openTally, tallyDart, type Tally } from './rounds';
+import { isOpening, newTally, openTally, tallyDart, type Tally } from './rounds';
 
 export const TICTAC_ROUNDS = 12;
 /** So viele Marken nehmen ein Feld ein. */
@@ -12,6 +12,9 @@ export const TICTAC_CELLS: readonly (readonly number[])[] = [
   [8, 11, 14], [25], [13, 6, 10],
   [16, 7], [19, 3, 17], [2, 15]
 ];
+const MIDDLE = 4;
+/** Wer nicht beginnt, hat schon Marken in der Mitte. Gemessen mit `tools/balance/firstSeat.mjs`. */
+const HEAD_START = 1;
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 
 export interface TicTacState extends Tally {
@@ -32,7 +35,10 @@ const hasLine = (owner: readonly number[], seat: number): boolean => LINES.some(
 export const ticTacMode: ModeEngine<TicTacState> = {
   id: 'tictac',
   init: (_format, seats) => ({ ...newTally(seats, TICTAC_ROUNDS), marks: TICTAC_CELLS.map(() => Array.from({ length: seats }, () => 0)), owner: TICTAC_CELLS.map(() => -1) }),
-  beginVisit: openTally,
+  beginVisit: (state, seat) => {
+    const next = openTally(state, seat);
+    return isOpening(state.rounds) ? { ...next, marks: next.marks.map((row, cell) => (cell === MIDDLE ? row.map((n, i) => (i === seat ? n : HEAD_START)) : row)) } : next;
+  },
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);
     const cell = cellOf(field.segment);

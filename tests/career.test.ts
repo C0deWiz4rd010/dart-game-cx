@@ -6,7 +6,7 @@ import {
 } from '../src/game/career/career';
 import { PLAYER, createCup, cupPairs, nextPlayerMatch, resolveRound } from '../src/game/career/cup';
 import { DAILY_GOALS, addProgress, dailyFor, goalById, goalForDay } from '../src/game/career/dailyGoal';
-import { CUP_GUESTS, opponentAt } from '../src/game/career/ladder';
+import { CUP_GUESTS, cupOpponentAt, opponentAt } from '../src/game/career/ladder';
 import { startRecorder } from '../src/game/career/stats';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { createMatch, reduce, type Seat } from '../src/game/flow/matchFlow';
@@ -108,6 +108,23 @@ describe('Leiter', () => {
     expect(careerConfig(find(save, 'kalle'), LENA, 5)).toMatchObject({
       matchId: 'ladder:kalle:1', seed: 5, seats: [{ name: 'Lena' }, { name: 'Kalle', rivalId: 'kalle', strengthOffset: 4 }]
     });
+  });
+
+  it('im Turnier wachsen die Gegner mit den Pokalen, nicht mit gewonnenen Revanchen', () => {
+    const strengths = (id: string, beaten: number, cups: number): number => cupOpponentAt(id, beaten, cups).strength;
+    expect([0, 1, 5].map((beaten) => strengths('selma', beaten, 0))).toEqual([57, 57, 57]);
+    expect([0, 1, 4, 9].map((cups) => strengths('selma', 0, cups))).toEqual([57, 60, 69, 69]);
+    // Rex steht immer über Dr. Frost und endet bei seiner bisherigen Höchststärke.
+    expect([0, 1, 2, 3, 4, 5, 20].map((cups) => strengths('rex', cups, cups))).toEqual([59, 65, 71, 77, 83, 85, 85]);
+    for (let cups = 0; cups < 9; cups += 1) expect(strengths('rex', 0, cups)).toBeGreaterThan(strengths('selma', 0, cups));
+    expect(cupOpponentAt('rex', 1, 1)).toMatchObject({ growth: 6, palette: opponentAt('rex', 1).palette });
+  });
+
+  it('im Verein genügt ein Leg, erst Dr. Frost verlangt zwei', () => {
+    const save = beat(defaultSave(), 'heinz', 'mia', 'kalle');
+    expect(['heinz', 'bruno', 'selma'].map((id) => find(save, id).format)).toMatchObject([
+      { start: 301, out: 'double', legsToWin: 1 }, { start: 301, out: 'double', legsToWin: 1 }, { start: 301, out: 'double', legsToWin: 2 }
+    ]);
   });
 
   it('jeder Gegner und Turniergast ist mit seiner Figur spielbar', () => {

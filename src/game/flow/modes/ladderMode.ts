@@ -2,11 +2,13 @@ import { SEGMENTS, type Field } from '../../rules/board';
 import { lampAt } from '../../rules/lamps';
 import type { ModeEngine, Tint } from '../modeEngine';
 import { fieldOf, paint, powerOf } from './lights';
-import { newRounds, openRound, useDart, decide, type Rounds } from './rounds';
+import { decide, isOpening, newRounds, openRound, useDart, type Rounds } from './rounds';
 
 /** Zweimal um den Zahlenring. */
 export const LADDER_GOAL = 40;
 export const LADDER_ROUNDS = 15;
+/** Wer nicht beginnt, steht schon auf diesem Feld. Gemessen mit `tools/balance/firstSeat.mjs`. */
+const HEAD_START = 4;
 /** Vom Feld links geht es hinauf zum Feld rechts. */
 export const LADDERS: Readonly<Record<number, number>> = { 5: 13, 11: 22, 18: 27, 29: 36 };
 /** Und hier rutscht man hinunter. */
@@ -48,7 +50,10 @@ const pieceAt = (place: number): number => lampAt(place <= SEGMENTS.length ? 5 :
 export const ladderMode: ModeEngine<LadderState> = {
   id: 'ladder',
   init: (_format, seats) => ({ rounds: newRounds(seats, LADDER_ROUNDS), at: Array.from({ length: seats }, () => 0) }),
-  beginVisit: (state, seat) => ({ ...state, rounds: openRound(state.rounds, seat) }),
+  beginVisit: (state, seat) => ({
+    rounds: openRound(state.rounds, seat),
+    at: isOpening(state.rounds) ? state.at.map((place, i) => (i === seat ? place : HEAD_START)) : state.at
+  }),
   applyDart: (state, seat, dart) => {
     const steps = stepsFor(fieldOf(dart));
     const to = steps === 0 ? state.at[seat] : landing(state.at[seat], steps);

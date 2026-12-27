@@ -2,10 +2,12 @@ import { SEGMENTS } from '../../rules/board';
 import { lampAt } from '../../rules/lamps';
 import type { ModeEngine, Tint } from '../modeEngine';
 import { fieldOf, paint, powerOf } from './lights';
-import { newTally, openTally, tallyDart, type Tally } from './rounds';
+import { isOpening, newTally, openTally, tallyDart, type Tally } from './rounds';
 
 export const TERRITORY_ROUNDS = 8;
 export const MAX_WALL = 3;
+/** Der letzte Dart ist hier ein Vorteil. Wer beginnt, besitzt dafür schon Land. Gemessen mit `tools/balance/firstSeat.mjs`. */
+const HEAD_START: readonly number[] = [20, 3];
 
 export interface TerritoryState extends Tally {
   /** Besitzer je Zahl im Uhrzeigersinn ab der 20, -1 ist frei. */
@@ -48,7 +50,12 @@ const after = (state: Land, seat: number, segment: number | null, power: number)
 export const territoryMode: ModeEngine<TerritoryState> = {
   id: 'territory',
   init: (_format, seats) => ({ ...newTally(seats, TERRITORY_ROUNDS), owner: SEGMENTS.map(() => -1), wall: SEGMENTS.map(() => 0) }),
-  beginVisit: openTally,
+  beginVisit: (state, seat) => {
+    const next = openTally(state, seat);
+    if (!isOpening(state.rounds)) return next;
+    const land = HEAD_START.reduce<Land>((sum, segment) => change(sum, SEGMENTS.indexOf(segment), seat, 1), next);
+    return { ...next, ...land, points: next.points.map((_, i) => landOf(land.owner, i)) };
+  },
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);
     const land = after(state, seat, field.segment, powerOf(field));

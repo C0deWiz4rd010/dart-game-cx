@@ -16,6 +16,7 @@ import { bestRoute } from '../src/game/rules/checkout';
 import { parseMatch } from '../src/game/save/matchSnapshot';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
+import { careerDe } from '../src/ui/texts/career.de';
 import { careerLines } from '../src/ui/hud/careerCard';
 
 const DAY = '2026-12-24';
@@ -155,7 +156,7 @@ describe('Ergebniskarte', () => {
   it('nennt Aufstieg, Sets und Pokal', () => {
     const save = beat(defaultSave(), 'heinz', 'mia');
     expect(careerLines(book(save, id(save, 'kalle'), [1, 0]))).toEqual([
-      'Aufstieg: Verein', 'Neues Dart-Set: Mitternacht'
+      'Aufstieg: Verein', careerDe.tierHint.verein, 'Neues Dart-Set: Mitternacht'
     ]);
     expect(careerLines(book(save, id(save, 'kalle'), [0, 1]))).toEqual(['Diesmal nicht. Du behältst alles, was du hast.']);
     let cup = city();

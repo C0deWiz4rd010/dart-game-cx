@@ -18,6 +18,9 @@ export const openRound = (rounds: Rounds, seat: number): Rounds => ({
   left: DARTS_PER_VISIT
 });
 
+/** Vor der allerersten Aufnahme. Hier bekommt einen kleinen Vorsprung, wer durch die Reihenfolge im Nachteil ist. */
+export const isOpening = ({ visits }: Rounds): boolean => visits.length > 1 && visits.every((count) => count === 0);
+
 /** `done`, sobald alle Plätze alle Aufnahmen geworfen haben. */
 export const useDart = (rounds: Rounds): { rounds: Rounds; done: boolean } => {
   const next = { ...rounds, left: rounds.left - 1 };

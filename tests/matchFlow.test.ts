@@ -212,7 +212,7 @@ describe('Legs und Wechsel', () => {
       expect(t.state.phase).toBe('result');
       expect(of(t.effects, 'phase').some((e) => e.phase === 'handover')).toBe(false);
       starters.forEach((starter, leg) => expect(starter).toBe(seats.length === 2 ? leg % 2 : 0));
-      expect(rematchConfig(t.state, 5).starter).toBe(0);
+      expect(rematchConfig(t.state, 5).starter).toBe(seats.length === 2 ? 1 : 0);
     }
   });
 });

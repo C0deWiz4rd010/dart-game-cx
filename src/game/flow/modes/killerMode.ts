@@ -2,11 +2,13 @@ import { SEGMENTS } from '../../rules/board';
 import { createRng } from '../../rules/rng';
 import type { ModeEngine } from '../modeEngine';
 import { fieldOf, paint, powerOf, wedge } from './lights';
-import { decide, newRounds, openRound, type Rounds } from './rounds';
+import { decide, isOpening, newRounds, openRound, type Rounds } from './rounds';
 
 export const KILLER_LIVES = 5;
 /** So viele Marken auf der eigenen Zahl machen scharf. */
 export const KILLER_MARKS = 3;
+/** Wer nicht beginnt, hat schon Marken. Gemessen mit `tools/balance/firstSeat.mjs`. */
+const HEAD_START = 1;
 /** Danach gewinnt, wer die meisten Leben hat. */
 export const KILLER_ROUNDS = 15;
 
@@ -32,7 +34,11 @@ export const killerMode: ModeEngine<KillerState> = {
   init: (_format, seats, seed) => ({
     rounds: newRounds(seats, KILLER_ROUNDS), own: numbers(seats, seed), marks: Array.from({ length: seats }, () => 0), lives: Array.from({ length: seats }, () => KILLER_LIVES)
   }),
-  beginVisit: (state, seat) => ({ ...state, rounds: openRound(state.rounds, seat) }),
+  beginVisit: (state, seat) => ({
+    ...state,
+    rounds: openRound(state.rounds, seat),
+    marks: isOpening(state.rounds) ? state.marks.map((n, i) => (i === seat ? n : HEAD_START)) : state.marks
+  }),
   applyDart: (state, seat, dart) => {
     const field = fieldOf(dart);
     const armed = state.marks[seat] >= KILLER_MARKS;

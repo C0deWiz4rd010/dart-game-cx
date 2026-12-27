@@ -106,7 +106,9 @@ describe('Balance der Dart-Sets', () => {
       const column = measureColumn(player, assist, 1000, 77);
       columns.push(column);
       expect(column.band).toBeLessThan(MAX_BAND);
-    }
+    },
+    // Rechnet mehrere Sekunden, neben einem laufenden Build auch länger.
+    30_000
   );
 
   it('kein Set gewinnt überall, und jedes gehört irgendwo zur besseren Hälfte', () => {

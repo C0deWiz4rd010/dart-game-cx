@@ -14,11 +14,14 @@ export interface Tier {
   rivals: readonly string[];
   /** Gilt auf dieser Stufe auch für Revanchen mit früheren Gegnern. */
   format: MatchFormat;
+  /** Wer ein eigenes Format spielt. */
+  own?: Readonly<Record<string, MatchFormat>>;
 }
 
 export const TIERS: Record<TierId, Tier> = {
   kneipe: { rivals: ['heinz', 'mia', 'kalle'], format: x01Format(301, 'single', 1) },
-  verein: { rivals: ['bruno', 'selma'], format: x01Format(301, 'double', 2) },
+  // Das Doppel am Ende ist neu genug, zwei Legs verlangt erst Dr. Frost.
+  verein: { rivals: ['bruno', 'selma'], format: x01Format(301, 'double', 1), own: { selma: x01Format(301, 'double', 2) } },
   // Rex spielt nur im Turnier.
   stadt: { rivals: [], format: x01Format(501, 'double', 2) }
 };
@@ -69,7 +72,7 @@ export interface Opponent {
   baseId: string;
   /** Schnitt, mit dem er heute antritt. */
   strength: number;
-  /** So viel stärker als beim ersten Treffen. Wird vor dem Match angezeigt. */
+  /** So viel stärker als beim ersten Treffen, im Turnier als beim ersten Pokal. Wird vor dem Match angezeigt. */
   growth: number;
   /** Farben, die von denen der Figur abweichen. */
   palette: Palette;
@@ -97,6 +100,24 @@ export const opponentAt = (id: string, timesBeaten: number): Opponent => {
     portrait: outfit === 0 ? id : `${id}-${outfit}`
   };
 };
+
+/** Im Turnier wachsen alle mit den Pokalen des Spielers, nicht mit seinen Revanchen. Üben macht das Turnier nie schwerer. */
+const CUP_GROWTH = { perCup: 3, most: 12 } as const;
+/** Der Titelverteidiger beginnt knapp über Dr. Frost und erreicht nach fünf Pokalen seine volle Stärke. */
+const REX_IN_CUP = { first: 59, perCup: 6, most: 26 } as const;
+
+/** Derselbe Gegner im Turnier. Farben wechseln weiter mit jedem Sieg gegen ihn. */
+export const cupOpponentAt = (id: string, timesBeaten: number, cups: number): Opponent => {
+  const isRex = id === 'rex';
+  const { perCup, most } = isRex ? REX_IN_CUP : CUP_GROWTH;
+  const growth = Math.min(cups * perCup, most);
+  return { ...opponentAt(id, timesBeaten), growth, strength: (isRex ? REX_IN_CUP.first : opponentAt(id, 0).strength) + growth };
+};
+
+export const cupOpponentOf = (career: CareerState, id: string): Opponent => cupOpponentAt(id, career.beaten[id] ?? 0, career.cupsWon);
+
+/** Format eines Leitermatches gegen diesen Gegner. */
+export const ladderFormat = (career: CareerState, id: string): MatchFormat => TIERS[career.tier].own?.[id] ?? TIERS[career.tier].format;
 
 export const opponentOf = (career: CareerState, id: string): Opponent => opponentAt(id, career.beaten[id] ?? 0);
 

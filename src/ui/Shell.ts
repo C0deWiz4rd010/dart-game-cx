@@ -136,7 +136,13 @@ export class Shell {
   /** Wartet, bis kein Finger mehr auf dem Bildschirm liegt. Sonst verschwände der Knopf unter ihm und der Tipp mit. */
   private whenFree(run: () => void): void {
     if (!this.isPressed) return run();
-    window.addEventListener('pointerup', () => window.setTimeout(() => this.whenFree(run), 60), { once: true });
+    const again = (): void => {
+      window.removeEventListener('pointerup', again);
+      window.removeEventListener('pointercancel', again);
+      window.setTimeout(() => this.whenFree(run), 60);
+    };
+    window.addEventListener('pointerup', again);
+    window.addEventListener('pointercancel', again);
   }
 
   /** Ein neuer Tag hat begonnen, Ziele und Kacheln stimmen nicht mehr. */
@@ -157,10 +163,13 @@ export class Shell {
 
   /** Angebot zum Installieren oder Offline-Stand hat sich geändert. Wer gerade etwas bedient, behält seinen Fokus. */
   refreshInstall(): void {
-    const { current } = this.router;
-    if (current !== 'home' && current !== 'settings') return;
-    if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, button')) return;
-    this.whenFree(() => this.router.refresh());
+    // Erst fragen, wenn der Finger oben ist: Der Tipp kann den Bildschirm gewechselt oder eine Liste geöffnet haben.
+    this.whenFree(() => {
+      const { current } = this.router;
+      if (current !== 'home' && current !== 'settings') return;
+      if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, button')) return;
+      this.router.refresh();
+    });
   }
 
   /** Der Browser hat die Grafik weggenommen oder zurückgegeben. */

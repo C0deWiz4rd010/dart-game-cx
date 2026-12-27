@@ -22,7 +22,7 @@ export const LEAGUE: readonly LeagueStep[] = [
   { id: 'kalle', rivalId: 'kalle', mode: 'highscore', offset: 0 },
   { id: 'bruno', rivalId: 'bruno', mode: 'jackpot', offset: 0 },
   { id: 'selma', rivalId: 'selma', mode: 'memory', offset: 0 },
-  { id: 'lotte', rivalId: 'lotte', mode: 'territory', offset: -4 },
+  { id: 'lotte', rivalId: 'lotte', mode: 'territory', offset: -8 },
   { id: 'automat1', rivalId: MACHINE, mode: 'boss', offset: -10, stage: 1 },
   { id: 'automat2', rivalId: MACHINE, mode: 'boss', offset: 0, stage: 2 },
   { id: 'automat3', rivalId: MACHINE, mode: 'boss', offset: 10, stage: 3 }

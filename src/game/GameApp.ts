@@ -956,6 +956,8 @@ export class GameApp {
       runner.restore({ ...state, paused: false, holding: false });
       this.showStuck();
     }, matchOf(this.save, state.matchId), state.seat);
+    // Verlassen, während ein Dart flog: Er fliegt noch einmal, gewertet wird er wie geworfen.
+    if (state.phase === 'flight' && state.pending) this.launch(state.throwId, state.pending, state.seats[state.seat].kind === 'bot');
   }
 
   /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
@@ -1122,6 +1124,9 @@ export class GameApp {
       // Freies Training ist nichts zum Fortsetzen und verdrängt kein offenes Match.
       (state) => {
         if (!isTraining(format.mode)) this.saved.save(matchId, state);
+      },
+      (state) => {
+        if (!isTraining(format.mode)) this.saved.keep(matchId, state);
       }
     );
     // Erst die Figur wechseln, sonst tritt beim Auftritt noch der vorige Gegner auf.
