@@ -1,13 +1,10 @@
 import type { Flipper, FlipperNews } from '../../game/arcade/flipper';
 import { CHAPTERS } from '../../game/arcade/flipper';
 import { SCREEN_H, SCREEN_W, type Dot } from '../../game/flow/dotScreen';
-import { GLYPH_H, GLYPH_W, glyphOf, letters, textWidth } from '../../game/flow/pixelFont';
+import { GLYPH_W, letters, textWidth } from '../../game/flow/pixelFont';
+import { DotPainter, RAINBOW, INK as C, sparkle } from './dotPainter';
 import { flipperDe as t } from '../texts/flipper.de';
 
-const C = {
-  white: [255, 246, 224], gold: [255, 196, 48], amber: [255, 150, 30], pink: [255, 70, 150], red: [255, 50, 70], cyan: [60, 210, 255], blue: [60, 100, 255], mint: [70, 255, 170], violet: [170, 90, 255], dim: [96, 66, 20], grey: [120, 116, 140]
-} as const satisfies Record<string, Dot>;
-const RAINBOW: readonly Dot[] = [C.pink, C.amber, C.gold, C.mint, C.cyan, C.violet];
 const LETTER_INK: readonly Dot[] = [C.pink, C.gold, C.cyan, C.mint, C.violet];
 /** Ein Film malt höchstens so oft neu. */
 const FRAME_MS = 40;
@@ -26,12 +23,6 @@ const comet = (d: FlipperDots, x: number, y: number, r: number, ms: number): voi
   d.dot(x + 1, y - 2, [60, 20, 10]);
   d.dot(x + 4, y - 2, [60, 20, 10]);
   for (let k = 0; k < 4; k += 1) d.dot(x + 1 + k, y + 2 + (k === 1 || k === 2 ? 1 : 0), [120, 20, 30]);
-};
-
-const sparkle = (d: FlipperDots, x: number, y: number, age: number, ink: Dot): void => {
-  const r = age / 45;
-  if (r > 11) return;
-  for (let i = 0; i < 10; i += 1) d.dot(x + Math.cos(i * 0.628) * r * 1.3, y + Math.sin(i * 0.628) * r + (r * r) / 40, r > 7 ? C.dim : ink);
 };
 
 const twoLines = (d: FlipperDots, title: string, sub: string, ink: Dot, x = SCREEN_W / 2): void => {
@@ -131,9 +122,7 @@ const RANK: Partial<Record<FlipperNews['id'], number>> = { target: 1, hole: 1, g
 const ROCKET = ['...rr...', '..rrrr..', '..wwww..', '.wwccww.', '.wwccww.', '.wwwwww.', '.wwwwww.', 'rwwwwwwr', 'rrwwwwrr', 'r.wwww.r'] as const;
 
 /** Leuchtpunkt-Anzeige des Flippers. Sie zeigt die Punkte und erzählt in kleinen Filmen, was auf dem Tisch passiert. */
-export class FlipperDots {
-  readonly pixels = new Uint8Array(SCREEN_W * SCREEN_H * 4);
-  version = 0;
+export class FlipperDots extends DotPainter {
   calm = false;
   /** Kleine Treffer stehen nur in der oberen Zeile, die Punkte bleiben zu sehen. */
   private ticker: { text: string; age: number } | null = null;
@@ -178,8 +167,7 @@ export class FlipperDots {
     const step = Math.floor(this.ms / FRAME_MS);
     if (step === this.step) return;
     this.step = step;
-    this.version += 1;
-    this.pixels.fill(0);
+    this.wipe();
     if (!isPlaying) return this.attract();
     if (!this.now) return this.page(game);
     const { news, age } = this.now;
@@ -222,57 +210,5 @@ export class FlipperDots {
     const { chapter } = game;
     if (chapter >= 0) for (let x = 0; x < (SCREEN_W * game.clock) / (CHAPTERS[chapter].seconds * 60); x += 1) this.dot(x, SCREEN_H - 1, game.secondsLeft <= 8 ? C.red : C.cyan);
     else if (game.times > 1) for (let i = 0; i < game.times; i += 1) for (let k = 0; k < 6; k += 1) this.dot(i * 9 + k, SCREEN_H - 1, C.violet);
-  }
-
-  // --- Malen ---
-
-  dot(x: number, y: number, [r, g, b]: readonly number[] | Dot): void {
-    const [i, j] = [Math.round(x), Math.round(y)];
-    if (i < 0 || j < 0 || i >= SCREEN_W || j >= SCREEN_H) return;
-    const at = (j * SCREEN_W + i) * 4;
-    this.pixels[at] = r;
-    this.pixels[at + 1] = g;
-    this.pixels[at + 2] = b;
-    this.pixels[at + 3] = 255;
-  }
-
-  disc(x: number, y: number, r: number, ink: readonly number[]): void {
-    for (let j = -Math.ceil(r); j <= r; j += 1) for (let i = -Math.ceil(r); i <= r; i += 1) if (i * i + j * j <= r * r + 0.6) this.dot(x + i, y + j, ink);
-  }
-
-  ring(x: number, y: number, r: number, ink: Dot, power = 1): void {
-    const count = Math.ceil(r * 6);
-    for (let i = 0; i < count; i += 1) this.dot(x + Math.cos((i / count) * 6.283) * r * 1.25, y + Math.sin((i / count) * 6.283) * r, ink.map((n) => n * power));
-  }
-
-  art(rows: readonly string[], x: number, y: number, inks: Record<string, Dot>): void {
-    rows.forEach((row, j) => [...row].forEach((cell, i) => {
-      if (inks[cell]) this.dot(x + i, y + j, inks[cell]);
-    }));
-  }
-
-  text(text: string, x: number, y: number, ink: Dot, size = 1, align: 'left' | 'center' | 'right' = 'center'): void {
-    let left = align === 'left' ? x : align === 'right' ? x - textWidth(text, size) + 1 : x - Math.floor(textWidth(text, size) / 2);
-    for (const letter of letters(text)) {
-      glyphOf(letter).forEach((row, j) => row.forEach((on, i) => {
-        if (on) for (let k = 0; k < size * size; k += 1) this.dot(left + i * size + (k % size), y + j * size + Math.floor(k / size), ink);
-      }));
-      left += (GLYPH_W + 1) * size;
-    }
-  }
-
-  /** Große Zahl in der Mitte. Die Tausenderpunkte brauchen wenig Platz, so passen auch Millionen. */
-  number(value: number, y: number, ink: Dot): void {
-    const text = t.points(value);
-    let x = Math.round((SCREEN_W - [...text].reduce((sum, c) => sum + (c === '.' ? 4 : 12), -2)) / 2);
-    for (const c of text) {
-      if (c === '.') {
-        for (let k = 0; k < 4; k += 1) this.dot(x + (k % 2), y + GLYPH_H * 2 - 2 + (k >> 1), ink);
-        x += 4;
-      } else {
-        this.text(c, x, y, ink, 2, 'left');
-        x += 12;
-      }
-    }
   }
 }

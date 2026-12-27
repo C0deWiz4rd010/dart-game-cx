@@ -987,6 +987,28 @@ def komet():
     return (0.0, 0, 0.08), 2.0
 
 
+def kralle():
+    """Greifer mit Stern, Zeichen von „Greif zu!“."""
+    MATS["pink"] = principled("pink", srgb("#ff4f9e"), 0.3)
+    MATS["gelb"] = principled("gelb", srgb("#ffc93a"), 0.35)
+    MATS["stahl"] = principled("stahl", srgb("#dfe6f2"), 0.18, 1.0)
+    MATS["weiss"] = principled("weiss", srgb("#ffffff"), 0.25)
+    MATS["pupille"] = principled("pupille", srgb("#1a1038"), 0.2)
+    lathe([(0.05, 0.95), (0.05, 1.3)][::-1], "stahl", 16)
+    lathe([(0.0001, 0.3), (0.34, 0.32), (0.46, 0.44), (0.45, 0.6), (0.34, 0.82), (0.12, 0.98), (0.0001, 1.0)], "pink", 40)
+    lathe([(0.45, 0.42), (0.51, 0.46), (0.51, 0.54), (0.45, 0.58)], "gelb", 40)
+    for a in (-90 - 62, -90 + 62, 90):
+        x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+        way = [(0.34, 0.38), (0.72, 0.2), (0.9, -0.2), (0.82, -0.62), (0.52, -0.92), (0.26, -0.98)]
+        tube([(r * x, r * y, z) for r, z in way], 0.085, "stahl")
+    pts = [(0.44 * (1 if i % 2 == 0 else 0.5) * math.sin(math.pi * i / 5), 0.44 * (1 if i % 2 == 0 else 0.5) * math.cos(math.pi * i / 5)) for i in range(10)]
+    slab([(x, z - 0.42) for x, z in pts], 0.2, "gelb", 0.05, at=(0, -0.1, 0))
+    for s in (-1, 1):
+        lathe([(0.12 * math.sin(math.pi * i / 12) + 1e-4, -0.12 * math.cos(math.pi * i / 12)) for i in range(13)], "weiss", 24, at=(s * 0.17, -0.36, 0.74))
+        lathe([(0.06 * math.sin(math.pi * i / 12) + 1e-4, -0.06 * math.cos(math.pi * i / 12)) for i in range(13)], "pupille", 20, at=(s * 0.15, -0.46, 0.71))
+    return (0.0, 0, 0.12), 2.35
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1031,7 +1053,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

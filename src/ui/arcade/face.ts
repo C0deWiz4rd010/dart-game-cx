@@ -1,4 +1,5 @@
 import type { Game, MachineId, Pad } from '../../game/arcade/core';
+import type { ArcadeState } from '../../game/arcade/purse';
 import type { SoundId } from '../../game/audio/synth';
 import type { Rng } from '../../game/rules/rng';
 import type { PictureId } from '../picture';
@@ -19,6 +20,8 @@ export interface Face {
   fit(glass: HTMLElement): void;
   /** `ahead`: Zeit seit dem letzten gerechneten Schritt in Sekunden. */
   paint(game: Game, dtMs: number, ahead: number, isPlaying: boolean): void;
+  /** Steht nach dem Spiel über der Bestenliste, etwa was man gewonnen hat. */
+  haul?(game: Game): Node | null;
   /** Eine neue Partie beginnt. */
   begin?(): void;
   dispose(): void;
@@ -30,7 +33,7 @@ export interface Device {
   art: PictureId;
   /** 3D-Geräte zeigen die große Leinwand hinter dem Glas. */
   isSolid?: true;
-  make(rng: Rng, easy: boolean): Game;
+  make(rng: Rng, easy: boolean, state: ArcadeState): Game;
   /** `null`, wenn etwas nicht geladen werden konnte. */
   open(app: AppPort, title: string): Promise<Face | null> | Face | null;
   /** Eigene Klänge statt der üblichen. */

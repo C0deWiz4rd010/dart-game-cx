@@ -78,6 +78,13 @@ def ball(at, r, group, mat, n=(16, 10), size=(1, 1, 1)):
     return moved(ob, at, (0, 0, 0), size)
 
 
+def blob(group, mat, at, size, turn=(0, 0, 0), n=None):
+    """Kugel, erst gestreckt, dann gedreht. Daraus sind die Plüschtiere. Kleine Kugeln kommen mit weniger Ecken aus."""
+    wide = max(size) if isinstance(size, tuple) else size
+    n = n or ((18, 11) if wide > 3.5 else (13, 8) if wide > 1.9 else (10, 6) if wide > 0.8 else (7, 4))
+    return moved(ball((0, 0, 0), 1.0, group, mat, n), at, turn, size if isinstance(size, tuple) else (size,) * 3)
+
+
 def slab(points, z0, z1, group, side, top=None, bevel=0.0, floor=False):
     """Umriss in der Fläche (x, y), nach oben gezogen. Punkte gegen den Uhrzeigersinn."""
     pts = [Vector(p) for p in points]
@@ -112,7 +119,7 @@ def capsule(a, b, r, z0, z1, group, side, top=None, n=8, r2=None, bevel=0.0):
 
 
 def tube(points, r, group, mat, n=6, closed=False):
-    """Draht oder Leuchtröhre durch Raumpunkte."""
+    """Draht oder Leuchtröhre durch Raumpunkte. `r` darf für jeden Punkt eine eigene Dicke haben."""
     pts = [Vector(p) for p in points]
     count = len(pts)
     verts, up = [], Vector((0, 0, 1))
@@ -122,7 +129,7 @@ def tube(points, r, group, mat, n=6, closed=False):
         way = (ahead - back).normalized()
         side = way.cross(up if abs(way.z) < 0.95 else Vector((1, 0, 0))).normalized()
         high = side.cross(way)
-        verts += [p + (side * math.cos(k / n * math.tau) + high * math.sin(k / n * math.tau)) * r for k in range(n)]
+        verts += [p + (side * math.cos(k / n * math.tau) + high * math.sin(k / n * math.tau)) * (r[i] if isinstance(r, (list, tuple)) else r) for k in range(n)]
     faces = [(i * n + k, i * n + (k + 1) % n, ((i + 1) % count) * n + (k + 1) % n, ((i + 1) % count) * n + k) for i in range(count if closed else count - 1) for k in range(n)]
     if not closed:
         faces += [tuple(range(n))[::-1], tuple(range((count - 1) * n, count * n))]
@@ -168,6 +175,37 @@ def join(name):
     parts[0].name = parts[0].data.name = name
     groups[name] = [parts[0]]
     return parts[0]
+
+
+def cull(ob, rays=40, eyes=()):
+    """Wirft Flächen weg, die ganz im Inneren stecken und die niemand je sieht. Mit `eyes` zählt nur der Blick von diesen Stellen."""
+    from mathutils.bvhtree import BVHTree
+    me = ob.data
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    k = np.random.default_rng(1)
+    ways = [Vector(w).normalized() for w in k.normal(size=(rays, 3))]
+    hidden = set()
+    for p in me.polygons:
+        spots = [p.center, *[p.center.lerp(me.vertices[i].co, 0.8) for i in p.vertices]]
+        look = [(Vector(eye) - p.center).normalized() for eye in eyes] or ways
+        seen = any(way.dot(p.normal) > (0.01 if eyes else 0.05) and tree.ray_cast(spot + p.normal * 0.02, way)[0] is None for spot in spots for way in look)
+        if not seen:
+            hidden.add(p.index)
+    if not hidden:
+        return
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    for p in me.polygons:
+        p.select = p.index in hidden
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for p in me.polygons:
+        p.select = p.index in hidden
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="FACE")
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 # --- Aufdruck: flache Formen von oben fotografiert ---------------------------------------
@@ -274,12 +312,14 @@ def printed(name, path, rough=0.35, coat=0.3):
 
 
 # --- Backen ------------------------------------------------------------------------------
-def unwrap(objects, margin=0.004, scales=None):
+def unwrap(objects, margin=0.004, scales=None, keep=()):
+    """Neue Abwicklung `uv` für alle zusammen. Lagen aus `keep` bleiben fürs Backen eines Drucks erhalten."""
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
-        while ob.data.uv_layers:
-            ob.data.uv_layers.remove(ob.data.uv_layers[0])
-        ob.data.uv_layers.new(name="uv")
+        for name in [layer.name for layer in ob.data.uv_layers if layer.name not in keep]:
+            ob.data.uv_layers.remove(ob.data.uv_layers[name])
+        fresh = ob.data.uv_layers.new(name="uv")
+        ob.data.uv_layers.active, fresh.active_render = fresh, True
         ob.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.mode_set(mode="EDIT")
@@ -292,7 +332,7 @@ def unwrap(objects, margin=0.004, scales=None):
     for ob in objects:
         k = (scales or {}).get(ob.name, 1.0)
         if k != 1.0:
-            uv = ob.data.uv_layers[0].data
+            uv = ob.data.uv_layers["uv"].data
             for loop in uv:
                 loop.uv = loop.uv * k
     bpy.ops.object.mode_set(mode="EDIT")

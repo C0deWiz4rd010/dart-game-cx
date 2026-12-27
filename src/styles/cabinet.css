@@ -396,8 +396,8 @@
 .cab--solid .cab__art { display: none; }
 .cab__glass:focus { outline: 0; }
 
-/* Flipper: Statt des Namens leuchtet oben die Punktanzeige. */
-.cab--tisch .cab__marquee {
+/* Statt des Namens leuchtet oben die Punktanzeige. */
+.cab--solid .cab__marquee {
   position: relative;
   grid-template-columns: minmax(0, 1fr);
   justify-self: center;
@@ -407,16 +407,16 @@
   box-shadow: 0 0 18px rgba(255, 79, 158, 0.45);
 }
 
-.cab--tisch .cab__marquee > span { display: none; }
+.cab--solid .cab__marquee > span { display: none; }
 
-.cab--tisch .cab__marquee h2 {
+.cab--solid .cab__marquee h2 {
   min-width: 0;
   padding: 4px;
   line-height: 0;
 }
 
 /* Die Pause sitzt unter der Anzeige, so bleibt die ganz breit. */
-.cab--tisch .cab__pause {
+.cab--solid .cab__pause {
   position: absolute;
   top: calc(100% + 6px);
   right: -4px;
@@ -455,7 +455,7 @@
 
 @media (orientation: landscape) and (max-height: 560px) {
   .cab--tisch { grid-template: 'marquee glass' minmax(0, 1fr) / 17rem minmax(0, 1fr); }
-  .cab[data-mode].cab--tisch .cab__marquee {
+  .cab[data-mode].cab--solid .cab__marquee {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
   }
@@ -473,4 +473,69 @@
   .cab__how { font-size: 0.82rem; }
   .cab__ranks { padding: 0.25rem 0.5rem; }
   .cab__ranks li { font-size: 0.86rem; line-height: 1.25; }
+}
+
+/* Plüschtiere aus dem Bilderbogen, vier mal drei Felder */
+.plush {
+  display: block;
+  aspect-ratio: 1;
+  background: url('/assets/arcade/pluesch.webp') 0 0 / 400% 300% no-repeat;
+}
+
+.cab__haul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0.8rem;
+}
+
+.cab__haul p { flex-basis: 100%; }
+.cab__haul figure { width: 5.4rem; margin: 0; }
+.cab__haul .plush { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.6)); }
+.cab__haul figcaption { font: 700 0.86rem/1.1 var(--font-display); }
+
+/* Solange die Karte offen ist, braucht niemand das Pult. So hat sie den ganzen Platz. */
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .cab--pult:not([data-mode='play']) .cab__desk { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .cab__haul figure { width: 3.6rem; }
+  .cab__haul { gap: 0.1rem 0.6rem; }
+  .cab__panel { padding: 0.6rem 0.9rem; }
+  .cab__story { gap: 0.3rem; }
+  .cab__ranks li { font-size: 0.86rem; line-height: 1.2; }
+  .cab__score { font-size: 1.6rem; }
+}
+
+/* Am großen Bildschirm steht das Gerät in voller Höhe in der Mitte, Anzeige und Pult daneben. */
+@media (min-width: 1100px) and (min-height: 561px) {
+  .cab.cab--solid {
+    grid-template: 'marquee glass knobs' minmax(0, 1fr) 'cross glass knobs' auto / minmax(0, 1fr) minmax(0, 46rem) minmax(0, 1fr);
+    justify-content: center;
+    background: none;
+  }
+
+  .cab--solid .cab__marquee {
+    align-self: start;
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  .cab--solid.cab--pult .cab__desk { display: contents; }
+
+  .cab--solid .cab__cross {
+    grid-area: cross;
+    justify-content: center;
+    padding-bottom: 2rem;
+  }
+
+  .cab--solid .cab__knobs {
+    grid-area: knobs;
+    align-self: end;
+    justify-content: center;
+    padding-bottom: 2.6rem;
+  }
+
+  .cab--solid:not([data-mode='play']) :is(.cab__cross, .cab__knobs) { visibility: hidden; }
 }

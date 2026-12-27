@@ -1,5 +1,6 @@
 import type { SaveV2 } from '../save/schema';
 import type { MachineId } from './core';
+import { parseShelf, type PlushId, type Shelf } from './plush';
 
 /** Marken, Lose und Rekorde der Spielhalle. Die Geräte zahlen nie Münzen aus, sonst wäre Dart Nebensache. */
 export interface ArcadeState {
@@ -13,6 +14,10 @@ export interface ArcadeState {
   tickets: number;
   best: Partial<Record<MachineId, number>>;
   plays: number;
+  /** Plüschtiere aus dem Greifautomaten, mit Anzahl. */
+  plush?: Shelf;
+  /** Fehlgriffe hintereinander. Ab dem dritten stellt Lotte den Greifer nach. */
+  misses?: number;
   /** Leichter Modus für alle Geräte. */
   easy?: true;
 }
@@ -28,6 +33,7 @@ export const MARKS: Partial<Record<MachineId, readonly [number, number, number]>
   keksklau: [6000, 12000, 24000],
   faust: [6000, 16000, 40000],
   block: [2500, 12000, 60000],
+  greifer: [1000, 4000, 7000],
   flipper: [500_000, 1_200_000, 3_000_000]
 };
 const TICKETS = [1, 3, 5, 8] as const;
@@ -38,6 +44,7 @@ export const HOUSE: Partial<Record<MachineId, readonly (readonly [string, number
   keksklau: [['MIA', 28000], ['LOTTE', 19500], ['KALLE', 11000], ['BRUNO', 3800]],
   faust: [['BRUNO', 52000], ['LOTTE', 27000], ['REX', 15500], ['HEINZ', 2900]],
   block: [['DR. FROST', 88000], ['LOTTE', 41000], ['MIA', 16000], ['KALLE', 3100]],
+  greifer: [['LOTTE', 12500], ['MIA', 8000], ['KALLE', 4500], ['REX', 1000]],
   flipper: [['LOTTE', 2_604_800], ['REX', 1_048_520], ['MIA', 640_300], ['KALLE', 212_900]]
 };
 
@@ -82,6 +89,9 @@ export const bookPlay = (state: ArcadeState, id: MachineId, score: number, easy 
   return { state: { ...state, tickets: state.tickets + tickets, won: state.won + tickets, best: isBest ? { ...state.best, [id]: score } : state.best }, tickets, isBest };
 };
 
+/** Ein Griff ist vorbei: Das Tier kommt sofort ins Regal, auch wenn man danach aufhört. */
+export const bookGrab = (state: ArcadeState, toy: PlushId | null): ArcadeState => (toy ? { ...state, misses: 0, plush: { ...state.plush, [toy]: (state.plush?.[toy] ?? 0) + 1 } } : { ...state, misses: (state.misses ?? 0) + 1 });
+
 export interface Place {
   name: string;
   points: number;
@@ -98,6 +108,7 @@ const IDS: readonly MachineId[] = ['weltraum', 'keksklau', 'faust', 'block', 'fl
 export const parseArcade = (value: unknown): ArcadeState | undefined => {
   if (typeof value !== 'object' || value === null) return undefined;
   const raw = value as Record<string, unknown>;
+  const shelf = parseShelf(raw.plush);
   const best = (typeof raw.best === 'object' && raw.best !== null ? raw.best : {}) as Record<string, unknown>;
   return {
     tokens: whole(raw.tokens, 9999),
@@ -107,6 +118,8 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
     tickets: whole(raw.tickets, 99999),
     best: Object.fromEntries(IDS.flatMap((id) => (whole(best[id], 1e9) > 0 ? [[id, whole(best[id], 1e9)]] : []))),
     plays: whole(raw.plays, 1e6),
+    ...(Object.keys(shelf).length > 0 && { plush: shelf }),
+    ...(whole(raw.misses, 99) > 0 && { misses: whole(raw.misses, 99) }),
     ...(raw.easy === true && { easy: true as const })
   };
 };

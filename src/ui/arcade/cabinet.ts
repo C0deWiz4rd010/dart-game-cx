@@ -45,7 +45,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
   const controls = new Controls(text, el, spec.touch, (x, y) => face?.at?.(x, y) ?? null);
   el.append(controls.desk);
   const seed = (): number => (Math.random() * 2 ** 31) | 0;
-  let game: Game = spec.make(createRng(seed()), true);
+  let game: Game = spec.make(createRng(seed()), true, purse());
   let mode: Mode = 'attract';
   let easy = purse().easy === true;
   let face: Face | null = null;
@@ -123,7 +123,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     if (!paid) return attract();
     app.change((save) => void (save.arcade = paid));
     app.sound('coin');
-    game = spec.make(createRng(seed()), easy);
+    game = spec.make(createRng(seed()), easy, purse());
     face?.begin?.();
     panel.hidden = true;
     turn('play');
@@ -146,6 +146,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     show([
       h('h3', {}, booked.isBest ? t.best : t.over),
       h('p', { class: 'cab__score' }, t.points(game.score)),
+      face?.haul?.(game) ?? null,
       booked.tickets > 0 ? h('p', { class: 'cab__tickets' }, t.tickets(booked.tickets)) : booked.state.won >= TICKETS_PER_DAY ? h('p', { class: 'cab__how' }, t.full) : null,
       next !== undefined && h('p', { class: 'cab__how' }, t.next(next - game.score)),
       scores()
@@ -161,22 +162,27 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
     rest = Math.min(rest + (now - last) / 1000, MOST_STEPS * STEP_S);
     last = now;
     if (mode === 'pause' || mode === 'over') return void (rest = 0);
+    // Auch das Bild, in dem die Partie endet, gehört noch dazu.
+    const isPlaying = mode === 'play';
+    let isDone = false;
     for (; rest >= STEP_S; rest -= STEP_S) {
       game.step(mode === 'play' ? controls.read() : demo());
       if (!game.over) continue;
       if (mode === 'play') {
-        app.sound('arcadeBust');
-        over();
+        isDone = true;
         break;
       }
-      game = spec.make(createRng(seed()), true);
+      game = spec.make(createRng(seed()), true, purse());
     }
     const cues = game.takeCues();
     if (mode === 'play') for (const cue of cues) {
       const sound = spec.sounds?.[cue] ?? SOUNDS[cue];
       if (sound && cue !== 'over') app.sound(sound);
     }
-    face?.paint(game, dtMs, rest, mode === 'play');
+    face?.paint(game, dtMs, rest, isPlaying);
+    if (!isDone) return;
+    app.sound('arcadeBust');
+    over();
   };
   const hide = (): void => {
     if (document.hidden) pause();
