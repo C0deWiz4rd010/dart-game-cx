@@ -2,10 +2,11 @@ import type { FlowEffect, MatchState } from '../flow/matchFlow';
 import type { SaveV2 } from '../save/schema';
 import { betterThrow } from './bestThrow';
 import { countErrands, startErrands, type ErrandRun, type Finished } from './errands';
+import { bookGoals, countGoals, startGoals, type GoalNews, type GoalRun } from './goals';
 import { followGhost, ghostsOf, isBetter, startGhost, type GhostRun } from './ghosts';
 import { bookWeekly, weekOf, type WeeklyResult } from './weekly';
 
-export type ExtraNews = { t: 'errand'; done: Finished } | { t: 'weekly'; result: WeeklyResult };
+export type ExtraNews = { t: 'goal'; news: GoalNews } | { t: 'errand'; done: Finished } | { t: 'weekly'; result: WeeklyResult };
 
 /** Was der Spielstand dafür können muss. */
 interface Store {
@@ -17,12 +18,14 @@ interface Store {
 export class ExtrasKeeper {
   private errands: ErrandRun | null = null;
   private ghost: GhostRun | null = null;
+  private goals: GoalRun | null = null;
   private set = '';
 
   constructor(private readonly store: Store, private readonly today: () => string) {}
 
   begin(state: MatchState): void {
     this.errands = startErrands(state);
+    this.goals = startGoals(state);
     this.ghost = startGhost(state);
     this.set = state.seats.find(({ profile }) => profile === 'owner')?.gear?.set ?? '';
   }
@@ -35,6 +38,7 @@ export class ExtrasKeeper {
   /** Danach zählt nichts mehr, etwa im Tutorial. */
   end(): void {
     this.errands = null;
+    this.goals = null;
     this.ghost = null;
   }
 
@@ -57,6 +61,12 @@ export class ExtrasKeeper {
         });
       }
       if (best) store.update((save) => void (save.bestThrow = best));
+    }
+    if (this.goals) {
+      const before = this.goals;
+      const { run, goals } = countGoals(store.data, before, effect, state);
+      this.goals = run;
+      if (goals !== store.data.goals) store.update((save) => void news.push(...bookGoals(save, before, effect, state).map((news) => ({ t: 'goal' as const, news }))));
     }
     if (this.ghost) {
       const { key } = this.ghost;

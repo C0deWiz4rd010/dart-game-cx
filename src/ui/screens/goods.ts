@@ -1,12 +1,14 @@
-import type { Good } from '../../game/career/shop';
+import { UNLOCKS } from '../../game/career/career';
+import { goodOf, type Good } from '../../game/career/shop';
 import { dartSetById } from '../../game/darts/catalogue';
 import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import { trialGear } from '../../game/rpg/gear';
 import type { Parts } from '../../game/rpg/parts';
 import { STAT_IDS, type StatId } from '../../game/rpg/state';
+import type { SaveV2 } from '../../game/save/schema';
 import { assetUrl } from '../../game/three/assets';
 import { h } from '../dom';
-import { pictureUrl } from '../picture';
+import { picture, pictureUrl } from '../picture';
 import type { AppPort } from '../port';
 import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
@@ -30,6 +32,14 @@ export const imageOf = ({ id, shelf, key }: Good): string =>
   })[shelf]();
 
 export const titleOf = ({ id, shelf, key }: Good): string => (shelf === 'set' ? dartSetById(key).name : (careerDe.unlockName(id) ?? key));
+
+/** Bild und Name eines Preises. */
+export const prizeView = (save: SaveV2, prize: { coins: number } | { good: string }): { art: HTMLElement; name: string } => {
+  const unlock = 'good' in prize ? UNLOCKS.find(({ id }) => id === prize.good) : undefined;
+  if (!unlock) return { art: picture('muenze'), name: careerDe.coins('coins' in prize ? prize.coins : 0) };
+  const good = goodOf(save, unlock);
+  return { art: h('img', { class: 'picture', src: imageOf(good), alt: '', width: 112, height: 112 }), name: titleOf(good) };
+};
 
 /** Lange Wörter brechen dort um, wo sie zusammengesetzt sind, statt ins Nachbarfach zu ragen. */
 export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(flügel|spitze|schaft|muster|streifen|kasten|automat)(?=\s|$)/gu, '\u00ad$1');

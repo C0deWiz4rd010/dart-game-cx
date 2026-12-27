@@ -6,7 +6,7 @@ export type PictureId =
   | 'pokal' | 'krone' | 'duell' | 'scheibe' | 'pfeile' | 'tafel' | 'muenze' | 'uhr' | 'kreide' | 'ziel' | 'blitz'
   | 'gabel' | 'laterne' | 'halbe' | 'herz' | 'podest' | 'lauflicht' | 'farben' | 'turm' | 'dreier' | 'bombe' | 'schatz' | 'klee' | 'leiter'
   | 'dose' | 'wasserglas' | 'ballon' | 'metronom' | 'letzter' | 'marathon' | 'album' | 'orden' | 'deckel' | 'laden'
-  | 'zahnrad' | 'frage' | 'spiegel' | 'musikbox' | 'tuer' | 'strikeomat' | 'publikum';
+  | 'stempel' | 'geschenk' | 'zahnrad' | 'frage' | 'spiegel' | 'musikbox' | 'tuer' | 'strikeomat' | 'publikum';
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
 

@@ -12,6 +12,7 @@ import { parseGrouping, type Grouping } from '../career/grouping';
 import type { FinishLight } from '../flow/finishMarks';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
 import { parseErrands, type ErrandState } from '../extras/errands';
+import { parseGoals, type GoalState } from '../extras/goals';
 import { parseBets, type BetState } from '../extras/bet';
 import { parseGhosts, type Ghost } from '../extras/ghosts';
 import { parseWeekly, type WeeklyState } from '../extras/weekly';
@@ -219,6 +220,8 @@ export interface SaveV2 {
   errands?: ErrandState;
   /** Checkout-Wetten im Match. */
   bets?: BetState;
+  /** Kleine Tagesziele und Stempelkarte der Woche. */
+  goals?: GoalState;
   /** Bester Durchgang je Format zum Nachspielen. */
   ghosts?: Record<string, Ghost>;
   /** Automat der Woche. */
@@ -465,6 +468,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(Array.isArray(raw.shopSeen) && { shopSeen: [...new Set(texts(raw.shopSeen))] }),
     ...(raw.assistRun !== undefined && { assistRun: parseAssistRun(raw.assistRun) }),
     ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
+    ...(raw.goals !== undefined && { goals: parseGoals(raw.goals) }),
     ...(raw.bets === undefined ? {} : { bets: parseBets(raw.bets) }),
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),
     ...(weekly && { weekly }),

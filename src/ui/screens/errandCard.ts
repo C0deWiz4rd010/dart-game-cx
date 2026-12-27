@@ -1,17 +1,12 @@
 import { cardOpponent } from '../../game/album/rivals';
-import { dailyCoins } from '../../game/career/career';
-import { canSwapGoal, swapGoal } from '../../game/career/dailyGoal';
-import { hasTalent } from '../../game/rpg/talents';
-import { rpgOf } from '../../game/rpg/player';
 import { accept, canSwapErrand, errandById, errandLimit, errandsOf, giveBack, isFull, offerOf, swapErrand } from '../../game/extras/errands';
 import { localDay } from '../../game/systems/day';
 import { h } from '../dom';
 import { icon, type IconId } from '../icons';
 import type { AppPort } from '../port';
-import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
 import { face } from './face';
-import { dailyView } from './statsView';
+import { goalBoard } from './goalBoard';
 import type { BarAction } from './barCards';
 import { postit, type NoteColor } from './stickies';
 
@@ -21,26 +16,6 @@ const t = extrasDe.errands;
 const COLORS: Record<string, NoteColor> = { heinz: 'mint', mia: 'rosa', kalle: 'blau', bruno: 'mint', selma: 'blau', rex: 'rosa', lotte: 'mint' };
 
 const small = (id: IconId, label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'postit__button', 'aria-label': label, title: label, onclick: run }, icon(id));
-
-const dailyNote = (app: AppPort, refresh: () => void): HTMLElement | null => {
-  const daily = dailyView(app.save);
-  if (!daily) return null;
-  const { text, progress, target, done } = daily;
-  const { daily: d } = careerDe;
-  return postit({
-    color: 'gelb',
-    from: d.title,
-    title: done ? d.done : text,
-    done: progress,
-    target,
-    progress: done ? `+${careerDe.coins(dailyCoins(rpgOf(app.save)))}` : d.progress(progress, target),
-    isDone: done,
-    actions: [hasTalent(rpgOf(app.save), 'nachschlag') && canSwapGoal(app.save.daily, localDay()) && small('dice', `${d.title}: ${d.swap}`, () => {
-      app.change((save) => void (save.daily = save.daily && swapGoal(save.daily)));
-      refresh();
-    })]
-  });
-};
 
 const errandNotes = (app: AppPort, refresh: () => void): HTMLElement[] =>
   errandsOf(app.save).open.flatMap(({ id, n }) => {
@@ -68,12 +43,12 @@ const errandNotes = (app: AppPort, refresh: () => void): HTMLElement[] =>
     })];
   });
 
-/** Zettelwand: das Tagesziel und alle offenen Aufträge. Ohne beides nichts, damit die Seite kurz bleibt. */
+/** Tagestafel, Stempelkarte und alle offenen Aufträge. Ohne beides nichts, damit die Seite kurz bleibt. */
 export const noteBoard = (app: AppPort, refresh: () => void): HTMLElement | null => {
-  const daily = dailyNote(app, refresh);
+  const goals = goalBoard(app, refresh);
   const errands = errandNotes(app, refresh);
-  if (!daily && errands.length === 0) return null;
-  return h('section', { class: 'notes' }, h('h2', {}, errands.length === 0 ? careerDe.daily.title : daily ? t.board : t.title), h('ul', {}, daily, ...errands));
+  if (!goals && errands.length === 0) return null;
+  return h('div', {}, goals, errands.length > 0 && h('section', { class: 'notes' }, h('h2', {}, t.title), h('ul', {}, ...errands)));
 };
 
 /** Auf der Karte eines Gastes: was er möchte und der Knopf dazu. */

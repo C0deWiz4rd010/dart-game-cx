@@ -683,6 +683,37 @@ def cog(radius, teeth, depth, material, at, turn=0.0):
     lathe([(radius * 0.26, 0), (radius * 0.26, 0.06), (0, 0.06)], "ink", 32, at=(at[0], at[1] - depth / 2, at[2]), turn=(90, 0, 0))
 
 
+def stempel():
+    """Holzstempel, der gerade einen roten Abdruck hinterlassen hat."""
+    lathe([(0, 0), (0.62, 0), (0.62, 0.02), (0, 0.02)], "cream", 48, at=(0, 0, -0.86))
+    lathe([(0.5, 0.021), (0.5, 0.03), (0.58, 0.03), (0.58, 0.021)], "red", 48, at=(0, 0, -0.86))
+    before = set(bpy.data.objects)
+    lathe([(0, 0), (0.42, 0), (0.42, 0.07), (0, 0.07)], "red", 48)
+    lathe([(0, 0.07), (0.46, 0.07), (0.48, 0.1), (0.48, 0.24), (0.44, 0.28), (0.2, 0.32), (0.13, 0.42), (0.11, 0.66), (0.17, 0.8), (0.28, 0.9), (0.32, 1.04), (0.27, 1.18), (0.14, 1.26), (0, 1.28)], "wood", 64)
+    lathe([(0.485, 0.14), (0.5, 0.15), (0.5, 0.19), (0.485, 0.2)], "gold", 64)
+    move = Matrix.Translation((0.14, 0, -0.6)) @ Euler((0, math.radians(20), 0)).to_matrix().to_4x4()
+    for ob in set(bpy.data.objects) - before:
+        ob.matrix_world = move @ ob.matrix_world
+    return (0.06, 0, -0.1), 1.95
+
+
+def geschenk():
+    """Rotes Päckchen mit goldener Schleife."""
+    box((1.2, 1.0, 0.86), "red", 0.03, at=(0, 0, -0.32))
+    box((1.32, 1.12, 0.24), "flame", 0.03, at=(0, 0, 0.2))
+    box((0.24, 1.14, 1.13), "gold", 0.01, at=(0, 0, -0.18))
+    box((1.34, 0.24, 1.13), "gold", 0.01, at=(0, 0, -0.18))
+    for s in (-1, 1):
+        n = 28
+        for i in range(n):
+            a, b = (2 * math.pi * j / n for j in (i, i + 1))
+            spot = lambda t: (s * (0.3 - 0.3 * math.cos(t)), 0.36 + 0.21 * math.sin(t) + 0.2 * (1 - math.cos(t)) / 2)  # noqa: E731
+            (x0, z0), (x1, z1) = spot(a), spot(b)
+            box((math.hypot(x1 - x0, z1 - z0) + 0.07, 0.22, 0.05), "gold", 0, at=((x0 + x1) / 2, -0.05, (z0 + z1) / 2), turn=(0, -math.degrees(math.atan2(z1 - z0, x1 - x0)), 0))
+    lathe([(0, -0.13), (0.1, -0.11), (0.14, 0), (0.1, 0.11), (0, 0.13)], "gold", 24, at=(0, -0.05, 0.38), turn=(90, 0, 0))
+    return (0, 0, -0.06), 1.95
+
+
 def zahnrad():
     """Zwei Zahnräder aus einem Spielautomaten."""
     cog(0.66, 10, 0.2, "gold", (-0.2, 0, -0.18), 0.1)
@@ -759,7 +790,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, zahnrad, frage, strikeomat, publikum, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

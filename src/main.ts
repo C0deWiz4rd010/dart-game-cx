@@ -13,6 +13,7 @@ import './styles/kit.css';
 import './styles/lift.css';
 import './styles/plaque.css';
 import './styles/player.css';
+import './styles/goals.css';
 import './styles/touch.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';

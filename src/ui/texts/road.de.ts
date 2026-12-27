@@ -6,7 +6,7 @@ const names: Names = {
   band: {
     leder: ['Lederband', 'Vom Flohmarkt, mit Tasche fürs Kleingeld: 3 Münzen mehr je Sieg'],
     schweiss: ['Schweißband', 'Frottee, der Streifen hat die Farbe deines Trikots'],
-    mia: ['Freundschaftsband', 'Von Mia geknüpft, das Glöckchen bimmelt bei jedem Wurf'],
+    mia: ['Freundschaftsband', 'Von Mia geknüpft, das Glöckchen bimmelt, wenn du jubelst'],
     uhr: ['Taschenuhr am Band', 'Von Heinz, sie tickt hörbar, wenn du ausmachen kannst'],
     bruno: ['Nietenband', 'Aus Brunos Werkstatt, die Nieten klirren beim Jubeln'],
     rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern'],

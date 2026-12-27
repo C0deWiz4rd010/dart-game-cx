@@ -1,12 +1,15 @@
 import { rivalById } from '../../game/ai/roster';
 import { goalById } from '../../game/career/dailyGoal';
 import { errandById, errandsOf, type Finished } from '../../game/extras/errands';
+import { goalOf, isReached, stamps, type GoalNews } from '../../game/extras/goals';
 import type { SaveV2 } from '../../game/save/schema';
 import { h } from '../dom';
 import { icon } from '../icons';
 import { picture } from '../picture';
+import { prizeView } from '../screens/goods';
 import { face } from '../screens/face';
 import { careerDe } from '../texts/career.de';
+import { goalsDe } from '../texts/goals.de';
 import { extrasDe } from '../texts/extras.de';
 
 const t = extrasDe.errands;
@@ -22,14 +25,19 @@ export interface Quest {
 }
 
 /** Was in diesem Match gerade zählt. Aufträge zuerst, das Tagesziel zum Schluss. */
-export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily'>, counts: { errands: boolean; daily: boolean }): Quest[] => {
+export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily' | 'goals'>, counts: { errands: boolean; daily: boolean }): Quest[] => {
   const errands = !counts.errands ? [] : errandsOf(save).open.flatMap(({ id, n }): Quest[] => {
     const errand = errandById(id);
     return errand ? [{ id, title: t.textOf(id), from: t.from(rivalById(errand.from).name), n, target: errand.target }] : [];
   });
   const goal = counts.daily && save.daily && !save.daily.done ? goalById(save.daily.goalId) : undefined;
-  if (!goal || !save.daily) return errands;
-  return [...errands, { id: 'tag', title: careerDe.daily.goals[goal.id as keyof typeof careerDe.daily.goals], from: careerDe.daily.title, n: save.daily.progress, target: goal.target }];
+  const small = !counts.errands || !save.goals ? [] : [
+    ...save.goals.today.flatMap((entry): Quest[] => (isReached(entry) ? [] : [{ id: entry.id, title: goalsDe.names[entry.id], from: goalsDe.from.day, n: entry.n, target: goalOf(entry.id)?.target ?? 1 }])),
+    // Fünf Wochenziele wären zu viel für den Zettel, hier zählt nur die Karte.
+    ...(save.goals.card.every(isReached) ? [] : [{ id: 'karte', title: goalsDe.card, from: goalsDe.from.week, n: stamps(save.goals), target: save.goals.card.length }])
+  ];
+  if (!goal || !save.daily) return [...errands, ...small];
+  return [...errands, { id: 'tag', title: careerDe.daily.goals[goal.id as keyof typeof careerDe.daily.goals], from: careerDe.daily.title, n: save.daily.progress, target: goal.target }, ...small];
 };
 
 /** Wer gerade weitergekommen ist, verglichen mit dem letzten Stand. */
@@ -115,12 +123,21 @@ export interface Deed {
   /** Kleine Zeile, sonst der Auftraggeber. */
   from?: string;
   coins: number;
+  /** Bild links, wenn es kein Gast ist. */
+  sign?: HTMLElement;
   /** Gewonnene Ware statt Münzen. */
   art?: HTMLElement;
 }
 
 export const deedOf = ({ errand, coins }: Finished): Deed => ({ who: errand.from, heading: t.done, title: t.textOf(errand.id), coins });
 export const dailyDeed = (goalId: string, coins: number): Deed => ({ heading: careerDe.daily.cheer, title: careerDe.daily.goals[goalId as keyof typeof careerDe.daily.goals], coins });
+
+/** Tafel, Stempel oder volle Karte. */
+export const goalDeed = (save: SaveV2, news: GoalNews): Deed => {
+  if (news.kind !== 'card') return { heading: goalsDe.news[news.kind], title: goalsDe.names[news.id], from: goalsDe.from[news.kind], coins: news.coins, sign: picture(news.kind === 'week' ? 'stempel' : 'tafel') };
+  const { art, name } = prizeView(save, news.gift);
+  return { heading: goalsDe.news.card, title: name, from: goalsDe.from.card, sign: picture('geschenk'), ...('coins' in news.gift ? { coins: news.gift.coins } : { coins: 0, art }) };
+};
 
 const DEED_MS = 4200;
 /** So lange bleibt er mindestens, auch wenn man gleich weiterwirft. */
@@ -160,10 +177,10 @@ export class DeedSlip {
     this.el.classList.remove('is-leaving');
     this.el.hidden = deed === undefined;
     if (!deed) return;
-    const { who, heading, title, from, coins, art } = deed;
+    const { who, heading, title, from, coins, sign, art } = deed;
     this.el.replaceChildren(
       h('div', { class: 'deed__paper' },
-        who ? face(who, rivalById(who).name) : h('span', { class: 'deed__day' }, icon('tagwerk')),
+        who ? face(who, rivalById(who).name) : h('span', { class: 'deed__day' }, sign ?? icon('tagwerk')),
         h('div', {}, h('strong', {}, heading), h('span', {}, title), h('small', {}, from ?? (who ? t.from(rivalById(who).name) : careerDe.daily.title))),
         art ? h('b', { class: 'deed__coins' }, art) : h('b', { class: 'deed__coins' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${coins}`), h('span', { class: 'sr-only' }, careerDe.coins(coins))),
         h('i', { class: 'deed__stamp', 'aria-hidden': 'true' }, '✓'))

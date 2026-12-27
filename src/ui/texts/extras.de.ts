@@ -1,4 +1,5 @@
 import { fieldById } from '../../game/rules/board';
+import { goalsDe } from './goals.de';
 import type { ExtraNews } from '../../game/extras/keeper';
 import { fieldName, one } from '../strings.de';
 import { careerDe } from './career.de';
@@ -97,6 +98,7 @@ export const extrasDe = {
   /** Zeilen auf der Ergebniskarte und als Meldung. */
   news: (news: ExtraNews): string[] => {
     if (news.t === 'errand') return [`Auftrag erledigt: ${errands[news.done.errand.id]?.[0]}, +${careerDe.coins(news.done.coins)}`];
+    if (news.t === 'goal') return [goalsDe.line(news.news)];
     const { score, weekly: { best }, tier, coins } = news.result;
     return [extrasDe.weekly.result(score, best), ...(tier > 0 ? [extrasDe.weekly.reached(tier, coins)] : [])];
   }

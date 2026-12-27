@@ -45,7 +45,7 @@ import { runLoop } from '../ui/frameLoop';
 import { tellBroken, tellLost } from '../ui/trouble';
 import { countsPoints, isStrongVisit, restOf, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
-import { dailyDeed, deedOf, questsOf } from '../ui/hud/quests';
+import { dailyDeed, deedOf, goalDeed, questsOf } from '../ui/hud/quests';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
@@ -56,6 +56,7 @@ import { duelCard } from '../ui/hud/duelCard';
 import { playerCard } from '../ui/hud/playerCard';
 import { askBet, betDeed, betQuest } from '../ui/hud/betCard';
 import { betDe } from '../ui/texts/bet.de';
+import { goalsFor } from './extras/goals';
 import { answerBet, judgeBet, offerBet, openBet, settleBet, type BetPrize } from './extras/bet';
 import { playerCardDe } from '../ui/texts/playerCard.de';
 import { feudDe } from '../ui/texts/feud.de';
@@ -1207,11 +1208,12 @@ export class GameApp {
     this.shownDay = localDay();
     // Gerechnet wird auf dem gespeicherten Stand, sonst zahlte ein Ziel nach einem zweiten Tab noch einmal.
     const { daily, career } = withDaily(this.save, localDay());
-    if (daily === this.save.daily && career === this.save.career) return;
+    if (daily === this.save.daily && career === this.save.career && goalsFor(this.save.goals, daily?.day ?? localDay()) === this.save.goals) return;
     this.store.update((save) => {
       const next = withDaily(save, localDay());
       save.daily = next.daily;
       save.career = next.career;
+      save.goals = goalsFor(save.goals, next.daily?.day ?? localDay());
     });
   }
 
@@ -1838,6 +1840,10 @@ export class GameApp {
     this.store.batch(() => {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
       safely(() => this.extras.follow(effect, state).forEach((news) => {
+        if (news.t === 'goal') {
+          this.news.push(...extrasDe.news(news));
+          return this.ui.hud.showDeed(goalDeed(this.save, news.news));
+        }
         if (news.t !== 'errand') return this.announce([], 0, extrasDe.news(news));
         this.news.push(...extrasDe.news(news));
         this.ui.hud.showDeed(deedOf(news.done));
@@ -1926,6 +1932,8 @@ export class GameApp {
     if (!own) return;
     buzz(id, this.save.settings.vibration);
     this.scene.armGesture(id === 'bust' ? 'frust' : 'cheer');
+    // Mias Glöckchen hört man nur beim Jubel. Bei jedem Wurf nervt es.
+    if (id !== 'bust' && this.ownBand === 'mia') this.clock.after(300, () => this.audio.play('bell', { gain: 0.14, rate: 3.4 }));
     // Brunos Nieten klirren, wenn die Faust hochgeht.
     if (id !== 'bust' && this.ownBand === 'bruno') [260, 330, 430].forEach((ms, i) => this.clock.after(ms, () => this.audio.play('nextToDart', { gain: 0.5 - i * 0.12, rate: 1.5 + i * 0.15 })));
   }
@@ -2544,8 +2552,6 @@ export class GameApp {
 
   private launch(throwId: number, settled: SettledThrow, bot: boolean): void {
     this.audio.play('whoosh');
-    // Mias Glöckchen bimmelt mit der Hand.
-    if (!bot && this.ownBand === 'mia') this.audio.play('bell', { gain: 0.16, rate: 3.4 });
     const to = boardToWorld(settled.settled.point, new Vector3());
     const machine = bot && this.match !== null && this.isMachine(this.match.seats[this.match.seat]);
     const { from, delayMs } = machine ? { from: FLAP, delayMs: 0 } : bot ? { from: this.show.fly(settled.aim, settled.settled.point), delayMs: 0 } : this.scene.release();
@@ -2591,8 +2597,6 @@ export class GameApp {
       strongStreak: this.strongStreak,
       board: board.id
     });
-    // Der Meisterschliff klingt nach.
-    if (!bot && (this.ownDart() as DressedSet).look?.engraved && settled.kind === 'stuck') this.audio.play('good', { gain: 0.16, rate: 1.9 });
     for (const { id, gain, rate } of sounds) this.audio.play(id, { gain, rate, pan: (0.3 * x) / BOARD_MM.edge });
     const touched = sounds[0].id === 'wire' || sounds[0].id === 'bounce';
     if (!bot) buzz(isStrong(settled) ? 'strong' : touched ? 'wire' : 'land', this.save.settings.vibration);

@@ -1,24 +1,12 @@
-import { UNLOCKS } from '../../game/career/career';
-import { goodOf } from '../../game/career/shop';
 import { rivalById } from '../../game/ai/roster';
 import type { Bet, BetPrize } from '../../game/extras/bet';
 import type { SaveV2 } from '../../game/save/schema';
 import { openDialog } from '../a11y/dialog';
 import { h } from '../dom';
-import { picture } from '../picture';
 import { face } from '../screens/face';
-import { imageOf, titleOf } from '../screens/goods';
+import { prizeView } from '../screens/goods';
 import { betDe as t } from '../texts/bet.de';
-import { careerDe } from '../texts/career.de';
 import type { Deed, Quest } from './quests';
-
-/** Bild und Name eines Preises. */
-export const prizeView = (save: SaveV2, prize: BetPrize): { art: HTMLElement; name: string } => {
-  const unlock = 'good' in prize ? UNLOCKS.find(({ id }) => id === prize.good) : undefined;
-  if (!unlock) return { art: picture('muenze'), name: careerDe.coins('coins' in prize ? prize.coins : 0) };
-  const good = goodOf(save, unlock);
-  return { art: h('img', { class: 'picture', src: imageOf(good), alt: '', width: 112, height: 112 }), name: titleOf(good) };
-};
 
 /** Ein Gast kommt an die Linie und wettet. `true` heißt abgemacht. */
 export const askBet = (save: SaveV2, bet: Bet): Promise<boolean> => {
