@@ -1,4 +1,5 @@
 import type { ClipId, Expression } from '../characters/types';
+import type { NerveMood } from '../ai/nerves';
 import type { RivalTraits } from '../ai/roster';
 import { DARTS_PER_VISIT } from '../rules/x01';
 
@@ -45,6 +46,8 @@ export interface StyleInput {
   canFinish: boolean;
   /** Auf Doppel wird er unruhig, und jetzt ist eins fällig. */
   nervous?: boolean;
+  /** Was der Druck gerade mit ihm macht. */
+  mood?: NerveMood;
   /** Weniger Bewegung und schwache Geräte zeigen immer die kurze Fassung. */
   calm: boolean;
   tempo: Tempo;
@@ -91,8 +94,13 @@ export const ownMood = ({ score, bust, won }: VisitResult): Mood => {
 /** Eigene Aufnahmen bekommen nur dann ein Bild, wenn wirklich etwas passiert ist. Sonst wartet man bloß darauf, weiterzuwerfen. */
 export const humanMood = (result: VisitResult): Mood | null => (result.won || result.bust || result.score === 180 ? ownMood(result) : null);
 
-/** Wie er die Aufnahme des Spielers findet. */
-export const watchMood = ({ score, bust, won }: VisitResult): Mood => {
+/** So sieht er aus, wenn ihm der Druck zusetzt oder guttut. */
+export const FACES: Partial<Record<NerveMood, Expression>> = { tense: 'nervous', cracked: 'nervous', angry: 'angry', lit: 'grin' };
+
+/** Wie er die Aufnahme des Spielers findet. Unter Druck verrät ihn sein Gesicht. */
+export const watchMood = ({ score, bust, won }: VisitResult, nerves: NerveMood = 'calm'): Mood => {
+  const face = FACES[nerves];
+  if (!won && !bust && face && score >= 20) return mood(null, face);
   if (won) return mood('lose', 'sad', true);
   if (bust) return mood(null, 'smug');
   if (score >= 100) return mood(null, 'shocked');

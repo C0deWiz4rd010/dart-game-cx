@@ -3,6 +3,8 @@ import { chooseTarget } from '../../src/game/ai/target';
 import { CUP_ROUNDS } from '../../src/game/career/cup';
 import { cupOpponentAt, opponentAt, TIERS } from '../../src/game/career/ladder';
 import { rivalById } from '../../src/game/ai/roster';
+import { STAGE, feltBy, underPressure } from '../../src/game/flow/pressure';
+import { NO_TWEAK, plainGear, type Gear } from '../../src/game/rpg/gear';
 import { createMatch, skipToHuman, type FlowDeps } from '../../src/game/flow/matchFlow';
 import { botSeat, engineFor, matchConfig, x01Format } from '../../src/game/flow/matchSetup';
 import type { MatchFormat } from '../../src/game/flow/modeEngine';
@@ -35,7 +37,7 @@ const humanDeps = (player: Player, assist: AssistId, strategy: Strategy, mode: M
       if (state.seat !== HUMAN) return planBotDart(state, key);
       const { rests, cfg } = state.mode as X01State;
       const { aim } = chooseTarget({ rest: rests[HUMAN], dartsLeft: (DARTS_PER_VISIT - key.dart) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
-      const raw = throwAt({ x: aim.x, y: aim.y + lift }, DART, player, assist, key, strategy);
+      const raw = throwAt({ x: aim.x, y: aim.y + lift }, DART, player, assist, key, strategy, underPressure(NO_TWEAK, feltBy(state, HUMAN, assist)));
       const settled = settleLanding(raw.point, state.stuck, { bounce: ASSISTS[assist].bounce }, streamFor(key, 'settle'));
       return { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown };
     }
@@ -50,12 +52,12 @@ export interface Result {
   visits: number;
 }
 
-export const versus = (player: Player, assist: AssistId, rival: { baseId: string; strength: number }, format: MatchFormat, count: number, strategy: Strategy = 'ring'): Result => {
+export const versus = (player: Player, assist: AssistId, rival: { baseId: string; strength: number }, format: MatchFormat, count: number, strategy: Strategy = 'ring', gear?: Gear): Result => {
   const deps = humanDeps(player, assist, strategy, format.mode);
   const offset = rival.strength - rivalById(rival.baseId).strength;
   let [won, points, darts, visits] = [0, 0, 0, 0];
   for (let i = 0; i < count; i += 1) {
-    const seats = [botSeat('Mensch', 'heinz'), botSeat('Gegner', rival.baseId, offset)];
+    const seats = [{ ...botSeat('Mensch', 'heinz'), ...(gear && { gear }) }, botSeat('Gegner', rival.baseId, offset)];
     const { state } = skipToHuman(createMatch(matchConfig(format, seats, hashInts(SEED, i)), deps), deps);
     const own = state.stats[HUMAN];
     won += state.unitsWon[0] > state.unitsWon[1] ? 1 : 0;
@@ -73,6 +75,21 @@ export const careerSteps = (): { label: string; rival: { baseId: string; strengt
   { label: 'cup2 selma', rival: cupOpponentAt('selma', 1, 0), format: CUP_ROUNDS[1] },
   ...[0, 1, 2, 4].map((cups) => ({ label: `Finale ${cups + 1}`, rival: cupOpponentAt('rex', cups, cups), format: CUP_ROUNDS[2] }))
 ];
+
+/** Derselbe Weg mit dem Druck, den er im Spiel hat. */
+const pressureAt = (label: string): MatchFormat['pressure'] =>
+  label.startsWith('Finale') ? { stage: STAGE.halle, round: 'final' } : label.startsWith('cup2') ? { stage: STAGE.halle, round: 'semi' } : label.startsWith('cup') ? { stage: STAGE.halle } : { stage: label === 'bruno' || label === 'selma' ? STAGE.verein : STAGE.kneipe };
+
+/** Ohne Druck, mit Druck ohne Nerven, mit Druck und allem, was Nerven stark macht. */
+export const runPressure = (assist: AssistId, count: number): void => {
+  const strong: Gear = { ...plainGear('stammgast'), nerve: 6, cool: 1 };
+  console.log(assist.padEnd(20) + HUMANS.map(({ id }) => id.padStart(20)).join('') + '   (ohne / mit Druck / mit starken Nerven)');
+  for (const { label, rival, format } of careerSteps()) {
+    const hot = { ...format, pressure: pressureAt(label) };
+    const cells = HUMANS.map((player) => [versus(player, assist, rival, format, count), versus(player, assist, rival, hot, count), versus(player, assist, rival, hot, count, 'ring', strong)].map(({ won }) => (100 * won).toFixed(0)).join(' / '));
+    console.log(`${label} (${rival.strength})`.padEnd(20) + cells.map((cell) => cell.padStart(20)).join(''));
+  }
+};
 
 const LONG = x01Format(501, 'double', 1);
 

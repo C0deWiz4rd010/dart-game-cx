@@ -29,15 +29,17 @@ export interface Pulse {
   swing: number[];
   /** Der jüngste Grund dafür. */
   why: (Why | null)[];
+  /** Patzer seit der letzten starken Aufnahme. */
+  slips?: number[];
   /** In dieser Aufnahme schon durchgeatmet. */
   breathed: boolean;
 }
 
-export const firstPulse = ({ format, seats }: Pick<MatchConfig, 'format' | 'seats'>): Pulse | undefined => (format.pressure === undefined ? undefined : { swing: seats.map(() => 0), why: seats.map(() => null), breathed: false });
+export const firstPulse = ({ format, seats }: Pick<MatchConfig, 'format' | 'seats'>): Pulse | undefined => (format.pressure === undefined ? undefined : { swing: seats.map(() => 0), why: seats.map(() => null), slips: seats.map(() => 0), breathed: false });
 
 export const isPulse = (value: unknown, seats: number): value is Pulse => {
   const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Pulse, unknown>>;
-  return Array.isArray(raw.swing) && raw.swing.length === seats && raw.swing.every((n) => typeof n === 'number' && n >= LOW && n <= HIGH) && Array.isArray(raw.why) && raw.why.length === seats && typeof raw.breathed === 'boolean';
+  return Array.isArray(raw.swing) && raw.swing.length === seats && raw.swing.every((n) => typeof n === 'number' && n >= LOW && n <= HIGH) && Array.isArray(raw.why) && raw.why.length === seats && (raw.slips === undefined || (Array.isArray(raw.slips) && raw.slips.length === seats && raw.slips.every((n) => Number.isInteger(n)))) && typeof raw.breathed === 'boolean';
 };
 
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
@@ -47,16 +49,20 @@ const push = (pulse: Pulse, seat: Seat, by: number, why: Why | null): Pulse => (
   why: pulse.why.map((old, i) => (i === seat ? (by > 0 ? why : null) : old))
 });
 
+const countSlip = (pulse: Pulse, seat: Seat, to?: 0): Pulse => ({ ...pulse, slips: pulse.swing.map((_, i) => (i === seat ? (to ?? (pulse.slips?.[i] ?? 0) + 1) : (pulse.slips?.[i] ?? 0))) });
+
 /** Nach jedem gewerteten Dart: überworfen oder das Doppel verpasst. */
-export const pulseAfterDart = (pulse: Pulse, seat: Seat, verdict: ModeVerdict | DartVerdict, couldFinish: boolean): Pulse =>
-  verdict.kind === 'bust' ? push(pulse, seat, PUSH.bust, 'bust') : couldFinish && verdict.kind !== 'checkout' ? push(pulse, seat, PUSH.missed, 'missed') : pulse;
+export const pulseAfterDart = (pulse: Pulse, seat: Seat, verdict: ModeVerdict | DartVerdict, couldFinish: boolean): Pulse => {
+  const why: Why | null = verdict.kind === 'bust' ? 'bust' : couldFinish && verdict.kind !== 'checkout' ? 'missed' : null;
+  return why === 'bust' || why === 'missed' ? countSlip(push(pulse, seat, PUSH[why], why), seat) : pulse;
+};
 
 /** Nach jeder Aufnahme: Das Alte verblasst, Großes beruhigt den einen und trifft alle anderen. */
 export const pulseAfterVisit = (pulse: Pulse, seat: Seat, score: number, won: boolean): Pulse => {
   const faded: Pulse = { ...pulse, swing: pulse.swing.map((n, i) => (i === seat ? Math.trunc(n / 2) : n)), why: pulse.why.map((why, i) => (i === seat && Math.abs(pulse.swing[i]) < 8 ? null : why)) };
   const relief = (won ? RELIEF.leg : 0) + (score >= 180 ? RELIEF.max : score >= 140 ? RELIEF.big : score >= 100 ? RELIEF.ton : 0);
   const [by, why]: [number, Why | null] = score >= 180 ? [PUSH.max, 'max'] : won && score >= 100 ? [PUSH.finish, 'finish'] : score >= 140 ? [PUSH.big, 'big'] : [0, null];
-  const own = relief > 0 ? push(faded, seat, -relief, null) : faded;
+  const own = relief > 0 ? countSlip(push(faded, seat, -relief, null), seat, 0) : faded;
   return by === 0 ? own : pulse.swing.reduce<Pulse>((next, _, i) => (i === seat ? next : push(next, i, by, why)), own);
 };
 

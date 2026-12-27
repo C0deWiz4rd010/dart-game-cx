@@ -105,7 +105,7 @@ Neue Datei `src/game/flow/pressure.ts`, reine Rechnung aus dem Matchzustand. For
 4. Kurzer Text, warum: „Finale“, „180 von Rex“. Beim ersten Mal eine kleine Erklärung.
 5. „Weniger Bewegung“ schaltet Zittern und Abdunkeln ab, die Anzeige bleibt.
 
-### I. Auch Gegner bekommen Druck
+### ✅ I. Auch Gegner bekommen Druck
 1. Deine 180, dein hohes Finish oder dein Matchdart beeindruckt sie. Ihre Streuung wächst über `spreadFactor` in `src/game/ai/planDart.ts`.
 2. Jede Figur hat ein eigenes Nervenkostüm in `roster.ts`: Dr. Frost bleibt kalt, Bruno bricht bei Doppeln ein, Mia blüht auf, Rex wird wütend und besser, bis er zweimal patzt.
 3. Man sieht es: Schweiß, Blick zur Seite, längeres Zögern, passender Spruch.

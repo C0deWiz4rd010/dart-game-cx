@@ -2,7 +2,7 @@ import { createRng, hashInts } from '../rules/rng';
 import type { VisitResult } from '../flow/turnShow';
 
 /** Anlässe, zu denen ein Gegner etwas sagt. `you…` meint die Aufnahme des Spielers. */
-export const OCCASIONS = ['greet', 'good', 'bad', 'bust', 'chance', 'youGood', 'youBad', 'youBust', 'win', 'lose'] as const;
+export const OCCASIONS = ['greet', 'good', 'bad', 'bust', 'chance', 'youGood', 'youBad', 'youBust', 'win', 'lose', 'nerves'] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
 /** Dazu sagt er immer etwas, sonst nur gelegentlich. */

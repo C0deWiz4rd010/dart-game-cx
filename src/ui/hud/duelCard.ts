@@ -4,6 +4,7 @@ import { chronicleOf } from '../../game/career/chronicle';
 import { eveningOf, feudOf } from '../../game/career/feud';
 import type { SaveV2 } from '../../game/save/schema';
 import { h } from '../dom';
+import { nerveBadge } from './nerveBadge';
 import { chronicleDe } from '../texts/chronicle.de';
 import { feudDe } from '../texts/feud.de';
 
@@ -39,6 +40,7 @@ export const duelCard = (save: SaveV2, match: CareerMatch): HTMLElement | null =
     series && h('p', { class: 'duel__head' }, `${feudDe.evening(eveningOf(series))} · ${feudDe.score(series.won, series.lost)}`),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, save.owner.name || t.you), h('td'), h('th', { scope: 'col' }, opponent.name))), h('tbody', {}, row(t.record, String(won), String(lost)), row(t.average, inWhole(average), inWhole(opponent.strength)))),
     h('p', { class: 'duel__last' }, h('span', {}, t.last), lastResults(last)),
+    nerveBadge(opponent.baseId),
     series && h('p', { class: 'duel__stake' }, feudDe.about(series.stake)),
     practice ? h('p', { class: 'duel__practice' }, feudDe.practised[practice]) : null
   );

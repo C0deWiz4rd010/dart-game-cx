@@ -148,6 +148,7 @@ import { STYLE_LEVEL, boostOf, fitsStyle, withBoost, type Boost } from './rpg/st
 import { planField } from './flow/rest';
 import { styleAt } from './flow/spark';
 import { HOT, canBreathe, feltBy, loadOf, underPressure } from './flow/pressure';
+import { nervesOf, type NerveMood } from './ai/nerves';
 import { pressureFor } from './career/stage';
 import { PulseShow } from './pulseShow';
 import { pressureDe } from '../ui/texts/pressure.de';
@@ -635,8 +636,9 @@ export class GameApp {
 
   /** Druck auf einen Platz, wie ihn die Anzeige zeigt. */
   private feltAt(match: MatchState, seat: number): number | null {
-    const { profile } = match.seats[seat];
-    return match.pulse && profile ? feltBy(match, seat, this.save[profile].assist) : null;
+    const { profile, rivalId } = match.seats[seat];
+    if (!match.pulse || rivalId === MACHINE) return null;
+    return profile ? feltBy(match, seat, this.save[profile].assist) : nervesOf(match, seat).felt;
   }
 
   private breathe(): void {
@@ -1903,7 +1905,9 @@ export class GameApp {
       case 'botAiming':
         this.withCast(state, state.seat, () => {
           this.pace(this.show.aim(state.dartInVisit, this.styleInput(state), this.dartOf(true)));
-          if (state.dartInVisit === 0 && this.styleInput(state).canFinish) this.speak(state, 'chance');
+          if (state.dartInVisit > 0) return;
+          const { canFinish: isChance, mood } = this.styleInput(state);
+          this.speak(state, isChance ? 'chance' : mood === 'calm' ? null : 'nerves');
         });
         break;
       case 'landed':
@@ -1915,7 +1919,7 @@ export class GameApp {
         if (bot) {
           this.pace(this.show.visitEnd(ownMood(this.visitResult(state))));
         } else {
-          this.show.react(watchMood(this.visitResult(state)));
+          this.show.react(watchMood(this.visitResult(state), this.castMood(state)));
           hud.setSkippable(true, true);
           this.pace(this.ownMoment(state) || (state.seats.length > 1 ? PACE_MS.visitEnd : PACE_MS.visitEndAlone));
         }
@@ -1927,7 +1931,7 @@ export class GameApp {
           if (bot) {
             this.show.visitEnd(ownMood(this.visitResult(state)));
           } else {
-            this.show.react(watchMood(this.visitResult(state)));
+            this.show.react(watchMood(this.visitResult(state), this.castMood(state)));
             ms = Math.max(this.ownMoment(state), ms);
           }
           this.pace(ms);
@@ -2068,6 +2072,11 @@ export class GameApp {
     this.runner?.send({ t: 'start' });
   }
 
+  /** Wie der Druck auf den wirkt, der gerade zuschaut. */
+  private castMood(state: MatchState): NerveMood {
+    return this.castSeat >= 0 ? nervesOf(state, this.castSeat).mood : 'calm';
+  }
+
   private styleInput(state: MatchState): StyleInput {
     const { settings } = this.save;
     const { rivalId } = state.seats[state.seat];
@@ -2077,6 +2086,7 @@ export class GameApp {
       tempo: tempoOf(rivalId),
       canFinish: out,
       nervous: out && rivalId !== null && rivalById(rivalId).traits.doublePressure > 0,
+      mood: nervesOf(state, state.seat).mood,
       // Zu dritt und zu viert dauern die langen Kamerafahrten zu lange.
       calm: state.seats.length > 2 || prefersReducedMotion(settings.reducedMotion) || resolveQuality(settings.quality) === 'low'
     };

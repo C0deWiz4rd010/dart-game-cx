@@ -316,3 +316,48 @@ Im gedrosselten Prüfmodus ohne Grafikkarte dauert ein Bild rund 50 ms. Dessen Z
 - Schliff und Aufstieg allein (`growth.mjs`): +4,4 % (schwach) bis +6,9 % (gut).
 - Längste Durststrecke in 120 Sitzungen: vorher 27 bis 52, jetzt 4 (Ziel 4).
 - Spielstand nach 120 simulierten Sitzungen: 18 bis 20 KB, alles zusammen.
+
+## Mit Druck (Teil 4, Phase I)
+
+Gemessen mit `node tools/balance/ladder.mjs <hilfe> 800 druck`. Je Mensch: ohne Druck / mit Druck / mit Druck und starken Nerven, Siege in Prozent.
+
+```
+normal                           schwach              mittel                 gut   (ohne / mit Druck / mit starken Nerven)
+heinz (28)                  80 / 78 / 78        97 / 97 / 98     100 / 100 / 100
+mia (32)                    75 / 71 / 72        95 / 94 / 95     100 / 100 / 100
+kalle (36)                  64 / 66 / 66        89 / 89 / 90     100 / 100 / 100
+bruno (45)                  41 / 44 / 45        75 / 76 / 77        96 / 96 / 96
+selma (57)                     8 / 9 / 9        50 / 49 / 50        95 / 96 / 95
+cup1 joerg (47)             31 / 36 / 38        79 / 80 / 82        99 / 99 / 99
+cup2 selma (57)                8 / 9 / 9        50 / 46 / 51        95 / 96 / 96
+Finale 1 (59)                  2 / 4 / 4        37 / 40 / 44        97 / 96 / 97
+Finale 2 (65)                  1 / 2 / 1        22 / 23 / 27        93 / 91 / 93
+Finale 3 (71)                  0 / 1 / 1        13 / 14 / 17        83 / 81 / 84
+Finale 5 (83)                  0 / 0 / 0           1 / 2 / 3        54 / 54 / 58
+
+locker                           schwach              mittel                 gut   (ohne / mit Druck / mit starken Nerven)
+heinz (28)                  92 / 92 / 92        99 / 99 / 99     100 / 100 / 100
+mia (32)                    89 / 88 / 88        99 / 99 / 99     100 / 100 / 100
+kalle (36)                  82 / 83 / 83        98 / 98 / 98     100 / 100 / 100
+bruno (45)                  60 / 65 / 65        91 / 92 / 92        99 / 99 / 99
+selma (57)                  30 / 30 / 30        85 / 85 / 85     100 / 100 / 100
+cup1 joerg (47)             64 / 66 / 67        96 / 97 / 97     100 / 100 / 100
+cup2 selma (57)             30 / 30 / 31        85 / 86 / 86     100 / 100 / 100
+Finale 1 (59)               18 / 23 / 24        86 / 88 / 88     100 / 100 / 100
+Finale 2 (65)                8 / 12 / 12        72 / 74 / 76     100 / 100 / 100
+Finale 3 (71)                  4 / 5 / 5        56 / 57 / 59        99 / 98 / 99
+Finale 5 (83)                  1 / 1 / 1        25 / 26 / 28        92 / 92 / 92
+
+profi                            schwach              mittel                 gut   (ohne / mit Druck / mit starken Nerven)
+heinz (28)                  74 / 74 / 74        95 / 94 / 95       99 / 99 / 100
+mia (32)                    68 / 65 / 66        91 / 91 / 92        99 / 99 / 99
+kalle (36)                  58 / 59 / 58        85 / 85 / 87        98 / 99 / 99
+bruno (45)                  33 / 36 / 38        64 / 66 / 67        92 / 92 / 93
+selma (57)                     6 / 6 / 6        36 / 35 / 37        88 / 87 / 88
+cup1 joerg (47)             21 / 27 / 28        69 / 69 / 71        97 / 97 / 98
+cup2 selma (57)                6 / 6 / 6        36 / 33 / 37        88 / 86 / 88
+Finale 1 (59)                  1 / 2 / 1        22 / 24 / 29        90 / 89 / 91
+Finale 2 (65)                  0 / 0 / 0        11 / 12 / 13        79 / 78 / 82
+Finale 3 (71)                  0 / 0 / 0           6 / 6 / 7        66 / 63 / 68
+Finale 5 (83)                  0 / 0 / 0           0 / 1 / 1        33 / 32 / 35
+```

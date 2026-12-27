@@ -1121,3 +1121,19 @@
   box-shadow: 0 3px 0 #7d4f12, 0 0 16px rgba(255, 205, 95, 0.6);
   color: #2b1808;
 }
+
+/* Nervenstärke: fünf Herzen und ein Satz. */
+.nerves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.45rem;
+}
+
+.nerves__hearts { display: inline-flex; gap: 1px; }
+.nerves__hearts i { display: grid; opacity: 0.32; }
+.nerves__hearts .icon { width: 17px; height: 17px; }
+.nerves__hearts .nerves__on { color: #e8604f; opacity: 1; }
+.nerves__hearts .nerves__on .icon path:first-child { fill: currentColor; fill-opacity: 0.35; }
+.nerves em { font-style: normal; font-weight: 600; }
+.duel .nerves { justify-content: center; }

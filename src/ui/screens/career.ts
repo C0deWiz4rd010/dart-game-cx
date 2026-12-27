@@ -14,6 +14,7 @@ import { seasonPart } from './season';
 import { feudPart } from './feud';
 import { eveningOf, feudOf } from '../../game/career/feud';
 import { feudDe } from '../texts/feud.de';
+import { nerveBadge } from '../hud/nerveBadge';
 import { face } from './face';
 import { coinChip } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
@@ -134,7 +135,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       match.practice ? feudDe.practised[match.practice] : '',
       kind === 'cup' && round === CUP_ROUNDS.length - 1 ? t.cup.prize(cupCoins(rpgOf(app.save))) : ''
     ];
-    return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line))];
+    return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line)), nerveBadge(opponent.baseId)];
   };
 
   /** Etwas Neues hat begonnen: Der erste Gegner davon steht gleich auf der Bühne. */

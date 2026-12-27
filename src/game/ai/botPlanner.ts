@@ -7,6 +7,7 @@ import type { CricketState } from '../rules/cricket';
 import type { DartKey } from '../rules/rng';
 import { engineFor } from '../flow/matchSetup';
 import { DARTS_PER_VISIT } from '../rules/x01';
+import { nervesOf } from './nerves';
 import { planDart, type BotThrow } from './planDart';
 import { planClock, planCricket, planMarksDart } from './planMarks';
 import { banksNow, planWorthDart } from './planWorth';
@@ -18,9 +19,10 @@ const GHOST_STAND_IN = 'bruno';
 /** Rest, bei dem niemand an ein Ende denkt. */
 const SCORING_ONLY = 1001;
 
-const throwOf = ({ seat, seats, stuck, format }: MatchState, key: DartKey): BotThrow => {
+const throwOf = (state: MatchState, key: DartKey): BotThrow => {
+  const { seat, seats, stuck, format } = state;
   const { rivalId, strengthOffset, ghost, practice } = seats[seat];
-  return { stuck, key, practice, rival: rivalById(rivalId ?? (ghost ? GHOST_STAND_IN : '')), strengthOffset, board: boardOf(format) };
+  return { stuck, key, practice, rival: rivalById(rivalId ?? (ghost ? GHOST_STAND_IN : '')), strengthOffset, board: boardOf(format), ...(state.pulse && { nerves: nervesOf(state, seat) }) };
 };
 
 /** Sichern oder weiter riskieren, nur in Modi mit `bank`. */

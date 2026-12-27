@@ -14,7 +14,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Passiert.', 'Wird schon.'],
     youBust: ['Nicht so gierig.', 'Weniger ist manchmal mehr.'],
     win: ['Fünfzig Jahre Übung.', 'So. Jetzt ein Bier.'],
-    lose: ['Gut gemacht. Ehrlich.', 'Meine Brille war beschlagen.']
+    lose: ['Gut gemacht. Ehrlich.', 'Meine Brille war beschlagen.'],
+    nerves: ['Na, jetzt klopft’s doch mal.', 'Ruhig, alter Knabe.']
   },
   mia: {
     greet: ['Los, los, los!', 'Ich hab schon warmgeworfen!'],
@@ -26,7 +27,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Kopf hoch!', 'Einfach härter werfen!'],
     youBust: ['Autsch!', 'Kenn ich, kenn ich!'],
     win: ['Jaaa! Noch mal?', 'Volle Kraft lohnt sich!'],
-    lose: ['Revanche. Sofort!', 'Okay, du bist gut.']
+    lose: ['Revanche. Sofort!', 'Okay, du bist gut.'],
+    nerves: ['Ha! Jetzt wird’s lustig!', 'So laut mag ich das!']
   },
   kalle: {
     greet: ['Erste Runde geht aufs Haus.', 'Triple 20, was sonst?'],
@@ -38,7 +40,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Trink erst mal was.', 'Die Wand war auch nett.'],
     youBust: ['Randvoll ist auch voll.', 'Das kommt auf den Deckel.'],
     win: ['Hausrecht!', 'Der Wirt gewinnt. Runde für alle!'],
-    lose: ['Respekt. Was darf’s sein?', 'Das bleibt unter uns, ja?']
+    lose: ['Respekt. Was darf’s sein?', 'Das bleibt unter uns, ja?'],
+    nerves: ['Puh. Ich brauch selbst ein Bier.', 'Mir wird warm am Tresen.']
   },
   bruno: {
     greet: ['HA! Dann wollen wir mal!', 'Ich werf, dass die Wand zittert!'],
@@ -50,7 +53,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Mehr Schmackes!', 'Das war ja geflüstert!'],
     youBust: ['Willkommen im Club!', 'Die Doppel sind gemein, oder?'],
     win: ['JAAA! Ein DOPPEL!', 'Heute hält der Amboss!'],
-    lose: ['Gut geschmiedet, Freund!', 'Meine Nerven. Schon wieder.']
+    lose: ['Gut geschmiedet, Freund!', 'Meine Nerven. Schon wieder.'],
+    nerves: ['Hände, haltet still!', 'Bloß kein Doppel jetzt.']
   },
   selma: {
     greet: ['Bereit? Ich habe mitgerechnet.', 'Beginnen wir.'],
@@ -62,7 +66,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Ihre Streuung ist hoch.', 'Loslassen, wenn der Ring sich schließt.'],
     youBust: ['Rest beachten.', 'Das war vermeidbar.'],
     win: ['Das Ergebnis entspricht der Erwartung.', 'Danke. Sehr lehrreich.'],
-    lose: ['Interessant. Noch einmal, bitte.', 'Sie lagen außerhalb meines Modells.']
+    lose: ['Interessant. Noch einmal, bitte.', 'Sie lagen außerhalb meines Modells.'],
+    nerves: ['Puls 62. Wie immer.', 'Aufregung ist ein Rundungsfehler.']
   },
   lotte: {
     greet: ['Zeig mir deinen Wurf, ich zeig dir meinen.', 'Eine Runde? Der Automat ist warm.'],
@@ -74,7 +79,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Der Ellbogen war zu früh.', 'Atmen hilft. Wirklich.'],
     youBust: ['Erst rechnen, dann werfen.', 'Kenne ich. War 1994 im Finale.'],
     win: ['Dreimal Meisterin, falls du fragst.', 'Gut gekämpft. Noch eine Münze?'],
-    lose: ['Mein Lieblingsschüler. Sag es keinem.', 'Den Wurf hast du von mir.']
+    lose: ['Mein Lieblingsschüler. Sag es keinem.', 'Den Wurf hast du von mir.'],
+    nerves: ['So hat sich früher jedes Finale angefühlt.', 'Einatmen, ausatmen. Sag ich doch immer.']
   },
   dartomat: {
     greet: ['Bitte Münze und Würde einwerfen.', 'Ich zähle mit. Gewöhn dich dran.'],
@@ -86,7 +92,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Soll ich die Felder größer machen?', 'Die Wand bedankt sich.'],
     youBust: ['Rechnen wäre mein Teil.', 'Piep. Zu viel.'],
     win: ['Game over. Für dich.', 'Neuer Rekord: ich.'],
-    lose: ['Fehler 404: Sieg nicht gefunden.', 'Wer hat den Stecker gezogen?']
+    lose: ['Fehler 404: Sieg nicht gefunden.', 'Wer hat den Stecker gezogen?'],
+    nerves: ['Lüfter auf Stufe drei.', 'Nur ein Wackelkontakt. Weiter.']
   },
   rex: {
     greet: ['Autogramme gibt’s danach.', 'Du darfst zuschauen. Und werfen.'],
@@ -98,7 +105,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Nervös? Verstehe ich.', 'Schau mir einfach zu.'],
     youBust: ['Bühnenangst?', 'Drama! Gefällt mir.'],
     win: ['Bitte keine Tränen.', 'Und so macht das ein Star.'],
-    lose: ['Heute … warst du der Star.', 'Das hat keiner gesehen. Oder?']
+    lose: ['Heute … warst du der Star.', 'Das hat keiner gesehen. Oder?'],
+    nerves: ['Das machst du nicht noch mal.', 'Jetzt bin ich wach.']
   },
   paul: {
     greet: ['Heinz sagt, du bist gut.', 'Ich bin der Jüngere. Merkt man, oder?'],
@@ -110,7 +118,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Kommt vor.', 'Nächster Wurf, neues Glück.'],
     youBust: ['Ach je.', 'Das kenne ich von Heinz.'],
     win: ['Das wird ein schöner Sonntag.', 'Heinz schuldet mir ein Bier.'],
-    lose: ['Heinz hat dich gewarnt, was?', 'Schön gespielt.']
+    lose: ['Heinz hat dich gewarnt, was?', 'Schön gespielt.'],
+    nerves: ['Heinz schaut bestimmt gerade zu.', 'Meine Knie. Nicht jetzt.']
   },
   jule: {
     greet: ['Zeig mal, was du kannst.', 'Mia hat das alles von mir.'],
@@ -122,7 +131,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Ellbogen ruhig halten.', 'Noch mal, mit Gefühl.'],
     youBust: ['Kopfrechnen: Nachsitzen.', 'Fast. Aber nur fast.'],
     win: ['Unterricht beendet.', 'Hausaufgabe: Doppel üben.'],
-    lose: ['Ich lerne auch gern dazu.', 'Sag das nicht Mia!']
+    lose: ['Ich lerne auch gern dazu.', 'Sag das nicht Mia!'],
+    nerves: ['Das hab ich doch tausendmal erklärt.', 'Ruhig bleiben, sagt die Lehrerin.']
   },
   uwe: {
     greet: ['Gibt’s hier noch Frikadellen?', 'Eigentlich kegle ich ja.'],
@@ -134,7 +144,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Iss was, dann wird’s besser.', 'Knapp an der Bahn vorbei.'],
     youBust: ['Übernommen, was?', 'Pudel.'],
     win: ['Frikadellen für alle!', 'Und jetzt eine Kegelpartie.'],
-    lose: ['Hauptsache, satt.', 'Kommst du mal mit zum Kegeln?']
+    lose: ['Hauptsache, satt.', 'Kommst du mal mit zum Kegeln?'],
+    nerves: ['Ich schwitze wie ein Würstchen.', 'Beim Kegeln ist es leiser.']
   },
   joerg: {
     greet: ['Rücken gerade, los geht’s.', 'Hab heute drei Klaviere geschleppt.'],
@@ -146,7 +157,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Aus den Knien, nicht aus dem Rücken.', 'Absetzen, neu greifen.'],
     youBust: ['Verhoben.', 'Kenn ich. Rücken.'],
     win: ['Lieferung erfolgt!', 'Unterschreib hier bitte.'],
-    lose: ['Feierabend.', 'Gut getragen, Kollege.']
+    lose: ['Feierabend.', 'Gut getragen, Kollege.'],
+    nerves: ['Schwerer als jedes Klavier.', 'Nicht absetzen. Festhalten.']
   },
   gerda: {
     greet: ['Hast du den Beitrag bezahlt?', 'Ich zähle mit. Immer.'],
@@ -158,7 +170,8 @@ export const quips: Record<string, Lines> = {
     youBad: ['Das steht jetzt im Protokoll.', 'Etwas mager.'],
     youBust: ['Konto überzogen.', 'Stornieren kann ich das nicht.'],
     win: ['Die Kasse stimmt.', 'Quittung gefällig?'],
-    lose: ['Korrekt gewonnen. Ich hab’s geprüft.', 'Das zahle ich dir heim. Mit Beleg.']
+    lose: ['Korrekt gewonnen. Ich hab’s geprüft.', 'Das zahle ich dir heim. Mit Beleg.'],
+    nerves: ['Das war so nicht im Haushaltsplan.', 'Mein Bleistift zittert.']
   },
   ronny: {
     greet: ['Frisur sitzt. Kann losgehen.', 'Rex? Kennt mich. Fast.'],
@@ -170,6 +183,7 @@ export const quips: Record<string, Lines> = {
     youBad: ['Tut mir leid fürs Blenden.', 'Style ist nicht alles. Aber viel.'],
     youBust: ['Uh, peinlich. Kenn ich.', 'Einfach lächeln.'],
     win: ['Rex, ich komme!', 'Bitte von links fotografieren!'],
-    lose: ['Aber die Frisur saß.', 'Verrat’s nicht Rex.']
+    lose: ['Aber die Frisur saß.', 'Verrat’s nicht Rex.'],
+    nerves: ['Schwitzen ruiniert die Frisur.', 'Was würde Rex jetzt machen?']
   }
 };

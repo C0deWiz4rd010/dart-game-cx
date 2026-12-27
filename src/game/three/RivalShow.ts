@@ -3,7 +3,7 @@ import type { CharacterView, ClipId, FigureSpec } from '../characters/types';
 import { clipMs, releaseMs } from '../characters/timing';
 import type { EntranceId } from '../rpg/road';
 import type { GameClock } from '../flow/GameClock';
-import { MOMENT_MS, PACE, WINNER_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
+import { FACES, MOMENT_MS, PACE, WINNER_MS, aimMs, throwCue, turnStyle, type Mood, type StyleInput, type TurnStyle } from '../flow/turnShow';
 import type { PointMm } from '../rules/board';
 import type { DartSet } from '../darts/catalogue';
 import type { Vec3 } from '../throw/flightPath';
@@ -14,6 +14,9 @@ import { boardToWorld } from './units';
 import { Vector3 } from 'three';
 
 const INTRO_MS = 2200;
+/** So lange zögert, wem der Druck zusetzt, vor jedem Dart. */
+const HESITATE_MS = 180;
+const GLANCE_MS = 420;
 /** Auftritt der eigenen Figur. Länger als der des Gegners darf er nie dauern. */
 const ENTRANCE_CLIP: Record<EntranceId, ClipId> = { gruss: 'intro', spot: 'flex', neon: 'airGuitar', verbeugung: 'bow', konfetti: 'win' };
 
@@ -124,21 +127,32 @@ export class RivalShow {
   /** Der Gegner legt an. Liefert die Zeit bis zum Loslassen. */
   aim(dart: number, input: StyleInput, set: DartSet): number {
     this.cancel();
-    const waitMs = dart === 0 && input.nervous && !input.calm && this.scene.rival.view ? WIPE_MS : 0;
+    const shaky = input.mood === 'tense' || input.mood === 'cracked';
+    const wipes = dart === 0 && (input.nervous || shaky) && !input.calm && this.scene.rival.view !== null;
+    // Zögern sieht man auch ohne Wischen, dann aber nur kurz.
+    const waitMs = wipes ? WIPE_MS : shaky ? HESITATE_MS : 0;
     const { view } = this.scene.rival;
     if (dart === 0) this.style = view ? turnStyle(input) : 'compact';
     const pace = aimMs(this.style, dart, input.tempo);
     this.scene.setShot(this.style === 'full' ? { kind: 'rival' } : null);
     this.scene.rivalDart(set);
     if (!view) return pace;
-    if (waitMs > 0) wipeBrow(view, (ms, run) => this.cue(ms, run));
+    if (wipes) wipeBrow(view, (ms, run) => this.cue(ms, run));
+    if (shaky && dart > 0 && this.style === 'full') this.glance();
     const clip = view.spec.throwClip;
     const cue = throwCue(pace, releaseMs(clip));
-    view.setExpression('focus');
+    view.setExpression((input.mood && FACES[input.mood]) ?? 'focus');
     if (dart === 0) view.play(this.style === 'full' ? 'stance' : 'aim');
     if (dart === 0 && this.style === 'full') this.cue(waitMs + cue.startMs * 0.35, () => view.play('aim', { fadeMs: 320 }));
     this.cue(waitMs + cue.startMs, () => view.play(clip, { fadeMs: Math.min(120, cue.startMs + 60), timeScale: cue.timeScale }));
     return waitMs + pace;
+  }
+
+  /** Ein kurzer Blick zur Seite, ob du noch zuschaust. */
+  private glance(): void {
+    const { rival } = this.scene;
+    rival.watch(viewOf({ kind: 'lounge' }, rival.subject).eye);
+    this.cue(GLANCE_MS, () => rival.watch(null));
   }
 
   /** Der Dart verlässt die Hand, im selben Augenblick springt die Kamera zur Scheibe. */
@@ -268,6 +282,7 @@ export class RivalShow {
     this.reacted = false;
     this.part();
     this.scene.rival.view?.reach(null);
+    this.scene.rival.watch(null);
     this.cues.forEach((stop) => stop());
     this.cues = [];
   }

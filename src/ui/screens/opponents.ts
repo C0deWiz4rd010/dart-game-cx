@@ -4,6 +4,7 @@ import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { nerveBadge } from '../hud/nerveBadge';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 import { isFair, namesOf, requestOf, type SetupChoice } from './setup';
@@ -44,7 +45,7 @@ export const createOpponents = (router: Router, app: AppPort, choice: SetupChoic
     const rival = RIVALS.find(({ id }) => id === choice.opponent);
     const text = rival ? de.rivals[rival.id] : null;
     return [
-      ...(text ? [h('div', { class: 'bio' }, h('strong', {}, text.title), h('p', {}, text.text))] : []),
+      ...(text ? [h('div', { class: 'bio' }, h('strong', {}, text.title), h('p', {}, text.text), nerveBadge(choice.opponent))] : []),
       ...(choice.opponent === 'guest'
         ? [
             textField(t.ownName, owner.name, 14, (name) => app.change((save) => void (save.owner.name = name || save.owner.name))),
