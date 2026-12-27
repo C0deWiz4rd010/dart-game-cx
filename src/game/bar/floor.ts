@@ -56,6 +56,8 @@ export const PUB: FloorPlan = {
   blocks: [
     // Bank
     { minX: -4.4, maxX: -2.085, minZ: -0.1, maxZ: 0.525 },
+    // Vitrine mit dem Laden
+    { minX: -4.5, maxX: -3.93, minZ: 1.72, maxZ: 2.88 },
     // Musikbox
     { minX: 1.745, maxX: 2.555, minZ: -0.1, maxZ: 0.5 }
   ]

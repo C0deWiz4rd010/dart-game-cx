@@ -16,6 +16,7 @@ import { createOpponents } from './screens/opponents';
 import { createProfile } from './screens/profile';
 import { createSettings } from './screens/settings';
 import { parseChoice } from '../game/save/setupChoice';
+import { createShop } from './screens/shop';
 import { createStats } from './screens/stats';
 import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
@@ -102,6 +103,7 @@ export class Shell {
       ['career', createCareer(router, app)],
       ['league', createLeague(router, app)],
       ['workshop', createWorkshop(router, app)],
+      ['shop', createShop(router, app)],
       ['avatar', createAvatar(router, app)],
       ['profile', createProfile(router, app)],
       ['training', createTraining(router, app)],

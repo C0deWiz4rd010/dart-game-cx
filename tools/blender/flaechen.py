@@ -163,6 +163,16 @@ def paper():
     return k.colour(k.ramp(k.math("ADD", k.math("MULTIPLY", spots, 0.7), k.math("MULTIPLY", lines, 0.3)), (0.3, "#dcc492"), (0.5, "#f1e2bd"), (0.75, "#f8edd0")))
 
 
+def velvet():
+    """Samt der Ladenauslage: weinrot, mit hellen und dunklen Strichrichtungen."""
+    k = Look("samt", 1.0)
+    at = k.ring()
+    fuzz, stroke = k.noise(at, 30, 3, 0.85), k.noise(at, 1.5, 4, 0.6)
+    k.bump(fuzz, 0.45, 0.004)
+    k.skin.inputs["Sheen Weight"].default_value = 0.8
+    return k.colour(k.ramp(k.math("ADD", k.math("MULTIPLY", stroke, 0.75), k.math("MULTIPLY", fuzz, 0.25)), (0.34, "#2c070f"), (0.52, "#4d101b"), (0.68, "#711c29")))
+
+
 def sun(scene, strength, spot):
     data = bpy.data.lights.new("sonne", "SUN")
     data.energy, data.angle, data.color = strength, 0.2, (1.0, 0.94, 0.84)
@@ -231,6 +241,34 @@ def sign(path, name):
     beauty(scene, path, 600, 240, 64, alpha=True)
 
 
+def label(path):
+    """Kleines Messingschild für den Preis, 4 zu 1, mit zwei Nieten. Die Mitte bleibt glatt für die Schrift."""
+    scene = reset()
+    MATS.clear()
+    wide, high = 4.0, 1.0
+    plate = slab([(-1.86, -0.44), (1.86, -0.44), (1.94, -0.36), (1.94, 0.36), (1.86, 0.44), (-1.86, 0.44), (-1.94, 0.36), (-1.94, -0.36)], 0.12, "wood", 0.05)
+    k = Look("messingschild", 0.3)
+    k.skin.inputs["Metallic"].default_value = 1.0
+    place = k.nodes.new("ShaderNodeTexCoord")
+    stretch = k.nodes.new("ShaderNodeMapping")
+    stretch.inputs["Scale"].default_value = (0.5, 1, 26)
+    k.links.new(place.outputs["Object"], stretch.inputs[0])
+    brushed = k.noise((stretch.outputs[0], k.math("ADD", 0.0, 0.0)), 2.4, 4)
+    k.bump(brushed, 0.12, 0.01)
+    k.colour(k.ramp(brushed, (0.3, "#cf9230"), (0.7, "#ffd05e")))
+    plate.data.materials[0] = k.mat
+    for x in (-1.72, 1.72):
+        lathe([(0, 0.05), (0.06, 0.045), (0.09, 0.02), (0.1, 0)], "darkwood", 32, at=(x, -0.06, 0), turn=(90, 0, 0))
+    world(scene, (0.78, 0.62, 0.4), 1.2)
+    data = bpy.data.lights.new("oben", "AREA")
+    data.energy, data.size, data.color = 420, 4, (1.0, 0.93, 0.8)
+    lamp = bpy.data.objects.new("oben", data)
+    lamp.location, lamp.rotation_euler = (0, -3, 3.4), (math.radians(42), 0, 0)
+    scene.collection.objects.link(lamp)
+    camera(scene, (0, -9, 0), (0, 0, 0), ortho=wide)
+    beauty(scene, path, 320, 80, 64, alpha=True)
+
+
 def gauge(path):
     """Messinginstrument ohne Zeiger. Striche, Zahlen und Zeiger malt die Oberfläche darüber."""
     scene = reset()
@@ -269,17 +307,19 @@ def pin(path):
     beauty(scene, path, 72, 72, 64, alpha=True)
 
 
-TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "teppich": (carpet, 320), "leder": (leather, 384), "papier": (paper, 384)}
+TILES = {"kork": (cork, 384), "nussholz": (walnut, 384), "filz": (felt, 256), "teppich": (carpet, 320), "leder": (leather, 384), "papier": (paper, 384), "samt": (velvet, 320)}
 
 
 def main():
     a = args(("--only", {"default": ""}))
-    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, "zwecke", "instrument"]:
+    for name in [n for n in a.only.split(",") if n] or [*TILES, *PAINT, "zwecke", "instrument", "preisschild"]:
         path = os.path.join(a.root, "public/assets/ui", f"flaeche-{name}.webp" if name in TILES else f"{name}.webp")
         if name == "zwecke":
             pin(path)
         elif name == "instrument":
             gauge(path)
+        elif name == "preisschild":
+            label(path)
         elif name in TILES:
             tile(path, *TILES[name])
         else:

@@ -40,7 +40,7 @@ Beim Spielen auf dem Handy kamen viele Punkte zusammen: mehr Orte, Gegner, Perso
 4. Quer: Inhalt links, Bühne rechts, Hauptknopf immer sichtbar.
 5. Gilt danach für jede neue Seite, geprüft in 320×568, 390×844, 844×390 und 1280×800.
 
-### C. Ein richtiger Laden
+### ✅ C. Ein richtiger Laden
 1. Neue Seite „Laden“ mit Regalen: Darts, Teile, Flights, Kleidung, Gesten, Deko. Grundlage ist die vorhandene Liste `UNLOCKS` samt `buy` in `src/game/career/career.ts`.
 2. Ladentheke mit Samt, Glasvitrine und Messingschildern aus Blender (`flaechen.py`, `icons.py`).
 3. Vorschau in 3D vor dem Kauf, mit „Was ändert sich?“ und „Probewurf“.

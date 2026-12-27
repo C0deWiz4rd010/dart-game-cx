@@ -9,7 +9,7 @@ import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type St
 import { albumDe } from '../ui/texts/album.de';
 import { albumLines, careerLines } from '../ui/hud/careerCard';
 import { TraitWatch } from './rpg/traitWatch';
-import { NO_TWEAK, dressedSet, freePolish, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
+import { NO_TWEAK, dressedSet, freePolish, gearFor, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { playerLevel, practise, rpgOf, styleOf } from './rpg/player';
 import { freePoints, hasTalent } from './rpg/talents';
 import type { EntranceId } from './rpg/road';
@@ -24,6 +24,8 @@ import type { PracticeState } from './flow/modes/practiceMode';
 import { trainingDe } from '../ui/texts/training.de';
 import { starRow } from '../ui/screens/training';
 import { starsFor, withFault } from './rpg/drills';
+import { shopDe } from '../ui/texts/shop.de';
+import type { Parts } from './rpg/parts';
 import { rpgDe } from '../ui/texts/rpg.de';
 import { stepName } from '../ui/screens/league';
 import { leagueDe } from '../ui/texts/league.de';
@@ -173,7 +175,7 @@ const TOAST_MS = 700;
 /** So lange steht beim Einschlag alles still. Der Treffer wirkt dadurch schwerer. */
 const HIT_PAUSE_MS = 60;
 /** In Werkstatt und Editor steht die Kneipe still, dort zählt das Modell im Vordergrund. */
-const STILL_SCREENS: readonly ScreenId[] = ['workshop', 'avatar', 'profile'];
+const STILL_SCREENS: readonly ScreenId[] = ['workshop', 'shop', 'avatar', 'profile'];
 const NO_SWAY: PointMm = { x: 0, y: 0 };
 
 interface Launched {
@@ -549,7 +551,7 @@ export class GameApp {
   private equipped(cfg: MatchConfig): MatchConfig {
     const { format } = cfg;
     const seats = cfg.seats.map((seat): SeatConfig => {
-      if (!seat.profile) return seat;
+      if (!seat.profile || seat.trial) return seat;
       const own = seat.profile === 'owner' && !format.fair;
       return { ...seat, ...(seat.profile === 'owner' && { honour: honourOf(this.save) }), gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
     });
@@ -620,17 +622,22 @@ export class GameApp {
     const gear = match?.seats[match.seat].gear;
     const key = `${save.revision}|${this.throwerId}|${match?.matchId}|${match?.seat}`;
     if (this.dartMemo?.key === key) return this.dartMemo.set;
-    const dressed = this.throwerId === 'owner' ? dressedSet(save, gear?.set ?? this.thrower.dart.barrelId) : dartSetById(gear?.set ?? this.thrower.dart.barrelId);
+    const dressed = this.throwerId === 'owner' ? this.dressed(gear?.set ?? this.thrower.dart.barrelId, match?.seats[match.seat].trial) : dartSetById(gear?.set ?? this.thrower.dart.barrelId);
     this.dartMemo = { key, set: gear ? { ...dressed, stats: gear.stats } : dressed };
     return this.dartMemo.set;
   }
 
+  /** `trial` sind Teile aus dem Laden, nur zum Ausprobieren angesteckt. */
+  private dressed(setId: string, trial?: Parts): DressedSet {
+    return dressedSet(this.save, setId, trial && { ...gearFor(this.save, setId), parts: trial });
+  }
+
   /** Alle Darts, die in diesem Match fliegen werden. */
   private dartsIn({ seats }: MatchState): { set: DartSet; own: boolean }[] {
-    return seats.map(({ profile, gear, rivalId }) => {
+    return seats.map(({ profile, gear, rivalId, trial }) => {
       if (!profile) return { set: dartSetById(this.career?.opponent.dart ?? rivalById(rivalId ?? '').dart), own: false };
       const id = gear?.set ?? this.save[profile].dart.barrelId;
-      return { set: profile === 'owner' ? dressedSet(this.save, id) : dartSetById(id), own: true };
+      return { set: profile === 'owner' ? this.dressed(id, trial) : dartSetById(id), own: true };
     });
   }
 
@@ -1307,8 +1314,10 @@ export class GameApp {
     this.knack.reset();
     this.ownHits = this.runner.state?.stats.every(({ darts }) => darts === 0) ? [] : null;
     this.story = this.runner.state && startStory(this.runner.state);
-    this.recorder = this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
-    if (this.runner.state) this.extras.begin(this.runner.state);
+    // Mit Darts aus dem Laden wird nur probiert, das zählt nirgends.
+    const isTrial = seats.some(({ trial }) => trial);
+    this.recorder = isTrial ? null : this.runner.state && startRecorder(this.runner.state, this.recorderSetup());
+    if (this.runner.state && !isTrial) this.extras.begin(this.runner.state);
     if (questsOf(this.save, this.counting).length > 0) this.audio.prepareFeast();
     seats.forEach((config, seat) => this.ui.hud.setPortrait(seat, seat === rivalSeat && hasFigure ? this.scene.portrait : config.profile === 'owner' ? this.scene.selfPortrait : stillOf(config)));
     this.syncHud();
@@ -2051,7 +2060,7 @@ export class GameApp {
             this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
+        drill ? { label: trainingDe.back, run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? { label: shopDe.back, run: () => this.ui.router.backTo('shop') } : tried ? { label: rpgDe.bench.back, run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, run: () => this.ui.router.leave() }
       ]
     };
     const again = this.againAction(state);

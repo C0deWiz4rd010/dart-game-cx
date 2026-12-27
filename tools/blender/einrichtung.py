@@ -361,10 +361,10 @@ def finish_items(exposure, world_colour, eyes):
             eye, target, vfov = VIEWS[name]
             view(eye, target, vfov, 640, 440, os.path.join(PREVIEW, f"deko-{name}.png"), min(opt.samples, 40), exposure)
         return
-    # Kleine Bilder für die Liste bei Kalle
+    # Bilder für den Laden und die Liste bei Kalle
     for name in only:
         eye, target, vfov = VIEWS[name]
-        view(eye, target, vfov, 192, 132, os.path.join(opt.root, f"public/assets/ui/deko-{name}.webp"), 160, exposure * 1.25)
+        view(eye, target, vfov, 480, 330, os.path.join(opt.root, f"public/assets/ui/deko-{name}.webp"), 160, exposure * 1.25)
     if opt.only:
         return
     scene.view_settings.exposure = 0

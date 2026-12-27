@@ -1,0 +1,397 @@
+/* Laden: Samt, Regalbretter und Messingschilder aus tools/blender/flaechen.py */
+.screen--shop {
+  --muted: #ecc9b8;
+  --under: #2a0a10;
+
+  grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
+}
+
+.screen--shop .screen__panel {
+  background: linear-gradient(rgba(20, 2, 6, 0.1), rgba(20, 2, 6, 0.55)) padding-box, var(--flaeche-samt) padding-box 0 0 / 240px, linear-gradient(#4d101b, #4d101b) padding-box, var(--wood) border-box;
+}
+
+/* Auch bei wenig Ware liegt der Zettel unten. */
+.screen--shop .screen__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.screen--shop .screen__body > * {
+  flex: none;
+}
+
+/* Vorhang aus Samt, davor steht die Ware im Lichtkegel. */
+.screen--shop .screen__view {
+  position: relative;
+  background: radial-gradient(ellipse 62% 70% at 50% 46%, rgba(255, 206, 140, 0.34), rgba(40, 6, 12, 0.35) 62%, rgba(12, 1, 4, 0.82)), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0 6px, rgba(0, 0, 0, 0) 26px, rgba(255, 170, 150, 0.09) 40px, rgba(0, 0, 0, 0.42) 64px), var(--flaeche-samt) 0 0 / 240px, #4d101b;
+  pointer-events: auto;
+}
+
+.shop__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.shop__stage[hidden] {
+  display: none;
+}
+
+.shop__photo {
+  display: grid;
+  place-items: center;
+  padding: 1rem 1rem 1.4rem;
+}
+
+.shop__photo span {
+  display: block;
+  max-width: 100%;
+  height: min(100%, 420px);
+  aspect-ratio: 480 / 330;
+  border: 10px solid #6d3a1a;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #e0a53c, 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 0 2px #2a1207;
+  overflow: hidden;
+}
+
+.shop__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shop__tabs {
+  margin-bottom: 0.6rem;
+}
+
+.shop__tabs span {
+  position: relative;
+  padding-inline: 0.1rem;
+  font-size: clamp(0.74rem, 3.4vw, 1rem);
+}
+
+.shop__goods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.9rem 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0.6rem;
+  border: 0;
+}
+
+.good {
+  position: relative;
+  display: grid;
+}
+
+.good input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Jede Ware steht in ihrem Fach, unten das Brett mit dem Preisschild. */
+.good__card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(2.3em, auto) auto;
+  justify-items: center;
+  align-items: center;
+  padding: 0.45rem 0.25rem 0.35rem;
+  border-radius: 10px 10px 4px 4px;
+  background: radial-gradient(circle at 50% 18%, rgba(255, 214, 150, 0.34), rgba(255, 190, 120, 0.05) 62%), rgba(18, 2, 6, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 140, 0.16), inset 0 -34px 0 -4px #5d3216, inset 0 -31px 0 -1px #b9803f, 0 5px 9px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  text-align: center;
+  transition: transform 140ms ease-out;
+}
+
+.good__card img {
+  width: 100%;
+  max-width: 120px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.5));
+}
+
+.shop__goods--deko .good__card img {
+  height: 70px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.good__card strong {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  line-height: 1.12;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.good__tag {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 118px;
+  min-height: 27px;
+  margin-top: 0.3rem;
+  background: var(--preisschild) center / 100% 100% no-repeat;
+  color: #35200a;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.good--owned .good__tag {
+  filter: saturate(0.25) brightness(0.92);
+}
+
+:is(.good--locked, .good--short) .good__card img {
+  opacity: 0.62;
+}
+
+.good--locked .good__card img {
+  filter: grayscale(0.7) drop-shadow(0 5px 4px rgba(0, 0, 0, 0.5));
+}
+
+.good__new {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.15rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: #ffd45e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  color: #5b1a0b;
+  font: 700 0.75rem/1.3 var(--font-display);
+  transform: rotate(6deg);
+}
+
+.good input:checked + .good__card {
+  box-shadow: inset 0 -34px 0 -4px #5d3216, inset 0 -31px 0 -1px #b9803f, 0 0 0 3px var(--brass), 0 0 18px rgba(255, 190, 90, 0.4);
+  transform: translateY(-2px);
+}
+
+.good input:focus-visible + .good__card {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+/* Kassenzettel mit allem zur gewählten Ware */
+.shop__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto -0.35rem 0;
+  padding: 0.6rem 0.85rem 0.75rem;
+  border-radius: 12px;
+  background: linear-gradient(rgba(255, 224, 158, 0.34), rgba(255, 214, 140, 0.26)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
+  box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.5), 0 1.4rem 0 0.5rem var(--under);
+  color: #3a2614;
+}
+
+.shop__foot h2 {
+  margin: 0;
+  color: #6b1a12;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.shop__foot h2 small {
+  margin-left: 0.5rem;
+  color: #5d4024;
+  font: 0.85rem var(--font-body, inherit);
+}
+
+.shop__foot p {
+  margin: 0.1rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.shop__status {
+  font-weight: 600;
+}
+
+.shop__status--locked,
+.shop__status--short {
+  color: #8c2115;
+}
+
+.shop__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop__stats li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.25rem;
+  padding: 0.2rem 0.1rem 0.25rem;
+  border-radius: 7px;
+  background: rgba(90, 50, 10, 0.12);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop__stats span {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.shop__stats b {
+  font: 700 1.1rem/1.1 var(--font-display);
+}
+
+.shop__stats small {
+  font-weight: 700;
+}
+
+.shop__stats .up {
+  color: #14613c;
+}
+
+.shop__stats .down {
+  color: #a02417;
+}
+
+.shop__buttons {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+
+.shop__buttons:empty {
+  display: none;
+}
+
+.shop__buttons button {
+  flex: 1;
+}
+
+.shop__buttons button:not(.primary, .ghost) {
+  color: #fff4e0;
+}
+
+.shop__buttons .ghost {
+  flex: 0 1 auto;
+  background: linear-gradient(#5b3a20, #3c2210);
+  color: #ffeed2;
+}
+
+@media (min-width: 640px) and (orientation: landscape), (orientation: landscape) and (max-height: 480px), (min-width: 900px) {
+  .screen--shop {
+    grid-template: 'panel view' minmax(0, 1fr) / min(52vw, 520px) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 561px) {
+  .screen--shop {
+    grid-template-columns: clamp(560px, 50vw, 980px) minmax(0, 1fr);
+  }
+
+  .shop__goods {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 1.1rem 0.8rem;
+  }
+
+  .good__card img {
+    height: 92px;
+    max-width: 140px;
+  }
+
+  .good__card strong {
+    font-size: 1.1rem;
+  }
+
+  .good__tag {
+    max-width: 134px;
+    min-height: 31px;
+    font-size: 0.95rem;
+  }
+
+  /* Gleich hoch wie die Bretter, sonst steht das Schild daneben. */
+  .good__card {
+    padding-bottom: 0.4rem;
+  }
+}
+
+/* Quer am Handy zählt jede Zeile. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .shop__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.7rem;
+    padding: 0.35rem 0.7rem 0.45rem;
+  }
+
+  .shop__foot > * {
+    grid-column: 1;
+  }
+
+  .shop__foot h2 {
+    font-size: 1.1rem;
+  }
+
+  .shop__foot h2 small {
+    display: none;
+  }
+
+  .shop__foot > p:not(.shop__status) {
+    display: none;
+  }
+
+  .shop__stats {
+    margin-top: 0.15rem;
+  }
+
+  .shop__stats span {
+    font-size: 0.68rem;
+  }
+
+  .shop__foot .shop__buttons {
+    grid-area: 1 / 2 / span 4;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    max-width: 9.5rem;
+    margin: 0;
+  }
+
+  .shop__buttons button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Kleine Handys hochkant: Die Ware braucht den Platz mehr als die Bühne. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .screen--shop {
+    grid-template-rows: minmax(0, 24fr) minmax(0, 76fr);
+  }
+
+  /* Was sich ändert, steht schon bei den Werten. */
+  .shop__foot > p:not(.shop__status),
+  .shop__foot h2 small {
+    display: none;
+  }
+
+  .shop__buttons button {
+    padding-inline: 0.5rem;
+    font-size: 1.05rem;
+  }
+}

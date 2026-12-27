@@ -75,6 +75,10 @@ export const statSources = (save: Pick<SaveV2, 'rpg' | 'stats' | 'setStats'>, se
 
 export const totals = (sources: Record<StatId, StatSource>): Record<StatId, number> => ({ precision: sources.precision.total, stability: sources.stability.total, speed: sources.speed.total, forgiveness: sources.forgiveness.total });
 
+/** Probewurf mit einem Set oder Teil, das einem vielleicht noch nicht gehört. */
+export const trialGear = (save: SaveV2, setId: string, parts: Parts): Gear =>
+  ownGear({ ...save, owner: { ...save.owner, dart: { ...save.owner.dart, barrelId: setId } }, rpg: withGear(save, setId, { parts }) });
+
 /** Ausrüstung des Besitzers für ein Match. */
 export const ownGear = (save: SaveV2): Gear => {
   const style = styleOf(rpgOf(save));

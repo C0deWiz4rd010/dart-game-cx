@@ -14,6 +14,7 @@ const BOX = { minX: -4.12, maxX: 4.12, minY: 0.4, maxY: 2.58, minZ: 0.18, maxZ: 
 /** Musikbox, Lampe über dem Stammtisch und Tischplatten samt Gläsern, mit etwas Luft. Hocker und Bank erreicht die Kamera nicht. */
 const SOLID: readonly Solid[] = [
   { minX: 1.62, maxX: 2.68, minY: 0, maxY: 1.52, minZ: -0.1, maxZ: 0.62 },
+  { minX: -4.5, maxX: -3.83, minY: 0, maxY: 1.09, minZ: 1.62, maxZ: 2.98 },
   { minX: -3.45, maxX: -2.95, minY: 2.02, maxY: 3, minZ: 0.73, maxZ: 1.23 },
   { minX: -3.58, maxX: -2.82, minY: 0.6, maxY: 1, minZ: 0.6, maxZ: 1.36 },
   { minX: -3.17, maxX: -2.33, minY: 0.95, maxY: 1.4, minZ: 3.13, maxZ: 3.97 },

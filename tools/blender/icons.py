@@ -602,6 +602,23 @@ def deckel():
     return (0, 0, 0.05), 2.35
 
 
+def laden():
+    """Kleiner Laden mit gestreifter Markise, in der Auslage ein Dart."""
+    box((1.7, 0.5, 1.3), "darkwood", 0.03, at=(0, 0.1, -0.12))
+    box((1.42, 0.06, 0.78), "cream", 0.02, at=(0, -0.16, 0.02))
+    box((1.86, 0.66, 0.2), "wood", 0.04, at=(0, -0.02, -0.66))
+    for x in (-0.76, 0.76):
+        tube([(x, -0.28, -0.56), (x, -0.28, 0.5)], 0.035, "brass")
+    for i in range(6):
+        x = -0.8 + 0.32 * i
+        ob = box((0.32, 0.78, 0.07), "red" if i % 2 == 0 else "cream", 0.015, at=(x, -0.27, 0.62), turn=(24, 0, 0))
+        lathe([(0, -0.035), (0.16, -0.035), (0.16, 0.035), (0, 0.035)], "red" if i % 2 == 0 else "cream", 32, at=(x, -0.62, 0.46), turn=(90, 0, 0))
+    dart((-0.5, -0.34, -0.2), (1.0, 0.0, 0.42), 1.05, "green", "brass")
+    lathe([(0, 0.02), (0.17, 0.02), (0.2, 0.05), (0.22, 0.05), (0.22, 0), (0, 0)], "gold", 48, at=(0.6, -0.42, -0.42), turn=(90, 0, 0))
+    slab(star(0.13), 0.04, "brass", 0.008, at=(0.6, -0.45, -0.42), smooth=False)
+    return (0, 0, 0.05), 2.3
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -620,7 +637,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
@@ -656,7 +673,7 @@ def main():
             motif, edge, fill, ground = APP_FILES[name]
             shot(os.path.join(a.root, "public/icons"), f"{name}.png", motif, (edge, edge), fill, ground)
         elif name in DECOR:
-            shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (192, 132), 1.0, "#2a1642")
+            shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (480, 330), 1.0, "#2a1642")
         else:
             shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (224, 224), 1.0, False)
 

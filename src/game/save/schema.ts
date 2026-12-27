@@ -192,6 +192,8 @@ export interface SaveV2 {
   famed?: number;
   /** Einführungen, die schon weggetippt sind. */
   tips?: TipId[];
+  /** Waren, die man im Laden schon gesehen hat. Fehlt vor dem ersten Besuch. */
+  shopSeen?: string[];
   /** Woran die Ergebniskarte merkt, dass eine andere Wurfhilfe besser passt. Fehlt in älteren Ständen. */
   assistRun?: AssistRun;
   /** Zuletzt gewählte Regeln und Gegner im freien Spiel. Fehlt in älteren Ständen. */
@@ -433,6 +435,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(raw.unseen === undefined ? {} : { unseen: parseUnseen(raw.unseen) }),
     ...(raw.setup !== undefined && { setup: parseChoice(raw.setup) }),
     ...(Array.isArray(raw.tips) && { tips: TIP_IDS.filter((id) => (raw.tips as unknown[]).includes(id)) }),
+    ...(Array.isArray(raw.shopSeen) && { shopSeen: [...new Set(texts(raw.shopSeen))] }),
     ...(raw.assistRun !== undefined && { assistRun: parseAssistRun(raw.assistRun) }),
     ...(raw.errands === undefined ? {} : { errands: parseErrands(raw.errands) }),
     ...(raw.ghosts === undefined ? {} : { ghosts: parseGhosts(raw.ghosts) }),

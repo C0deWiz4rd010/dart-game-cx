@@ -52,7 +52,7 @@ export const PLACES: readonly Place[] = [
   { x: -0.719, z: 4.48, heading: Math.PI + 0.25, pose: 'sit', seat: STOOL_Y, meet: { x: -0.95, z: 3.5 } },
   { x: 2.12, z: 3.2, heading: 3.7, pose: 'hold', meet: { x: 1.62, z: 2.4 }, table: { x: 2.52, y: TABLE_Y, z: 3.5 } },
   { x: -2.62, z: 0.3, heading: 0.12, pose: 'sit', seat: BENCH_Y, meet: { x: -2.3, z: 1.35 } },
-  { x: -4.17, z: 2.55, heading: Math.PI / 2, pose: 'lean', meet: { x: -3.2, z: 2.55 } }
+  { x: -4.17, z: 1.3, heading: Math.PI / 2, pose: 'lean', meet: { x: -3.45, z: 1.68 } }
 ];
 
 const REGULARS: readonly FigureId[] = ['heinz', 'mia', 'bruno', 'selma', 'rex'];

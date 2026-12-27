@@ -10,6 +10,8 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { rpgDe } from '../texts/rpg.de';
 import { lockBox } from './lock';
+import { shopStart } from './shop';
+import { shopDe } from '../texts/shop.de';
 import { traitCard } from './traitCard';
 
 const t = rpgDe.bench;
@@ -96,6 +98,10 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
         (id) => pick(kind, id)
       )
     ),
+    button(shopDe.open, () => {
+      shopStart.shelf = 'teil';
+      router.go('shop');
+    }, 'ghost'),
     h('p', { class: 'note' }, t.softTip),
     h('h3', {}, t.saved),
     h('ul', { class: 'slots' }, ...slots),

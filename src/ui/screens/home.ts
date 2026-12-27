@@ -32,6 +32,8 @@ import { installTile } from './install';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { dailyCard, showStats } from './stats';
 import { tip } from './tip';
+import { newGoods } from '../../game/career/shop';
+import { shopDe } from '../texts/shop.de';
 import { tipsDe } from '../texts/tips.de';
 import { allFields, ranksOf } from '../../game/career/fieldStats';
 
@@ -150,7 +152,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const play = tile('', t.quickText(choice.start, de.hud.out[choice.out], choice.legs), () => app.play(requestOf({ ...choice, opponent: rival().id }, names)), { class: main(!next) });
       const news = pubNews(app.save, app.bar.tonight);
       label = () => void ((play.firstElementChild as HTMLElement).textContent = t.quick(rival().name));
-      const small = (id: PictureId, text: string, run: () => void, free = 0): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text), free > 0 && seal(rpgDe.points.polish(free)));
+      const small = (id: PictureId, text: string, run: () => void, free = 0, hint: (n: number) => string = rpgDe.points.polish): HTMLElement => h('button', { type: 'button', class: 'pick', onclick: run }, picture(id), h('strong', {}, text), free > 0 && seal(hint(free)));
       return [
         h(
           'div',
@@ -177,6 +179,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             { class: 'picks' },
             small('scheibe', t.modes, go('modes')),
             small('pfeile', t.workshop, go('workshop'), freePolish(app.save, dartSetById(app.save.owner.dart.barrelId).id)),
+            small('laden', shopDe.title, go('shop'), newGoods(app.save).length, shopDe.news),
             small('dose', trainingDe.title, go('training')),
             small('album', albumDe.title, go('album')),
             small('tafel', t.stats, go('stats'))

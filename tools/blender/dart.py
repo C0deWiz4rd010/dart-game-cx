@@ -17,7 +17,7 @@ sys.path.append(os.path.dirname(__file__))
 import common as c  # noqa: E402
 import motifs  # noqa: E402
 
-opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}), ("--leiste", {"action": "store_true"}))
+opt = c.args(("--sets", {"default": ""}), ("--sheet", {"action": "store_true"}), ("--leiste", {"action": "store_true"}), ("--teile", {"action": "store_true"}))
 data = json.load(open(opt.json, encoding="utf-8"))["dart"]
 AROUND = math.tau * data["BARREL_RADIUS"]
 FLIGHT_MM = (44.0, 20.0)
@@ -291,11 +291,19 @@ STRIP_THICK = 1.75
 STRIP_TILT = 7
 
 
-def portrait(s, strip=False):
-    """Das ausgearbeitete Modell mit echtem Relief, durchsichtiger Hintergrund. `strip`: fast waagerecht für die Wurfleiste."""
+#: Abschnitt eines Anbauteils in Metern ab der Spitze, wie viel dicker es fürs Bild ist, und seine Farbe
+PART_LOOK = {"tip": (1.7, "#8b9299"), "shaft": (1.9, "#b3261e"), "flight": (1.0, "#22262b")}
+
+
+def portrait(s, strip=False, part=None):
+    """Das ausgearbeitete Modell mit echtem Relief, durchsichtiger Hintergrund. `strip`: fast waagerecht für die Wurfleiste, `part`: nur ein Anbauteil."""
     scene = c.reset()
     c.use_gpu(scene, opt.gpu)
-    d = np.linspace(0, s["form"]["stops"][3], 2400)
+    stops, wings = s["form"]["stops"], part in (None, "flight")
+    first, last = {None: (0, stops[3]), "tip": (0, stops[1] + 0.0016), "shaft": (stops[2] - 0.0004, stops[3]), "flight": (s["form"]["flightStart"] - 0.012, stops[3])}[part]
+    if part:
+        s = {**s, "shaft": {**s["shaft"], "color": PART_LOOK[part][1]}}
+    d = np.linspace(first, last, 2400)
     dd, vv = np.meshgrid(d, np.linspace(0, 1, 480))
     depth, color, rough, metal = surface(s, dd, vv)
     r = np.maximum(profile(s, d)[None, :] - depth, 0.00004)
@@ -314,11 +322,11 @@ def portrait(s, strip=False):
     foil = c.principled("flight", roughness=0.35, **{"Coat Weight": 0.3})
     nodes, links = foil.node_tree.nodes, foil.node_tree.links
     image = nodes.new("ShaderNodeTexImage")
-    image.image = bpy.data.images.load(os.path.join(assets, f"{s['id']}-flight.webp"))
+    image.image = bpy.data.images.load(os.path.join(assets, f"{s.get('plain', s['id'])}-flight.webp"))
     image.extension = "EXTEND"
     links.new(image.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
     wing = [(0.0, 0.0), *map(tuple, s["form"]["wing"])]
-    for k in range(4):
+    for k in range(4 if wings else 0):
         mesh = bpy.data.meshes.new("fluegel")
         mesh.from_pydata([(y, 0, -(s["form"]["flightStart"] + x)) for x, y in wing], [], [list(range(len(wing)))])
         uv = mesh.uv_layers.new(name="uv")
@@ -336,14 +344,21 @@ def portrait(s, strip=False):
     lean = Matrix.Rotation(math.radians(-STRIP_TILT if strip else -32), 4, "Y") @ Matrix.Rotation(math.radians(-90), 4, "Y")
     if strip:
         roll = Matrix.Diagonal((STRIP_THICK, STRIP_THICK, 1, 1)) @ Matrix.Rotation(math.radians(20), 4, "Z")
-    middle = Matrix.Translation((0, 0, s["form"]["length"] / 2))
-    for part in parts:
-        part.matrix_world = lean @ middle @ roll @ part.matrix_basis
+    low, high = (first, s["form"]["length"]) if wings else (first, last)
+    middle = Matrix.Translation((0, 0, (low + high) / 2))
+    if part:
+        roll = Matrix.Diagonal((PART_LOOK[part][0], PART_LOOK[part][0], 1, 1)) @ roll
+    for piece in parts:
+        piece.matrix_world = lean @ middle @ roll @ piece.matrix_basis
     c.studio(scene, size=0.2, strength=1.7 if strip else 1.1)
     if strip:
         scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.46, 0.4, 1)
         c.camera(scene, (0, -0.6, 0.107), (0, 0, 0.007), ortho=s["form"]["length"] * 1.04)
         return c.beauty(scene, os.path.join(assets, f"{s['id']}-leiste.webp"), 224, 96, 96, alpha=True)
+    if part:
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.38, 0.33, 1)
+        c.camera(scene, (0.05, -0.62, 0.124), (0, 0, 0), ortho=(high - low) * {"tip": 1.1, "shaft": 1.2, "flight": 1.36}[part])
+        return c.beauty(scene, os.path.join(assets, "teile", f"{s['id']}.webp"), 240, 160, 64, alpha=True)
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.16, 0.17, 0.19, 1)
     c.camera(scene, (0.05, -0.62, 0.124), (0, 0, 0.004), lens=127)
     c.beauty(scene, os.path.join(assets, f"{s['id']}-bild.webp"), 480, 320, 64, alpha=True)
@@ -363,6 +378,11 @@ def sheet():
 
 if opt.sheet:
     sheet()
+elif opt.teile:
+    os.makedirs(os.path.join(assets, "teile"), exist_ok=True)
+    for entry in data["parts"]:
+        if not opt.sets or entry["id"] in opt.sets.split(","):
+            portrait(entry, part=entry["kind"])
 else:
     wanted = set(filter(None, opt.sets.split(",")))
     for entry in data["sets"]:

@@ -23,6 +23,8 @@ import { seasonDe } from '../texts/season.de';
 import { eveningOf, feudMatch, feudOf } from '../../game/career/feud';
 import { pawnLine } from '../feudLines';
 import { feudDe } from '../texts/feud.de';
+import { newGoods } from '../../game/career/shop';
+import { shopDe } from '../texts/shop.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { extrasDe } from '../texts/extras.de';
@@ -226,6 +228,10 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
         again();
       } }] : []),
       { label: t.go, run: () => router.go('stats') }] };
+  },
+  vitrine: ({ app, router }) => {
+    const n = newGoods(app.save).length;
+    return { title: shopDe.title, text: [n > 0 && `${shopDe.news(n)}.`, shopDe.look].filter(Boolean).join(' '), extra: [coinChip(app.save.wallet.coins)], actions: [{ label: shopDe.open, run: () => router.go('shop') }] };
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
   spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),

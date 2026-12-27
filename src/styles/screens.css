@@ -310,19 +310,23 @@
 
 .picks {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
+/* Bild links, Name rechts, darunter wäre „Spielmodi“ zu lang. */
 .pick {
   display: grid;
-  justify-items: center;
-  align-content: end;
-  padding: 0.15rem 0.2rem 0.85rem;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 60px;
+  padding: 0.3rem 0.3rem 0.4rem 0.45rem;
+  text-align: left;
 }
 
 .pick .picture {
-  width: min(62px, 100%);
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
   transition: transform 160ms ease-out;

@@ -4,6 +4,7 @@ import './styles/hud.css';
 import './styles/screens.css';
 import './styles/things.css';
 import './styles/wide.css';
+import './styles/shop.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';
 import { isMeasuring } from './game/save/SaveStore';

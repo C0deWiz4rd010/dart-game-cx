@@ -6,6 +6,7 @@ import type { GhostThrow } from '../extras/ghosts';
 import type { Honour } from '../album/medals';
 import type { Gear } from '../rpg/gear';
 import { toggleSpark, type Spark, type StyleId } from '../rpg/style';
+import type { Parts } from '../rpg/parts';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
@@ -24,6 +25,8 @@ export interface SeatConfig {
   strengthOffset: number;
   /** Pfeil und Werte eines Menschen beim Beginn des Matches. Fehlt in älteren Ständen und bei Gegnern. */
   gear?: Gear;
+  /** Probewurf aus dem Laden: `gear` gilt wie mitgegeben, und diese Teile stecken am Dart. */
+  trial?: Parts;
   /** Angesteckte Orden und Titel, nur Schmuck. */
   honour?: Honour;
   /** Spielt diese gespeicherten Würfe nach, statt selbst zu zielen. */

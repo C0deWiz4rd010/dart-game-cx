@@ -32,6 +32,7 @@ M.update({
     "red": paint("rot", "#a32a1f", 0.55),
     "paper": paint("papier", "#e9dcbc", 0.8),
     "ink": paint("tinte", "#2b1a12", 0.8),
+    "velvet": plaster("samt", "#3d0c16", "#6d1a28", 1.0),
     "vinyl": paint("schallplatte", "#121214", 0.25),
 })
 
@@ -309,6 +310,52 @@ def windows():
         mesh(vs + [v + Vector((0, 0, 0.0015)) for v in vs], [(0, 1, 2, 3), (7, 6, 5, 4)], "leaf", "vorn", 1.0)
 
 
+def showcase():
+    """Kalles Laden: Glastheke unter dem linken Fenster. Oben ist sie offen, die Scheibe sieht man ohnehin nicht."""
+    z, half, back, front = 2.3, 0.56, 4.37, 3.95
+    mid, deep = -(back + front) / 2, back - front
+    box(mid, 0.03, z, deep - 0.03, 0.06, half * 2 - 0.03, "black", "vorn", 0.6)
+    box(mid, 0.27, z, deep, 0.42, half * 2, "walnut", "vorn", 0.9)
+    box(mid, 0.495, z, deep + 0.03, 0.035, half * 2 + 0.03, "counter", "vorn", 1.0, 0.006)
+    for s in (-1, 1):
+        box(-front + 0.006, 0.27, z + s * half / 2, 0.014, 0.32, half - 0.1, "rail", "vorn", 0.9, 0.005)
+    low, high = 0.512, 0.98
+    # Zwei Stufen aus Samt, hinten eine hohe Lehne
+    box(-(back - 0.02), (low + high) / 2, z, 0.03, high - low, half * 2 - 0.05, "velvet", "vorn", 1.0)
+    box(mid, low + 0.012, z, deep - 0.04, 0.024, half * 2 - 0.05, "velvet", "vorn", 1.2)
+    box(-(back - 0.11), low + 0.09, z, 0.16, 0.14, half * 2 - 0.06, "velvet", "vorn", 1.2, 0.01)
+    for s in (-1, 1):
+        for x in (back - 0.01, front + 0.01):
+            box(-x, (low + high) / 2, z + s * (half - 0.01), 0.018, high - low, 0.018, "brass", "vorn", 1.0)
+        box(mid, high, z + s * (half - 0.01), deep, 0.018, 0.018, "brass", "vorn", 1.0)
+    for x in (back - 0.01, front + 0.01):
+        box(-x, high, z, 0.018, 0.018, half * 2, "brass", "vorn", 1.0)
+    box(-(back - 0.05), high - 0.022, z, 0.03, 0.014, half * 2 - 0.08, "strip", "vorn", 0.6)
+    # Darts stehen auf der Stufe in kleinen Messinghülsen
+    looks = (("red", "steel"), ("gold", "brass"), ("felt_blue", "black"), ("cream", "red"), ("felt", "steel"))
+    for i, (wing, grip) in enumerate(looks):
+        x, dz, floor = -(back - 0.115), z - 0.42 + i * 0.21, low + 0.16
+        lathe(x, floor, dz, [(0.02, 0), (0.018, 0.012), (0.007, 0.018), (0.0, 0.018)], "brass", 10, "vorn", 1.4)
+        lathe(x, floor + 0.015, dz, [(0.002, 0), (0.0035, 0.03), (0.0085, 0.036), (0.0095, 0.07), (0.008, 0.095), (0.0035, 0.1), (0.0035, 0.15), (0.0, 0.155)], grip, 8, "vorn", 1.8)
+        for size in ((0.05, 0.062, 0.002), (0.002, 0.062, 0.05)):
+            box(x, floor + 0.165, dz, *size, "gold_tube" if wing == "gold" else wing, "vorn", 1.8)
+    # Vorn liegen Flights, eine Schachtel und Preiskärtchen
+    for i, mat in enumerate(("red", "cream", "felt_blue", "mint_tube", "gold_tube")):
+        fan = z - 0.36 + i * 0.05
+        mesh([g(-(front + 0.07 + 0.012 * abs(i - 2)), low + 0.027 + i * 0.0015, fan), g(-(front + 0.07 + 0.012 * abs(i - 2)), low + 0.027 + i * 0.0015, fan + 0.06), g(-(front + 0.14), low + 0.029 + i * 0.0015, fan + 0.055), g(-(front + 0.15), low + 0.029 + i * 0.0015, fan + 0.005)], [(3, 2, 1, 0)], mat, "vorn", 1.8)
+    box(-(front + 0.12), low + 0.045, z + 0.06, 0.11, 0.04, 0.17, "leather", "vorn", 1.4, 0.006)
+    box(-(front + 0.12), low + 0.067, z + 0.06, 0.08, 0.004, 0.14, "brass", "vorn", 1.4)
+    for dz in (0.24, 0.36):
+        lathe(-(front + 0.11), low + 0.024, z + dz, [(0.035, 0), (0.035, 0.006 * (1 + (dz > 0.3) * 3)), (0.0, 0.006 * (1 + (dz > 0.3) * 3))], "brass", 16, "vorn", 1.6)
+    # Schild an der Front
+    slab("links", z, 0.3, [(-0.27, -0.085), (0.27, -0.085), (0.27, 0.085), (-0.27, 0.085)], SIDE_X - front + 0.002, SIDE_X - front + 0.022, "brass", detail=1.2)
+    rect("links", z, 0.3, 0.5, 0.135, "ink", SIDE_X - front + 0.024, detail=1.2)
+    word("LADEN", "links", z, 0.262, 0.1, "gold_tube", SIDE_X - front + 0.026, detail=2.4)
+    lamp(-(front + 0.12), high - 0.06, z - 0.25, 2.4, "#ffd9a0", 0.12)
+    lamp(-(front + 0.12), high - 0.06, z + 0.25, 2.4, "#ffd9a0", 0.12)
+    lamp(-(front - 0.35), 0.7, z, 2, "#ffc98a", 0.15)
+
+
 def dart_case(x, z, top=1.09):
     """Offener Dartkoffer auf dem Stehtisch. Er liegt so, dass man von der Raummitte hineinschaut."""
     box(x, top + 0.02, z, 0.25, 0.04, 0.32, "black", "vorn", 1.4, 0.006)
@@ -364,5 +411,6 @@ def furnish():
     signs()
     windows()
     dart_case(2.82, 3.58)
+    showcase()
     flaps()
     lights()

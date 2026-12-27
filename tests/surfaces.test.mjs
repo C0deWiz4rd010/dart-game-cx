@@ -6,7 +6,7 @@ const listed = [...read('src/ui/picture.ts').match(/const SURFACES = \[(.+)\]/)[
 
 describe('Gerenderte Flächen der Menüs', () => {
   it('jede ist angemeldet, benutzt und klein genug', () => {
-    const used = new Set([...read('src/styles/things.css').matchAll(/var\(--((?:schild|flaeche)-[a-z]+|zwecke)\)/g)].map(([, name]) => name));
+    const used = new Set([...`${read('src/styles/things.css')}${read('src/styles/shop.css')}`.matchAll(/var\(--((?:schild|flaeche)-[a-z]+|zwecke|preisschild)\)/g)].map(([, name]) => name));
     expect([...used].sort()).toEqual([...listed].sort());
     const sizes = listed.map((name) => statSync(new URL(`../public/assets/ui/${name}.webp`, import.meta.url)).size);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(160 * 1024);

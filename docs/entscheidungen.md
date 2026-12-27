@@ -417,3 +417,7 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 7B | Ab 1100 px Breite ist die Tafel breiter und lange Seiten laufen zweispaltig, ab 1700 px wächst die Schrift mit | Am Rechner blieb neben einer schmalen Leiste viel Fläche leer | `src/styles/wide.css` | – |
 | 7B | Hinweise sind Sprechblasen mit einem Satz, der Rest klappt auf | Im Querformat verdeckte der Kasten die ganze Werkbank | `tip.ts`, `screens.css` | – |
 | 7B | Im Match haben beide Porträts festen Platz, der Titel bricht um | Bei 320 px war das rechte Porträt abgeschnitten | `wide.css` | – |
+| 7C | Es gibt einen Laden mit sechs Regalen. Er zeigt alles aus `UNLOCKS`, gekauft wird mit derselben Funktion `buy` wie an den alten Kaufstellen | Gekauft wurde verstreut, niemand fand den Laden (Rückmeldung) | `career/shop.ts`, `ui/screens/shop.ts` | `shop.test.ts` |
+| 7C | Gesperrtes nennt immer den Grund. „Neu“ gibt es erst ab dem zweiten Besuch, gemerkt in `shopSeen` | Beim ersten Besuch wäre sonst alles neu | `career/shop.ts`, `save/schema.ts` | `shop.test.ts` |
+| 7C | Probewurf auch mit Ungekauftem. Er zählt für keine Statistik und keinen Auftrag | Anschauen und Ausprobieren soll nichts kosten, der Spielstand bleibt unberührt | `trialGear` in `rpg/gear.ts`, `trial` in `flow/matchFlow.ts` | `shop.test.ts` |
+| 7C | Die Vitrine steht unter dem linken Fenster, der fünfte Gast rückt dafür nach hinten | Einziger freier Platz mit Laufweg davor | `showcase` in `tools/blender/bar_teile.py`, `bar/places.ts` | `barRoom.test.mjs`, `barPlaces.test.ts` |
