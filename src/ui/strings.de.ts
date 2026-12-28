@@ -229,7 +229,7 @@ export const de = {
     hands: { right: 'Rechts', left: 'Links' },
     stars: 'Meistersterne an der Scheibe',
     finish: 'Checkout auf der Scheibe',
-    finishes: { all: 'Ganzer Weg und andere Möglichkeiten', next: 'Nur das nächste Feld', off: 'Aus' },
+    finishes: { all: 'Ganzer Weg', next: 'Nur das nächste Feld', off: 'Aus' },
     reducedMotion: 'Weniger Bewegung',
     motions: { system: 'Wie das Gerät', on: 'An', off: 'Aus' },
     palette: 'Scheibenfarben',

@@ -118,7 +118,7 @@ export const SITES: Record<SiteId, Site> = {
     host: null,
     seats: PALACE_SEATS,
     // Man kommt durch die Bühnentür in die Umkleide und schaut zum Durchgang auf die Bühne.
-    door: { at: { x: -10.1, z: 1.35 }, heading: 1.35 },
+    door: { at: { x: -8.7, z: 1.75 }, heading: 1.35 },
     light: { sky: '#ffe6c8', ground: '#3a1620', power: 1.2, lamp: '#ffe8c4' }
   },
   hafen: {
@@ -127,7 +127,7 @@ export const SITES: Record<SiteId, Site> = {
     places: HARBOUR_PLACES,
     host: ENNO,
     seats: HARBOUR_SEATS,
-    door: { at: { x: 3.42, z: 1.2 }, heading: -1.1 },
+    door: { at: { x: 2.3, z: 1.4 }, heading: -1.2 },
     light: { sky: '#ffdfb4', ground: '#23303a', power: 1.15, lamp: '#ffdcb0' }
   }
 };

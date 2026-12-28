@@ -133,6 +133,9 @@ export const dartMaterials = (flight: string): Record<'body' | 'flight', THREE.M
 /** So viele unbenutzte Modelle bleiben liegen. Neu gebaut werden müsste sonst mitten im Wurf. */
 const KEEP_UNUSED = 4;
 
+/** Dünner Kunststoff lässt Licht durch. Ohne das wären die Flights auf der Scheibe schwarz, dort trifft sie nur Licht von hinten. */
+const SHINE_THROUGH = 0.34;
+
 type Pictures = Record<'colour' | 'normal' | 'surface' | 'flight', THREE.Texture | null>;
 
 const loadPictures = async (id: string): Promise<Pictures> => {
@@ -260,19 +263,12 @@ export class DartModelCache {
       body.roughness = body.metalness = 1;
     }
     body.needsUpdate = true;
-    if (keep(printed)) {
-      flight.map = printed;
+    const picture = keep(printed) ?? (print ? null : maps.flight);
+    if (picture) {
+      flight.map = flight.emissiveMap = picture;
       flight.color.set('#ffffff');
-      flight.needsUpdate = true;
-    } else if (maps.flight && !print) {
-      flight.map = maps.flight;
-      flight.color.set('#ffffff');
-      const { glow = 0 } = set.flight;
-      if (glow > 0) {
-        flight.emissiveMap = maps.flight;
-        flight.emissive.set('#ffffff');
-        flight.emissiveIntensity = glow;
-      }
+      flight.emissive.set('#ffffff');
+      flight.emissiveIntensity = Math.max(set.flight.glow ?? 0, SHINE_THROUGH);
       flight.needsUpdate = true;
     }
   }

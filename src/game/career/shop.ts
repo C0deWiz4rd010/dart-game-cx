@@ -49,10 +49,10 @@ export const goodOf = (save: Shopper, unlock: Unlock): Good => {
 
 const RANK: Record<GoodState, number> = { ready: 0, short: 1, locked: 2, owned: 3 };
 
-/** Ein Regal, vorn das, was man gleich mitnehmen kann. */
+/** Ein Regal, vorn das, was man gleich mitnehmen kann, dann nach dem Preis. */
 export const shelf = (save: Shopper, id: ShelfId): Good[] => {
   const goods = UNLOCKS.filter((unlock) => shelfOf(unlock.id) === id).map((unlock) => goodOf(save, unlock));
-  const place = (good: Good): number => (id === 'geste' ? GESTURE_IDS.indexOf(good.key as never) : UNLOCKS.findIndex((unlock) => unlock.id === good.id));
+  const place = (good: Good): number => (id === 'geste' ? GESTURE_IDS.indexOf(good.key as never) : good.price * 1000 + UNLOCKS.findIndex((unlock) => unlock.id === good.id));
   return goods.sort((a, b) => RANK[a.state] - RANK[b.state] || place(a) - place(b));
 };
 

@@ -78,7 +78,8 @@ img {
 @container (max-width: 400px) {
   .screen--avatar .parts span {
     padding-inline: 0;
-    font-size: clamp(0.6rem, 3.1cqi, 0.72rem);
+    font-size: clamp(0.7rem, 3.1cqi, 0.74rem);
+    letter-spacing: -0.02em;
   }
 }
 
@@ -152,11 +153,16 @@ img {
 
 @media (max-width: 1099px) {
   .screen--avatar .tabs--end {
-    max-width: 62%;
+    max-width: 100%;
+  }
+
+  .screen--avatar .tabs--end label {
+    flex: none;
   }
 
   .screen--avatar .tabs--end span {
     min-width: 2.4rem;
+    max-width: 5rem;
     padding: 0 0.55rem;
     font-size: 0.95rem;
     text-align: center;

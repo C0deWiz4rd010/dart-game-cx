@@ -17,6 +17,7 @@ import { playerCardDe } from '../texts/playerCard.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { DotScreen } from '../../game/flow/dotScreen';
 import type { TubeCanvas } from '../../game/three/TubeCanvas';
+import { cssUrl } from '../picture';
 import { LedCanvas } from './ledCanvas';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
@@ -421,7 +422,7 @@ export class Hud {
     if (!dart) return;
     if (seat !== this.dartAt) this.flyDart(this.sides[this.dartAt], this.sides[seat]);
     this.dartAt = seat;
-    const picture = `url("${frames ?? url}")`;
+    const picture = cssUrl(frames ?? url);
     if (dart.dataset.picture === picture) return;
     dart.dataset.picture = picture;
     dart.classList.toggle('whose--spin', frames !== null);

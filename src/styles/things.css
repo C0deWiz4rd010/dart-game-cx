@@ -191,6 +191,11 @@
   pointer-events: none;
 }
 
+:is(.screen--help, .screen--credits) .stack > h2 {
+  color: #ffdf9c;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
 :is(.screen--help .step, .screen--credits .credit) {
   margin-top: 0.35rem;
   padding: 0.95rem 1rem 0.8rem;
@@ -464,7 +469,7 @@
   margin-top: -0.9rem;
   padding: 0.25rem 0.8rem 0.35rem;
   border-radius: 6px;
-  background: linear-gradient(105deg, #b67d2b, #f3cf80 35%, #dca84a 60%, #a86f22);
+  background: linear-gradient(105deg, #cf9a45, #f3cf80 35%, #e2b35c 60%, #c48e3e);
   box-shadow: inset 0 1px rgba(255, 246, 214, 0.75), inset 0 0 0 1px rgba(90, 52, 10, 0.55), 0 3px 5px rgba(10, 4, 0, 0.5);
   color: #331a08;
   text-align: center;
@@ -472,6 +477,7 @@
 
 .gauge__plate dt {
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .gauge__plate dd {

@@ -384,7 +384,7 @@ Am ergiebigsten waren nicht die Siege, sondern alles nebenbei. Nach zehn Sitzung
 
 ### Siegchancen
 
-`node tools/balance/ladder.mjs <hilfe> 400 druck`. Mittlere Spieler weichen mit Druck auf „Normal“ um höchstens 4 Punkte vom Match ohne Druck ab, auf „Locker“ um höchstens 6 (zugunsten des Spielers im Palast-Halbfinale, weil auch der Gegner nervös wird), auf „Profi“ um höchstens 6. Starke Nerven bringen einem mittleren Spieler im Finale der Stadt 4 bis 5 und im Palast 3 bis 10 Punkte.
+`node tools/balance/ladder.mjs <hilfe> 400 druck`. Mittlere Spieler weichen mit Druck auf „Normal“ um höchstens 4 Punkte vom Match ohne Druck ab, auf „Locker“ um höchstens 6 (zugunsten des Spielers im Palast-Halbfinale, weil auch der Gegner nervös wird), auf „Profi“ um höchstens 6. Starke Nerven bringen einem mittleren Spieler in den Finals der Stadt 1 bis 5 und im Palast 3 bis 10 Punkte.
 
 Neu: `node tools/balance/ladder.mjs normal 400 orte` misst Seegang und Festzelt. Mittlere Spieler gewinnen höchstens 4 Punkte dazu, gute verlieren höchstens einen.
 

@@ -287,5 +287,17 @@ export const guideDe = {
     best: 'So steht es bei dir',
     none: 'Du hast noch keinen Stern. Der erste kommt nach zehn Treffern auf dieselbe Zahl.',
     where: 'Alle Zahlen findest du in der Statistik unter „Würfe“. In den Optionen kannst du die Sterne ausschalten.'
+  },
+  /** Was es neben dem Werfen gibt. Geheimnisse bleiben geheim. */
+  world: {
+    title: 'Rund um den Pfeil',
+    steps: [
+      ['Orte', '„Reingehen“ führt in die Kneipe, „Wohin?“ von dort überall hin. Die Spielhalle ist immer offen, Hafen und Festzelt kommen mit dem Verein dazu, die Stadthalle mit der Stadtmeisterschaft, der Kronenpalast nach deinem ersten Pokal.'],
+      ['Geschichte', '„Rettet den Pfeil“ auf der Startseite erzählt in sechs Kapiteln, wie die Kneipe überlebt. Überspringen geht immer. Dort stehen auch die Geschichten der Stammgäste.'],
+      ['Münzen und Laden', 'Am meisten bringen Siege, vor allem in Turnieren, dazu Tagesziele und Aufträge der Gäste. Im Laden steht das Günstige vorn. Was „Belohnung“ heißt, gibt es nur für einen Titel.'],
+      ['Hausregeln', 'In der Karriere kannst du dir ein Match freiwillig schwerer machen. Dann bringt ein Sieg mehr Münzen. Eine Niederlage kostet nichts extra.'],
+      ['Automaten', 'In der Spielhalle sind drei Runden am Tag frei, danach kosten sie eine Spielmarke. Gute Runden bringen Lose, die Lotte gegen Preise tauscht.'],
+      ['Hin und wieder', 'Schau öfter vorbei: Vor dem Fenster gilt deine echte Uhrzeit, manche Abende sind besonders, und nach einem Turnier erscheint der Kneipenbote.']
+    ] as const
   }
 };

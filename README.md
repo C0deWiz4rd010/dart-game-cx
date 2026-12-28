@@ -4,6 +4,12 @@ Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und T
 
 **Spielen:** https://c0dewiz4rd010.github.io/dart-game-cx/
 
+| | |
+|---|---|
+| ![Die Kneipe „Zum Pfeil“](docs/bilder/kneipe.webp) | ![Die Spielhalle mit Automaten](docs/bilder/spielhalle.webp) |
+| ![Die Hafenkneipe „Zum Klabauter“](docs/bilder/hafen.webp) | ![Die Stadthalle mit Fankurve](docs/bilder/halle.webp) |
+| ![Finale im Kronenpalast](docs/bilder/finale.webp) | ![Der Laden](docs/bilder/laden.webp) |
+
 ## So wirfst du
 
 1. **Zielen:** Mit dem Finger irgendwo über das Bild ziehen, das Fadenkreuz folgt. So verdeckt der Finger nie das Ziel. Mit der Maus zielst du mit dem Zeiger.
@@ -18,7 +24,7 @@ Tastatur: Pfeiltasten zielen, Leertaste halten und loslassen. Wer nicht halten k
 
 ## So gehst du herum
 
-Kneipe, Spielhalle und ab der Stadtmeisterschaft die Stadthalle sind begehbar, Eingang über „Reingehen“.
+Kneipe und Spielhalle sind von Anfang an begehbar, die Hafenkneipe ab dem Verein, die Stadthalle ab der Stadtmeisterschaft und der Kronenpalast nach dem ersten Pokal. Hinein geht es über „Reingehen“, weiter über „Wohin?“.
 
 | | Tastatur und Maus | Handy |
 |---|---|---|
@@ -39,12 +45,18 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 
 ## Was drin ist
 
-- **Sechs Gegner** mit eigenem Wurfstil, eigenen Sprüchen und Stärken von Schnitt 28 bis 75
-- **Karriere** von der Kneipe über den Verein bis zur Stadtmeisterschaft in der Halle
+- **18 Gegner** mit eigenem Wurfstil, eigenen Sprüchen, eigenen Nerven und Stärken von Schnitt 28 bis 82
+- **Karriere** von der Kneipe über den Verein und die Stadtmeisterschaft bis zur Kronenmeisterschaft im Palast
+- **Geschichte „Rettet den Pfeil“:** sechs Kapitel mit zwei Enden, dazu je eine eigene Geschichte für sieben Stammgäste
+- **Druck und Nerven:** In großen Matches steigt der Puls, bei dir und beim Gegner. Durchatmen hilft, Training auch, und abschalten lässt es sich ebenfalls
+- **Lebendige Kneipe:** Uhrzeit und Wetter vor dem Fenster, ein Kater, Tresenklatsch, besondere Abende und die Zeitung „Der Kneipenbote“
+- **Hausregeln:** ein Match freiwillig schwerer machen, für mehr Münzen
+- **Spielhalle zum Anfassen:** Flipper, Greifautomat, Air-Hockey, Rennspiel und mehr, mit Spielmarken, Losen und Lottes Gewinntheke
 - **Kneipenliga:** sieben Spieltage, drei Klassen, jede Saison mit einer Besonderheit. Danach Siegerehrung, Wimpel und Ruhm
 - **Erzrivale:** Wer dir in der Liga oft knapp begegnet, fordert dich zu drei Abenden heraus, um Münzen, das Trikot oder einen Satz an der Tafel
 - **X01** (170, 301, 501), **Cricket**, **Rund um die Uhr**, **Finish-Training**, **Challenge** und freies Training, auch zu zweit an einem Gerät
-- **Zweiundzwanzig Dart-Sets** mit eigenen Werten und eigener Statistik
+- **26 Dart-Sets** mit eigenen Werten und eigener Statistik, dazu Flights zum Selbstgestalten
+- **Laden** mit Darts, Teilen, Flights, Kleidung, Gesten und Deko, alles mit Spielmünzen
 - **Eigene Figur** mit Kopf, Frisur, Outfit, Farben, Logo und Jubel
 - **Statistik:** Trefferkarte je Feld und Doppel, Wurfbild, Matchkurve auf dem Kneipenzettel, Matchbuch und Verlauf über Wochen, dazu das Tagesziel
 - **Scheibenmeister:** Jede Zahl der Scheibe wird mit deinen Treffern bronzen, silbern und golden
@@ -52,13 +64,13 @@ In den Optionen steht, ab wann das Spiel ohne Internet läuft.
 - **Dein großer Wurf** nach Matchdart, 180 und hohem Finish noch einmal von außen, mit deiner Figur
 - **Gäste mit Gedächtnis:** Wer zuletzt gegen dich gespielt hat, spricht dich darauf an
 - **E-Dart in der Spielhalle:** eigener Automat mit Lochscheibe, Lampen und Punktanzeige, dazu Lotte, Bestenliste und Deko zum Kaufen
-- **17 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
+- **21 Spiele am Automaten**, darunter Lauflicht, Gebietskampf, Bombe, Jackpot sowie Leiter und Rutsche, allein, gegen bis zu drei Gegner oder zu viert an einem Gerät
 - **Arcade-Liga:** sechs Gegner in ihrem Lieblingsspiel, danach der DART-O-MAT, der selbst wirft und trickst
 - **Werkbank:** Pfeile steigen bis Stufe 10 auf, mit Schliff, Teilen, Veredelung, Eigenart und Gravur
 - **Spielerbogen:** Spielerstufe, sechs Fertigkeiten, zehn Talentpaare und Armbänder für die Wurfhand. „Gleiche Bedingungen“ schaltet alle Boni ab
 - **Training:** sechs Übungen bei Lotte (Dosenwerfen, Wasserglas, Ballonwand, Metronom, Letzter Pfeil, Marathon), je eine pro Fertigkeit
 - **Album:** Pfeile und Gegner sammeln und nachschlagen, mit Werten, Vergleich und Revanche direkt von der Karte
-- **38 Orden** in einer Vitrine in der Kneipe, dazu Titel neben dem Namen und **40 Bierdeckel**, einige davon versteckt
+- **45 Orden** in einer Vitrine in der Kneipe, dazu Titel neben dem Namen und **56 Bierdeckel**, einige davon versteckt
 - **Aufträge der Gäste, Geisterduell** gegen den eigenen besten Durchgang, **Automat der Woche** und die Zeitlupe des besten Wurfs
 - Als **App installierbar**: eigenes Symbol, ohne Browserleiste, spielbar ohne Internet
 

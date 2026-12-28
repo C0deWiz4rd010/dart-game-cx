@@ -45,6 +45,16 @@
     break-inside: avoid;
   }
 
+  /* In der halben Breite steht die Auswahl unter ihrem Namen, sonst schneidet sie ihren Text ab. */
+  .screen--settings .field:has(select) {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .screen--settings .field select {
+    width: 100%;
+  }
+
   .screen--settings .stack > h2 {
     padding-top: 0.5rem;
     break-after: avoid;

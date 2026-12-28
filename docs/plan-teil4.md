@@ -263,7 +263,7 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
    - Schon Verdientes und Gekauftes bleibt. Kein Spielstand verliert etwas.
 3. Bildspeicher, Zeichenaufrufe, Dreiecke an jedem Ort. Die Seite wächst von rund 24 auf höchstens 38 MB. Neue Orte kommen erst bei Bedarf oder über „Alles für unterwegs laden“.
 
-### Y. Feinschliff und Gesamtprüfung
+### ✅ Y. Feinschliff und Gesamtprüfung
 1. Jede Seite und jeder Ort in vier Größen, Klicks mit echten Zeigern, Tastatur, Vorlesen, weniger Bewegung, Farbsicht.
 2. Alter Spielstand, Update aus der vorigen Fassung, Offline, Fortsetzen mitten im Finale.
 3. Hilfe, Einführung und Bildergalerie im Repo aktualisieren.

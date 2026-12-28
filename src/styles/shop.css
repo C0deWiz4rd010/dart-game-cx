@@ -411,6 +411,33 @@
   }
 }
 
+@media (orientation: portrait) and (max-width: 359px) {
+  .shop__buttons button {
+    padding-inline: 0.35rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* Ganz kleine Handys: Eine Reihe Ware soll samt Preis über die Theke schauen. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .screen--shop {
+    grid-template-rows: minmax(0, 13fr) minmax(0, 87fr);
+  }
+
+  .shop__stats {
+    margin-top: 0.1rem;
+  }
+
+  .shop__stats li {
+    padding-block: 0;
+    line-height: 1.05;
+  }
+
+  .shop__once {
+    min-height: 40px;
+  }
+}
+
 /* Haken „Gleich anlegen“ */
 .shop__once {
   display: flex;

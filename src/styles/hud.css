@@ -1776,6 +1776,20 @@
   text-overflow: ellipsis;
 }
 
+/* Quer steht der Name neben dem Stand. Für „Opa Willi“ oder „Viktor Kron“ sind dort zwei Zeilen Platz. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .side-card__name {
+    line-height: 1.1;
+  }
+
+  .side-card__name > span:first-child {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
 .pins {
   display: inline-flex;
   flex: none;

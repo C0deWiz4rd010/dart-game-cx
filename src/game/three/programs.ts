@@ -53,7 +53,8 @@ export class Programs {
     }
     const dart = dartMaterials('#ffffff');
     Object.assign(dart.body, { map: dot(), normalMap: dot(), roughnessMap: dot(), metalnessMap: dot(), vertexColors: false });
-    dart.flight.map = dot();
+    dart.flight.map = dart.flight.emissiveMap = dot();
+    dart.flight.emissive.set('#ffffff');
     // So sieht ein Dart aus, bis seine Bilder geladen sind.
     const plain = dartMaterials('#ffffff');
     const band = bandMaterials();

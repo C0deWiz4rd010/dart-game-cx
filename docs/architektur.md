@@ -126,7 +126,7 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `src/appInstall.ts` weiß, ob das Spiel als App läuft und wie es sich ablegen lässt, und hält im Match den Bildschirm an. Android und Rechner liefern ein Angebot des Browsers, auf iPhone und iPad erscheint eine Anleitung. Die Bildschirme fragen `app.install`.
 - `sw.js` meldet beim Auffüllen seinen Stand an die Seite, die Optionen zeigen ihn. Als installierte App füllt es gleich nach dem Laden auf, im Browser nach zwölf Sekunden, und nur in Menüs, nie im Match oder in der Bar.
 - `./?start=karriere`, `modi` und `gegner` öffnen gleich den passenden Bildschirm, für die Kurzbefehle am App-Symbol.
-- Die Bilder für den Installationsdialog in `public/vorschau/` nimmt `node tools/vorschau.mjs` im Dev-Server auf. Sie gehören nicht zum Offline-Speicher.
+- Die Bilder für den Installationsdialog in `public/vorschau/` und die Galerie im README (`docs/bilder/`) nimmt `node tools/vorschau.mjs` im Dev-Server auf. Sie gehören nicht zum Offline-Speicher.
 - Prüfen lässt sich das Update nur mit Grafikeinheit oder gedrosselter Bildrate: Zeichnet Chrome ohne Fenster mit dem Prozessor, fragt es `sw.js` nicht neu ab.
 
 ## Darts

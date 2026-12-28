@@ -14,7 +14,8 @@ export const createHelp = (router: Router, app: AppPort): FramedScreen => {
   const { hands } = de.settings;
   return createFrame(router, 'help', de.nav.help, () => {
     const format = app.playing();
-    const steps = h('details', { class: 'guide', open: !format }, h('summary', {}, h('strong', {}, t.title)), h('div', { class: 'guide__body' }, h('dl', {}, ...t.steps.flatMap(([head, text]) => [h('dt', {}, head), h('dd', {}, text)]))));
+    const list = ({ title, steps }: { title: string; steps: readonly (readonly [string, string])[] }, open: boolean): HTMLElement =>
+      h('details', { class: 'guide', open }, h('summary', {}, h('strong', {}, title)), h('div', { class: 'guide__body' }, h('dl', {}, ...steps.flatMap(([head, text]) => [h('dt', {}, head), h('dd', {}, text)]))));
     return [
       h(
         'div',
@@ -30,7 +31,8 @@ export const createHelp = (router: Router, app: AppPort): FramedScreen => {
           const who = app.turn;
           app.change((save) => void (save[who].handedness = hand));
         }),
-        steps,
+        list(t, !format),
+        list(guideDe.world, false),
         h('h2', {}, guideDe.all),
         ...MODE_ORDER.map((mode) => guide(mode, false, modeName(mode))),
         format && button(tutorialDe.start, () => app.learn())
