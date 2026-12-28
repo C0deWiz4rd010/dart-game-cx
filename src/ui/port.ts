@@ -117,6 +117,8 @@ export interface BarPort {
   startCup(): void;
   /** Am Hafen: eine Welle hebt den Boden. */
   heave(): void;
+  /** In der Halle: die Plane über dem zweiten Automaten wegziehen. */
+  unveil(): void;
   /** Am Hafen: das Nebelhorn. */
   toot(): void;
   /** Dem Publikum zuwinken. */

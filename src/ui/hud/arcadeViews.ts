@@ -16,7 +16,11 @@ import { shanghaiNumber, type ShanghaiState } from '../../game/flow/modes/shangh
 import { splitTarget, type SplitState } from '../../game/flow/modes/splitMode';
 import type { TerritoryState } from '../../game/flow/modes/territoryMode';
 import { TICTAC_CELLS, TICTAC_MARKS, type TicTacState } from '../../game/flow/modes/ticTacMode';
-import { SEGMENTS, boardOf, fieldById } from '../../game/rules/board';
+import { isDawn, victimOf, type BiteState } from '../../game/flow/modes/night/biteMode';
+import { echoPlaces, type EchoState } from '../../game/flow/modes/night/echoMode';
+import type { FuseState } from '../../game/flow/modes/night/fuseMode';
+import { DIZZY_ROUND, spinNumber, type SpinState } from '../../game/flow/modes/night/spinMode';
+import { SEGMENTS, boardOf, fieldById, type FieldId } from '../../game/rules/board';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
 import type { ScoredDart } from '../../game/rules/x01';
 import { de, fieldName } from '../strings.de';
@@ -70,7 +74,67 @@ const splitLoss = (now: ModeHit): string | null => {
   return lost > 0 ? t.split.halved(lost) : null;
 };
 
+/** Im Drehwurm heißt ein Feld so, wie der Ring beim Einschlag stand. */
+export const calledField = ({ format, mode, playoff }: MatchState, at: number, id: FieldId): FieldId => {
+  const names = format.mode === 'spin' && !playoff ? (mode as SpinState).names : [];
+  return (names[at] as FieldId | undefined) ?? id;
+};
+
 const VIEWS: Record<ArcadeModeId, ModeView> = {
+  echo: {
+    tip: ({ mode, seat }) => ((mode as EchoState).echoes[seat].length === 0 ? t.echo.first : t.echo.left(echoPlaces(mode as EchoState, seat).length)),
+    note: ({ mode }, seat) => t.echo.moths((mode as EchoState).nth[seat]),
+    // Die Echos sieht man sonst nur an den Lampen.
+    spoken: ({ mode, seat }) => {
+      const state = mode as EchoState;
+      const heard = state.echoes[seat].map(({ at, steps, swarm }) => (swarm ? `${t.echo.swarm}: ${swarm.join(', ')}` : t.echo.away(at, steps)));
+      return heard.length === 0 ? t.echo.first : heard.join('. ');
+    },
+    dart: ({ state, seat, dart, hit }) => {
+      const { echoes } = state.mode as EchoState;
+      const { segment } = fieldById(dart.fieldId);
+      if (hit) return t.echo.caught(dart.points);
+      const echo = echoes[seat].find(({ at }) => at === segment);
+      return echo ? (echo.swarm ? t.echo.swarm : t.echo.away(echo.at, echo.steps)) : null;
+    }
+  },
+  fuse: {
+    tip: ({ mode }) => t.fuse.lit((mode as FuseState).lit.length),
+    spoken: ({ mode }) => `${t.fuse.lit((mode as FuseState).lit.length)}: ${(mode as FuseState).lit.join(', ')}`,
+    dart: (now) => {
+      const { state, seat, dart, hit } = now;
+      const before = old<FuseState>(now);
+      const { segment } = fieldById(dart.fieldId);
+      const { lit, points } = state.mode as FuseState;
+      if (segment === 25) return t.fuse.woken(lit.length - (before?.lit.length ?? lit.length));
+      if (!hit) return t.fuse.shock((before?.points[seat] ?? points[seat]) - points[seat]);
+      return lit.length === 0 ? t.fuse.last(dart.points) : t.fuse.out(segment ?? 0, dart.points);
+    }
+  },
+  bite: {
+    tip: ({ mode, seat }) => (isDawn(mode as BiteState, seat) ? t.bite.dawn : t.bite.tip)((mode as BiteState).necks),
+    note: ({ mode, seats }, seat) => {
+      const state = mode as BiteState;
+      const victim = victimOf(state, seat);
+      return state.garlic[seat] ? t.bite.safe : victim === null ? '' : t.bite.prey(seats[victim].name);
+    },
+    dart: ({ state, dart }) => {
+      const { bitten, necks } = state.mode as BiteState;
+      const { segment } = fieldById(dart.fieldId);
+      if (segment === 25) return t.bite.garlic;
+      if (bitten) return t.bite.bitten(state.seats[bitten.seat].name, bitten.points);
+      return segment !== null && necks.includes(segment) ? t.bite.dry : null;
+    }
+  },
+  spin: {
+    tip: ({ mode, seat }) => (roundOf((mode as SpinState).rounds, seat) === DIZZY_ROUND ? t.spin.dizzy : t.spin.tip(spinNumber(mode as SpinState, 20) ?? 20)),
+    spoken: ({ mode }) => t.spin.tip(spinNumber(mode as SpinState, 20) ?? 20),
+    dart: ({ state, dart }) => {
+      const { names } = state.mode as SpinState;
+      const name = names[names.length - 1] as FieldId | undefined;
+      return name && dart.points > 0 ? t.gain(fieldName(fieldById(name)), dart.points) : null;
+    }
+  },
   cutthroat: {
     dart: (now) => {
       const { state, seat, dart, hit } = now;

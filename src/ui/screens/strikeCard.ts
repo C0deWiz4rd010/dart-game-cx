@@ -1,6 +1,6 @@
 import { knownRivals } from '../../game/album/rivals';
 import { rivalById } from '../../game/ai/roster';
-import { LEAGUE } from '../../game/career/league';
+import { isNightOpen, isNightReady } from '../../game/career/night';
 import { DOT, DotScreen, seatDot } from '../../game/flow/dotScreen';
 import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import type { MatchFormat } from '../../game/flow/modeEngine';
@@ -17,9 +17,10 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { arcadeDe } from '../texts/arcade.de';
 import { extrasDe } from '../texts/extras.de';
+import { nightDe } from '../texts/night.de';
 import { strikeDe } from '../texts/strike.de';
 import { face } from './face';
-import { leagueTile, leagueWon } from './league';
+import { leagueTile } from './league';
 import { arcadeFormat, crewSeats, crewSize, fairly, namesOf, resizeCrew, type CrewSize, type SetupChoice } from './setup';
 import { weeklyTile } from './weeklyTile';
 
@@ -51,7 +52,7 @@ const createDisplay = (app: AppPort): { el: HTMLCanvasElement; screen: DotScreen
 };
 
 /** Die Karte des STRIKE-O-MAT: Anzeige, vier Spielertasten, großer Startknopf und darunter alles, was der Automat noch kann. */
-export const strikeCard = (app: AppPort, router: Router, choice: SetupChoice): HTMLElement => {
+export const strikeCard = (app: AppPort, router: Router, choice: SetupChoice, toNight: () => void): HTMLElement => {
   const t = strikeDe;
   const { crew } = choice.arcade;
   const { el, screen } = createDisplay(app);
@@ -138,10 +139,11 @@ export const strikeCard = (app: AppPort, router: Router, choice: SetupChoice): H
     }, 'ghost');
     return [toggle];
   };
-  const secret = h('button', { type: 'button', class: 'strike__secret', onclick: () => {
+  const secret = isNightReady(app.save) ? h('button', { type: 'button', class: isNightOpen(app.save) ? 'strike__secret strike__secret--open' : 'strike__secret', onclick: toNight },
+    h('span', { class: 'strike__tarp', 'aria-hidden': 'true' }, picture(isNightOpen(app.save) ? 'flix' : 'plane')), h('strong', {}, isNightOpen(app.save) ? nightDe.name : t.secret.title), h('small', {}, isNightOpen(app.save) ? t.secret.open : t.secret.soon)) : h('button', { type: 'button', class: 'strike__secret', onclick: () => {
     app.beep(4);
     screen.tell({ text: t.secret.touch, pit: 'staunt', colour: [190, 90, 255], ms: 3200 });
-  } }, h('span', { class: 'strike__tarp', 'aria-hidden': 'true' }, '?'), h('strong', {}, t.secret.title), h('small', {}, leagueWon(app.save) === LEAGUE.length ? t.secret.soon : t.secret.locked));
+  } }, h('span', { class: 'strike__tarp', 'aria-hidden': 'true' }, '?'), h('strong', {}, t.secret.title), h('small', {}, t.secret.locked));
   const foot = h('div', { class: 'strike__foot' }, ...look());
   fill();
   return h('div', { class: 'strike' }, h('div', { class: 'strike__cabinet' }, el, keys, table, go, note), h('div', { class: 'strike__side' }, tiles, secret, foot));

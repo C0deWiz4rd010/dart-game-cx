@@ -8,6 +8,7 @@ import { layoutSigns, type Sign, type SignSize } from '../../game/bar/signs';
 import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
 import { softly } from './goods';
+import { isNightOpen } from '../../game/career/night';
 import { h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
@@ -172,6 +173,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     shown = what;
     panel.classList.toggle('bar__card--plan', what === 'liste');
     panel.classList.toggle('bar__card--strike', what === 'strikeomat');
+    panel.classList.toggle('bar__card--nacht', what === 'plane' && isNightOpen(app.save));
     shownAt = performance.now();
     app.bar.attend(what);
     quiet();
@@ -211,6 +213,15 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     }, parade: () => {
       close();
       app.bar.parade();
+    }, unveil: () => {
+      close();
+      app.bar.unveil();
+      // Sonst stünde auf dem Knopf noch der alte Name.
+      near = null;
+      listen();
+    }, visit: (id) => {
+      close();
+      app.bar.visit(id);
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
@@ -275,7 +286,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {
-    const key = JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league));
+    const key = nameOf(app, id) + JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league));
     const old = boards.get(id);
     if (old?.key === key) return old;
     // Mit den Zeichen ändert sich auch die Größe.

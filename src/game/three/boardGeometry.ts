@@ -43,6 +43,12 @@ export const SOFT_PALETTES: Record<PaletteId, BoardPalette> = {
   colorblind: { dark: '#15161d', light: '#cfd6e6', ringOnDark: '#e88a1a', ringOnLight: '#1b56b8', bull: '#e88a1a', outerBull: '#1b56b8', rim: '#0d0e14' }
 };
 
+/** Farben der NACHTSCHICHT unter Schwarzlicht. */
+export const NIGHT_PALETTES: Record<PaletteId, BoardPalette> = {
+  classic: { dark: '#130c22', light: '#5a47a0', ringOnDark: '#a03cff', ringOnLight: '#12c9e8', bull: '#ff3ccf', outerBull: '#12c9e8', rim: '#0b0616' },
+  colorblind: { dark: '#130c22', light: '#5a47a0', ringOnDark: '#e88a1a', ringOnLight: '#1b56b8', bull: '#e88a1a', outerBull: '#1b56b8', rim: '#0b0616' }
+};
+
 /** Unterteilungen je 18°-Segment. */
 export const ARC_STEPS = 8;
 

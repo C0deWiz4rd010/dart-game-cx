@@ -519,32 +519,39 @@ VIEWS = {
     "pult": ((0.32, 1.62, 0.75), (0.0, 1.12, 0.08), 44, 860, 620),
 }
 
-value, relief = face_textures()
-stege, ziffern = bars(), numbers()
-cabinet()
-throw_mat()
-surroundings()
-EXPOSURE = 2.4
-world = bpy.data.worlds.new("welt")
-world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.010, 0.022, 1)
-scene.world = world
-scene.cycles.max_bounces = 6
-count = {ob.name: sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob in (stege, ziffern)}
-c.say(count, "Gehäuse", sum(len(p.vertices) - 2 for ob in parts[K] for p in ob.data.polygons), "Dreiecke")
-if opt.preview:
-    show_face(value, relief)
-    for name in opt.only.split(",") if opt.only else VIEWS:
-        eye, target, vfov, w, h = VIEWS[name]
-        view(eye, target, vfov, w, h, os.path.join(PREVIEW, f"edart-{name}.png"), min(opt.samples, 48), EXPOSURE)
-else:
-    # Von hier aus sieht man ihn im Spiel: beim Zielen, in den Gegnerbildern und beim Herumgehen.
-    eyes = [g(x, y, z) for x in (-4.6, 4.6) for y in (0.3, 2.65) for z in (0.3, 4.6)] + [g(0, 1.7, 1.75)]
-    whole = join(K, parts[K], eyes)
-    bake("edart", whole, opt.size * 3 // 4, None, EXPOSURE)
-    whole.data.materials.clear()
-    whole.data.materials.append(c.principled("licht", (1, 1, 1)))
-    for ob in (stege, ziffern):
-        ob.data.materials.clear()
-        ob.data.materials.append(c.principled(ob.name, (1, 1, 1)))
-    c.export_glb(os.path.join(BOARD, "edart.glb"), [whole, stege, ziffern])
+def build(name, body, floor, light, views):
+    """Baut einen Automaten: `body` ist das Gehäuse, `floor` die Matte, `light` die Umgebung."""
+    # Die Lochscheibe teilen sich beide Automaten, gespeichert wird sie nur mit dem ersten.
+    value, relief = face_textures() if opt.preview or name == "edart" else (None, None)
+    stege, ziffern = bars(), numbers()
+    body()
+    floor()
+    light()
+    exposure = 2.4
+    world = bpy.data.worlds.new("welt")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.010, 0.022, 1)
+    scene.world = world
+    scene.cycles.max_bounces = 6
+    count = {ob.name: sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob in (stege, ziffern)}
+    c.say(count, "Gehäuse", sum(len(p.vertices) - 2 for ob in parts[K] for p in ob.data.polygons), "Dreiecke")
+    if opt.preview:
+        show_face(value, relief)
+        for title in opt.only.split(",") if opt.only else views:
+            eye, target, vfov, w, h = views[title]
+            view(eye, target, vfov, w, h, os.path.join(PREVIEW, f"{name}-{title}.png"), min(opt.samples, 48), exposure)
+    else:
+        # Von hier aus sieht man ihn im Spiel: beim Zielen, in den Gegnerbildern und beim Herumgehen.
+        eyes = [g(x, y, z) for x in (-4.6, 4.6) for y in (0.3, 2.65) for z in (0.3, 4.6)] + [g(0, 1.7, 1.75)]
+        whole = join(K, parts[K], eyes)
+        bake(name, whole, opt.size * 3 // 4, None, exposure)
+        whole.data.materials.clear()
+        whole.data.materials.append(c.principled("licht", (1, 1, 1)))
+        for ob in (stege, ziffern):
+            ob.data.materials.clear()
+            ob.data.materials.append(c.principled(ob.name, (1, 1, 1)))
+        c.export_glb(os.path.join(BOARD, f"{name}.glb"), [whole, stege, ziffern])
+
+
+if __name__ == "__main__":
+    build("edart", cabinet, throw_mat, surroundings, VIEWS)

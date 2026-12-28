@@ -6,11 +6,15 @@ import type { DartVerdict, OutRule, ScoredDart } from '../rules/x01';
 /** Modi, die es nur am Automaten gibt. */
 import type { RoundId } from './pressure';
 
+/** Spiele, die nur die NACHTSCHICHT kann. */
+export type NightModeId = 'echo' | 'fuse' | 'bite' | 'spin';
+
 export type ArcadeModeId =
   | 'cutthroat' | 'shanghai' | 'split' | 'killer' | 'highscore'
   | 'runner' | 'memory' | 'territory' | 'tictac'
   | 'bomb' | 'jackpot' | 'lucky' | 'ladder'
-  | 'boss';
+  | 'boss'
+  | NightModeId;
 
 export type ModeId = 'x01' | 'practice' | 'clock' | 'finish' | 'challenge' | 'cricket' | 'countup' | 'drill' | ArcadeModeId;
 

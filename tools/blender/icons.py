@@ -1125,6 +1125,116 @@ def limo():
     return (0, 0, 0), 2.35
 
 
+def falter():
+    """Nachtfalter mit leuchtenden Flügelaugen, er steht fürs Echolot."""
+    for name, colour in (("fl_aussen", "#1f9e7c"), ("fl_innen", "#54e8b8"), ("fl_leib", "#e9dcc0"), ("fl_fell", "#c7ab7c"), ("fl_aug", "#ffd76a"), ("fl_pup", "#132a30")):
+        MATS[name] = principled(name, srgb(colour), 0.5)
+    for s in (-1, 1):
+        upper = [(0.05, 0.05), (0.18, 0.42), (0.52, 0.74), (0.92, 0.80), (0.98, 0.50), (0.84, 0.16), (0.50, -0.02)]
+        lower = [(0.05, 0.02), (0.50, -0.04), (0.74, -0.24), (0.66, -0.58), (0.44, -0.86), (0.36, -0.52), (0.14, -0.34)]
+        for shape, turn in ((upper, 10), (lower, -6)):
+            slab([(s * x, z) for x, z in shape][::s], 0.05, "fl_aussen", 0.03, at=(0, 0.05, 0), turn=(0, 0, s * turn))
+            cx, cz = sum(p[0] for p in shape) / len(shape), sum(p[1] for p in shape) / len(shape)
+            slab([(s * (cx + (x - cx) * 0.7), cz + (z - cz) * 0.7) for x, z in shape][::s], 0.05, "fl_innen", 0.02, at=(0, 0.01, 0), turn=(0, 0, s * turn))
+        lathe([(0.15, 0), (0.15, 0.03), (0.1, 0.05)], "fl_aug", 32, at=(s * 0.64, -0.05 - 0.03 * s * s, 0.44), turn=(90, 0, 0))
+        lathe([(0.075, 0.04), (0.07, 0.07), (0.001, 0.08)], "fl_pup", 24, at=(s * 0.64, -0.08, 0.44), turn=(90, 0, 0))
+        tube([(s * 0.05, -0.1, 0.44), (s * 0.16, -0.14, 0.66), (s * 0.34, -0.16, 0.8)], 0.022, "fl_fell")
+        lathe([(0.05, 0), (0.055, 0.03), (0.02, 0.06)], "fl_pup", 16, at=(s * 0.075, -0.2, 0.36), turn=(90, 0, 0))
+    lathe([(0.001, -0.52), (0.08, -0.42), (0.13, -0.2), (0.12, 0.02), (0.001, 0.06)], "fl_leib", 32, at=(0, -0.06, 0))
+    lathe([(0.001, -0.02), (0.15, 0.06), (0.17, 0.18), (0.12, 0.28), (0.001, 0.32)], "fl_fell", 32, at=(0, -0.06, 0))
+    lathe([(0.001, 0.26), (0.13, 0.32), (0.15, 0.4), (0.1, 0.48), (0.001, 0.51)], "fl_leib", 32, at=(0, -0.07, 0))
+    return (0, 0, 0), 2.1
+
+
+def birne():
+    """Glühbirne am Kabel, sie geht gleich aus."""
+    MATS["bi_glas"] = principled("bi_glas", srgb("#ffd45c"), 0.12)
+    glow("bi_draht", "#fff3b0", 7.0)
+    glow("bi_licht", "#ffc640", 0.9)
+    MATS["bi_sockel"] = principled("bi_sockel", srgb("#c9ced6"), 0.22, 0.9)
+    MATS["bi_kappe"] = principled("bi_kappe", srgb("#2a2036"), 0.45)
+    ball = [(0.24, 0.42), (0.246, 0.34), (0.285, 0.24)] + [(0.56 * math.sin(a) + 1e-4, -0.27 + 0.56 * math.cos(a)) for a in np.linspace(0.68, math.pi, 28)]
+    lathe(ball, "bi_licht", 64)
+    lathe([(r * 0.0 + 0.25, 0.42 + k * 0.075 + d) if r else (0.285, 0.42 + k * 0.075 + d) for k in range(4) for r, d in ((1, 0.0), (0, 0.037))] + [(0.2, 0.74)], "bi_sockel", 48)
+    lathe([(0.21, 0.72), (0.15, 0.80), (0.06, 0.84)], "bi_kappe", 32)
+    tube([(0, 0, 0.82), (0.02, 0, 0.92), (0.0, 0, 1.02)], 0.035, "bi_kappe")
+    way = [(-0.2, -0.58, 0.1), (-0.14, -0.6, -0.26), (-0.07, -0.6, -0.1), (0, -0.6, -0.28), (0.07, -0.6, -0.1), (0.14, -0.6, -0.26), (0.2, -0.58, 0.1)]
+    tube(way, 0.028, "bi_draht")
+    slab([(-0.36, -0.12), (-0.28, 0.06), (-0.22, 0.04), (-0.29, -0.13)], 0.01, "bi_draht", 0.004, at=(0, -0.52, 0))
+    return (0, 0, 0.08), 2.05
+
+
+def gebiss():
+    """Vampirgebiss zum Aufziehen."""
+    for name, colour, rough in (("ge_rosa", "#e8446c", 0.35), ("ge_dunkel", "#7a1030", 0.6), ("ge_zahn", "#fff8ea", 0.2), ("ge_schluessel", "#ffc23a", 0.25)):
+        MATS[name] = principled(name, srgb(colour), rough)
+    MATS["ge_blut"] = principled("ge_blut", srgb("#d3122e"), 0.08)
+    for up in (1, -1):
+        tilt = up * 11
+        rim = [(math.cos(a) * 0.74, -0.52 * math.sin(a) + 0.18, up * (0.30 + 0.06 * abs(math.cos(a)))) for a in np.linspace(0.0, math.pi, 15)]
+        tube(rim, 0.15, "ge_rosa")
+        for i in range(8):
+            a = math.pi * (i + 0.5) / 8
+            fang = up == 1 and i in (2, 5)
+            x, y = math.cos(a) * 0.74, -0.52 * math.sin(a) + 0.12
+            low, wide = (0.56 if fang else 0.23), 0.105
+            shape = [(wide, 0.0), (wide * 1.02, 0.08), (wide * (0.55 if fang else 0.92), low * 0.72), (0.012 if fang else wide * 0.6, low)]
+            lathe(shape + [(0.001, low + 0.005)], "ge_zahn", 20, at=(x, y, up * 0.26), turn=(180 if up == 1 else 0, 0, 0))
+    lathe([(0.001, -0.10), (0.05, -0.07), (0.055, -0.02), (0.03, 0.04), (0.001, 0.11)], "ge_blut", 20, at=(0.29, -0.40, -0.40))
+    lathe([(0.05, -0.02), (0.05, 0.2)], "ge_schluessel", 16, at=(0.86, 0.12, 0.0), turn=(0, 90, 0))
+    for z in (-0.12, 0.12):
+        lathe([(0.12, -0.03), (0.135, 0.0), (0.12, 0.03), (0.055, 0.03), (0.055, -0.03)], "ge_schluessel", 24, at=(1.08, 0.12, z), turn=(90, 0, 0))
+    return (0.1, 0, 0), 2.2
+
+
+def drehwurm():
+    """Schwindliger Wurm, zur Schnecke gedreht."""
+    for name, colour, rough in (("dw_leib", "#ff6fb0", 0.35), ("dw_ring", "#7a4bff", 0.4), ("dw_auge", "#ffffff", 0.15), ("dw_pup", "#241040", 0.2)):
+        MATS[name] = principled(name, srgb(colour), rough)
+    glow("dw_stern", "#ffd23f", 2.2)
+    turns = [(t, 0.10 + 0.062 * t) for t in np.linspace(0.6, 10.2, 70)]
+    way = [(math.cos(t) * r, 0.0, math.sin(t) * r - 0.14) for t, r in turns]
+    for k in range(0, len(way) - 1, 3):
+        tube(way[k:k + 4], 0.075 + 0.045 * k / len(way), "dw_ring" if (k // 3) % 4 == 3 else "dw_leib")
+    x, _, z = way[-1]
+    head = (x + 0.02, -0.02, z + 0.34)
+    tube([way[-1], (x - 0.02, 0, z + 0.16), head], 0.125, "dw_leib")
+    lathe([(0.001, -0.2), (0.14, -0.14), (0.2, 0.0), (0.14, 0.14), (0.001, 0.2)], "dw_leib", 32, at=head)
+    for s in (-1, 1):
+        at = (head[0] + s * 0.09, -0.19, head[2] + 0.05)
+        lathe([(0.082, -0.02), (0.075, 0.03), (0.001, 0.05)], "dw_auge", 24, at=at, turn=(90, 0, 0))
+        curl = [(at[0] + math.cos(a * s) * 0.009 * a, -0.245, at[2] + math.sin(a * s) * 0.009 * a) for a in np.linspace(0.5, 6.4, 14)]
+        tube(curl, 0.009, "dw_pup")
+    for a, r in ((40, 0.1), (160, 0.08), (285, 0.075)):
+        cx, cz = head[0] + 0.36 * math.cos(math.radians(a)), head[2] + 0.12 + 0.2 * math.sin(math.radians(a))
+        slab([(cx + math.sin(i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.45), cz + math.cos(i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.45)) for i in range(10)][::-1], 0.03, "dw_stern", 0.008, at=(0, -0.2, 0))
+    return (0.05, 0, 0.02), 2.05
+
+
+def flix():
+    """Flix, die Fledermaus der NACHTSCHICHT, hängt kopfüber."""
+    for name, colour, rough in (("fx_fell", "#7a48c8", 0.7), ("fx_haut", "#ff7ac8", 0.5), ("fx_flug", "#3c1f70", 0.5), ("fx_weiss", "#ffffff", 0.15), ("fx_pup", "#170a2c", 0.15), ("fx_stange", "#c79c50", 0.25)):
+        MATS[name] = principled(name, srgb(colour), rough)
+    glow("fx_aug", "#6dffc8", 0.8)
+    lathe([(0.055, -0.95), (0.055, 0.95)], "fx_stange", 24, at=(0, 0, 0.88), turn=(0, 90, 0))
+    for s in (-1, 1):
+        tube([(s * 0.14, 0, 0.42), (s * 0.15, -0.02, 0.76), (s * 0.15, -0.08, 0.9)], 0.045, "fx_haut")
+        wing = [(0.16, 0.5), (0.5, 0.62), (0.88, 0.36), (0.94, -0.06), (0.74, -0.16), (0.62, -0.02), (0.46, -0.26), (0.34, -0.1), (0.14, -0.28)]
+        slab([(s * x, z) for x, z in wing][::-s], 0.05, "fx_flug", 0.02, at=(0, 0.12, 0))
+        for x, z in ((0.88, 0.36), (0.74, -0.16), (0.46, -0.26)):
+            tube([(s * 0.2, 0.06, 0.48), (s * x, 0.08, z)], 0.024, "fx_fell")
+        lathe([(0.17, 0.0), (0.12, 0.16), (0.05, 0.32), (0.001, 0.4)], "fx_fell", 24, at=(s * 0.24, 0, -0.52), turn=(180, s * -16, 0))
+        lathe([(0.1, 0.02), (0.07, 0.14), (0.001, 0.28)], "fx_haut", 20, at=(s * 0.25, -0.08, -0.53), turn=(180, s * -16, 0))
+        lathe([(0.13, -0.02), (0.12, 0.04), (0.001, 0.07)], "fx_weiss", 28, at=(s * 0.15, -0.36, -0.26), turn=(90, 0, 0))
+        lathe([(0.06, 0.05), (0.055, 0.085), (0.001, 0.095)], "fx_pup", 20, at=(s * 0.12, -0.37, -0.25), turn=(90, 0, 0))
+        lathe([(0.03, 0.0), (0.001, 0.11)], "fx_weiss", 12, at=(s * 0.07, -0.385, -0.06), turn=(0, 0, 0))
+    lathe([(0.001, -0.1), (0.2, -0.02), (0.29, 0.16), (0.27, 0.38), (0.15, 0.52), (0.001, 0.56)], "fx_fell", 40)
+    lathe([(0.001, -0.62), (0.22, -0.56), (0.36, -0.38), (0.39, -0.22), (0.3, -0.02), (0.001, 0.06)], "fx_fell", 48)
+    tube([(-0.15, -0.36, -0.07), (0, -0.4, -0.045), (0.15, -0.36, -0.07)], 0.018, "fx_pup")
+    lathe([(0.045, -0.01), (0.03, 0.03), (0.001, 0.04)], "fx_haut", 16, at=(0, -0.38, -0.15), turn=(90, 0, 0))
+    return (0, 0, 0.02), 2.1
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1169,7 +1279,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

@@ -3,7 +3,8 @@ import type { DrillState } from '../../game/flow/modes/drillMode';
 import { medalDe } from '../texts/medals.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { trainingDe } from '../texts/training.de';
-import { arcadeGain, arcadeLoss, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
+import type { EchoState } from '../../game/flow/modes/night/echoMode';
+import { arcadeGain, arcadeLoss, calledField, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
 import type { PlaqueModel } from './plaque';
 import { countsPoints, dartText, dartsLeft, modeInfo, modeRound, restOf, sideNote, sideScore, tallyOf } from './modeView';
@@ -106,7 +107,8 @@ export const finishTip = (state: MatchState): string => {
   return setup ? de.hud.setup(shortField(setup)) : '';
 };
 
-const hudDart = ({ fieldId, bounced, points }: ScoredDart, state: MatchState): HudDart => {
+const hudDart = ({ fieldId: hit, bounced, points }: ScoredDart, at: number, state: MatchState): HudDart => {
+  const fieldId = calledField(state, at, hit);
   const { ring, segment } = fieldById(fieldId);
   const scored = !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish');
   return {
@@ -196,7 +198,7 @@ export const hudModel = (state: MatchState): HudModel => ({
   unitsToWin: state.unitsToWin,
   plaque: plaqueOf(state),
   slots: state.playoff ? 1 : DARTS_PER_VISIT,
-  darts: state.visitDarts.map((dart) => hudDart(dart, state)),
+  darts: state.visitDarts.map((dart, at) => hudDart(dart, at, state)),
   bust: state.outcome?.verdict.kind === 'bust',
   sum: state.visitDarts.length > 0 && !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish') ? String(state.outcome?.verdict.kind === 'bust' ? 0 : state.visitDarts.reduce((sum, dart) => sum + dart.points, 0)) : '',
   route: finishRoute(state),
@@ -225,6 +227,8 @@ export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState
   if (state.format.mode === 'x01' && state.outcome?.verdict.kind === 'miss') return { text: shortField(field.id), level: 0 };
   const gain = arcadeGain(state, state.visitDarts[state.visitDarts.length - 1]);
   if (gain) return { text: gain, level: Number(gain) >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
+  const echo = state.format.mode === 'echo' ? (state.mode as EchoState).echoes[state.seat].find(({ at }) => at === field.segment) : undefined;
+  if (echo && !echo.swarm) return { text: arcadeModesDe.echo.off(echo.steps), level: echo.steps <= 2 ? 1 : 0 };
   const points = countsPoints(state.format.mode) || state.format.mode === 'finish';
   return { text: points ? String(score) : shortField(field.id), level: score >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
 };

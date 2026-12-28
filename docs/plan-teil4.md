@@ -186,7 +186,7 @@ Die Menge bei den Turnieren sieht gleichförmig aus und nicht wie echte Fans.
 3. Bewegung: Wellen, Gesänge mit Schunkeln, Aufspringen reihenweise statt gleichzeitig, Blitzlichter, Handylichter, hochgehaltene Schilder bei 180.
 4. Stadthalle, Kronenpalast und Festzelt. Grenzen bleiben: unter 48.000 Dreiecke je Raum, Bilder unter 600 KB, 90 Zeichenaufrufe.
 
-### Q2. Die Spielhalle spielt mit (Wunsch von John, eigene große Phase)
+### ✅ Q2. Die Spielhalle spielt mit (Wunsch von John, eigene große Phase)
 Heute stehen die Geräte in der „Strike Zone“ nur herum. Danach lässt sich jedes benutzen: hingehen, Münze rein, spielen. Jedes Gerät ist ein eigener Zwischenstand mit Commit und Push.
 
 1. **Grundgerüst** `src/game/arcade/`: ein Rahmen für alle Spiele (Einwurf, Anleitung in einem Bild, Pause, Ergebnis, Bestenliste), feste Schrittweite, eigener Zufall mit Startwert, Eingabe für Finger, Maus und Tasten. Die Regeln jedes Spiels sind reine Rechnung und einzeln prüfbar. Geladen wird ein Spiel erst, wenn man es startet.
@@ -202,7 +202,7 @@ Heute stehen die Geräte in der „Strike Zone“ nur herum. Danach lässt sich 
 
 11. **Jedes Gerät sein eigenes Modell** (Wunsch von John: besonders kreativ, austoben): keine gleichen Kästen mit anderem Bild. Der Flipper mit Kometenkopf, „Weltraum“ als Raumkapsel, „Keksklau“ als Keksdose mit Mauseohren, „Faustkönig“ mit Boxhandschuhen am Pult, „Blocksturz“ aus versetzten Leuchtblöcken, dazu ein Tischgerät zum Gegenübersitzen („Ping“, ein Ballspiel für zwei mit eigenen Regeln).
 
-### Q2b. Der zweite Automat (Wunsch von John)
+### ✅ Q2b. Der zweite Automat (Wunsch von John)
 Ein Gegenstück zum STRIKE-O-MAT, das ganz anders ist. Arbeitsname „NACHTSCHICHT“: runde Vektoranzeige statt Leuchtpunkten, eigene Pixelfigur (die Fledermaus Flix, frech, hängt kopfüber), Schwarzlicht und drei bis vier Spezialmodi, die es nirgends sonst gibt. Er wird erst später freigeschaltet, wenn der DART-O-MAT besiegt ist. Bis dahin steht er unter einer Plane in der Halle, brummt und leuchtet lila, und Lotte sowie die Karte am STRIKE-O-MAT machen neugierig. Schritt 1 ist die Plane, Schritt 2 (nach Q2) der Automat selbst.
 
 Geprüft wird jedes Spiel mit einem Testspieler, der es bis zum Ende spielt, dazu Physik (keine Kugel bleibt hängen oder fällt durch die Wand), Bestenliste, Belohnung und Klicks mit echten Zeigern.

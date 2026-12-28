@@ -149,6 +149,12 @@ import { GUEST_COUNT, type BarCall } from './three/BarStage';
 import type { Honours } from './three/BarTrophies';
 import { BoardScene } from './three/BoardScene';
 import { ArcadeShow } from '../ui/hud/arcadeShow';
+import { NightShow } from '../ui/hud/nightShow';
+import { isNightOpen } from './career/night';
+import { arcadeOf } from './arcade/purse';
+import { TubeScreen } from './flow/tube/tubeScreen';
+import { isNightMode } from './flow/modes/arcadeModes';
+import type { MachineSkin } from './three/LedBoard';
 import { RivalShow, guestSpec } from './three/RivalShow';
 import { assetUrl } from './three/assets';
 import type { Who } from './three/shots';
@@ -426,6 +432,13 @@ export class GameApp {
           this.scene.heave(HEAVE_MS);
           this.audio.play('creak', { gain: 0.9 });
           this.clock.after(1700, () => this.audio.play('creak', { gain: 0.6, rate: 0.85, pan: 0.5 }));
+        },
+        unveil: () => {
+          this.change((save) => void (save.arcade = { ...arcadeOf(save, localDay()), night: true }));
+          this.audio.play('whoosh');
+          this.clock.after(260, () => this.audio.play('tin'));
+          this.clock.after(700, () => this.audio.play('jackpot'));
+          this.scene.unveil();
         },
         toot: () => {
           this.audio.play('horn', { gain: 0.9 });
@@ -1480,7 +1493,7 @@ export class GameApp {
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
   private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null, thrower = 0): void {
     this.closeMatch();
-    this.showBoard(boardOf(format).id);
+    this.showBoard(boardOf(format).id, isNightMode(format.mode) ? 'nacht' : 'strike');
     this.scene.releaseHidden(format.mode === 'drill');
     const matchId = career?.id ?? '';
     this.career = career;
@@ -1530,12 +1543,14 @@ export class GameApp {
   }
 
   /** Hängt die Scheibe auf. Am Automaten gehören Lampen und Anzeige dazu, ohne Spiel laufen sie im Leerlauf. */
-  private showBoard(id: BoardId): void {
-    const led = this.scene.setBoard(id);
-    this.ui.hud.setLed(led && led.screen);
+  private showBoard(id: BoardId, skin: MachineSkin = 'strike'): void {
+    this.scene.openNight(isNightOpen(this.save));
+    const led = this.scene.setBoard(id, skin);
+    this.ui.hud.setLed(led && (led.screen instanceof TubeScreen ? led.tube : led.screen));
     if (!led) this.arcade = null;
-    else if (!this.arcade) {
-      this.arcade = new ArcadeShow(led.desk, led.screen);
+    else if (!this.arcade || this.arcadeSkin !== skin) {
+      this.arcadeSkin = skin;
+      this.arcade = led.screen instanceof TubeScreen ? new NightShow(led.desk, led.screen) : new ArcadeShow(led.desk, led.screen);
       this.arcade.rest();
       this.audio.prepareArcade();
     }
@@ -2563,7 +2578,8 @@ export class GameApp {
   /** Zählt die Wechsel an der Linie. Wer vorspult, wartet auf keinen mehr. */
   private castCall = 0;
   /** Lampen und Anzeige, nur am Automaten. */
-  private arcade: ArcadeShow | null = null;
+  private arcade: ArcadeShow | NightShow | null = null;
+  private arcadeSkin: MachineSkin = 'strike';
   private isBest = false;
   /** Wurfhilfe, die die Ergebniskarte anbietet. */
   private advised: AssistId | null = null;

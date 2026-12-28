@@ -15,7 +15,8 @@ export const MODE_PICTURES: Record<ModeId, PictureId> = {
   x01: 'duell', countup: 'pokal', cricket: 'kreide', clock: 'uhr', finish: 'ziel', challenge: 'blitz', practice: 'scheibe', drill: 'dose',
   cutthroat: 'gabel', shanghai: 'laterne', split: 'halbe', killer: 'herz', highscore: 'podest',
   runner: 'lauflicht', memory: 'farben', territory: 'turm', tictac: 'dreier',
-  bomb: 'bombe', jackpot: 'schatz', lucky: 'klee', ladder: 'leiter', boss: 'blitz'
+  bomb: 'bombe', jackpot: 'schatz', lucky: 'klee', ladder: 'leiter', boss: 'blitz',
+  echo: 'falter', fuse: 'birne', bite: 'gebiss', spin: 'drehwurm'
 };
 
 export const MODE_ORDER = Object.keys(MODE_PICTURES) as ModeId[];

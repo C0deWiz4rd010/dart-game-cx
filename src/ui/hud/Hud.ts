@@ -14,7 +14,8 @@ import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
 import { playerCardDe } from '../texts/playerCard.de';
 import { tutorialDe } from '../texts/tutorial.de';
-import type { DotScreen } from '../../game/flow/dotScreen';
+import { DotScreen } from '../../game/flow/dotScreen';
+import type { TubeCanvas } from '../../game/three/TubeCanvas';
 import { LedCanvas } from './ledCanvas';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
@@ -148,7 +149,7 @@ export class Hud {
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
   private strain = 0;
-  private led: LedCanvas | null = null;
+  private led: LedCanvas | TubeCanvas | null = null;
   /** Über wem der Dart gerade schwebt. */
   private dartAt = -1;
   readonly photo = new Photo();
@@ -163,16 +164,18 @@ export class Hud {
   private readonly onNewCard: () => void;
 
   /** Flache Punktanzeige des Automaten, `null` ohne Automat. */
-  setLed(screen: DotScreen | null): void {
-    if (screen && this.led?.screen === screen) return;
+  setLed(screen: DotScreen | TubeCanvas | null): void {
+    if (screen && (this.led === screen || this.led?.screen === screen)) return;
     this.led?.el.remove();
-    this.led = screen && new LedCanvas(screen, 'led');
+    this.led = screen && (screen instanceof DotScreen ? new LedCanvas(screen, 'led') : screen);
+    if (this.led) this.led.el.className = 'led';
     if (this.led) this.stage.after(this.led.el);
   }
 
   /** Einmal je Bild. Steht die Anzeige im Raum, ist hier nichts zu tun. */
   paintLed(): void {
-    if (this.led && this.root.dataset.led !== 'raum') this.led.paint();
+    // Die runde Röhre malt sich schon für den Automaten im Raum.
+    if (this.led instanceof LedCanvas && this.root.dataset.led !== 'raum') this.led.paint();
   }
 
   constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void, onPlayer: (seat: number) => void) {

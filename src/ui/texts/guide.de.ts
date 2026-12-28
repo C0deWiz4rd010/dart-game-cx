@@ -209,6 +209,38 @@ const list: Record<Exclude<ModeId, 'x01'>, Guide> = {
     lights: 'Grün ist eine Leiter, Rot eine Rutsche. Die Felder laufen erst außen, dann innen einmal um die Scheibe.',
     tips: ['Zähl vor dem Wurf: Fehlen zwei Schritte bis zur Leiter, ziel aufs Doppel.', 'Steht eine Rutsche direkt vor dir, überspring sie mit Doppel oder Triple.']
   },
+  echo: {
+    goal: 'Fang mehr Nachtfalter als alle anderen. Sie sitzen auf der dunklen Scheibe, und nur das Echo verrät, wo.',
+    how: [
+      'Triffst du die falsche Zahl, sagt das Echo, wie viele Felder du daneben lagst, links oder rechts herum.',
+      'Triffst du seine Zahl, bringt das 20 Punkte, im Doppel 40, im Triple 60. Dann sitzt schon der nächste irgendwo.',
+      'Das Bull bringt keine Punkte, aber fünf Felder leuchten grün: In einem davon sitzt er.',
+      'Echos bleiben stehen, auch bis zu deiner nächsten Aufnahme. Jeder jagt seinen eigenen Falter.'
+    ],
+    end: `Nach sechs Runden gewinnt die höchste Summe. ${TIE}`,
+    lights: 'Rot heißt höchstens zwei Felder daneben, Gold höchstens fünf, Violett weiter weg.',
+    tips: ['Nach dem ersten Echo gibt es nur zwei Verstecke. Wirf auf eines davon, dann weißt du auch das andere.', 'Triff die breite Fläche. Erst wenn du sicher bist, lohnt das Triple.']
+  },
+  fuse: {
+    goal: 'Hol dir die teuren Zahlen, bevor sie ausgehen.',
+    how: ['Jede Zahl zählt nur einmal, für alle zusammen. Danach ist ihre Lampe aus.', 'Doppel und Triple zählen wie immer.', 'Wer eine dunkle Zahl trifft, verliert 10 Punkte.', 'Das Bull weckt drei Lampen wieder auf, meist die teuren. Punkte bringt es keine.'],
+    end: `Nach sieben Runden oder wenn alles dunkel ist. Die letzte Lampe bringt 50 Punkte extra. ${TIE}`,
+    lights: 'Gold leuchtet, was noch zählt.',
+    tips: ['Fang mit dem Triple der 20 an, die ist als Erste weg.', 'Ist alles Teure dunkel, weck es mit dem Bull und nimm es dir gleich selbst.']
+  },
+  bite: {
+    goal: 'Sammle Punkte und saug sie den anderen wieder ab.',
+    how: ['Alle Felder zählen wie immer.', 'Drei Zahlen leuchten rot und wechseln jede Runde. Triffst du eine, holst du dir dazu 20 Punkte vom Reichsten, im Doppel 40, im Triple 60.', 'Das Bull ist Knoblauch: Bis zu deiner nächsten Aufnahme kann dich niemand beißen.', 'In der letzten Runde dämmert es: Bisse bringen nur noch die Hälfte, und wer begonnen hat, trägt Knoblauch.'],
+    end: `Nach acht Runden gewinnt die höchste Summe. ${TIE}`,
+    lights: 'Rot sind die Bissstellen, Grün ist der Knoblauch.',
+    tips: ['Wer vorn liegt, sollte mit dem letzten Dart ans Bull denken.', 'Ein Biss zählt doppelt: Du bekommst, was der andere verliert.']
+  },
+  spin: {
+    goal: 'Sammle in acht Aufnahmen so viele Punkte wie möglich, während der Zahlenring wandert.',
+    how: ['Es zählt die Zahl, die gerade über dem Feld steht, nicht die gewohnte.', 'Der Ring dreht sich vor jeder Aufnahme, ab der fünften Runde nach jedem Dart.', 'Doppel, Triple und Bull zählen wie immer.'],
+    end: `Nach acht Runden gewinnt die höchste Summe. ${TIE}`,
+    tips: ['Such vor jedem Wurf die 20. Links und rechts davon stehen weiter die 5 und die 1.', 'Das Bull dreht sich nicht mit. Wenn dir schwindlig wird, ziel dorthin.']
+  },
   boss: {
     goal: 'Schlag den DART-O-MAT in acht Runden nach Punkten.',
     how: [

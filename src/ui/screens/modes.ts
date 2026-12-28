@@ -1,6 +1,6 @@
 import { knownRivals } from '../../game/album/rivals';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, COUNT_UP_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT, arcadeModeFormat } from '../../game/flow/matchSetup';
-import type { ArcadeModeId, MatchFormat, ModeId } from '../../game/flow/modeEngine';
+import type { ArcadeModeId, MatchFormat, ModeId, NightModeId } from '../../game/flow/modeEngine';
 import { ARCADE_NEEDS, isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { BoardId } from '../../game/rules/board';
 import { button, centreChecked, chips, h } from '../dom';
@@ -19,7 +19,7 @@ import { weeklyTile } from './weeklyTile';
 import { arcadeFormat, crewFor, crewSeats, fairly, namesOf, seatsOf, type CrewNeed, type SetupChoice } from './setup';
 
 /** Das Lichterduell gibt es nur in der Arcade-Liga, die Übungen haben einen eigenen Bildschirm. */
-type Entry = Exclude<ModeId, 'boss' | 'drill'>;
+type Entry = Exclude<ModeId, 'boss' | 'drill' | NightModeId>;
 
 /** Gruppen mit Überschrift, eine leere Überschrift bleibt weg. */
 const ENTRIES: Record<BoardId, readonly (readonly [string, readonly Entry[]])[]> = {

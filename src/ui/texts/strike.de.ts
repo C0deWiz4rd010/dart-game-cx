@@ -17,7 +17,7 @@ export const strikeDe = {
   short: { countUp: 'Acht Runden', warmUp: 'Ohne Punkte' },
   best: (points: number) => `Rekord ${points}`,
   /** Der zweite Automat steht noch unter einer Plane. */
-  secret: { title: 'Unter der Plane …', locked: 'Es brummt und leuchtet lila. Lotte lüftet sie erst, wenn der DART-O-MAT besiegt ist.', soon: 'Du hast den DART-O-MAT besiegt. Lotte schraubt noch die letzten Lampen fest.', touch: 'BITTE NICHT … BERÜHREN …' },
+  secret: { title: 'Unter der Plane …', locked: 'Es brummt und leuchtet lila. Lotte lüftet sie erst, wenn der DART-O-MAT besiegt ist.', soon: 'Du hast den DART-O-MAT besiegt. Lotte wartet nebenan mit der Plane in der Hand.', open: 'Vier Spiele fürs Dunkle. Flix hängt schon bereit.', touch: 'BITTE NICHT … BERÜHREN …' },
   led: (names: readonly string[]) => `gegen ${list(names)}`,
   ledAlone: 'Wer traut sich?',
   ledStart: '1 Münze · 1 Spiel',

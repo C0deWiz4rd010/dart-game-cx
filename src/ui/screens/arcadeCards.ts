@@ -23,6 +23,9 @@ import { prizeCounter } from './prizeCounter';
 import { vendor } from './vendor';
 import { errandOffer } from './errandCard';
 import { strikeCard } from './strikeCard';
+import { nightCard } from './nightCard';
+import { isNightOpen, isNightReady } from '../../game/career/night';
+import { nightDe } from '../texts/night.de';
 import { tip } from './tip';
 import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
@@ -84,7 +87,15 @@ let peeks = 0;
 const machine = (id: MachineId & PlaceId) => (): BarCard => ({ title: barDe.places[id], machine: id, actions: [] });
 
 export const ARCADE_CARDS = {
-  plane: ({ app }) => ({
+  plane: ({ app, choice, unveil }) => isNightOpen(app.save) ? { title: nightDe.name, extra: [nightCard(app, choice)], actions: [] } : isNightReady(app.save) ? {
+    title: barDe.places.plane,
+    text: nightDe.unveil.ready,
+    extra: [picture('plane')],
+    actions: [{ label: nightDe.unveil.pull, text: nightDe.unveil.pullText, kind: 'match', picture: 'plane', run: () => {
+      unveil();
+      nightDe.unveil.lotte.forEach((line, i) => window.setTimeout(() => app.tell(rivalById('lotte').name, line), 900 + i * 2600));
+    } }]
+  } : ({
     title: barDe.places.plane,
     text: cabinetDe.cover.text,
     extra: [picture('plane')],
@@ -113,7 +124,7 @@ export const ARCADE_CARDS = {
   keksklau: machine('keksklau'),
   faust: machine('faust'),
   block: machine('block'),
-  strikeomat: ({ app, router, choice, again }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice)], actions: [] }),
+  strikeomat: ({ app, router, choice, again, visit }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice, () => visit('plane'))], actions: [] }),
   gewinne: (context) => ({
     title: barDe.places.gewinne,
     text: hallDe.prizes.text,

@@ -5,7 +5,8 @@ import type { ModeLights } from '../flow/modeEngine';
 import type { FieldId } from '../rules/board';
 import { lampsOf } from '../rules/lamps';
 import type { FinishMarks } from '../flow/finishMarks';
-import type { Rgb } from '../flow/lightShow';
+import { NO_LIGHTS, type Rgb } from '../flow/lightShow';
+import { TubeScreen } from '../flow/tube/tubeScreen';
 import { FieldLight, finishSpots } from './FieldLight';
 import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
@@ -20,7 +21,7 @@ import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/fli
 import { ArmRack } from './ArmRack';
 import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
-import { PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, type PaletteId } from './boardGeometry';
+import { NIGHT_PALETTES, PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, type PaletteId } from './boardGeometry';
 import { DartModelCache } from './dartFactory';
 import { StripPhoto } from './StripPhoto';
 import type { DressedSet } from '../rpg/gear';
@@ -39,11 +40,12 @@ import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from '
 import type { Expression } from '../characters/types';
 import { DUEL_X, RIVAL_Z, isPair, marchZ, viewOf, type Shot, type Subject, type Who } from './shots';
 import { FIBRES, ImpactParticles } from './ImpactParticles';
-import { LedBoard, SCREEN } from './LedBoard';
+import { LedBoard, SCREEN, TUBE, type MachineSkin } from './LedBoard';
+import { NEXT_X, Tarp } from './Tarp';
 import type { ArmLook } from '../characters/FirstPersonArm';
 import { glowColours, type GlowId } from '../rpg/road';
 import { setRimColour } from '../characters/materials';
-import { ledPlace, type LedPlace } from './ledPlace';
+import { ledPlace, tubePlace, type LedPlace } from './ledPlace';
 import { Reticle, type ReticleState } from './Reticle';
 import { BULL_WORLD, MM, boardToWorld, worldToBoard } from './units';
 
@@ -67,6 +69,10 @@ const TANGENTS = rimTangents(AIM_EYE, BULL_WORLD, BOARD_MM.edge * MM);
 const MARGIN_PX = 8;
 /** Rahmen unter der Punktanzeige. */
 const LED_FRAME_M = 0.008;
+/** Vordere Wand der Spielhalle, `WALL_Z` aus tools/blender. */
+const HALL_WALL_Z = -0.045;
+/** An der NACHTSCHICHT brennt Schwarzlicht: Der Raum wird dunkel und violett. */
+const BLACKLIGHT = [0.34, 0.24, 0.62] as const;
 const KICK_MS = 260;
 /** So nah am Draht sprühen Funken. */
 const WIRE_SPARK_MM = 1.2;
@@ -104,7 +110,11 @@ export class BoardScene {
   private readonly upload = (object: THREE.Object3D): Promise<void> => uploadMaps(this.renderer, object);
   private readonly board = createBoard();
   /** Der Automat entsteht erst, wenn jemand E-Dart spielt. */
-  private led: LedBoard | null = null;
+  private readonly machines: Partial<Record<MachineSkin, LedBoard>> = {};
+  private skin: MachineSkin = 'strike';
+  /** Der zweite Automat ist enthüllt und steht neben dem, an dem gespielt wird. */
+  private isNightOpen = false;
+  private tarp: Tarp | null = null;
   private boardId: BoardId = 'steel';
   private palette: PaletteId = 'classic';
   private readonly darts = new DartModelCache();
@@ -309,6 +319,8 @@ export class BoardScene {
     this.room = room;
     this.shownRoom = id;
     this.scene.add(room.group);
+    this.tarp = id && siteOf(id) === 'spielhalle' ? new Tarp(room.group, HALL_WALL_Z) : null;
+    if (this.tarp) this.tarp.visible = !this.isNightOpen;
     const light = ROOM_LIGHT[id ?? 'kneipe'];
     const { key, rim, rimPower } = light;
     this.mirrorRoom(room, id ?? 'kneipe');
@@ -409,7 +421,9 @@ export class BoardScene {
     this.room?.sea?.update(dtMs, this.swell || this.heaveMs > 0, reducedMotion);
     this.heaveMs = Math.max(this.heaveMs - dtMs, 0);
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
-    this.room?.paint(this.stage.walls(siteOf(this.shownRoom ?? 'kneipe')));
+    const walls = this.stage.walls(siteOf(this.shownRoom ?? 'kneipe'));
+    const isNight = this.boardId === 'soft' && this.skin === 'nacht' && !this.bar.isOpen;
+    this.room?.paint(isNight ? [walls[0] * BLACKLIGHT[0], walls[1] * BLACKLIGHT[1], walls[2] * BLACKLIGHT[2]] : walls);
     this.glow.update(dtMs, 1 + 0.5 * cheer, !reducedMotion && resolveQuality(quality) !== 'low');
     for (const crowd of this.room?.crowds ?? []) {
       crowd.set('cheer', this.cheerMs > ARMS_MS ? this.cheerLevel : 0);
@@ -491,7 +505,7 @@ export class BoardScene {
     const outer = this.host.getBoundingClientRect();
     const inner = this.freeArea.getBoundingClientRect();
     const whole = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
-    this.ledAt = this.boardId === 'soft' ? ledPlace(whole, { w: width, h: height }, MARGIN_PX) : null;
+    this.ledAt = this.boardId !== 'soft' ? null : this.skin === 'nacht' ? tubePlace(whole, MARGIN_PX) : ledPlace(whole, { w: width, h: height }, MARGIN_PX);
     const free = this.ledAt?.free ?? whole;
     this.fitInput = { canvasW: width, canvasH: height, free, marginPx: MARGIN_PX, tangents: TANGENTS };
     this.baseFit = fitCamera(this.fitInput) ?? this.baseFit;
@@ -501,6 +515,7 @@ export class BoardScene {
     if (hud) {
       if (this.ledAt) hud.dataset.led = this.ledAt.kind;
       else delete hud.dataset.led;
+      hud.classList.toggle('hud--nacht', this.boardId === 'soft' && this.skin === 'nacht');
       hud.style.setProperty('--led-w', `${this.ledAt?.width ?? 0}px`);
       hud.style.setProperty('--led-below', `${this.belowScreen(inner.top - outer.top)}px`);
     }
@@ -515,7 +530,8 @@ export class BoardScene {
     if (!this.ledAt || this.ledAt.kind !== 'raum') return this.ledAt?.below ?? 0;
     this.placeCamera();
     this.useFit(this.baseFit);
-    const y = new THREE.Vector3(0, SCREEN.low - LED_FRAME_M, SCREEN.z).project(this.camera).y;
+    const low = this.skin === 'nacht' ? new THREE.Vector3(0, TUBE.y - TUBE.r - 0.03, TUBE.z) : new THREE.Vector3(0, SCREEN.low - LED_FRAME_M, SCREEN.z);
+    const y = low.project(this.camera).y;
     return Math.max(Math.round(((1 - y) / 2) * this.renderer.getSize(new THREE.Vector2()).y - top), 0);
   }
 
@@ -621,22 +637,19 @@ export class BoardScene {
   setPalette(id: PaletteId): void {
     this.palette = id;
     this.board.setPalette(PALETTES[id]);
-    this.led?.setPalette(id);
+    for (const machine of Object.values(this.machines)) machine.setPalette(id);
   }
 
   /** Tauscht die Scheibe. Am Automaten steht man ein paar Zentimeter weiter hinten. */
-  setBoard(id: BoardId): LedBoard | null {
-    if (id === 'soft' && !this.led) {
-      this.led = new LedBoard();
-      this.led.setPalette(this.palette);
-      this.scene.add(this.led.group);
-    }
+  setBoard(id: BoardId, skin: MachineSkin = 'strike'): LedBoard | null {
     this.boardId = id;
+    this.skin = skin;
+    if (id === 'soft') void this.machine(skin).sharpen();
     const soft = id === 'soft';
     this.darts.soft = soft;
     this.board.group.visible = !soft;
     this.marks.smooth();
-    if (this.led) this.led.group.visible = soft;
+    this.placeMachines();
     const back = soft ? SOFT.ocheM - STEEL.ocheM : 0;
     for (const figure of [this.rival, this.self]) figure.group.position.z = RIVAL_Z + back;
     for (const shadow of [this.footShadow, this.selfShadow]) shadow.position.z = RIVAL_Z + back;
@@ -644,10 +657,59 @@ export class BoardScene {
     return soft ? this.led : null;
   }
 
+  /** Der Automat, an dem gerade gespielt wird oder zuletzt gespielt wurde. */
+  private get led(): LedBoard | null {
+    return this.machines[this.skin] ?? null;
+  }
+
+  private machine(skin: MachineSkin): LedBoard {
+    const known = this.machines[skin];
+    if (known) return known;
+    const made = new LedBoard(skin);
+    made.setPalette(this.palette);
+    if (skin === 'nacht' && made.screen instanceof TubeScreen) made.screen.shuffle(Date.now() / 1000);
+    this.scene.add(made.group);
+    return (this.machines[skin] = made);
+  }
+
+  /** Deckt die NACHTSCHICHT auf oder zu. */
+  openNight(on: boolean): void {
+    if (on === this.isNightOpen) return;
+    this.isNightOpen = on;
+    this.placeMachines();
+  }
+
+  /** Der große Augenblick: Die Plane fliegt weg. */
+  unveil(): void {
+    this.openNight(true);
+    if (!this.options.reducedMotion) this.tarp?.pull();
+  }
+
+  /** Einer steht vor der Wurflinie, der andere rechts daneben. Solange dort die Plane hängt, bleibt er weg. */
+  private placeMachines(): void {
+    const soft = this.boardId === 'soft';
+    const other: MachineSkin = this.skin === 'strike' ? 'nacht' : 'strike';
+    const beside = soft && this.isNightOpen ? this.machine(other) : null;
+    for (const machine of Object.values(this.machines)) {
+      const isMain = machine === this.led;
+      machine.group.visible = soft && (isMain || machine === beside);
+      machine.group.position.x = isMain ? 0 : NEXT_X;
+      if (!isMain) machine.glass.visible = true;
+      if (machine === beside) {
+        machine.desk.stop();
+        machine.desk.input = { ...NO_LIGHTS, attract: true };
+        machine.screen.clearNotice();
+        machine.screen.show(null);
+        machine.update(40, this.options.reducedMotion);
+      }
+    }
+    if (this.tarp) this.tarp.visible = !this.isNightOpen;
+  }
+
   /** Gibt den Bildspeicher von allem frei, was in diesem Match oder Raum nicht vorkommt. Beim Blättern in Menüs nicht aufrufen, sonst wandern die Bilder hin und her. */
   releaseHidden(isDrill = false): void {
     if (this.boardId === 'soft') releaseMaps(this.board.group);
-    else if (this.led) releaseMaps(this.led.group);
+    else for (const machine of Object.values(this.machines)) releaseMaps(machine.group);
     if (!isDrill) this.drill.release();
   }
 
@@ -878,7 +940,7 @@ export class BoardScene {
   private splinter(at: Vec3, point: PointMm, field: Field, kind: Settled['kind']): void {
     if (kind === 'off' || this.options.reducedMotion) return;
     const few = resolveQuality(this.options.quality) === 'low';
-    if (this.boardId === 'soft') return this.particles.burst(at, few ? 2 : 5, fieldColour(field, SOFT_PALETTES[this.palette]));
+    if (this.boardId === 'soft') return this.particles.burst(at, few ? 2 : 5, fieldColour(field, (this.skin === 'nacht' ? NIGHT_PALETTES : SOFT_PALETTES)[this.palette]));
     if (kind === 'bounce' || STEEL.wireDistance(point) < WIRE_SPARK_MM) this.particles.burst(at, few ? 4 : 9, '#fff1c4');
     if (kind === 'stuck') this.fibres.burst(at, few ? 3 : 7, fieldColour(field, PALETTES[this.palette]));
   }
@@ -889,7 +951,8 @@ export class BoardScene {
     this.bar.roll = this.roll;
     this.bar.update(dtMs);
     this.moveCrowd(dtMs);
-    if (this.boardId === 'soft') this.led?.update(dtMs, this.options.reducedMotion);
+    this.tarp?.update(dtMs);
+    if (this.boardId === 'soft') for (const machine of Object.values(this.machines)) if (machine.group.visible) machine.update(dtMs, this.options.reducedMotion);
   }
 
   animate(dtMs: number): void {

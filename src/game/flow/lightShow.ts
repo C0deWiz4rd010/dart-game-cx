@@ -67,6 +67,8 @@ export const NO_LIGHTS: LightInput = { attract: false, targets: [], painted: new
 export class LightDesk {
   calm = false;
   colourblind = false;
+  /** Licht hinter den Ziffern. */
+  digits: Rgb = WARM;
   input: LightInput = NO_LIGHTS;
   /** RGBA je Lampe, direkt für die Datentextur. */
   readonly out = new Float32Array(LAMP_SLOTS * 4);
@@ -136,7 +138,7 @@ export class LightDesk {
     const { running, input, calm } = this;
     const show = running && this.showOf(running, lamp);
     if (show) return show;
-    if (lamp.id >= NUMBER_LAMP) return input.targets.some((id) => id >= 2 && (id - 2) % TURN === lamp.index && id < NUMBER_LAMP) ? WARM : scale(WARM, 0.55);
+    if (lamp.id >= NUMBER_LAMP) return input.targets.some((id) => id >= 2 && (id - 2) % TURN === lamp.index && id < NUMBER_LAMP) ? this.digits : scale(this.digits, 0.55);
     if (input.attract) return this.attract(lamp);
     if (input.targets.includes(lamp.id)) return scale(GOLD, calm ? 1 : 0.8 + 0.35 * Math.sin((this.ms / 1100) * Math.PI * 2));
     const owned = input.painted.get(lamp.id);
@@ -180,7 +182,7 @@ export class LightDesk {
       case 'bust':
         return scale(this.tint(RED), calm ? 0.6 * fade : 0.75 * blink(ms) * fade);
       case 'miss':
-        return lamp >= NUMBER_LAMP ? scale(WARM, 0.15) : null;
+        return lamp >= NUMBER_LAMP ? scale(this.digits, 0.15) : null;
       case 'change':
         if (calm) return ring === 5 ? scale(colour, 0.7) : null;
         return wrap(index - 0.001, TURN) / TURN < t && ring >= 5 ? scale(colour, 0.9 * fade + 0.1) : null;

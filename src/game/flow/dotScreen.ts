@@ -15,8 +15,8 @@ export const DOT = {
   mint: [70, 255, 180]
 } as const satisfies Record<string, Dot>;
 /** Reihenfolge wie auf den Tasten. */
-const SEAT_DOTS: readonly Dot[] = [DOT.red, DOT.blue, DOT.gold, DOT.green];
-const SEAT_DOTS_SAFE: readonly Dot[] = [[230, 92, 20], [52, 110, 255], [255, 236, 80], [255, 255, 255]];
+export const SEAT_DOTS: readonly Dot[] = [DOT.red, DOT.blue, DOT.gold, DOT.green];
+export const SEAT_DOTS_SAFE: readonly Dot[] = [[230, 92, 20], [52, 110, 255], [255, 236, 80], [255, 255, 255]];
 /** Farbe eines Platzes auf der Anzeige. */
 export const seatDot = (seat: number, colourblind: boolean): Dot => (colourblind ? SEAT_DOTS_SAFE : SEAT_DOTS)[seat % SEAT_DOTS.length];
 

@@ -7,6 +7,10 @@ const you = (name: string): boolean => name === 'Du';
 /** Texte der Spiele, die es nur am Automaten gibt. Tipps stehen in einer schmalen Leiste und bleiben kurz. */
 export const arcadeModesDe = {
   list: {
+    echo: { name: 'Echolot', text: 'Im Dunkeln sitzt ein Nachtfalter. Jeder Dart verrät, wie weit er daneben lag.' },
+    fuse: { name: 'Licht aus', text: 'Jede Zahl zählt nur einmal, dann ist ihre Lampe aus. Wer ins Dunkle wirft, bekommt eine gewischt.' },
+    bite: { name: 'Vampirbiss', text: 'Drei rote Zahlen: Triff sie und saug dem Reichsten Punkte ab. Das Bull ist Knoblauch.' },
+    spin: { name: 'Drehwurm', text: 'Der Zahlenring dreht sich. Es zählt, was gerade darüber steht.' },
     cutthroat: { name: 'Cut-Throat', text: 'Cricket mit Bosheit: Punkte bekommen die anderen. Wer am wenigsten hat, gewinnt.' },
     shanghai: { name: 'Shanghai', text: 'Runde 1 auf die 1, Runde 7 auf die 7. Einfach, Doppel und Triple zusammen gewinnen sofort.' },
     split: { name: 'Splitscore', text: 'Jede Runde ein neues Ziel. Drei Fehlwürfe, und deine Punkte sind halbiert.' },
@@ -43,6 +47,15 @@ export const arcadeModesDe = {
     arming: (n: number | string, marks: number, all: number) => `${n}: ${marks} von ${all}`, armed: 'Jetzt bist du scharf!',
     shot: (name: string, n: number) => `${name} ${you(name) ? 'verlierst' : 'verliert'} ${one(n, 'Leben', 'Leben')}`, out: (name: string) => `${name} ${you(name) ? 'bist' : 'ist'} raus!`
   },
+  echo: {
+    first: 'Wirf ein Echo ins Dunkle', left: (n: number) => (n === 1 ? 'Er kann nur noch hier sitzen' : `Noch ${n} Verstecke`), away: (n: number, steps: number) => `${n}: ${one(steps, 'Feld', 'Felder')} daneben`,
+    off: (steps: number) => `${steps} weg`, swarm: 'Er sitzt in den grünen Feldern', caught: (points: number) => `Falter gefangen! +${points}`, moths: (n: number) => one(n, 'Falter', 'Falter')
+  },
+  fuse: { lit: (n: number) => `Noch ${one(n, 'Lampe', 'Lampen')} an`, out: (n: number, points: number) => `${n} ist aus · +${points}`, last: (points: number) => `Letzte Lampe! +${points}`, shock: (points: number) => (points > 0 ? `Bzzt! −${points}` : 'Bzzt! Hier war schon dunkel'), woken: (n: number) => (n === 0 ? 'Alles leuchtet noch' : `${one(n, 'Lampe', 'Lampen')} wieder an`) },
+  bite: {
+    tip: (necks: readonly number[]) => `Rot: ${necks.join(', ')}`, dawn: (necks: readonly number[]) => `Es dämmert · Rot: ${necks.join(', ')}`, bitten: (name: string, points: number) => `${name} gebissen! +${points}`, dry: 'Hier gibt es nichts zu saugen', garlic: 'Knoblauch! Bis zur nächsten Aufnahme sicher', safe: 'Knoblauch', prey: (name: string) => `Beute: ${name}`
+  },
+  spin: { tip: (n: number) => (n === 20 ? 'Die 20 steht oben' : `Oben steht die ${n}`), dizzy: 'Dreht sich nach jedem Dart' },
   highscore: { tip: 'Deine drei besten zählen' },
   runner: { tip: 'Triff das Licht', spoken: (n: number, right: boolean, seconds: number) => `Licht beginnt bei ${n} und wandert ${right ? 'im' : 'gegen den'} Uhrzeigersinn, alle ${seconds.toLocaleString('de')} Sekunden ein Feld`, near: (n: number) => `Knapp! Das Licht war auf ${n}`, far: (n: number) => `Das Licht war auf ${n}` },
   memory: { watch: 'Gut merken …', ask: (n: number) => `Wirf Nr. ${n}`, wrong: (place: number, n: number) => `Nr. ${place} war die ${n}` },

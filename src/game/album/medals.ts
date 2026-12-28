@@ -1,4 +1,4 @@
-import { ARCADE_MODE_IDS } from '../flow/modes/arcadeModes';
+import { ARCADE_MODE_IDS, NIGHT_MODE_IDS } from '../flow/modes/arcadeModes';
 import { NUMBERS, allFields, ranksOf } from '../career/fieldStats';
 import { leagueWins } from '../career/league';
 import { TIERS, tierReached } from '../career/ladder';
@@ -93,7 +93,8 @@ export const MEDALS: readonly Medal[] = [
   medal('kronenmeister', 'karriere', 'platin', 'palast', ({ career }) => [career.crownsWon ?? 0, 1]),
   medal('platzhirsch', 'automat', 'gold', 'knueppel', (save) => [crowns(save), 3]),
   medal('plueschzoo', 'sammeln', 'silber', 'baer', ({ arcade }) => [PLUSH.filter(({ id }) => arcade?.plush?.[id]).length, PLUSH.length]),
-  medal('dosenpfand', 'sammeln', 'bronze', 'dose', ({ arcade }) => [canKinds(arcade?.cans), CANS.length])
+  medal('dosenpfand', 'sammeln', 'bronze', 'dose', ({ arcade }) => [canKinds(arcade?.cans), CANS.length]),
+  medal('nachteule', 'automat', 'silber', 'fledermaus', ({ stats }) => [NIGHT_MODE_IDS.filter((mode) => (stats.perMode[mode]?.won ?? 0) > 0).length, NIGHT_MODE_IDS.length])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

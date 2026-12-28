@@ -19,6 +19,8 @@ import { coinChip, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
+import { isNightOpen } from '../../game/career/night';
+import { nightDe } from '../texts/night.de';
 import { awayAt, canStartSeason, seasonMatch, startSeason, type Away, type SeasonMatch } from '../../game/career/season';
 import { comingLine, seasonLines, seasonTable } from './season';
 import { seasonDe } from '../texts/season.de';
@@ -86,12 +88,16 @@ export interface CardContext {
   /** Einmarsch im Palast. */
   parade: () => void;
   wave: () => void;
+  /** Zieht die Plane vom zweiten Automaten. */
+  unveil: () => void;
+  /** Schließt die Karte und geht zu einem anderen Ort. */
+  visit: (id: TargetId) => void;
 }
 
 /** Wer auf der Bühne unter dieser Figur auftritt. */
 const hallGuest = (app: AppPort, id: FigureId): Opponent | undefined => stageGuest(app.save.career, app.bar.site, id);
 
-export const nameOf = (app: AppPort, id: TargetId): string => (isPlace(id) ? barDe.places[id] : (hallGuest(app, id) ?? rivalById(id)).name);
+export const nameOf = (app: AppPort, id: TargetId): string => (id === 'plane' && isNightOpen(app.save) ? nightDe.name : isPlace(id) ? barDe.places[id] : (hallGuest(app, id) ?? rivalById(id)).name);
 /** Bild und Beiname für den Lageplan. */
 export const portraitOf = (app: AppPort, id: FigureId): string => hallGuest(app, id)?.portrait ?? id;
 export const titleOf = (app: AppPort, id: FigureId): string => de.rivals[hallGuest(app, id)?.id ?? id]?.title ?? '';

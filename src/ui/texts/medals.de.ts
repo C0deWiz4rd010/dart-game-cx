@@ -46,7 +46,8 @@ const list: Record<string, Entry> = {
   kronenmeister: ['Kronenmeister', 'Gewinne die Kronenmeisterschaft im Kronenpalast', 'Kronenträger'],
   platzhirsch: ['Platzhirsch', 'Steh an drei Geräten der Spielhalle ganz oben', 'Highscore-Schreck'],
   plueschzoo: ['Plüschzoo', 'Sammle alle zwölf Plüschtiere', 'Kuscheltier'],
-  dosenpfand: ['Dosenpfand', 'Zieh alle acht Sorten am Getränkeautomaten', 'Dosenfuchs']
+  dosenpfand: ['Dosenpfand', 'Zieh alle acht Sorten am Getränkeautomaten', 'Dosenfuchs'],
+  nachteule: ['Nachteule', 'Gewinne alle vier Spiele an der NACHTSCHICHT', 'Nachteule']
 };
 
 /** Mehr verrät ein geheimer Orden vorher nicht. */

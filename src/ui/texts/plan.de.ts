@@ -61,6 +61,7 @@ export const planDe = {
   back: 'Raum zeigen',
   pickTown: 'Tipp auf ein Haus.',
   places,
+  night: 'Lottes Eigenbau. Vier Spiele fürs Dunkle, Flix passt auf.',
   town,
   /** Warum es dort noch nicht hingeht. */
   locked: { halle: 'Offen, sobald du in der Karriere die Stadtmeisterschaft erreichst.', palast: 'Hier kommt nur rein, wer eingeladen ist. Gewinn erst die Stadtmeisterschaft.', hafen: 'Den Weg über die Stege zeigen dir erst die Leute aus dem Verein. Gewinn dich dorthin.', zelt: tentDe.locked },

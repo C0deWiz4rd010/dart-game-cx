@@ -3,7 +3,7 @@ import { LEAGUE, leagueConfig } from '../../src/game/career/league';
 import { createMatch, skipToHuman, type FlowDeps, type MatchConfig } from '../../src/game/flow/matchFlow';
 import { arcadeModeFormat, botSeat, engineFor, matchConfig } from '../../src/game/flow/matchSetup';
 import type { ArcadeModeId } from '../../src/game/flow/modeEngine';
-import { ARCADE_MODE_IDS } from '../../src/game/flow/modes/arcadeModes';
+import { ARCADE_MODE_IDS, NIGHT_MODE_IDS } from '../../src/game/flow/modes/arcadeModes';
 import { hashInts } from '../../src/game/rules/rng';
 import { defaultSave } from '../../src/game/save/schema';
 
@@ -24,7 +24,7 @@ const share = (count: number, make: (i: number) => MatchConfig): number => {
 
 /** Siege des ersten Platzes unter gleich starken Werfern. Zu zweit sollen es 45 bis 55 % sein, zu dritt um 33. */
 export const first = (count: number, only: readonly string[]): void => {
-  const modes = ARCADE_MODE_IDS.filter((id): id is ArcadeModeId => id !== 'bomb' && id !== 'boss' && (only.length === 0 || only.includes(id)));
+  const modes = [...ARCADE_MODE_IDS, ...NIGHT_MODE_IDS].filter((id): id is ArcadeModeId => id !== 'bomb' && id !== 'boss' && (only.length === 0 || only.includes(id)));
   for (const mode of modes) {
     const cells = [2, 3].map((n) => share(count, (i) => matchConfig(arcadeModeFormat(mode), Array.from({ length: n }, () => thrower(50)), hashInts(SEED, i, n))));
     console.log(`${mode.padEnd(12)} zu zweit ${String(cells[0]).padStart(3)} %   zu dritt ${String(cells[1]).padStart(3)} %`);

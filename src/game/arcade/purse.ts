@@ -30,6 +30,8 @@ export interface ArcadeState {
   ghost?: number[];
   /** „Ping“ zuletzt zu zweit gespielt. */
   pair?: true;
+  /** Die Plane über der NACHTSCHICHT ist weg. */
+  night?: true;
   /** Leichter Modus für alle Geräte. */
   easy?: true;
 }
@@ -160,6 +162,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
     ...(hockey && { hockey }),
     ...(ghost && { ghost: [...ghost] }),
     ...(raw.pair === true && { pair: true as const }),
-    ...(raw.easy === true && { easy: true as const })
+    ...(raw.easy === true && { easy: true as const }),
+    ...(raw.night === true && { night: true as const })
   };
 };

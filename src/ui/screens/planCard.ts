@@ -4,6 +4,7 @@ import { PLANS, TOWN, TOWN_SPOTS, onPlan, onTown, type TownId } from '../../game
 import { SITES, type SiteId } from '../../game/bar/sites';
 import type { Call } from '../../game/career/calls';
 import { siteOpen } from '../../game/career/venues';
+import { isNightOpen } from '../../game/career/night';
 import { h } from '../dom';
 import { picture, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
@@ -84,7 +85,7 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
       const start = button(planDe.go, 'primary', () => go(id, false));
       fill(
         h('h3', { class: 'plan__name' }, nameOf(app, id), ...(call ? marksOf(call) : [])),
-        h('p', {}, isPlace(id) ? planDe.places[id] : titleOf(app, id)),
+        h('p', {}, id === 'plane' && isNightOpen(app.save) ? planDe.night : isPlace(id) ? planDe.places[id] : titleOf(app, id)),
         ...(call ? wishesOf(call).map((text) => h('p', { class: 'plan__wish' }, text)) : []),
         h('div', { class: 'plan__go' }, start, button(planDe.jump, 'ghost', () => go(id, true))),
         waiting.length > 0 && h('div', { class: 'plan__more' }, ...callers())

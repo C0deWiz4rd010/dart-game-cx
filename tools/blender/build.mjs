@@ -8,6 +8,7 @@
 // orden: Bauteile der Orden fürs Spiel und das Sammelbild fürs Menü
 // flaechen: Holzschilder und Kacheln für die Menüs
 // edart: der Automat mit der Lochscheibe
+// nachtschicht: der zweite Automat, ein Sarg mit Fledermausflügeln
 // baender: sechs Armbänder fürs Handgelenk
 // plan: Lagepläne für „Wohin?“ aus den schon gebauten Räumen, stadt: der Stadtplan dazu
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar

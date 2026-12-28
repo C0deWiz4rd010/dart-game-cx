@@ -21,6 +21,12 @@ export const openRound = (rounds: Rounds, seat: number): Rounds => ({
 /** Vor der allerersten Aufnahme. Hier bekommt einen kleinen Vorsprung, wer durch die Reihenfolge im Nachteil ist. */
 export const isOpening = ({ visits }: Rounds): boolean => visits.length > 1 && visits.every((count) => count === 0);
 
+/** Punkte vorab, je nachdem, wer wievielter ist: `of(0)` beginnt. Gilt nur vor der ersten Aufnahme. */
+export const headStart = <S extends Tally>(state: S, seat: number, of: (order: number, seats: number) => number): S => {
+  const n = state.points.length;
+  return isOpening(state.rounds) ? { ...state, points: state.points.map((_, i) => of((i - seat + n) % n, n)) } : state;
+};
+
 /** `done`, sobald alle Plätze alle Aufnahmen geworfen haben. */
 export const useDart = (rounds: Rounds): { rounds: Rounds; done: boolean } => {
   const next = { ...rounds, left: rounds.left - 1 };
