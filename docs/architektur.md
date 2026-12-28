@@ -115,6 +115,14 @@ export interface SaveV2 { version: 2; revision: number; updatedAt: string; setti
 - `GameApp.setVenue` wechselt Raum und Klang, der Ort kommt aus `venueOf`. Es liegt immer nur ein Raum im Bildspeicher.
 - `src/game/three/room.ts` lädt ihn unbeleuchtet, also mit zwei Zeichenaufrufen. Fehlt eine Datei, erscheint ein einfacher Raum aus Code.
 
+## Ansager
+
+- Zu hören nur bei Stadt- und Kronenmeisterschaft (`career.kind === 'cup'`), nur auf Englisch, und erst wenn man ihn einschaltet. Vor dem ersten großen Turnier fragt `ui/callerAsk.ts` einmal, danach steht die Antwort in `settings.caller`.
+- `audio/caller.ts` entscheidet als reine Rechnung, was gerufen wird. `audio/Announcer.ts` lädt die gewählte Stimme, wählt eine Fassung und spricht. Der Jubel in `GameApp.crowd` wartet auf `leftMs`.
+- Je Stimme liegt eine Datei in `public/assets/ansager`, darin Ruf an Ruf. `audio/ansager.json` nennt Anfang und Länge in Bytes. Entpackt wird immer nur der Ruf, der gleich dran ist.
+- Gegen den Automatenklang: Jeder Satz ist am Stück gesprochen und nie aus Wörtern geklebt, häufige Zahlen gibt es mehrfach und nie zweimal gleich hintereinander, dazu schwanken Pause und Tempo ein wenig.
+- Neue Aufnahmen packt `node tools/audio/ansager.mjs <ordner>`. Erzeugt werden sie außerhalb des Repos mit VoxCPM2 (Apache 2.0). `tests/callerFiles.test.mjs` prüft, dass keine Zahl fehlt.
+
 ## Leistung und Offline
 
 - `QualityGovernor` bekommt im Match jede Bildzeit und wird vor dem ersten Dart einer Aufnahme gefragt. `resolveQuality` liefert danach überall die gemessene Stufe.

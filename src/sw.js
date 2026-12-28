@@ -6,6 +6,8 @@ const HOME = 'index.html';
 const scope = new URL('./', self.location.href).href;
 /** Der Fingerabdruck gehört zum Schlüssel. Unveränderte Dateien bleiben so über Updates hinweg liegen. */
 const keyOf = (path) => `${scope}${path}?h=${FILES[path]}`;
+/** Ansager kommen erst, wenn man einen wählt. Danach bleiben sie wie alles andere liegen. */
+const isLater = (path) => path.startsWith('assets/ansager/');
 const isCode = (path) => /\.(html|js|css|webmanifest)$/.test(path);
 
 const pathOf = (url) => {
@@ -75,7 +77,7 @@ let round = 0;
 const fill = async (tell) => {
   const mine = (round += 1);
   const cache = await caches.open(CACHE);
-  const paths = Object.keys(FILES);
+  const paths = Object.keys(FILES).filter((path) => !isLater(path));
   const missing = [];
   for (const path of paths) if (!(await cache.match(keyOf(path)))) missing.push(path);
   let ready = paths.length - missing.length;

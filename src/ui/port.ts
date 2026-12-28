@@ -1,5 +1,6 @@
 import type { AppInstall } from '../appInstall';
 import type { FullView } from '../fullscreen';
+import type { CallerId } from '../game/audio/caller';
 import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
@@ -55,6 +56,10 @@ export interface AppPort {
   beep(key: number): void;
   /** Ein einzelner Klang zu etwas, das man im Menü tut. */
   sound(id: SoundId): void;
+  /** Hörprobe eines Ansagers, so wie er in der Halle klingt. `false`, wenn sie nicht zu laden war. */
+  hearCaller(voice: CallerId, gain: number): Promise<boolean>;
+  /** Bricht die Hörprobe ab. */
+  hushCaller(): void;
   /** Offene Matches, die weitergehen können. Ein Turniermatch steht vorn. */
   openMatches(): MatchState[];
   resume(matchId: string): void;

@@ -143,4 +143,16 @@ describe('Offline-Spiel', () => {
     expect(await worker.get('unbekannt.txt')).toBeUndefined();
     expect(await worker.wait('fetch', { request: { method: 'POST', mode: 'cors', url: `${BASE}index.html` } })).toBeUndefined();
   });
+
+  it('lädt Ansager nicht auf Vorrat, behält aber den gehörten', async () => {
+    const server = { ...V1, 'assets/ansager/arena.mp3': 'x1', 'assets/ansager/donner.mp3': 'y1' };
+    const worker = boot(server, saved, net);
+    const said = [];
+    await worker.wait('message', { data: 'auffuellen', source: { postMessage: (stand) => said.push(stand) } });
+    expect(net.some((path) => path.includes('ansager'))).toBe(false);
+    expect(said.at(-1)).toEqual({ bereit: 1 });
+    await worker.get('assets/ansager/arena.mp3');
+    net.offline = true;
+    expect((await worker.get('assets/ansager/arena.mp3')).text).toBe('x1');
+  });
 });

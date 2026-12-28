@@ -4,7 +4,7 @@ Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für 
 
 **Stand 27.12.2026:** Alle fünf Pläne sind umgesetzt und online: [Spiel](plan.md), [begehbare Bar](plan-bar.md), [E-Dart, Spielhalle, RPG und Sammeln](plan-edart-rpg.md), [Leistung, Fehler und Gameplay](plan-polish.md) sowie [Teil 3: RPG, Statistik, Animation und Grafik](plan-teil3.md). Zahlen vorher und nachher stehen in [messwerte.md](messwerte.md). Offen sind der Test am echten Handy, die Balance mit echten Spielern, Schrift, Lizenz und die Veröffentlichung auf `main` ([release.md](release.md)).
 
-**Stand 28.12.2026:** [Teil 4](plan-teil4.md) ist von A bis Y umgesetzt und online. Offen ist nur Z, die Ansager. Dort ist ein fester Halt: John hört Proben und wählt.
+**Stand 28.12.2026:** [Teil 4](plan-teil4.md) ist von A bis Z umgesetzt und online. Als Ansager hat John Donner, Arena und Schotte gewählt, siehe Abschnitt „Ansager“ in [architektur.md](architektur.md).
 
 Nach Teil 3 dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, Ergebnis als Kneipenzettel, Gäste mit Gedächtnis und der Umzug des Spielstands. Gründe und offene Prüfungen stehen am Ende von [entscheidungen.md](entscheidungen.md).
 

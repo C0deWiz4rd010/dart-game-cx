@@ -88,6 +88,7 @@ import { botBanks, planBotDart } from './ai/botPlanner';
 import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
+import { Announcer } from './audio/Announcer';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { isStoryId, bookById, bookRecord, buy, canStartCrown, canStartCup, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
@@ -137,6 +138,8 @@ import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import type { SceneSet } from './tale/script';
 import { flagsOf } from './tale/tale';
 import { sidesDone } from './tale/sides';
+import { askCaller } from '../ui/callerAsk';
+import type { CallerId } from './audio/caller';
 import { goSide, goTale } from '../ui/tale/go';
 import { taleIntro } from '../ui/tale/stepCard';
 import { taleDe } from '../ui/texts/tale.de';
@@ -215,6 +218,9 @@ const HONOUR_MS = 900;
 /** Mit so viel Rest rechnet jeder mit dem Ende des Legs. */
 const CLOSE_REST = 60;
 const PACE_MS = { landed: 300, visitEnd: 800, visitEndAlone: 600, unitEnd: 1800, result: 1400 };
+/** Der Saal wartet nicht ganz, bis der Ansager fertig ist, bei kurzen Rufen gar nicht. */
+const CROWD_AFTER = 0.8;
+const CROWD_WAIT_MS = 300;
 /** So lange darf das Laden der Figur den Auftritt aufhalten, danach geht es ohne ihn los. */
 const ENTRANCE_WAIT_MS = 1500;
 /** So lange steht die Duellkarte vor einem Abend gegen den Erzrivalen. */
@@ -295,7 +301,11 @@ export class GameApp {
   private readonly saveStatus = this.store.load();
   private readonly saved = new OpenMatches(browserStorage());
   private readonly ambience = new Ambience();
-  private readonly audio = new AudioBus({ onStart: (outlets) => this.ambience.start(outlets) });
+  private readonly announcer = new Announcer();
+  private readonly audio = new AudioBus({ onStart: (outlets) => {
+    this.ambience.start(outlets);
+    this.announcer.start(outlets);
+  } });
   private readonly ui: Shell;
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
@@ -415,6 +425,11 @@ export class GameApp {
       playWeekly: () => void this.unlessOpen(() => this.playWeekly(), false),
       playGhost: (key) => void this.unlessOpen(() => this.playGhost(key), false),
       sound: (id) => this.audio.play(id),
+      hearCaller: (voice, gain) => this.hearCaller(voice, gain),
+      hushCaller: () => {
+        this.announcer.stop();
+        this.applySpace();
+      },
       beep: (key) => this.audio.play('arcadeTurn', { gain: 0.5, rate: 0.7 + key * 0.2 }),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
@@ -1599,6 +1614,7 @@ export class GameApp {
 
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
+    if (match.kind === 'cup' && !this.save.settings.caller) return void askCaller(this.port).then(() => this.playCareer(match));
     // Sonst ließe sich ein fast verlorenes Match durch neues Antreten ungeschehen machen.
     if ((isRankedId(match.id) || isStoryId(match.id)) && this.saved.find(match.id)) return this.resume(match.id);
     const plain = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
@@ -1633,6 +1649,7 @@ export class GameApp {
     this.bookOpenVisit();
     this.arcade?.rest();
     this.career = null;
+    this.announcer.end();
     this.booking = null;
     this.featCoins = 0;
     this.bigVisit = 0;
@@ -1685,6 +1702,7 @@ export class GameApp {
     this.scene.releaseHidden(format.mode === 'drill');
     const matchId = career?.id ?? '';
     this.career = career;
+    if (career?.kind === 'cup') this.announcer.begin();
     this.scene.stage.setCandle(format.dim === true, true);
     this.setVenue(career, boardOf(format).id, format);
     if (format.mode === 'drill') this.audio.prepareDrill();
@@ -2099,6 +2117,8 @@ export class GameApp {
   /** Folgt dem Ablauf. Hier wird nur gezeigt, entschieden ist schon alles. */
   private onFlow(effect: FlowEffect, state: MatchState): void {
     this.count(effect);
+    // Nur bei Stadt- und Kronenmeisterschaft. Er ruft zuerst, dann tobt der Saal.
+    this.announcer.follow(effect, state);
     this.story &&= tellStory(this.story, effect);
     this.arcade?.on(effect, state);
     if (this.arcade && effect.t === 'phase') {
@@ -2960,6 +2980,7 @@ export class GameApp {
     setChosenQuality(settings.quality);
     this.audio.setEnabled(settings.sound);
     this.ambience.setEnabled(settings.sound);
+    this.announcer.use(settings.sound ? (settings.caller ?? null) : null);
     this.setMood();
     this.applySpace();
     this.input.machine.gain = settings.aimGain;
@@ -3012,6 +3033,13 @@ export class GameApp {
     return isStage(this.venue);
   }
 
+  /** Die Probe klingt wie später in der Halle. */
+  private async hearCaller(voice: CallerId, gain: number): Promise<boolean> {
+    this.audio.unlock();
+    if (resolveQuality(this.save.settings.quality) !== 'low') this.audio.setSpace('arena');
+    return this.announcer.sample(voice, gain);
+  }
+
   private applySpace(): void {
     // Der Raumhall kostet auf schwachen Geräten Rechenzeit.
     this.audio.setSpace(resolveQuality(this.save.settings.quality) === 'low' ? 'dry' : this.isArena ? 'arena' : 'pub');
@@ -3019,6 +3047,14 @@ export class GameApp {
 
   /** In der Halle reagiert das Publikum, in der Spielhalle die ganze Technik, in der Kneipe die Stammgäste am Tresen. */
   private crowd(level: number): void {
+    // Solange der Ansager ruft, hält sich der Saal etwas zurück. Danach bricht es los.
+    const wait = this.announcer.leftMs * CROWD_AFTER;
+    if (wait < CROWD_WAIT_MS) return this.roar(level);
+    this.roar(level * 0.4);
+    this.clock.after(wait, () => this.roar(level));
+  }
+
+  private roar(level: number): void {
     this.audio.play('applause', { gain: level });
     // Etwas tiefer abgespielt klingen die jungen Stimmen erwachsen.
     this.ambience.shot('jubel', 0.5 * level, 0.86);
