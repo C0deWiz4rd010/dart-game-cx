@@ -1,0 +1,53 @@
+/* Ansager: drei Stimmen zur Wahl, jede mit Hörprobe */
+.voices { container-type: inline-size; display: grid; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.voices legend { padding: 0; margin-bottom: 0.4rem; }
+
+.voices__one {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.45rem 0.35rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(240, 187, 85, 0.25);
+}
+.voices__one:has(input:checked) { background: linear-gradient(rgba(240, 187, 85, 0.22), rgba(240, 187, 85, 0.1)); box-shadow: inset 0 0 0 2px var(--brass); }
+.voices__one:has(input:focus-visible) { outline: 3px solid var(--mint); outline-offset: 2px; }
+
+.voices label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: center; min-height: 48px; cursor: pointer; }
+.voices input { width: 22px; height: 22px; margin: 0; accent-color: var(--brass); outline: none; }
+.voices strong { display: block; font-family: var(--font-display); font-size: 1.2rem; line-height: 1.15; }
+.voices small { display: block; color: var(--muted); font-size: 0.92rem; line-height: 1.25; }
+
+.voices .voices__hear { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 44px; padding: 0 0.8rem; white-space: nowrap; }
+.voices__hear .icon { width: 1.25rem; height: 1.25rem; }
+.voices__news:empty { display: none; }
+
+.dialog--caller { width: min(480px, 92vw); }
+.dialog--caller > h2 { text-wrap: balance; }
+.dialog--caller .voices { margin-bottom: 1.1rem; }
+
+/* In schmalen Spalten bleibt vom Knopf nur das Zeichen, der Name steht für Vorleser am Knopf */
+@container (max-width: 270px) {
+  .voices .voices__hear { width: 44px; justify-content: center; padding: 0; font-size: 0; }
+}
+
+/* Quer: Stimmen nebeneinander, damit die Frage ohne Rollen Platz hat */
+@media (max-height: 480px) and (min-width: 600px) {
+  .dialog--caller { width: min(720px, 92vw); padding: 0.9rem 1.1rem; }
+  .dialog--caller > h2 { margin: 0 0 0.3rem; }
+  .dialog--caller > p { margin: 0 0 0.6rem; }
+  .dialog--caller .voices { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0.8rem; }
+  .dialog--caller .voices legend { display: none; }
+  .dialog--caller .voices__one { grid-template-columns: minmax(0, 1fr); padding: 0.4rem 0.6rem 0.6rem; }
+  .dialog--caller .voices__hear { justify-content: center; }
+  .dialog--caller .voices__news { grid-column: 1 / -1; }
+}
+
+@media (max-width: 359px) {
+  .dialog--caller { padding: 0.9rem; }
+  .dialog--caller > h2 { margin-top: 0; font-size: 1.25rem; }
+  .dialog--caller .dialog__actions { flex-wrap: nowrap; }
+}

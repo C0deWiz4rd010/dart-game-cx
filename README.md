@@ -104,6 +104,7 @@ Die fertigen Dateien liegen in `public/assets`, das Spiel braucht Blender also n
 ```bash
 node tools/blender/build.mjs board dart room halle            # --preview zeigt nur Ansichten
 node tools/audio/clips.mjs                                    # Musik und Aufnahmen, Quellen stehen im Skript
+node tools/audio/ansager.mjs <ordner>                         # Stimmen der Ansager packen, die Aufnahmen liegen nicht im Repo
 npm run characters -- kalle mia                               # Figuren
 node tools/glb.mjs public/assets/room/halle.glb               # Modell packen, geschieht beim Bauen von allein
 ```

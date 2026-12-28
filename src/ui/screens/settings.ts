@@ -7,6 +7,7 @@ import type { Router } from '../router';
 import { de } from '../strings.de';
 import { pressureDe } from '../texts/pressure.de';
 import { buzz, canVibrate } from '../../game/systems/haptics';
+import { callerPart } from './callerPart';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
 import { transferPart } from './transfer';
@@ -72,11 +73,12 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         toggleField(t.stars, settings.stars !== false, (value) => app.change((save) => void (value ? delete save.settings.stars : (save.settings.stars = false)))),
         selectField(t.reducedMotion, t.motions, settings.reducedMotion, set('reducedMotion')),
         selectField(t.quality, t.qualities, settings.quality, set('quality')),
+        ...callerPart(app, refresh),
         ...installPart(app, refresh),
         ...transferPart(app),
         button(de.credits.title, () => router.go('credits'), 'ghost'),
         button(t.reset, () => void reset(), 'danger')
       )
     ];
-  });
+  }, { onLeave: () => app.hushCaller() });
 };

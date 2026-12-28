@@ -26,6 +26,7 @@ import { parseWeekly, type WeeklyState } from '../extras/weekly';
 import { parseRpg, type RpgState } from '../rpg/state';
 import { DART_SETS } from '../darts/catalogue';
 import { parseSetStats, type SetStats } from '../darts/setStats';
+import { CALLERS, CALLER_DEFAULT, CALLER_GAIN, type CallerSettings } from '../audio/caller';
 import { ASSIST_IDS, type AssistId } from '../throw/assist';
 import type { AssistRun } from '../throw/assistAdvice';
 import { BARREL_TYPES } from '../throw/dartStats';
@@ -95,6 +96,8 @@ export interface SettingsV2 {
   finish?: Exclude<FinishLight, 'all'>;
   /** Druck bei großen Matches. Fehlt, solange er an ist. */
   pressure?: false;
+  /** Ansager bei Stadt- und Kronenmeisterschaft. Fehlt, bis man das erste Mal gefragt wurde. */
+  caller?: CallerSettings;
   /** Beim Zielen rückt die Kamera näher. Fehlt, solange sie das tut. */
   holdZoom?: false;
   /** Grobe Pixel am Automaten, erst nach dem Geheimcode. Fehlt in älteren Ständen. */
@@ -316,6 +319,10 @@ export const asText = (value: unknown, max: number, fallback: string): string =>
 };
 const asNumber = (value: unknown, min: number, max: number, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
+const parseCaller = (value: unknown): CallerSettings => {
+  const { on, voice, when, gain } = asRecord(value);
+  return { on: asBool(on, false), voice: asOneOf(voice, CALLERS, CALLER_DEFAULT.voice), when: asOneOf(when, ['all', 'big'], 'all'), gain: asNumber(gain, CALLER_GAIN.min, CALLER_GAIN.max, 1) };
+};
 const asCount = (value: unknown): number => Math.round(asNumber(value, 0, 1e9, 0));
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 /** Eigene Einträge ohne `__proto__`, damit ein veränderter Spielstand nichts unterschiebt. */
@@ -458,6 +465,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...((settings.finish === 'next' || settings.finish === 'off') && { finish: settings.finish }),
       ...(typeof settings.fullscreen === 'boolean' && { fullscreen: settings.fullscreen }),
       ...(settings.pressure === false && { pressure: false as const }),
+      ...(settings.caller !== undefined && { caller: parseCaller(settings.caller) }),
       ...(settings.holdZoom === false && { holdZoom: false as const }),
       ...(settings.pixels === true && { pixels: true })
     },

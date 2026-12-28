@@ -63,7 +63,7 @@ const fetchClip = async (id: ClipId): Promise<ArrayBuffer> => {
 };
 
 /** In der Abtastrate der Datei bleibt der Klang halb so groß im Speicher wie in der des Geräts. */
-const decodeClip = async (bytes: ArrayBuffer, rate: number, ctx: AudioContext): Promise<AudioBuffer> => {
+export const decodeClip = async (bytes: ArrayBuffer, rate: number, ctx: AudioContext): Promise<AudioBuffer> => {
   try {
     return await new OfflineAudioContext(1, 1, rate).decodeAudioData(bytes.slice(0));
   } catch {

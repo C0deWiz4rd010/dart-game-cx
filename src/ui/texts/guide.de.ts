@@ -297,6 +297,7 @@ export const guideDe = {
       ['Münzen und Laden', 'Am meisten bringen Siege, vor allem in Turnieren, dazu Tagesziele und Aufträge der Gäste. Im Laden steht das Günstige vorn. Was „Belohnung“ heißt, gibt es nur für einen Titel.'],
       ['Hausregeln', 'In der Karriere kannst du dir ein Match freiwillig schwerer machen. Dann bringt ein Sieg mehr Münzen. Eine Niederlage kostet nichts extra.'],
       ['Automaten', 'In der Spielhalle sind drei Runden am Tag frei, danach kosten sie eine Spielmarke. Gute Runden bringen Lose, die Lotte gegen Preise tauscht.'],
+      ['Ansager', 'Bei Stadt- und Kronenmeisterschaft ruft auf Wunsch ein Ansager auf Englisch aus, was geworfen wurde. Drei Stimmen stehen in den Optionen zur Wahl, jede mit Hörprobe.'],
       ['Hin und wieder', 'Schau öfter vorbei: Vor dem Fenster gilt deine echte Uhrzeit, manche Abende sind besonders, und nach einem Turnier erscheint der Kneipenbote.']
     ] as const
   }
