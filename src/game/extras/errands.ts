@@ -2,6 +2,7 @@ import type { FlowEffect, MatchState, Seat } from '../flow/matchFlow';
 import type { ModeId } from '../flow/modeEngine';
 import { fieldById, type Ring } from '../rules/board';
 import { isInField, type ScoredDart } from '../rules/x01';
+import type { MachineId } from '../arcade/core';
 import { rpgOf } from '../rpg/player';
 import { hasTalent } from '../rpg/talents';
 import type { SaveV2 } from '../save/schema';
@@ -24,6 +25,8 @@ export interface Errand {
   visit?(visit: SeenVisit): boolean;
   /** Ein gewonnenes Match gegen mindestens einen anderen. */
   win?(state: MatchState): boolean;
+  /** Eine Partie an einem Spielautomaten der Halle. */
+  arcade?(id: MachineId, points: number): boolean;
 }
 
 export interface ErrandState {
@@ -68,7 +71,12 @@ export const ERRANDS: readonly Errand[] = [
   { id: 'glitzer', from: 'rex', target: 3, coins: 120, dart: on((field) => field.ring === 'triple' && field.segment === 20) },
   { id: 'blinken', from: 'lotte', target: 5, coins: 90, dart: ring('triple', 'bull') },
   { id: 'kassensturz', from: 'lotte', target: 1, coins: 90, visit: exactly(60) },
-  { id: 'hausrekord', from: 'lotte', target: 2, coins: 100, win: ({ format }) => format.board === 'soft' }
+  { id: 'hausrekord', from: 'lotte', target: 2, coins: 100, win: ({ format }) => format.board === 'soft' },
+  { id: 'muenzklang', from: 'lotte', target: 3, coins: 90, arcade: () => true },
+  { id: 'krachmacher', from: 'mia', target: 1, coins: 80, arcade: (id, points) => id === 'keksklau' && points >= 5000 },
+  { id: 'bauplan', from: 'selma', target: 1, coins: 100, arcade: (id, points) => id === 'block' && points >= 5000 },
+  { id: 'vollgas', from: 'rex', target: 1, coins: 110, arcade: (id, points) => id === 'rennen' && points >= 8000 },
+  { id: 'nahkampf', from: 'bruno', target: 1, coins: 90, arcade: (id, points) => id === 'faust' && points >= 6000 }
 ];
 
 export const errandById = (id: string): Errand | undefined => ERRANDS.find((errand) => errand.id === id);
@@ -152,18 +160,13 @@ const stepsOf = (errand: Errand, run: ErrandRun, effect: FlowEffect, state: Matc
   return effect.t === 'matchWon' && state.seats.length > 1 && errand.win?.(state) ? 1 : 0;
 };
 
-/** Ein Effekt des Ablaufs. `errands` ist derselbe Stand, wenn sich nichts getan hat. */
-export const countErrands = (save: Pick<SaveV2, 'errands'>, run: ErrandRun, effect: FlowEffect, state: MatchState): { run: ErrandRun; errands: ErrandState; finished: Finished[] } => {
-  const errands = errandsOf(save);
-  if (!('seat' in effect) || effect.seat !== run.seat) return { run, errands, finished: [] };
-  const seen = effect.t === 'dartScored' ? { ...run, darts: [...run.darts, effect.dart] } : run;
-  const next = effect.t === 'visitClosed' ? { ...run, darts: [] } : seen;
+const advance = (errands: ErrandState, stepsFor: (errand: Errand) => number): { errands: ErrandState; finished: Finished[] } => {
   const finished: Finished[] = [];
   const done = { ...errands.done };
   let changed = false;
   const open = errands.open.flatMap((entry) => {
     const errand = errandById(entry.id);
-    const steps = errand ? stepsOf(errand, seen, effect, state) : 0;
+    const steps = errand ? stepsFor(errand) : 0;
     if (!errand || steps === 0) return [entry];
     changed = true;
     const n = entry.n + steps;
@@ -173,7 +176,26 @@ export const countErrands = (save: Pick<SaveV2, 'errands'>, run: ErrandRun, effe
     done[errand.from] = times + 1;
     return [];
   });
-  return { run: next, errands: changed ? { ...errands, open, done } : errands, finished };
+  return { errands: changed ? { ...errands, open, done } : errands, finished };
+};
+
+/** Eine zu Ende gespielte Partie am Spielautomaten. Bucht Fortschritt und Lohn und nennt, was fertig ist. */
+export const bookArcadeErrands = (save: Pick<SaveV2, 'errands' | 'wallet'>, id: MachineId, points: number): Finished[] => {
+  if (!save.errands) return [];
+  const { errands, finished } = advance(save.errands, (errand) => (errand.arcade?.(id, points) ? 1 : 0));
+  save.errands = errands;
+  save.wallet.coins += finished.reduce((sum, { coins }) => sum + coins, 0);
+  return finished;
+};
+
+/** Ein Effekt des Ablaufs. `errands` ist derselbe Stand, wenn sich nichts getan hat. */
+export const countErrands = (save: Pick<SaveV2, 'errands'>, run: ErrandRun, effect: FlowEffect, state: MatchState): { run: ErrandRun; errands: ErrandState; finished: Finished[] } => {
+  const errands = errandsOf(save);
+  if (!('seat' in effect) || effect.seat !== run.seat) return { run, errands, finished: [] };
+  const seen = effect.t === 'dartScored' ? { ...run, darts: [...run.darts, effect.dart] } : run;
+  const next = effect.t === 'visitClosed' ? { ...run, darts: [] } : seen;
+  const { errands: after, finished } = advance(errands, (errand) => stepsOf(errand, seen, effect, state));
+  return { run: next, errands: after, finished };
 };
 
 export const parseErrands = (value: unknown): ErrandState => {

@@ -33,7 +33,7 @@ const list: Record<string, Entry> = {
   bekannt: ['Stadtbekannt', 'Triff zehn Figuren an der Scheibe', 'Bunter Hund'],
   deckelreihe: ['Eine volle Reihe', 'Sammle eine Reihe Bierdeckel', 'Deckelmagnet'],
   goldrand: ['Goldrand', 'Gewinne eine Revanche auf Stufe III', 'Goldhand'],
-  alleDeckel: ['Bierdeckelturm', 'Sammle alle fünf Reihen Bierdeckel', 'Turmbau'],
+  alleDeckel: ['Bierdeckelturm', 'Sammle alle sechs Reihen Bierdeckel', 'Turmbau'],
   alleSets: ['Das ganze Buch', 'Sammle alle Dart-Sets', 'Lebendes Lexikon'],
   alleGold: ['Nur Gold', 'Hol bei allen 14 Karten den goldenen Rand', 'Goldstandard'],
   pechvogel: ['Pechvogel', '50 Darts sind abgeprallt', 'Drahtseilakt'],
@@ -43,7 +43,10 @@ const list: Record<string, Entry> = {
   stehauf: ['Stehauf', 'Du hast nach fünf Niederlagen doch noch gewonnen', 'Stehaufmännchen'],
   scheibenmeister: ['Scheibenmeister', 'Bring alle zwanzig Zahlen und das Bull auf Gold', 'Scheibenmeister'],
   eiskalt: ['Eiskalt', 'Mach zehnmal ein Leg unter großem Druck aus', 'Eiskalt'],
-  kronenmeister: ['Kronenmeister', 'Gewinne die Kronenmeisterschaft im Kronenpalast', 'Kronenträger']
+  kronenmeister: ['Kronenmeister', 'Gewinne die Kronenmeisterschaft im Kronenpalast', 'Kronenträger'],
+  platzhirsch: ['Platzhirsch', 'Steh an drei Geräten der Spielhalle ganz oben', 'Highscore-Schreck'],
+  plueschzoo: ['Plüschzoo', 'Sammle alle zwölf Plüschtiere', 'Kuscheltier'],
+  dosenpfand: ['Dosenpfand', 'Zieh alle acht Sorten am Getränkeautomaten', 'Dosenfuchs']
 };
 
 /** Mehr verrät ein geheimer Orden vorher nicht. */

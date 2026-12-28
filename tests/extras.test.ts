@@ -31,14 +31,14 @@ const ownRun = (format: MatchFormat, seed: number, seats: SeatConfig[] = [{ ...b
 const withErrand = (id: string): SaveV2 => ({ ...defaultSave(), errands: { open: [{ id, n: 0 }], done: {} } });
 
 describe('Aufträge', () => {
-  it('haben Text und Spruch, und jeder Gast hat drei', () => {
+  it('haben Text und Spruch, und jeder Gast hat mindestens drei', () => {
     for (const { id, from, coins, target } of ERRANDS) {
       expect(extrasDe.errands.textOf(id), id).not.toBe('');
       expect(extrasDe.errands.saysOf(id), id).not.toBe('');
       expect(ALL_RIVALS).toContain(from);
       expect(coins).toBeGreaterThan(0);
       expect(target).toBeGreaterThan(0);
-      expect(ERRANDS.filter((errand) => errand.from === from)).toHaveLength(3);
+      expect(ERRANDS.filter((errand) => errand.from === from).length).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -57,7 +57,7 @@ describe('Aufträge', () => {
     const formats: MatchFormat[] = [x01Format(501, 'double', 3), COUNT_UP_FORMAT, { ...x01Format(301, 'single', 1), board: 'soft' }];
     const seats = [{ ...botSeat('Ich', 'rex'), profile: 'owner' as const }, botSeat('Heinz', 'heinz')];
     // Der Fortschritt bleibt von Match zu Match.
-    const saves = new Map(ERRANDS.map(({ id }) => [id, withErrand(id)]));
+    const saves = new Map(ERRANDS.filter(({ arcade }) => !arcade).map(({ id }) => [id, withErrand(id)]));
     for (let seed = 1; seed <= 60 && saves.size > 0; seed += 1) {
       const { start, end, effects } = ownRun(formats[seed % 3], seed, seats);
       for (const [id, save] of [...saves]) {

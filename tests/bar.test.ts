@@ -176,6 +176,10 @@ describe('Reisen in einen anderen Raum', () => {
 
   it('merkt, wenn man eingeschlossen ist', () => {
     const plan = { ...SITES.spielhalle.plan, pillars: [...SITES.spielhalle.plan.pillars, ...SITES.spielhalle.seats.map(footprint)] };
+    const nook = { x: -1.7, z: 3.82 };
+    expect(new Walker(plan, nook, 0).reaches(SITES.spielhalle.door.at)).toBe(true);
+    // Setzt sich noch jemand an den runden Tisch, ist der Winkel dahinter zu.
+    plan.pillars.push(footprint({ x: -1.42, z: 3.45, heading: -2.76, pose: 'sit', meet: nook }));
     expect(new Walker(plan, { x: -1.7, z: 3.82 }, 0).reaches(SITES.spielhalle.door.at)).toBe(false);
   });
 });

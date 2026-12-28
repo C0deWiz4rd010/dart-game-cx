@@ -51,6 +51,7 @@ export const cabinetDe = {
   again: 'Noch ein Spiel',
   over: 'Ende',
   best: 'Neuer Rekord!',
+  passed: (names: readonly string[]) => `${names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}` : names[0]} überholt!`,
   points: (n: number) => (n === 1 ? '1 Punkt' : `${n.toLocaleString('de-DE')} Punkte`),
   tickets: (n: number) => (n === 1 ? '+1 Los' : `+${n} Lose`),
   held: (n: number) => (n === 1 ? '1 Los' : `${n} Lose`),

@@ -149,6 +149,22 @@
 .cab__score { font: 700 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .cab__tickets { color: #ffd964; font: 700 1.3rem/1 var(--font-display); }
 
+.cab__passed {
+  display: grid;
+  gap: 0.1rem;
+  justify-self: center;
+  max-width: 20rem;
+  padding: 0.35rem 0.8rem;
+  border-left: 4px solid #46e6ff;
+  border-radius: 4px 10px 10px 4px;
+  background: rgba(70, 230, 255, 0.14);
+  text-align: left;
+}
+
+.cab__passed b { color: #8ff2ff; font: 700 1.1rem/1.1 var(--font-display); }
+.cab__passed--errand { border-color: #ffd964; background: rgba(255, 217, 100, 0.14); }
+.cab__passed--errand b { color: #ffd964; }
+
 .cab__ranks {
   display: grid;
   gap: 0.12rem;

@@ -1,5 +1,6 @@
 import type { SiteId } from '../bar/sites';
 import type { SaveV2 } from '../save/schema';
+import { toThird } from '../arcade/records';
 import { thrown } from '../darts/setStats';
 
 /** Woher ein Bierdeckel kommt: versteckt an einem Ort, von einem Gast nach dem ersten Sieg oder als Lohn. */
@@ -58,7 +59,9 @@ export const COASTER_ROWS: readonly CoasterRow[] = [
       earned('sechzig', ({ stats }) => [stats.highestVisit, 60]), earned('hundertvierzig', ({ stats }) => [stats.highestVisit, 140]), earned('ersterCheck', ({ stats }) => [stats.checkouts, 1]), earned('fuenfzigChecks', ({ stats }) => [stats.checkouts, 50]),
       earned('fuenfhundert', (save) => [thrown(save, 'darts'), 500]), earned('fuenftausend', (save) => [thrown(save, 'darts'), 5000]), earned('klang', (save) => [thrown(save, 'bounces'), 10]), earned('fuenf180', ({ stats }) => [stats.count180, 5])
     ]
-  }
+  },
+  // Hinten angehängt: Das Sammelbild zählt der Reihe nach.
+  { id: 'geraete', prize: { unlock: null, coins: 200 }, coasters: (['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'rennen', 'hockey', 'ping'] as const).map((id) => earned(`platz-${id}`, (save) => toThird(save, id))) }
 ];
 
 export const COASTERS: readonly Coaster[] = COASTER_ROWS.flatMap(({ coasters }) => coasters);

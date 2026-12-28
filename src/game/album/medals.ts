@@ -7,6 +7,9 @@ import type { SetStats } from '../darts/setStats';
 import { MAX_SKILL, rpgOf, skillLevels } from '../rpg/player';
 import { MAX_SET_LEVEL, setLevel } from '../rpg/setLevel';
 import type { SaveV2 } from '../save/schema';
+import { PLUSH } from '../arcade/plush';
+import { crowns } from '../arcade/records';
+import { canKinds, CANS } from '../arcade/vending';
 import { COASTER_ROWS, coastersOf } from './coasters';
 import { CARD_IDS, albumOf, knowledge, recordOf, rimOf } from './rivals';
 import { isCollected } from './sets';
@@ -87,7 +90,10 @@ export const MEDALS: readonly Medal[] = [
   // Hinten angehängt, damit das Sammelbild der übrigen gleich bleibt.
   medal('scheibenmeister', 'wurf', 'platin', 'scheibe', ({ fields }) => [ranksOf(allFields(fields)).filter((rank) => rank === 3).length, NUMBERS.length]),
   medal('eiskalt', 'karriere', 'gold', 'flocke', (save) => [rpgOf(save).iced ?? 0, 10]),
-  medal('kronenmeister', 'karriere', 'platin', 'palast', ({ career }) => [career.crownsWon ?? 0, 1])
+  medal('kronenmeister', 'karriere', 'platin', 'palast', ({ career }) => [career.crownsWon ?? 0, 1]),
+  medal('platzhirsch', 'automat', 'gold', 'knueppel', (save) => [crowns(save), 3]),
+  medal('plueschzoo', 'sammeln', 'silber', 'baer', ({ arcade }) => [PLUSH.filter(({ id }) => arcade?.plush?.[id]).length, PLUSH.length]),
+  medal('dosenpfand', 'sammeln', 'bronze', 'dose', ({ arcade }) => [canKinds(arcade?.cans), CANS.length])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

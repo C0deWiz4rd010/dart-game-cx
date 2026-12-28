@@ -76,6 +76,7 @@ import { transferDe } from '../ui/texts/transfer.de';
 import { onThisDevice } from './save/transfer';
 import { remark } from '../ui/texts/memory.de';
 import { quips } from '../ui/texts/quips.de';
+import { recordTalk } from '../ui/texts/records.de';
 import { arcadeTalks, hallTalks, harbourTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
@@ -1146,7 +1147,7 @@ export class GameApp {
   private greeters(present: readonly FigureId[]): Pick<BarCall, 'remark' | 'welcome'> {
     const who = (id: FigureId): string => stageGuest(this.save.career, this.site, id)?.id ?? id;
     const rival = this.freshRival;
-    return { remark: (id) => remark(this.save, who(id)), welcome: present.find((id) => who(id) === rival) ?? (this.site === 'spielhalle' && rival === 'lotte' ? 'lotte' : null) };
+    return { remark: (id) => (this.site === 'spielhalle' && Math.random() < 0.6 ? recordTalk(this.save, id) : null) ?? remark(this.save, who(id)), welcome: present.find((id) => who(id) === rival) ?? (this.site === 'spielhalle' && rival === 'lotte' ? 'lotte' : null) };
   }
 
   /** Wer heute nicht vorn in der Kneipe steht, ist hier. */

@@ -26,7 +26,12 @@ const errands: Record<string, readonly [string, string]> = {
   glitzer: ['Triff dreimal die Triple 20', 'Das glitzernde Feld ganz oben. Dreimal.'],
   blinken: ['Triff fünfmal Triple oder rotes Bull', 'Lass die Lampen blinken, dafür hab ich sie gekauft.'],
   kassensturz: ['Wirf genau 60 in einer Aufnahme', 'In der Kasse fehlen 60. Wirf sie mir rein.'],
-  hausrekord: ['Gewinne zwei Matches am Automaten', 'Zwei Siege am Automaten. Dann glaub ich dir.']
+  hausrekord: ['Gewinne zwei Matches am Automaten', 'Zwei Siege am Automaten. Dann glaub ich dir.'],
+  muenzklang: ['Spiel drei Partien in der Spielhalle', 'Die Geräte langweilen sich. Spiel mal drei Partien.'],
+  krachmacher: ['Hol 5.000 Punkte bei Keksklau', '5.000 bei Keksklau! Die Katze ist gar nicht so schnell.'],
+  bauplan: ['Hol 5.000 Punkte bei Blocksturz', 'Blocksturz, 5.000 Punkte. Lücken sind ein Zeichen von Unordnung.'],
+  vollgas: ['Hol 8.000 Punkte bei Turbo 3000', '8.000 bei Turbo 3000. Und wink, wenn du an mir vorbeifährst.'],
+  nahkampf: ['Hol 6.000 Punkte bei Faustkönig', 'Faustkönig. 6.000. Nicht mit dem Kopf.']
 };
 
 const tiers = ['', 'Bronze', 'Silber', 'Gold'] as const;

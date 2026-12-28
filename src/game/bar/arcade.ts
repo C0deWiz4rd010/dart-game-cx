@@ -63,7 +63,7 @@ export const ARCADE_PLACES: readonly BarPlace[] = [
   { id: 'rennen', at: { x: 2.75, y: 1.2, z: 0.5 }, r: 0.5, sign: 2.3, stand: { x: 2.75, z: 2.2 }, low: true },
   { id: 'ping', at: { x: -1.62, y: 1.08, z: 2.95 }, r: 0.34, sign: 1.85, stand: { x: -1.3, z: 2.2 }, low: true },
   { id: 'greifer', at: { x: -4.5, y: 1.25, z: 2.55 }, r: 0.42, sign: 2.3, stand: { x: -3.62, z: 2.55 } },
-  { id: 'flipper', at: { x: 0, y: 1.1, z: 4 }, r: 0.5, sign: 2.24, stand: { x: 0.02, z: 3.24 }, low: true },
+  { id: 'flipper', at: { x: 0, y: 1.1, z: 4 }, r: 0.5, sign: 2.24, stand: { x: 0.36, z: 3.24 }, low: true },
   { id: 'faust', at: { x: 0.98, y: 1.3, z: 4.5 }, r: 0.34, sign: 2.2, stand: { x: 0.92, z: 3.68 }, low: true },
   { id: 'block', at: { x: 1.72, y: 1.24, z: 4.45 }, r: 0.34, sign: 2.34, stand: { x: 1.86, z: 3.7 }, low: true },
   { id: 'getraenke', at: { x: 2.62, y: 1.25, z: 4.5 }, r: 0.36, sign: 2.24, stand: { x: 1.98, z: 3.9 }, low: true },
@@ -77,7 +77,8 @@ export const LOTTE: Host = { who: 'lotte', x: -3.7, z: 4.46, heading: Math.PI, p
 /** Vorn steht, wer als Erster mit zum Automaten kommt. */
 export const ARCADE_SEATS: readonly Place[] = [
   { x: 1.52, z: 1.2, heading: -0.75, pose: 'hold', meet: { x: 1.02, z: 2 } },
-  { x: -1.42, z: 3.45, heading: -2.76, pose: 'sit', seat: STOOL_Y, meet: { x: -0.82, z: 3 } },
-  { x: 4.72, z: 1.64, heading: -Math.PI / 2, pose: 'lean', meet: { x: 3.82, z: 1.86 } },
-  { x: 2.03, z: 3.28, heading: -2.1, pose: 'sit', seat: STOOL_Y, meet: { x: 1.72, z: 2.41 } }
+  // Spielt am linken Flipper, der rechte ist frei
+  { x: -0.42, z: 3.27, heading: 0.12, pose: 'zock', meet: { x: -0.7, z: 2.5 } },
+  { x: 2.03, z: 3.28, heading: -2.1, pose: 'sit', seat: STOOL_Y, meet: { x: 1.72, z: 2.41 } },
+  { x: 4.72, z: 1.64, heading: -Math.PI / 2, pose: 'lean', meet: { x: 3.82, z: 1.86 } }
 ];

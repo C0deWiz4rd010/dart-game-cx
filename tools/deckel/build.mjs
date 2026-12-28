@@ -1,4 +1,4 @@
-// Zeichnet die 40 Bierdeckel und legt sie als ein Sammelbild ab.
+// Zeichnet die 48 Bierdeckel und legt sie als ein Sammelbild ab.
 // Aufruf: node tools/deckel/build.mjs
 // Welche es gibt, steht in src/game/album/coasters.ts. Gezeichnet wird im Browser, die Bilder der Gäste kommen aus public/assets/portraits.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,8 @@ const paint = async (mats) => {
     kneipe: ['#f3e7c8', '#1f5a3c', '#1d3f2e', '#d8452f', 'eckig'],
     halle: ['#efe6d2', '#1c3f6e', '#18345b', '#e2a52a', 'rund'],
     spielhalle: ['#2a1746', '#ff4fa0', '#f7f0ff', '#35d6cf', 'eckig'],
-    wurfkunst: ['#f2e2bb', '#1c1b1d', '#b3231c', '#17683f', 'achteck']
+    wurfkunst: ['#f2e2bb', '#1c1b1d', '#b3231c', '#17683f', 'achteck'],
+    geraete: ['#101a3c', '#ffb21e', '#ffe9a8', '#ff5a48', 'rund']
   };
   let ink, hot, ground;
   const fill = (color) => { c.fillStyle = color; c.fill(); };
@@ -47,7 +48,17 @@ const paint = async (mats) => {
   const mug = () => { box(-26, -26, 52, 66); box(-19, -14, 38, 46, hot); [-10, 2].forEach((x) => box(x, -10, 6, 38, ink, 2)); ring(28, 6, 15, 8, ink, -1.4, 1.4); [[-18, -30, 15], [2, -35, 18], [20, -29, 13]].forEach(([x, y, r]) => disc(x, y, r)); };
   const dart = () => { poly([[-3, 10], [3, 10], [0, 62]]); box(-7, -16, 14, 30, hot, 4); box(-3, -34, 6, 20); poly([[0, -30], [20, -42], [20, -66], [0, -54], [-20, -66], [-20, -42]]); };
   const cup = () => { poly([[-34, -46], [34, -46], [26, 0], [8, 14], [8, 30], [24, 36], [24, 46], [-24, 46], [-24, 36], [-8, 30], [-8, 14], [-26, 0]]); ring(-34, -26, 13, 6); ring(34, -26, 13, 6); star(0, -20, 14, hot); };
+  /** Bild aus Kästchen, x ist Tinte, o Akzent. */
+  const pixels = (rows, size, y0 = 0) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') box((x - row.length / 2) * size, (y - rows.length / 2) * size + y0, size + 0.4, size + 0.4, ch === 'o' ? hot : ink, 0); }));
   const MOTIF = {
+    'platz-weltraum': () => pixels(['..x.....x..', '...x...x...', '..xxxxxxx..', '.xxoxxxoxx.', 'xxxxxxxxxxx', 'x.xxxxxxx.x', 'x.x.....x.x', '...xx.xx...'], 11),
+    'platz-keksklau': () => { c.beginPath(); c.arc(0, 0, 56, 0.35, TAU - 0.55); c.lineTo(22, -4); c.closePath(); fill(ink); [[-22, -24], [8, -34], [-34, 8], [-6, 6], [-12, 36], [22, 28]].forEach(([x, y]) => disc(x, y, 7.5, hot)); [[46, -14], [58, 4], [42, 10]].forEach(([x, y]) => disc(x, y, 4)); },
+    'platz-faust': () => { poly([[-34, 60], [-34, 26], [20, 26], [20, 60]], hot); c.beginPath(); c.roundRect(-44, -48, 76, 72, 28); fill(ink); at(34, -4, 20, 1, () => box(-14, -20, 28, 44, ink, 14)); line([[-26, -20], [8, -20]], 4, ground); star(44, -48, 16, hot, 8, 0.4); },
+    'platz-block': () => pixels(['...oo...', '...oo...', 'xx....xx', 'xxx..xxx', 'xxxxxxxx', 'xxxxxxxx'], 15),
+    'platz-flipper': () => { at(-30, 34, 24, 1, () => { c.beginPath(); c.moveTo(-26, -12); c.lineTo(34, -5); c.lineTo(34, 5); c.lineTo(-26, 12); c.closePath(); fill(hot); disc(-26, 0, 12, hot); disc(34, 0, 5, hot); }); at(30, 34, -24, 1, () => { c.beginPath(); c.moveTo(26, -12); c.lineTo(-34, -5); c.lineTo(-34, 5); c.lineTo(26, 12); c.closePath(); fill(hot); disc(26, 0, 12, hot); disc(-34, 0, 5, hot); }); disc(4, -26, 24); disc(-4, -34, 7, ground); [[-40, -50], [-48, -28]].forEach(([x, y]) => line([[x, y], [x + 18, y + 8]], 4)); },
+    'platz-rennen': () => { ring(0, 0, 50, 13); disc(0, 0, 15, hot); line([[-46, 0], [-12, 0]], 11); line([[46, 0], [12, 0]], 11); line([[0, 12], [0, 46]], 11); box(-6, -57, 12, 14, hot, 2); },
+    'platz-hockey': () => { c.beginPath(); c.ellipse(-14, 26, 44, 20, 0, 0, TAU); fill(ink); c.beginPath(); c.ellipse(-14, 14, 44, 20, 0, 0, TAU); fill(hot); box(-28, -34, 28, 46, ink, 10); disc(-14, -38, 17); c.beginPath(); c.ellipse(44, -6, 17, 8, 0, 0, TAU); fill(ink); [[34, -24], [48, -26], [60, -18]].forEach(([x, y]) => line([[x, y], [x + 5, y - 13]], 4, hot)); },
+    'platz-ping': () => { ring(0, 0, 54, 5, hot); ring(0, 0, 54, 14, ink, 0.5, 1.5); ring(0, 0, 54, 14, ink, 3.6, 4.6); disc(10, -8, 11); [[-4, 6, 6], [-15, 17, 4]].forEach(([x, y, r]) => disc(x, y, r, hot)); },
     theke: mug,
     koffer: () => { ring(0, -40, 15, 9); line([[0, -26], [0, 56]], 9); at(0, -40, 62, 0.72, dart); },
     musikbox: () => { disc(0, 0, 58); [48, 40, 32].forEach((r) => ring(0, 0, r, 1.6, ground)); disc(0, 0, 22, hot); disc(0, 0, 5, ground); },
@@ -125,7 +136,7 @@ const paint = async (mats) => {
     shape(form, 150); fill(edge);
     shape(form, form === 'eckig' ? 101 : 99); fill(paper);
     shape(form, form === 'eckig' ? 108 : 106); c.strokeStyle = accent; c.lineWidth = 3; c.stroke();
-    const print = row === 'spielhalle' ? '#1c0d33' : '#f7ecd0';
+    const print = row === 'spielhalle' ? '#1c0d33' : row === 'geraete' ? '#231405' : '#f7ecd0';
     if (form === 'eckig') {
       c.font = '900 27px Impact, "Arial Black", sans-serif';
       const wide = c.measureText(name.toUpperCase()).width;
@@ -133,7 +144,7 @@ const paint = async (mats) => {
       words(row === 'spielhalle' ? '★  SPIELHALLE  ★' : '★  DART STRIKE  ★', 19, print, 122);
     } else {
       arc(name.toUpperCase(), 124, 27, print);
-      arc(row === 'halle' ? '★ STADTHALLE ★' : row === 'stammtisch' ? '★ STAMMTISCH ★' : '★ 180 ★', 124, 19, print, true);
+      arc(row === 'halle' ? '★ STADTHALLE ★' : row === 'stammtisch' ? '★ STAMMTISCH ★' : row === 'geraete' ? '★ TOP 3 ★' : '★ 180 ★', 124, 19, print, true);
     }
     if (face) {
       const image = new Image();

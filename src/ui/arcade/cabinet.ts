@@ -1,12 +1,18 @@
 import type { SoundId } from '../../game/audio/synth';
 import { IDLE, STEP_S, type Cue, type Game, type MachineId, type Pad } from '../../game/arcade/core';
 import { arcadeOf, bookPlay, buyRoll, canPlay, freeLeft, insert, MARKS, ranking, ROLL, TICKETS_PER_DAY, type Booked } from '../../game/arcade/purse';
+import { passed } from '../../game/arcade/records';
+import { bookArcadeErrands, type Finished } from '../../game/extras/errands';
 import { createRng } from '../../game/rules/rng';
 import { localDay } from '../../game/systems/day';
 import { button, h, toggleField } from '../dom';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
 import { cabinetDe as t } from '../texts/cabinet.de';
+import { careerDe } from '../texts/career.de';
+import { extrasDe } from '../texts/extras.de';
+import { recordsDe } from '../texts/records.de';
+import { rivalById } from '../../game/ai/roster';
 import { Controls } from './controls';
 import type { Face } from './face';
 import { DEVICES } from './games';
@@ -145,7 +151,12 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
   const over = (): void => {
     turn('over');
     const booked: Booked = bookPlay(purse(), id, game.score, easy);
-    app.change((save) => void (save.arcade = booked.state));
+    const overtaken = booked.isBest ? passed(id, purse().best[id] ?? 0, game.score) : [];
+    let errands: Finished[] = [];
+    app.change((save) => {
+      save.arcade = booked.state;
+      if (!easy && !game.forTwo) errands = bookArcadeErrands(save, id, game.score);
+    });
     const next = MARKS[id]?.find((mark) => mark > game.score);
     if (booked.isBest) app.sound('arcadeWin');
     const [title, line] = face?.verdict?.(game) ?? [booked.isBest ? t.best : t.over, t.points(game.score)];
@@ -153,6 +164,8 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
       h('h3', {}, title),
       h('p', { class: 'cab__score' }, line),
       face?.haul?.(game) ?? null,
+      overtaken.length > 0 && h('p', { class: 'cab__passed' }, h('b', {}, t.passed(overtaken.map((who) => rivalById(who).name))), h('span', {}, recordsDe.passed(overtaken[0]))),
+      ...errands.map((done) => h('p', { class: 'cab__passed cab__passed--errand' }, h('b', {}, extrasDe.errands.done), h('span', {}, `${extrasDe.errands.textOf(done.errand.id)} · +${careerDe.coins(done.coins)}`))),
       booked.tickets > 0 ? h('p', { class: 'cab__tickets' }, t.tickets(booked.tickets)) : booked.state.won >= TICKETS_PER_DAY ? h('p', { class: 'cab__how' }, t.full) : null,
       next !== undefined && !game.forTwo && h('p', { class: 'cab__how' }, t.next(next - game.score)),
       menu() ?? scores()
