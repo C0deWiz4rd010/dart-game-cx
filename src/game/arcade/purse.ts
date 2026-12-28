@@ -25,6 +25,8 @@ export interface ArcadeState {
   hockey?: { foe: HockeyFoe; beaten: number };
   /** Rennsitz: Weg der besten Fahrt, sie fährt als Geist mit. */
   ghost?: number[];
+  /** „Ping“ zuletzt zu zweit gespielt. */
+  pair?: true;
   /** Leichter Modus für alle Geräte. */
   easy?: true;
 }
@@ -42,6 +44,7 @@ export const MARKS: Partial<Record<MachineId, readonly [number, number, number]>
   block: [2500, 12000, 60000],
   greifer: [1000, 4000, 7000],
   hockey: [1000, 3000, 7000],
+  ping: [1500, 4500, 14_000],
   rennen: [6000, 14000, 23000],
   flipper: [500_000, 1_200_000, 3_000_000]
 };
@@ -54,6 +57,7 @@ export const HOUSE: Partial<Record<MachineId, readonly (readonly [string, number
   faust: [['BRUNO', 52000], ['LOTTE', 27000], ['REX', 15500], ['HEINZ', 2900]],
   block: [['DR. FROST', 88000], ['LOTTE', 41000], ['MIA', 16000], ['KALLE', 3100]],
   hockey: [['LOTTE', 13500], ['DR. FROST', 9600], ['MIA', 6200], ['HEINZ', 700]],
+  ping: [['MIA', 19200], ['LOTTE', 14600], ['KALLE', 4200], ['HEINZ', 1300]],
   rennen: [['REX', 27400], ['LOTTE', 23800], ['MIA', 15200], ['HEINZ', 4100]],
   greifer: [['LOTTE', 12500], ['MIA', 8000], ['KALLE', 4500], ['REX', 1000]],
   flipper: [['LOTTE', 2_604_800], ['REX', 1_048_520], ['MIA', 640_300], ['KALLE', 212_900]]
@@ -128,7 +132,7 @@ export const ranking = (id: MachineId, name: string, best: number | undefined): 
   [...(HOUSE[id] ?? []).map(([who, points]) => ({ name: who, points, own: false })), { name: name.toLocaleUpperCase('de'), points: best ?? 0, own: true }].sort((a, b) => b.points - a.points || Number(b.own) - Number(a.own));
 
 const whole = (value: unknown, max: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), max) : 0);
-const IDS: readonly MachineId[] = ['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'greifer', 'rennen', 'hockey'];
+const IDS: readonly MachineId[] = ['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'greifer', 'rennen', 'hockey', 'ping'];
 
 /** Liest den Stand aus einer Datei. Unsinn wird zu null. */
 export const parseArcade = (value: unknown): ArcadeState | undefined => {
@@ -150,6 +154,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
     ...(whole(raw.misses, 99) > 0 && { misses: whole(raw.misses, 99) }),
     ...(hockey && { hockey }),
     ...(ghost && { ghost: [...ghost] }),
+    ...(raw.pair === true && { pair: true as const }),
     ...(raw.easy === true && { easy: true as const })
   };
 };

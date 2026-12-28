@@ -1,7 +1,7 @@
 /** Alle Automatenspiele rechnen in festen Schritten. So spielt es sich auf jedem Gerät gleich schnell, und ein Testspieler kommt zum selben Ergebnis. */
 export const STEP_S = 1 / 60;
 
-export type MachineId = 'weltraum' | 'keksklau' | 'faust' | 'block' | 'flipper' | 'greifer' | 'rennen' | 'hockey';
+export type MachineId = 'weltraum' | 'keksklau' | 'faust' | 'block' | 'flipper' | 'greifer' | 'rennen' | 'hockey' | 'ping';
 
 /** Was gerade gedrückt ist. `point` ist die Stelle auf dem Bildschirm in Spielpunkten, solange dort ein Finger liegt. */
 export interface Pad {

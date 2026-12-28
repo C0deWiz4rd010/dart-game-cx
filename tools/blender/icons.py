@@ -1044,6 +1044,25 @@ def lenkrad():
     return (0, 0, 0), 2.3
 
 
+def ping():
+    """Runder Tisch mit zwei gebogenen Schlägern und Ball, Zeichen von „Ping“."""
+    MATS["nachtping"] = principled("nachtping", srgb("#2a1f6e"), 0.35)
+    MATS["gruenping"] = principled("gruenping", srgb("#3fe07a"), 0.3)
+    MATS["pinkping"] = principled("pinkping", srgb("#ff4fb0"), 0.3)
+    MATS["weissping"] = principled("weissping", srgb("#ffffff"), 0.3)
+    MATS["cyanping"] = principled("cyanping", srgb("#35d6ff"), 0.3)
+    circle = lambda r, n=56: [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n)) for i in range(n)]
+    slab(circle(0.98), 0.2, "nachtping", 0.06, at=(0, 0.1, 0))
+    for a0, tone in ((math.pi * 1.28, "gruenping"), (math.pi * 0.2, "pinkping")):
+        tube([(0.98 * math.cos(a0 + i * 0.09), -0.06, 0.98 * math.sin(a0 + i * 0.09)) for i in range(11)], 0.13, tone)
+    slab(circle(0.27), 0.12, "cyanping", 0.03, at=(0, -0.03, 0))
+    slab(circle(0.14), 0.12, "nachtping", 0.02, at=(0, -0.08, 0))
+    for i, r in enumerate((0.05, 0.075, 0.1)):
+        slab(circle(r, 24), 0.06, "cyanping", 0.01, at=(-0.1 - 0.16 * (2 - i) + 0.55, -0.1, 0.02 + 0.13 * i + 0.1))
+    slab(circle(0.17), 0.2, "weissping", 0.07, at=(0.66, -0.16, 0.5))
+    return (0, 0, 0), 2.3
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1088,7 +1107,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

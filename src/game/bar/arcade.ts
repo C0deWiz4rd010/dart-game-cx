@@ -61,6 +61,7 @@ export const ARCADE_PLACES: readonly BarPlace[] = [
   { id: 'keksklau', at: { x: -0.98, y: 1.2, z: 4.26 }, r: 0.34, sign: 2.16, stand: { x: -0.94, z: 3.72 }, low: true },
   { id: 'hockey', at: { x: 3.25, y: 0.86, z: 3.15 }, r: 0.55, sign: 1.95, stand: { x: 3.25, z: 2.26 }, low: true },
   { id: 'rennen', at: { x: 2.75, y: 1.2, z: 0.5 }, r: 0.5, sign: 2.3, stand: { x: 2.75, z: 2.2 }, low: true },
+  { id: 'ping', at: { x: -1.62, y: 1.08, z: 2.95 }, r: 0.34, sign: 1.85, stand: { x: -1.3, z: 2.2 }, low: true },
   { id: 'greifer', at: { x: -4.5, y: 1.25, z: 2.55 }, r: 0.42, sign: 2.3, stand: { x: -3.62, z: 2.55 } },
   { id: 'flipper', at: { x: 0, y: 1.1, z: 4 }, r: 0.5, sign: 2.24, stand: { x: 0.02, z: 3.24 }, low: true },
   { id: 'faust', at: { x: 0.98, y: 1.3, z: 4.5 }, r: 0.34, sign: 2.2, stand: { x: 0.92, z: 3.68 }, low: true },

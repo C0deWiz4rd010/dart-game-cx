@@ -5,6 +5,7 @@ import { Flipper } from '../../game/arcade/flipper';
 import { Greifer } from '../../game/arcade/greifer';
 import { Hockey } from '../../game/arcade/hockey';
 import { Keksklau } from '../../game/arcade/keksklau';
+import { Ping } from '../../game/arcade/ping';
 import { Fahrer, lotteGhost } from '../../game/arcade/rennFahrer';
 import { Rennen } from '../../game/arcade/rennen';
 import { H, W, Weltraum } from '../../game/arcade/weltraum';
@@ -20,6 +21,7 @@ import { openGreifer } from './greiferFace';
 import { openFlipper } from './flipperFace';
 import { KEKS_H, KEKS_W, TOP, paintKeksklau } from './keksBild';
 import { Pen } from './pen';
+import { openPing, pingMenu } from './pingFace';
 import { openRennen } from './rennFace';
 import { sharpScreen } from './sharpScreen';
 import { paintWeltraum } from './weltraumBild';
@@ -65,6 +67,10 @@ export const DEVICES: Devices = {
   rennen: {
     touch: 'lenkrad', art: 'lenkrad', make: (rng, easy, { ghost }) => new Rennen(easy, ghost ?? lotteGhost(), ghost ? rennenDe.record : rennenDe.lotte, new Fahrer(0.75, rng)), open: openRennen,
     sounds: { bonus: 'spring', line: 'beepDouble', bigBoom: 'jackpot', hurt: 'thwack', pick: 'arcadeTurn', level: 'arcadeWin' }
+  },
+  ping: {
+    touch: 'schieber', art: 'ping', make: (rng, easy, { pair }) => new Ping(rng, easy, pair === true), open: openPing, menu: pingMenu,
+    sounds: { punch: 'clack', block: 'rail', bigBoom: 'jackpot', hurt: 'sink', start: 'beepSingle', level: 'arcadeWin' }
   },
   hockey: {
     touch: 'schieber', art: 'puck', isSolid: true, make: (rng, easy, { hockey }) => new Hockey(rng, easy, hockey?.foe), open: openHockey, menu: foeMenu,

@@ -29,6 +29,7 @@ const places: Record<PlaceId, string> = {
   greifer: 'Greif zu!',
   hockey: 'Luftnummer',
   rennen: 'Turbo 3000',
+  ping: 'Ping',
   weltraum: 'Weltraum',
   keksklau: 'Keksklau',
   faust: 'Faustkönig',

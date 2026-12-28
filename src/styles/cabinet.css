@@ -632,3 +632,37 @@
 @media (min-width: 1100px) and (min-height: 561px) {
   .cab[data-game='rennen'] { grid-template-columns: min(100%, 64rem); }
 }
+
+/* „Ping“: runder Tisch, allein oder zu zweit */
+.cab[data-game='ping'] { --neon: #35d6ff; --body: #1b1046; --trim: #4be08a; }
+
+.cab[data-game='ping'] .cab__glass {
+  grid-template: 'bild' minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
+}
+
+.cab[data-game='ping'] .cab__art { display: none; }
+
+.cab__modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.cab .cab__panel .cab__mode {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-height: 0;
+  padding: 0.45rem 0.3rem;
+  font-size: 0.95rem;
+  line-height: 1.15;
+}
+
+.cab__mode img { width: 2.6rem; height: 2.6rem; }
+.cab .cab__panel .cab__mode[aria-pressed='true'] { border-color: var(--trim); background: color-mix(in srgb, var(--trim) 30%, #10102a); }
+.cab__modes small { grid-column: 1 / -1; color: #c9cfe6; line-height: 1.3; }
+
+@media (max-width: 359px) {
+  .cab__modes small { display: none; }
+}

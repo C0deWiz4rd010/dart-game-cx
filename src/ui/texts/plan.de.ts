@@ -26,6 +26,7 @@ const places: Record<PlaceId, string> = {
   fernrohr: 'Zeigt den ganzen Hafen, wenn es nicht regnet. Also selten.',
   klabauter: 'Der gute Geist des Hauses, mit roter Nase.',
   plane: 'Brummt, glimmt und geht dich nichts an. Sagt Lotte.',
+  ping: 'Der runde Tisch: gegen fünf Geister oder zu zweit.',
   rennen: 'Rennsitz: durch Stadt, Hafen und Berge gegen die Uhr.',
   hockey: 'Lufthockey gegen alle aus der Runde oder zu zweit an einem Gerät.',
   greifer: 'Zwölf Plüschtiere warten auf eine ruhige Hand.',

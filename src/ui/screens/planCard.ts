@@ -18,7 +18,7 @@ import { face } from './face';
 const PICTURES: Record<PlaceId, PictureId> = {
   scheibe: 'scheibe', pokale: 'pokal', orden: 'orden', tafel: 'tafel', koffer: 'pfeile', vitrine: 'laden', spiegel: 'spiegel', musikbox: 'musikbox', tuer: 'tuer',
   turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter',
-  plane: 'plane', flipper: 'komet', greifer: 'kralle', hockey: 'puck', rennen: 'lenkrad', weltraum: 'rakete', keksklau: 'keks', faust: 'handschuh', block: 'steine',
+  plane: 'plane', flipper: 'komet', greifer: 'kralle', hockey: 'puck', rennen: 'lenkrad', ping: 'ping', weltraum: 'rakete', keksklau: 'keks', faust: 'handschuh', block: 'steine',
   steuerrad: 'steuerrad', nebelhorn: 'nebelhorn', fernrohr: 'fernrohr', klabauter: 'klabauter'
 };
 /** Wer im Festzelt immer für ein Match zu haben ist. */
