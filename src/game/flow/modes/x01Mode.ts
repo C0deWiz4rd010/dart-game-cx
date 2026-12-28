@@ -1,5 +1,6 @@
-import { isFinishDart } from '../../rules/checkout';
+import { isFinishDart, isOddField, type AimRule } from '../../rules/checkout';
 import { DARTS_PER_VISIT, applyDart, beginVisit, type X01Config, type X01Visit } from '../../rules/x01';
+import { hasRule } from '../../career/house';
 import type { ModeEngine } from '../modeEngine';
 
 export interface X01State {
@@ -11,7 +12,12 @@ export interface X01State {
   open?: boolean[];
   /** Nur Doppel zählen, das ganze Match lang. */
   only?: 'double';
+  /** Hausregel: Für diesen Platz zählen nur ungerade Zahlen. */
+  odd?: number;
 }
+
+/** Womit dieser Platz ausmachen darf. */
+export const aimRule = ({ cfg, odd }: X01State, seat: number): AimRule => (odd === seat ? `odd:${cfg.out}` : cfg.out);
 
 /** Gerade zählt nur ein Doppel. */
 export const isShut = ({ open, only }: X01State, seat: number): boolean => only === 'double' || (open !== undefined && !open[seat]);
@@ -21,12 +27,12 @@ export const x01Mode: ModeEngine<X01State> = {
   init: (format, seats) => {
     const cfg: X01Config = { start: format.start ?? 501, out: format.out ?? 'double', ...(format.in && { in: format.in }) };
     const rests = Array.from({ length: seats }, (_, seat) => format.rests?.[seat] ?? cfg.start);
-    return { cfg, rests, visit: beginVisit(rests[0]), ...(format.only && { only: format.only }), ...(format.in && { open: Array.from({ length: seats }, () => false) }) };
+    return { cfg, rests, visit: beginVisit(rests[0]), ...(format.only && { only: format.only }), ...(format.house && hasRule(format, 'odd', format.house.seat) && { odd: format.house.seat }), ...(format.in && { open: Array.from({ length: seats }, () => false) }) };
   },
   beginVisit: (state, seat) => ({ ...state, visit: beginVisit(state.rests[seat]) }),
   applyDart: (state, seat, dart) => {
     const shut = isShut(state, seat);
-    if (shut && !dart.isDouble) {
+    if ((shut && !dart.isDouble) || (state.odd === seat && dart.points > 0 && !isOddField(dart.fieldId))) {
       const visit = { ...state.visit, darts: [...state.visit.darts, dart] };
       return { state: { ...state, visit }, verdict: { kind: 'miss' }, visitOver: visit.darts.length >= DARTS_PER_VISIT, unitWonBy: null, sessionOver: false, points: 0 };
     }
@@ -37,7 +43,7 @@ export const x01Mode: ModeEngine<X01State> = {
       visitOver,
       unitWonBy: verdict.kind === 'checkout' ? seat : null,
       sessionOver: false,
-      couldFinish: (!shut || state.only !== undefined) && isFinishDart(state.visit.rest, state.cfg.out)
+      couldFinish: (!shut || state.only !== undefined) && isFinishDart(state.visit.rest, aimRule(state, seat))
     };
   },
   leader: (state) => state.rests.indexOf(Math.min(...state.rests))

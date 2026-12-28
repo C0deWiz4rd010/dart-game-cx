@@ -15,6 +15,7 @@ import { feudPart } from './feud';
 import { eveningOf, feudOf } from '../../game/career/feud';
 import { feudDe } from '../texts/feud.de';
 import { nerveBadge } from '../hud/nerveBadge';
+import { housePart } from './house';
 import { face } from './face';
 import { coinChip, picture } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
@@ -192,12 +193,14 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       const box = h('div', { class: 'bio' }, ...details(shown));
       const play = button(playText(shown), () => app.playCareer(shown.id), 'primary');
       play.classList.add('sticky');
+      const house = housePart(app, () => shown, () => box.replaceChildren(...details(shown)));
       const league = seasonPart(app, () => begun(refresh));
       // Steht gerade nichts anderes an, wartet die neue Saison ganz oben.
       const seasonFirst = canStartSeason(app.save) && !canStartCup(career) && shown.kind !== 'cup';
       const pick = (match: CareerMatch): void => {
         shown = match;
         box.replaceChildren(...details(match));
+        house.paint();
         play.textContent = playText(match);
         app.preview(match.opponent, match);
       };
@@ -208,6 +211,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
         seasonFirst ? league : null,
         h('fieldset', { class: 'rivals' }, h('legend', { class: 'sr-only' }, t.opponent), ...openMatches(career).map((match) => card(match, pick))),
         box,
+        house.el,
         seasonFirst ? null : league,
         canStartCup(career) ? null : cupPart(refresh),
         h('div', { class: 'purse' }, h('p', { class: 'note' }, t.tiers[career.tier].text), button(t.spend, () => router.go('workshop'), 'ghost')),

@@ -46,7 +46,7 @@ import { runLoop } from '../ui/frameLoop';
 import { tellBroken, tellLost } from '../ui/trouble';
 import { countsPoints, isStrongVisit, restOf, resultRows, targetOf, visitLine } from '../ui/hud/modeView';
 import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
-import { dailyDeed, deedOf, goalDeed, questsOf } from '../ui/hud/quests';
+import { dailyDeed, deedOf, goalDeed, houseQuests, questsOf } from '../ui/hud/quests';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
 import { de } from '../ui/strings.de';
@@ -92,6 +92,8 @@ import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { isStoryId, bookById, bookRecord, buy, canStartCrown, canStartCup, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
+import { hasRule, houseOf, onHouse, takesHouse, withHouse } from './career/house';
+import { houseDe } from '../ui/texts/house.de';
 import { kindOf, roundsLeft } from './career/cup';
 import { seasonMatch } from './career/season';
 import { noseAtDoor, outsideAt, type Outside } from './bar/outside';
@@ -772,7 +774,7 @@ export class GameApp {
     const { mode } = match.format;
     const strain = mode === 'drill' ? drillStrain(match.mode as DrillState) : null;
     const tweak = tweakOf(gear, this.momentAt(match, aim, strain?.finishing ?? this.isFinishing(match)));
-    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(onSwell(underPressure(tweak, this.feltIn(match)), match, this.thrower.assist), this.boostAt(match, aim));
+    return strain ? { ...tweak, sway: tweak.sway * strain.sway, tiredMs: tweak.tiredMs + strain.tiredMs } : withBoost(onSwell(underPressure(onHouse(tweak, match.format, match.seat), this.feltIn(match)), match, this.thrower.assist), this.boostAt(match, aim));
   }
 
   /** Druck auf den, der hier gerade wirft, 0 bis 1. Wird in jedem Bild gebraucht, darum gemerkt. */
@@ -1599,7 +1601,8 @@ export class GameApp {
     if (!match) return;
     // Sonst ließe sich ein fast verlorenes Match durch neues Antreten ungeschehen machen.
     if ((isRankedId(match.id) || isStoryId(match.id)) && this.saved.find(match.id)) return this.resume(match.id);
-    const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
+    const plain = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
+    const cfg = takesHouse(match) ? { ...plain, format: withHouse(plain.format, houseOf(this.save), 0) } : plain;
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)), match);
   }
 
@@ -1664,6 +1667,7 @@ export class GameApp {
     this.ui.hud.setHistory(this.history);
     this.scene.portraitWanted = false;
     this.scene.lowerArm();
+    this.scene.crossOut(false);
     this.scene.setConfetti(false);
     this.scene.clearBoard();
     this.scene.smoothBoard();
@@ -1902,11 +1906,12 @@ export class GameApp {
   }
 
   /** Bucht das Ergebnis, sobald es feststeht. Die Karte dazu kommt erst danach, sie darf also nie zu sehen sein müssen. */
-  private bookCareer({ matchId, unitsWon, seats, winner }: MatchState): void {
+  private bookCareer({ matchId, unitsWon, seats, winner, format }: MatchState): void {
     if (!this.career && !isLeagueId(matchId)) return this.bookMeeting(seats, winner);
     this.store.update((save) => {
-      this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay());
+      this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay(), format.house?.rules);
       if (!this.booking) return;
+      if (this.booking.house) this.news.push(houseDe.paid(this.booking.house));
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
       if (this.booking.cupWon) this.rockets = 2;
@@ -2212,6 +2217,12 @@ export class GameApp {
     this.audio.play('good', { gain: 0.6 });
   }
 
+  /** Vor dem ersten eigenen Dart erinnert eine Meldung an die gewählten Hausregeln. */
+  private tellHouse({ format: { house }, seat, stats }: MatchState): void {
+    if (house?.seat !== seat || stats[seat].darts > 0) return;
+    this.messages.push({ kind: 'strain', text: houseDe.start(house.rules), sub: house.rules.map((id) => houseDe.rules[id][0]).join(', ') }, this.clock.nowMs);
+  }
+
   /** Zu Beginn der eigenen Aufnahme steht kurz da, was nervös macht. */
   private tellPulse(state: MatchState): void {
     const text = this.nerves.reason(state);
@@ -2242,6 +2253,7 @@ export class GameApp {
   }
 
   private onPhase(state: MatchState, bot: boolean): void {
+    this.scene.crossOut(hasRule(state.format, 'odd', state.seat));
     const { hud } = this.ui;
     this.pace(null);
     this.bigThrow.stop();
@@ -2280,6 +2292,7 @@ export class GameApp {
         if (state.dartInVisit === 0) {
           this.tuneQuality();
           this.callBet();
+          this.tellHouse(state);
         }
         this.applyThrower();
         this.show.watch();
@@ -3027,7 +3040,7 @@ export class GameApp {
     this.scene.updateOptions({
       quality: settings.quality,
       reducedMotion: prefersReducedMotion(settings.reducedMotion),
-      handedness: this.thrower.handedness,
+      handedness: this.match && hasRule(this.match.format, 'hand', this.match.seat) ? (this.thrower.handedness === 'left' ? 'right' : 'left') : this.thrower.handedness,
       pixels: settings.pixels === true,
       holdZoom: settings.holdZoom !== false
     });
@@ -3060,7 +3073,7 @@ export class GameApp {
     this.ui.hud.setDart(this.scene.stripPicture(dart, again), this.match.seat, this.scene.spinPicture(dart, again));
     const bet = openBet(this.save, this.match.matchId);
     this.ui.hud.setWager(bet && wagerView(this.save, bet, isBetNear(bet, this.match)));
-    this.ui.hud.setQuests(questsOf(this.save, this.counting));
+    this.ui.hud.setQuests([...houseQuests(this.match.format.house?.rules ?? []), ...questsOf(this.save, this.counting)]);
     this.scene.drill.set(this.match.format.mode === 'drill' ? drillView(this.match.mode as DrillState) : null, this.thrower.handedness === 'left');
     this.arcade?.sync(this.match);
     const lights = lightsOf(this.match);

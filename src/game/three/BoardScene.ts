@@ -26,6 +26,7 @@ import { NIGHT_PALETTES, PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, 
 import { DartModelCache } from './dartFactory';
 import { StripPhoto } from './StripPhoto';
 import type { DressedSet } from '../rpg/gear';
+import { ChalkMarks } from './ChalkMarks';
 import { BoardMarks } from './BoardMarks';
 import { DartLayer } from './DartLayer';
 import { DrillProps } from './DrillProps';
@@ -127,6 +128,8 @@ export class BoardScene {
   /** Fasern der Sisalscheibe. Sie leuchten nicht, sie fallen. */
   private readonly fibres = new ImpactParticles(FIBRES);
   private readonly marks = new BoardMarks();
+  /** Erst da, wenn jemand die Hausregel wählt. */
+  private chalk: ChalkMarks | null = null;
   private readonly glow = new RoomGlow();
   /** Wird vom Ablauf gelenkt: dunkel vor der Entscheidung, warm danach. */
   readonly stage = new StageLight();
@@ -654,6 +657,15 @@ export class BoardScene {
   /** Trefferkarte auf der echten Scheibe, `undefined` nimmt sie weg. */
   paintBoard(paint?: FieldPaint): void {
     this.board.setPaint(paint);
+  }
+
+  /** Kreidekreuze über den geraden Zahlen, siehe `career/house.ts`. */
+  crossOut(on: boolean): void {
+    if (on && !this.chalk) {
+      this.chalk = new ChalkMarks();
+      this.board.group.add(this.chalk.object);
+    }
+    if (this.chalk) this.chalk.object.visible = on;
   }
 
   setRanks(ranks: readonly number[]): void {

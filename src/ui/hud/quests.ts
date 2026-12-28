@@ -1,4 +1,5 @@
 import { rivalById } from '../../game/ai/roster';
+import { HOUSE_SHARE, type HouseId } from '../../game/career/house';
 import { goalById } from '../../game/career/dailyGoal';
 import { errandById, errandsOf, type Finished } from '../../game/extras/errands';
 import { goalOf, isReached, missingOf, stamps, type GoalEntry, type GoalNews } from '../../game/extras/goals';
@@ -9,6 +10,7 @@ import { picture } from '../picture';
 import { prizeView } from '../screens/goods';
 import { face } from '../screens/face';
 import { careerDe } from '../texts/career.de';
+import { houseDe } from '../texts/house.de';
 import { goalsDe } from '../texts/goals.de';
 import { extrasDe } from '../texts/extras.de';
 
@@ -22,6 +24,8 @@ export interface Quest {
   from: string;
   n: number;
   target: number;
+  /** Steht statt des Zählers da, etwa bei Hausregeln. */
+  note?: string;
   /** Einzelne Felder der Stempelkarte, offene zuerst. */
   parts?: readonly QuestPart[];
 }
@@ -57,6 +61,9 @@ export const questsOf = (save: Pick<SaveV2, 'errands' | 'daily' | 'goals'>, coun
   return [...errands, { id: 'tag', title: careerDe.daily.goals[goal.id as keyof typeof careerDe.daily.goals], from: careerDe.daily.title, n: save.daily.progress, target: goal.target }, ...small];
 };
 
+/** Die Hausregeln dieses Matches stehen mit auf dem Zettel, damit niemand sie vergisst. */
+export const houseQuests = (rules: readonly HouseId[]): Quest[] => rules.map((id) => ({ id: `haus:${id}`, title: houseDe.rules[id][0], from: `${houseDe.from}, ${houseDe.onlyYou}`, n: 0, target: 1, note: houseDe.share(HOUSE_SHARE[id]) }));
+
 /** Wer gerade weitergekommen ist, verglichen mit dem letzten Stand. */
 export const movedOn = (before: readonly Quest[], now: readonly Quest[]): Quest | null =>
   now.find(({ id, n }) => before.some((old) => old.id === id && old.n < n)) ?? null;
@@ -68,8 +75,8 @@ const part = ({ title, n, target, missing }: QuestPart): HTMLElement => {
   return line;
 };
 
-const row = ({ title, from, n, target, parts }: Quest): HTMLElement => {
-  const line = h('li', {}, h('strong', {}, title), h('small', {}, from), h('span', { class: 'quest__count' }, t.progress(n, target)), parts ? h('ul', { class: 'quest__parts' }, ...parts.map(part)) : h('i', { 'aria-hidden': 'true' }));
+const row = ({ title, from, n, target, parts, note }: Quest): HTMLElement => {
+  const line = h('li', {}, h('strong', {}, title), h('small', {}, from), h('span', { class: 'quest__count' }, note ?? t.progress(n, target)), note ? null : parts ? h('ul', { class: 'quest__parts' }, ...parts.map(part)) : h('i', { 'aria-hidden': 'true' }));
   line.style.setProperty('--done', String(n / target));
   return line;
 };
@@ -101,8 +108,8 @@ export class QuestSlip {
     this.tab.hidden = none;
     this.board.hidden = none;
     if (none) return this.toggle(false, false);
-    const { n, target } = quests.reduce((best, quest) => (quest.n / quest.target > best.n / best.target ? quest : best));
-    const count = quests.length === 1 ? `${n}/${target}` : String(quests.length);
+    const { n, target, note } = quests.reduce((best, quest) => (quest.n / quest.target > best.n / best.target ? quest : best));
+    const count = quests.length === 1 ? (note ?? `${n}/${target}`) : String(quests.length);
     this.tab.replaceChildren(icon('auftragsbuch'), h('b', {}, count), h('span', { class: 'quests__news' }));
     this.tab.setAttribute('aria-label', t.slip(quests.length));
     this.board.replaceChildren(h('h2', {}, t.title), h('ul', {}, ...quests.map(row)));

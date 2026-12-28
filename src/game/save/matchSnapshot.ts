@@ -1,5 +1,6 @@
 import { isCupId } from '../career/career';
 import { isPractice } from '../ai/practice';
+import { isHouse } from '../career/house';
 import { isFeudId } from '../career/feud';
 import { isSeasonId } from '../career/season';
 import { isPulse } from '../flow/pressure';
@@ -49,6 +50,7 @@ export const parseMatch = (value: unknown): MatchState | null => {
     (raw.playoff === undefined || isPlayoff(raw.playoff, n)) &&
     (raw.spark === undefined || isSpark(raw.spark)) &&
     (raw.pulse === undefined || isPulse(raw.pulse, n)) &&
+    (format.house === undefined || isHouse(format.house, n)) &&
     (raw.tent === undefined ? format.tent === undefined : isTentLog(raw.tent, n));
   if (!valid) return null;
   try {

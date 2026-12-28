@@ -1611,6 +1611,113 @@ def zeitung():
 
 
 
+def faeustling():
+    """Hausregel „Schwache Hand“: ein dicker Fäustling, aus dem ein Dart schief herausschaut."""
+    tint("strick", "#c23a2b")
+    tint("muster", "#fff1d2", "cream")
+    sphere(0.6, "strick", (0.05, 0, 0.3), (1.0, 1.22))
+    sphere(0.26, "strick", (-0.6, -0.1, 0.1), (0.95, 1.5))
+    lathe([(0, -0.62), (0.44, -0.62), (0.56, -0.3), (0.6, 0.1), (0.58, 0.3)], "strick", 48, at=(0.05, 0, 0))
+    for z, r in ((0.42, 0.6), (0.14, 0.62)):
+        for i in range(14):
+            a = 2 * math.pi * i / 14
+            box((0.1, 0.05, 0.1), "muster", 0.02, at=(0.05 + r * math.cos(a), r * math.sin(a), z), turn=(0, 45, math.degrees(a) + 90))
+    for i in range(20):
+        a = 2 * math.pi * i / 20
+        tube([(0.05 + 0.48 * math.cos(a), 0.48 * math.sin(a), -0.96), (0.05 + 0.48 * math.cos(a), 0.48 * math.sin(a), -0.6)], 0.085, "muster")
+    dart((-0.86, -0.62, 0.98), (1.0, -0.12, -0.42), 1.5, "green")
+    return (0.02, 0, 0.02), 2.35
+
+
+def wuerfel():
+    """Hausregel „Nur ungerade“: Würfel, die 1, 3 und 5 zeigen."""
+    spots = {1: [(0, 0)], 3: [(-1, 1), (0, 0), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)]}
+    for (x, z), n, colour, lean in (((-0.52, -0.42), 3, "cream", 6), ((0.5, -0.42), 5, "red", -8), ((0.0, 0.52), 1, "gold", 14)):
+        before = set(bpy.data.objects)
+        box((0.88, 0.88, 0.88), colour, 0.13)
+        for u, v in spots[n]:
+            egg(0.095, 0.03, 0.095, "red" if colour == "cream" else "cream" if colour == "red" else "ink", (0.23 * u, -0.44, 0.23 * v))
+        for u, v in spots[3 if n == 1 else 1]:
+            egg(0.095, 0.095, 0.03, "red" if colour == "cream" else "cream" if colour == "red" else "ink", (0.23 * u, 0.23 * v, 0.44))
+        for u, v in spots[5 if n == 3 else 3]:
+            egg(0.03, 0.095, 0.095, "red" if colour == "cream" else "cream" if colour == "red" else "ink", (-0.44, 0.23 * u, 0.23 * v))
+        bpy.context.view_layer.update()
+        move = Matrix.Translation((x, 0, z)) @ Euler((math.radians(8), math.radians(lean), math.radians(24))).to_matrix().to_4x4()
+        for ob in set(bpy.data.objects) - before:
+            ob.matrix_world = move @ ob.matrix_world
+    return (0, 0, 0.04), 2.35
+
+
+def doppelherz():
+    """Hausregel „Doppelter Druck“: ein Kessel-Manometer im Anschlag vor einem Herzen."""
+    slab(heart(0.98), 0.3, "red", 0.12, at=(0, 0.28, 0.1))
+    lathe([(0, 0), (0.6, 0), (0.66, 0.05), (0.66, 0.2), (0.58, 0.24), (0.55, 0.16), (0, 0.16)], "brass", 72, turn=(90, 0, 0), at=(0, 0, -0.02))
+    lathe([(0, 0), (0.54, 0)], "cream", 64, turn=(90, 0, 0), at=(0, -0.165, -0.02))
+    for i in range(9):
+        a = math.radians(225 - 270 * i / 8)
+        box((0.13 if i % 2 == 0 else 0.08, 0.02, 0.035), "red" if i > 5 else "ink", 0.004, at=(0.44 * math.cos(a), -0.18, -0.02 + 0.44 * math.sin(a)), turn=(0, -math.degrees(a), 0))
+    a = math.radians(-32)
+    tube([(-0.12 * math.cos(a), -0.21, -0.02 - 0.12 * math.sin(a)), (0.36 * math.cos(a), -0.21, -0.02 + 0.36 * math.sin(a))], 0.03, "red")
+    lathe([(0, 0), (0.08, 0), (0.06, 0.06), (0, 0.07)], "gold", 32, turn=(90, 0, 0), at=(0, -0.19, -0.02))
+    text("x2", 0.26, "ink", (0, -0.18, -0.3), 0.008, 0.004)
+    return (0, 0, 0.04), 2.2
+
+
+def ziffern():
+    """Automatenspiel 301/501/701: eine Leuchtanzeige zählt von 501 herunter."""
+    glow("led", "#ff3a22", 5)
+    MATS["glut"] = principled("glut", srgb("#3a0d0a"), 0.5, 0)
+    box((2.0, 0.36, 1.02), "ink", 0.1)
+    box((2.08, 0.26, 1.1), "brass", 0.08, at=(0, 0.1, 0))
+    box((1.8, 0.02, 0.8), "slate", 0.03, at=(0, -0.185, 0))
+    lit = {"5": "afgcd", "0": "abcdef", "1": "bc"}
+    parts = {"a": (0, 0.28, 0), "g": (0, 0, 0), "d": (0, -0.28, 0), "f": (-0.16, 0.14, 1), "b": (0.16, 0.14, 1), "e": (-0.16, -0.14, 1), "c": (0.16, -0.14, 1)}
+    for x, digit in ((-0.56, "5"), (0, "0"), (0.56, "1")):
+        for key, (u, v, up) in parts.items():
+            on = key in lit[digit]
+            size = (0.055, 0.03, 0.22) if up else (0.25, 0.03, 0.055)
+            box(size, "led" if on else "glut", 0.012, at=(x + u, -0.21, v))
+    for s in (-1, 1):
+        lathe([(0, 0), (0.09, 0), (0.09, 0.06), (0.05, 0.1), (0, 0.1)], "gold", 32, turn=(90, 0, 0), at=(0.92 * s, -0.17, 0.42))
+    dart((0.5, -0.24, -0.4), (0.4, -0.8, -0.5), 1.0, "red")
+    return (0.06, 0, -0.1), 2.5
+
+
+def abakus():
+    """Count-Up: Punkte sammeln wie auf einem Rechenschieber."""
+    box((1.9, 0.2, 0.16), "wood", 0.04, at=(0, 0, 0.82))
+    box((1.9, 0.2, 0.16), "wood", 0.04, at=(0, 0, -0.82))
+    for s in (-1, 1):
+        box((0.16, 0.22, 1.8), "darkwood", 0.04, at=(0.94 * s, 0, 0))
+    for row, (z, colour, moved) in enumerate(((0.5, "red", 5), (0.17, "gold", 4), (-0.17, "green", 2), (-0.5, "blue", 1))):
+        tube([(-0.9, 0, z), (0.9, 0, z)], 0.022, "steel")
+        for i in range(6):
+            x = -0.76 + 0.17 * i if i < moved else 0.76 - 0.17 * (5 - i)
+            lathe([(0.03, -0.08), (0.1, -0.075), (0.16, 0), (0.1, 0.075), (0.03, 0.08)], colour, 32, turn=(0, 90, 0), at=(x, 0, z))
+    tilted(0, 0, 14)
+    return (0, 0, 0), 2.3
+
+
+def roboter():
+    """Lichterduell: der Kopf des DART-O-MAT."""
+    glow("auge", "#58e0ff", 4)
+    glow("mundlicht", "#ff4a2a", 3)
+    box((1.5, 0.9, 1.1), "steel", 0.16)
+    box((1.24, 0.06, 0.8), "ink", 0.1, at=(0, -0.44, 0.02))
+    for s in (-1, 1):
+        lathe([(0, 0), (0.2, 0), (0.22, 0.04), (0.17, 0.08), (0, 0.08)], "gold", 48, turn=(90, 0, 0), at=(0.3 * s, -0.46, 0.14))
+        lathe([(0, 0), (0.15, 0), (0.1, 0.05), (0, 0.06)], "auge", 40, turn=(90, 0, 0), at=(0.3 * s, -0.53, 0.14))
+        lathe([(0, 0), (0.2, 0), (0.24, 0.06), (0.2, 0.14), (0, 0.16)], "red", 40, turn=(0, 90 * s, 0), at=(0.75 * s, 0, 0))
+        box((0.34, 0.05, 0.07), "red", 0.02, at=(0.31 * s, -0.5, 0.4), turn=(0, 14 * s, 0))
+    for i in range(6):
+        box((0.1, 0.03, 0.13), "mundlicht", 0.015, at=(-0.325 + 0.13 * i, -0.475, -0.22))
+    tube([(0, 0, 0.5), (0, 0, 0.88)], 0.035, "steel")
+    board(0.27, (0, -0.02, 1.08), 0.07)
+    lathe([(0.3, -0.72), (0.36, -0.7), (0.36, -0.52), (0.3, -0.5)], "ink", 40)
+    box((1.1, 0.7, 0.16), "red", 0.05, at=(0, 0, -0.76))
+    return (0, 0, 0.24), 2.45
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1655,7 +1762,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

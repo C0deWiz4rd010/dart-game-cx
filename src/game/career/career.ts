@@ -18,6 +18,7 @@ import { LEAGUE_FINAL, isLeagueId, leagueCoins, leagueWins, stepByMatch, withLea
 import { createCrown, createCup, kindOf, nextPlayerMatch, resolveRound, type CupKind, type Legs } from './cup';
 import { addProgress, dailyFor } from './dailyGoal';
 import { ASSISTS } from '../throw/assist';
+import { houseCoins, type HouseId } from './house';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
 import type { Practice } from '../ai/practice';
 import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
@@ -377,6 +378,8 @@ export interface CareerBooking {
   /** Es war ein Match des Turniers. */
   inCup: boolean;
   coins: number;
+  /** Davon für Hausregeln. */
+  house?: number;
   /** Belohnungen, die ohne Kauf dazukommen. */
   unlocked: string[];
   tierUp: TierId | null;
@@ -501,11 +504,14 @@ const bookCard = (save: SaveV2, matchId: string, won: boolean, day: string): Car
 };
 
 /** Wie `bookMatch`, aber nur solange das Match offen ist. So zahlt derselbe Sieg auch mit zwei Tabs nur einmal. */
-export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string): CareerBooking | null => {
+export const bookById = (save: SaveV2, matchId: string, legs: Legs, day: string, house: readonly HouseId[] = []): CareerBooking | null => {
   if (isCardId(matchId)) return bookCard(save, matchId, legs[0] > legs[1], day);
   if (isLeagueId(matchId)) return bookLeague(save, matchId, legs[0] > legs[1], day);
   const match = matchById(save.career, matchId);
-  return match && (match.kind === 'tale' ? bookTale : match.kind === 'season' ? bookSeason : match.kind === 'feud' ? bookFeud : bookMatch)(save, match, legs, day);
+  const booking = match && (match.kind === 'tale' ? bookTale : match.kind === 'season' ? bookSeason : match.kind === 'feud' ? bookFeud : bookMatch)(save, match, legs, day);
+  if (!booking?.won || house.length === 0) return booking;
+  const extra = houseCoins(house, matchCoins(save, match as CareerMatch));
+  return { ...booking, house: extra, coins: booking.coins + extra, save: { ...booking.save, wallet: { ...booking.save.wallet, coins: booking.save.wallet.coins + extra } } };
 };
 
 /**

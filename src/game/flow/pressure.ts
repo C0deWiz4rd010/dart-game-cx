@@ -121,7 +121,8 @@ export const feltBy = (state: MatchState, seat: Seat, assist: AssistId): number 
   if (!load) return 0;
   const gear = state.seats[seat].gear;
   const share = isEven(state) ? 1 : shareOf({ nerve: gear?.nerve, cool: gear?.cool, stability: gear?.stats.stability });
-  return (load.raw * share * EASE[assist]) / 100;
+  const twice = state.format.pressure?.twice === seat ? 2 : 1;
+  return Math.min((load.raw * share * EASE[assist] * twice) / 100, 1);
 };
 
 /** Voller Puls: ein Viertel mehr Schwanken und ein Achtel weniger Zeit. */

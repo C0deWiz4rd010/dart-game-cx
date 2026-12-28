@@ -245,7 +245,7 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
 4. Besondere Abende: Stromausfall mit Kerzen, Geburtstag, Quizabend, Fernsehen beim Palastturnier.
 5. Pokale, Fotos und Zeitungsausschnitte hängen sich nach deinen Erfolgen auf.
 
-### W. Kneipenbote, Hausregeln, Automatenzeichen (meine Ideen)
+### ✅ W. Kneipenbote, Hausregeln, Automatenzeichen (meine Ideen)
 1. **„Der Kneipenbote“:** kleine Zeitung nach Turnieren, mit Schlagzeile, Bild, Zahlen und Gerüchten. Als Bild speicherbar.
 2. **Hausregeln:** freiwillige Erschwernis (schwache Hand, nur ungerade Zahlen, doppelter Druck) gegen mehr Münzen.
 3. **Eigenes Blender-Zeichen je Automatenspiel** in der Auswahl.

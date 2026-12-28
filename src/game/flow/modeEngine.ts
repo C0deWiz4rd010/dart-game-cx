@@ -1,3 +1,4 @@
+import type { HouseId } from '../career/house';
 import type { FigureId } from '../characters/figures';
 import type { BoardId, Field } from '../rules/board';
 import type { SkillId } from '../rpg/state';
@@ -51,7 +52,7 @@ export interface MatchFormat {
   /** Talente des Spielers. Sie geben Zeit oder eine zweite Chance, keine Punkte. */
   perks?: { time?: true; glow?: true; second?: true };
   /** Druck des Orts und der Runde. Fehlt, wo es um nichts geht oder der Spieler ihn abgeschaltet hat. */
-  pressure?: { stage: number; round?: RoundId; corner?: FigureId };
+  pressure?: { stage: number; round?: RoundId; corner?: FigureId; /** Hausregel: Dieser Platz spürt ihn doppelt. */ twice?: number };
   /** In der Hafenkneipe wiegt sich der Boden, siehe `swell.ts`. */
   swell?: true;
   /** Im Festzelt redet das Publikum mit, siehe `tent.ts`. */
@@ -64,6 +65,8 @@ export interface MatchFormat {
   borrowed?: string;
   /** Nur Kerzenlicht. */
   dim?: true;
+  /** Freiwillige Erschwernis für diesen Platz, siehe `career/house.ts`. */
+  house?: { rules: readonly HouseId[]; seat: number };
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

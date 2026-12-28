@@ -27,6 +27,7 @@ import { albumDe } from '../texts/album.de';
 import { trainingDe } from '../texts/training.de';
 import { tutorialDe } from '../texts/tutorial.de';
 import { barDe } from '../texts/bar.de';
+import { houseExtra } from './house';
 import { createFrame, type FramedScreen } from './frame';
 import { noteBoard } from './errandCard';
 import { installTile } from './install';
@@ -91,7 +92,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
   /** Was ein Sieg einbringt, im letzten Match des Turniers mit dem Pokal. */
   const prizeOf = (match: CareerMatch): number => {
     const { cup } = app.save.career;
-    return matchCoins(app.save, match) + (match.cup && cup && roundsLeft(cup) === 0 ? cupCoins(rpgOf(app.save), match.cup) : 0);
+    return matchCoins(app.save, match) + houseExtra(app, match) + (match.cup && cup && roundsLeft(cup) === 0 ? cupCoins(rpgOf(app.save), match.cup) : 0);
   };
 
   /** Leiste über der Bühne und das Namensschild des Gegners. */

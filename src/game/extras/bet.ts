@@ -2,7 +2,7 @@ import { UNLOCKS, isAvailable, isUnlocked } from '../career/career';
 import type { FlowEffect, MatchState } from '../flow/matchFlow';
 import { isShut, type X01State } from '../flow/modes/x01Mode';
 import { planRoute, restOf } from '../flow/rest';
-import { bestRoute, canFinish } from '../rules/checkout';
+import { bestRoute, canFinish, outOf } from '../rules/checkout';
 import { fieldById, type FieldId } from '../rules/board';
 import { createRng, hashInts } from '../rules/rng';
 import type { SaveV2 } from '../save/schema';
@@ -74,7 +74,7 @@ export const offerBet = (save: Holder, state: MatchState, day: string): Bet | nu
   if (rng.next() >= CHANCE) return null;
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng.next() * list.length)];
   const route = bestRoute(aim.rest, 3, aim.out)!.darts;
-  const { field, tier } = taskOf(aim.rest, route[route.length - 1], aim.out === 'double', pick);
+  const { field, tier } = taskOf(aim.rest, route[route.length - 1], outOf(aim.out) === 'double', pick);
   const from = pick(BETTORS.filter((id) => seats.every(({ rivalId }) => rivalId !== id)));
   return { from, field, rest: aim.rest, prize: prizeOf(save, tier, pick), match: state.matchId, unit: state.unitNo, visit: state.visitNo };
 };

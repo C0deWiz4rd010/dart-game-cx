@@ -1,15 +1,15 @@
-import { bestRoute, setupTarget } from '../rules/checkout';
+import { bestRoute, setupTarget, type AimRule } from '../rules/checkout';
 import type { FieldId } from '../rules/board';
-import { DARTS_PER_VISIT, type OutRule } from '../rules/x01';
+import { DARTS_PER_VISIT } from '../rules/x01';
 import type { MatchState } from './matchFlow';
 import type { FinishState } from './modes/finishMode';
-import type { X01State } from './modes/x01Mode';
+import { aimRule, type X01State } from './modes/x01Mode';
 
 /** Rest, verbleibende Darts und Schlussregel, sofern der Modus einen Finish-Weg kennt. */
-export const restOf = (state: MatchState, seat: number): { rest: number; out: OutRule } | null => {
+export const restOf = (state: MatchState, seat: number): { rest: number; out: AimRule } | null => {
   if (state.format.mode === 'x01') {
-    const { rests, cfg } = state.mode as X01State;
-    return { rest: rests[seat], out: cfg.out };
+    const x01 = state.mode as X01State;
+    return { rest: x01.rests[seat], out: aimRule(x01, seat) };
   }
   if (state.format.mode === 'finish') {
     const { visit, out } = state.mode as FinishState;
