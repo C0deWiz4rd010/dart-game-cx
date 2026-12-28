@@ -23,6 +23,8 @@ const AHEAD_CM = 9;
 
 /** So weit muss der Finger rutschen, damit es eine neue Richtung ist. */
 const SWIPE_PX = 14;
+/** So weit zieht der Daumen für vollen Einschlag. */
+const WHEEL_PX = 58;
 
 /** Steuerkreuz, Knöpfe, Tasten und Finger auf dem Bild, zusammen ein einziger Zustand. */
 export class Controls {
@@ -36,6 +38,8 @@ export class Controls {
   /** Finger am Flipper: welche Hälfte sie halten und wo sie angefangen haben. */
   private readonly thumbs = new Map<number, { key: 'a' | 'b'; y: number }>();
   readonly desk: HTMLElement;
+  /** Dreht sich mit, damit man sieht, wie weit man einschlägt. */
+  private readonly wheel = h('div', { class: 'cab__wheel', 'aria-hidden': 'true' }, h('i', {}));
 
   constructor(labels: { a?: string; b?: string }, private readonly screen: HTMLElement, private readonly touchMode: Touch, private readonly toGame: (x: number, y: number) => Pad['point']) {
     this.keys = touchMode === 'tisch' ? TABLE_KEYS : KEYS;
@@ -64,7 +68,7 @@ export class Controls {
     this.desk = h(
       'div',
       { class: 'cab__desk' },
-      h('div', { class: 'cab__cross' }, ...(['hoch', 'links', 'rechts', 'runter'] as const).map((dir) => knob(dir, stick[dir], `dir cab__dir--${dir}`))),
+      touchMode === 'lenkrad' ? this.wheel : h('div', { class: 'cab__cross' }, ...(['hoch', 'links', 'rechts', 'runter'] as const).map((dir) => knob(dir, stick[dir], `dir cab__dir--${dir}`))),
       h('div', { class: 'cab__knobs' }, labels.b ? knob('b', labels.b, 'knob cab__knob--b', labels.b) : null, labels.a ? knob('a', labels.a, 'knob cab__knob--a', labels.a) : null)
     );
     if (touchMode === 'tisch') {
@@ -75,6 +79,10 @@ export class Controls {
       screen.addEventListener('pointerdown', this.grab);
       screen.addEventListener('pointermove', this.drag);
       for (const name of ['pointerup', 'pointercancel'] as const) screen.addEventListener(name, this.loose);
+    } else if (touchMode === 'lenkrad') {
+      screen.addEventListener('pointerdown', this.steer);
+      screen.addEventListener('pointermove', this.steer);
+      for (const name of ['pointerup', 'pointercancel'] as const) screen.addEventListener(name, this.letGo);
     } else if (touchMode !== 'pult') {
       screen.addEventListener('pointerdown', this.touch);
       screen.addEventListener('pointermove', this.touch);
@@ -158,7 +166,31 @@ export class Controls {
     this.anchor = now;
   };
 
+  /** Der Finger am Lenkrad und die Stelle, an der es gerade steht. */
+  private pilot: { id: number; x: number } | null = null;
+
+  private readonly steer = (event: PointerEvent): void => {
+    if (event.type === 'pointerdown') {
+      if (!this.active || this.pilot || (event.target instanceof Element && event.target.closest('button, .cab__panel'))) return;
+      this.screen.setPointerCapture(event.pointerId);
+      this.pilot = { id: event.pointerId, x: event.clientX };
+    }
+    if (this.pilot?.id !== event.pointerId) return;
+    const off = event.clientX - this.pilot.x;
+    // Zieht der Daumen weiter als nötig, wandert die Mitte mit. So wirkt Gegenlenken sofort.
+    if (Math.abs(off) > WHEEL_PX) this.pilot.x = event.clientX - Math.sign(off) * WHEEL_PX;
+    const share = Math.max(Math.min(off / WHEEL_PX, 1), -1);
+    this.point = { x: Math.sign(share) * Math.abs(share) ** 1.25, y: 0 };
+  };
+
+  private readonly letGo = (event: PointerEvent): void => {
+    if (this.pilot?.id !== event.pointerId) return;
+    this.pilot = null;
+    this.point = null;
+  };
+
   private readonly lift = (): void => {
+    this.pilot = null;
     this.hands.clear();
     this.other = null;
     this.point = null;
@@ -204,6 +236,7 @@ export class Controls {
     if ((own.x || own.y) && this.hands.size === 0) this.point = null;
     const pad: Pad = { ...IDLE, ...own, a: is('a'), b: is('b'), point: this.point, ...(this.isDuo && { second: { x: code('KeyA', 'KeyD'), y: code('KeyW', 'KeyS'), point: this.other } }) };
     this.flash.clear();
+    if (this.touchMode === 'lenkrad') this.wheel.style.setProperty('--turn', `${Math.round((pad.point?.x ?? pad.x) * 80)}deg`);
     return pad;
   }
 

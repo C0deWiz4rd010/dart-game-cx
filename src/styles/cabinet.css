@@ -185,15 +185,15 @@
 }
 
 /* Mit Pult ist unter dem Bild kein Platz für einen Aufdruck. */
-.cab--pult .cab__glass {
+:is(.cab--pult, .cab--lenkrad) .cab__glass {
   grid-template: 'bild' minmax(0, 1fr) / minmax(0, 1fr);
   align-items: center;
 }
 
-.cab--pult .cab__art { display: none; }
+:is(.cab--pult, .cab--lenkrad) .cab__art { display: none; }
 
 /* Wo der Finger auf dem Bild spielt, braucht es kein Pult. */
-.cab:not(.cab--pult) .cab__desk { display: none; }
+.cab:not(.cab--pult, .cab--lenkrad) .cab__desk { display: none; }
 
 .cab__cross {
   display: grid;
@@ -296,7 +296,7 @@
   .cab__marquee > span { display: none; }
   .cab__marquee h2 { font-size: 1.12rem; letter-spacing: 0.03em; }
 
-  .cab--pult .cab__desk { display: contents; }
+  :is(.cab--pult, .cab--lenkrad) .cab__desk { display: contents; }
 
   .cab__cross {
     grid-area: cross;
@@ -496,7 +496,7 @@
 
 /* Solange die Karte offen ist, braucht niemand das Pult. So hat sie den ganzen Platz. */
 @media not all and (orientation: landscape) and (max-height: 560px) {
-  .cab--pult:not([data-mode='play']) .cab__desk { display: none; }
+  :is(.cab--pult, .cab--lenkrad):not([data-mode='play']) .cab__desk { display: none; }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
@@ -596,4 +596,39 @@
 @media (orientation: portrait) and (max-width: 359px) {
   .cab--schieber .cab__ranks { display: none; }
   .cab__who :is(.face, img) { width: 2.8rem; height: 2.8rem; }
+}
+
+/* Rennsitz: links dreht sich das Lenkrad mit dem Daumen, rechts sitzen Turbo und Bremse. */
+.cab[data-game='rennen'] { --neon: #ff5fc4; --body: #1a1246; --trim: #ffb52a; }
+
+.cab__wheel {
+  grid-area: cross;
+  align-self: center;
+  justify-self: center;
+  flex: none;
+  width: min(118px, 28vw);
+  aspect-ratio: 1;
+}
+
+.cab__wheel i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 15px solid #17142e;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: radial-gradient(circle, #ff5fc4 0 19%, #17142e 20% 24%, transparent 25%), linear-gradient(#b9c4dc, #7e88a8) 50% 50% / 100% 13px no-repeat, linear-gradient(90deg, #b9c4dc, #7e88a8) 50% 100% / 13px 50% no-repeat;
+  box-shadow: 0 0 0 2px #ff5fc4, inset 0 0 0 2px #45407a, 0 6px 12px rgba(0, 0, 0, 0.5);
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 70ms linear;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cab__wheel { width: 84px; }
+  .cab__wheel i { border-width: 11px; }
+}
+
+/* Am großen Bildschirm darf die Straße breit sein. */
+@media (min-width: 1100px) and (min-height: 561px) {
+  .cab[data-game='rennen'] { grid-template-columns: min(100%, 64rem); }
 }

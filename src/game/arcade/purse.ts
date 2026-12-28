@@ -1,6 +1,7 @@
 import type { SaveV2 } from '../save/schema';
 import type { MachineId } from './core';
 import type { HockeyFoe } from './hockey';
+import { parseGhost } from './rennen';
 import { HOCKEY_RIVALS } from './hockeyRivals';
 import { parseShelf, type PlushId, type Shelf } from './plush';
 
@@ -22,6 +23,8 @@ export interface ArcadeState {
   misses?: number;
   /** Lufthockey: gegen wen es zuletzt ging und wie viele der Reihe nach schon geschlagen sind. */
   hockey?: { foe: HockeyFoe; beaten: number };
+  /** Rennsitz: Weg der besten Fahrt, sie fährt als Geist mit. */
+  ghost?: number[];
   /** Leichter Modus für alle Geräte. */
   easy?: true;
 }
@@ -39,6 +42,7 @@ export const MARKS: Partial<Record<MachineId, readonly [number, number, number]>
   block: [2500, 12000, 60000],
   greifer: [1000, 4000, 7000],
   hockey: [1000, 3000, 7000],
+  rennen: [6000, 14000, 23000],
   flipper: [500_000, 1_200_000, 3_000_000]
 };
 const TICKETS = [1, 3, 5, 8] as const;
@@ -50,6 +54,7 @@ export const HOUSE: Partial<Record<MachineId, readonly (readonly [string, number
   faust: [['BRUNO', 52000], ['LOTTE', 27000], ['REX', 15500], ['HEINZ', 2900]],
   block: [['DR. FROST', 88000], ['LOTTE', 41000], ['MIA', 16000], ['KALLE', 3100]],
   hockey: [['LOTTE', 13500], ['DR. FROST', 9600], ['MIA', 6200], ['HEINZ', 700]],
+  rennen: [['REX', 27400], ['LOTTE', 23800], ['MIA', 15200], ['HEINZ', 4100]],
   greifer: [['LOTTE', 12500], ['MIA', 8000], ['KALLE', 4500], ['REX', 1000]],
   flipper: [['LOTTE', 2_604_800], ['REX', 1_048_520], ['MIA', 640_300], ['KALLE', 212_900]]
 };
@@ -131,6 +136,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
   const raw = value as Record<string, unknown>;
   const shelf = parseShelf(raw.plush);
   const hockey = parseHockey(raw.hockey);
+  const ghost = parseGhost(raw.ghost);
   const best = (typeof raw.best === 'object' && raw.best !== null ? raw.best : {}) as Record<string, unknown>;
   return {
     tokens: whole(raw.tokens, 9999),
@@ -143,6 +149,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
     ...(Object.keys(shelf).length > 0 && { plush: shelf }),
     ...(whole(raw.misses, 99) > 0 && { misses: whole(raw.misses, 99) }),
     ...(hockey && { hockey }),
+    ...(ghost && { ghost: [...ghost] }),
     ...(raw.easy === true && { easy: true as const })
   };
 };

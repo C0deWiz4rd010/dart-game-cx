@@ -5,10 +5,13 @@ import { Flipper } from '../../game/arcade/flipper';
 import { Greifer } from '../../game/arcade/greifer';
 import { Hockey } from '../../game/arcade/hockey';
 import { Keksklau } from '../../game/arcade/keksklau';
+import { Fahrer, lotteGhost } from '../../game/arcade/rennFahrer';
+import { Rennen } from '../../game/arcade/rennen';
 import { H, W, Weltraum } from '../../game/arcade/weltraum';
 import type { Rng } from '../../game/rules/rng';
 import { h } from '../dom';
 import type { PictureId } from '../picture';
+import { rennenDe } from '../texts/rennen.de';
 import { BLOCK_H, BLOCK_W, paintBlocksturz } from './blockBild';
 import type { Device, Devices, Touch } from './face';
 import { FAUST_H, FAUST_W, paintFaustkoenig } from './faustBild';
@@ -17,6 +20,7 @@ import { openGreifer } from './greiferFace';
 import { openFlipper } from './flipperFace';
 import { KEKS_H, KEKS_W, TOP, paintKeksklau } from './keksBild';
 import { Pen } from './pen';
+import { openRennen } from './rennFace';
 import { sharpScreen } from './sharpScreen';
 import { paintWeltraum } from './weltraumBild';
 
@@ -58,6 +62,10 @@ export const DEVICES: Devices = {
   keksklau: screen({ w: KEKS_W, h: KEKS_H, touch: 'wisch', top: TOP, art: 'keks' }, (rng, easy) => new Keksklau(rng, easy), paintKeksklau),
   faust: screen({ w: FAUST_W, h: FAUST_H, touch: 'pult', art: 'handschuh' }, (rng, easy) => new Faustkoenig(rng, easy), paintFaustkoenig),
   block: screen({ w: BLOCK_W, h: BLOCK_H, touch: 'pult', art: 'steine' }, (rng, easy) => new Blocksturz(rng, easy), paintBlocksturz),
+  rennen: {
+    touch: 'lenkrad', art: 'lenkrad', make: (rng, easy, { ghost }) => new Rennen(easy, ghost ?? lotteGhost(), ghost ? rennenDe.record : rennenDe.lotte, new Fahrer(0.75, rng)), open: openRennen,
+    sounds: { bonus: 'spring', line: 'beepDouble', bigBoom: 'jackpot', hurt: 'thwack', pick: 'arcadeTurn', level: 'arcadeWin' }
+  },
   hockey: {
     touch: 'schieber', art: 'puck', isSolid: true, make: (rng, easy, { hockey }) => new Hockey(rng, easy, hockey?.foe), open: openHockey, menu: foeMenu,
     sounds: { punch: 'clack', block: 'rail', bigBoom: 'jackpot', hurt: 'sink', level: 'beepBull', warn: 'beepSingle', start: 'arcadeTurn' }

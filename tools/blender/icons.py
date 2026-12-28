@@ -1027,6 +1027,23 @@ def puck():
     return (-0.16, 0, 0.1), 2.3
 
 
+def lenkrad():
+    """Sportlenkrad mit Turboknopf, Zeichen von „Turbo 3000“."""
+    MATS["pinkrad"] = principled("pinkrad", srgb("#ff3f94"), 0.3)
+    MATS["nachtrad"] = principled("nachtrad", srgb("#241a52"), 0.45)
+    MATS["gelbrad"] = principled("gelbrad", srgb("#ffcf2e"), 0.3)
+    ring = [(1.0 * math.cos(math.tau * i / 56), 0, 0.94 * math.sin(math.tau * i / 56)) for i in range(56)]
+    tube(ring, 0.15, "nachtrad", True)
+    for a0 in (0.32, 2.02):
+        tube([(1.0 * math.cos(a0 + i * 0.1), -0.01, 0.94 * math.sin(a0 + i * 0.1)) for i in range(9)], 0.165, "pinkrad")
+    for a in (math.pi * 1.5, 0.1, math.pi - 0.1):
+        tube([(0.2 * math.cos(a), -0.02, 0.2 * math.sin(a)), (0.95 * math.cos(a), 0, 0.9 * math.sin(a))], 0.09, "steel")
+    slab([(0.42 * math.cos(math.tau * i / 40), 0.42 * math.sin(math.tau * i / 40)) for i in range(40)], 0.26, "pinkrad", 0.06, at=(0, -0.06, 0))
+    pts = [(-0.04, 0.3), (0.2, 0.3), (0.06, 0.06), (0.2, 0.06), (-0.12, -0.32), (-0.03, -0.04), (-0.18, -0.04)]
+    slab(pts[::-1], 0.1, "gelbrad", 0.02, at=(0, -0.24, 0))
+    return (0, 0, 0), 2.3
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1071,7 +1088,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

@@ -5,8 +5,8 @@ import type { Rng } from '../../game/rules/rng';
 import type { PictureId } from '../picture';
 import type { AppPort } from '../port';
 
-/** Wie man am Handy spielt: `finger` zieht etwas hinter sich her, `wisch` gibt eine Richtung vor, `pult` hat Steuerkreuz und Knöpfe, `tisch` zwei Bildschirmhälften, `schieber` führt einen Schläger, auch mit der Maus ohne Drücken. */
-export type Touch = 'finger' | 'wisch' | 'pult' | 'tisch' | 'schieber';
+/** Wie man am Handy spielt: `finger` zieht etwas hinter sich her, `wisch` gibt eine Richtung vor, `pult` hat Steuerkreuz und Knöpfe, `tisch` zwei Bildschirmhälften, `schieber` führt einen Schläger, auch mit der Maus ohne Drücken, `lenkrad` lenkt, wohin der Daumen zieht. */
+export type Touch = 'finger' | 'wisch' | 'pult' | 'tisch' | 'schieber' | 'lenkrad';
 
 /** Was man von einem Gerät sieht. Der Rahmen `cabinet.ts` kümmert sich um Einwurf, Pause und Ergebnis. */
 export interface Face {

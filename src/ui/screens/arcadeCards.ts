@@ -97,6 +97,7 @@ export const ARCADE_CARDS = {
   flipper: machine('flipper'),
   greifer: machine('greifer'),
   hockey: machine('hockey'),
+  rennen: machine('rennen'),
   weltraum: machine('weltraum'),
   keksklau: machine('keksklau'),
   faust: machine('faust'),

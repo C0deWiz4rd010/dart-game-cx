@@ -126,13 +126,13 @@ def render_passes(scene, folder, name, passes):
 
 
 def save_image(path, pixels, quality=88):
-    """Schreibt 0..1-Werte unverändert als WebP oder PNG. Zeile 0 = oben."""
+    """Schreibt 0..1-Werte unverändert als WebP oder PNG. Zeile 0 = oben. Güte über 100 heißt verlustfrei."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     data = np.ascontiguousarray((np.clip(pixels, 0, 1) * 255 + 0.5).astype(np.uint8))
     h, w, c = data.shape
     spec = oiio.ImageSpec(w, h, c, oiio.UINT8)
     if path.endswith(".webp"):
-        spec.attribute("Compression", f"webp:{quality}")
+        spec.attribute("Compression", f"webp:{quality}" if quality <= 100 else "lossless")
     out = oiio.ImageOutput.create(path)
     if not out or not out.open(path, spec) or not out.write_image(data):
         raise RuntimeError(f"{path}: {oiio.geterror() if not out else out.geterror()}")

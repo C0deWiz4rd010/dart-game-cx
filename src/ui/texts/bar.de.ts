@@ -28,6 +28,7 @@ const places: Record<PlaceId, string> = {
   flipper: 'Kometenjagd',
   greifer: 'Greif zu!',
   hockey: 'Luftnummer',
+  rennen: 'Turbo 3000',
   weltraum: 'Weltraum',
   keksklau: 'Keksklau',
   faust: 'Faustkönig',
