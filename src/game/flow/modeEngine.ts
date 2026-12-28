@@ -1,3 +1,4 @@
+import type { FigureId } from '../characters/figures';
 import type { BoardId, Field } from '../rules/board';
 import type { SkillId } from '../rpg/state';
 import type { SettledThrow } from '../throw/settleLanding';
@@ -50,7 +51,7 @@ export interface MatchFormat {
   /** Talente des Spielers. Sie geben Zeit oder eine zweite Chance, keine Punkte. */
   perks?: { time?: true; glow?: true; second?: true };
   /** Druck des Orts und der Runde. Fehlt, wo es um nichts geht oder der Spieler ihn abgeschaltet hat. */
-  pressure?: { stage: number; round?: RoundId };
+  pressure?: { stage: number; round?: RoundId; corner?: FigureId };
   /** In der Hafenkneipe wiegt sich der Boden, siehe `swell.ts`. */
   swell?: true;
   /** Im Festzelt redet das Publikum mit, siehe `tent.ts`. */

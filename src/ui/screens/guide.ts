@@ -76,8 +76,8 @@ export const starGuide = (save: SaveV2): HTMLElement => {
 };
 
 export const nerveGuide = (): HTMLElement => {
-  const { title, text, breathe, tough, fair } = pressureDe.help;
-  return h('details', { class: 'guide' }, h('summary', {}, picture('letzter'), h('strong', {}, title)), h('div', { class: 'guide__body' }, ...[text, breathe, tough, fair].map((line) => h('p', {}, line))));
+  const { title, text, breathe, corner, tough, fair } = pressureDe.help;
+  return h('details', { class: 'guide' }, h('summary', {}, picture('letzter'), h('strong', {}, title)), h('div', { class: 'guide__body' }, ...[text, breathe, corner, tough, fair].map((line) => h('p', {}, line))));
 };
 
 export const swellGuide = (): HTMLElement => {

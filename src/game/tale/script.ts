@@ -70,6 +70,19 @@ export interface SceneSet {
   dark?: boolean;
 }
 
+/** Was die Geschichte bisher ausmacht. Danach richtet sich, wer mitkommt und was gesagt wird. */
+export interface SoFar {
+  flags: ReadonlySet<string>;
+  corner?: FigureId;
+}
+
+/** Alle Szenen eines Kapitels. Manche hängen davon ab, wer in der Ecke steht. */
+export type SceneBook = Record<string, Scene | ((soFar: SoFar) => Scene)>;
+export const sceneIn = (book: SceneBook, id: string, soFar: SoFar): Scene | undefined => {
+  const scene = book[id];
+  return typeof scene === 'function' ? scene(soFar) : scene;
+};
+
 export interface Scene extends SceneSet {
   /** Mit den bisherigen Entscheidungen. */
   beats(flags: ReadonlySet<string>): readonly Beat[];

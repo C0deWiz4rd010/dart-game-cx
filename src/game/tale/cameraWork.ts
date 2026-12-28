@@ -58,12 +58,14 @@ interface Wish {
 
 const best = ({ target, yaw, angles, far, fov, lift, faces }: Wish, others: readonly Head[], space: ViewSpace): View => {
   let pick: { view: View; worth: number } | null = null;
+  // Gemessen wird auf Augenhöhe, sonst läge der Punkt zwischen zwei Leuten schon mal im Tresen.
+  const from = { ...target, y: Math.max(target.y, Math.min(...faces.map(({ y }) => y)) - 0.02) };
   for (const [i, angle] of angles.entries()) {
     const dir = { x: Math.sin(yaw + angle), y: lift, z: Math.cos(yaw + angle) };
     const length = Math.hypot(dir.x, dir.y, dir.z);
     const step = { x: dir.x / length, y: dir.y / length, z: dir.z / length };
-    const free = Math.max(Math.min(far, reach(target, step, space)), 0.3);
-    const eye = { x: target.x + step.x * free, y: target.y + step.y * free, z: target.z + step.z * free };
+    const free = Math.max(Math.min(far, reach(from, step, space)), 0.3);
+    const eye = { x: from.x + step.x * free, y: from.y + step.y * free, z: from.z + step.z * free };
     const blocked = faces.reduce((all, face, k) => all + others.reduce((sum, head) => sum + Math.max(CLEAR_M - nearLine(head, eye, face), 0) / CLEAR_M, 0) / (k + 1), 0);
     // Fehlt Abstand, wird das Bild weiter. Das geht, sieht aber nach Weitwinkel aus.
     const wider = 2 * Math.atan((Math.tan((fov * RAD) / 2) * far) / free) / RAD;

@@ -240,3 +240,71 @@
 }
 
 [data-motion='reduced'] :is(.tale__box, .tale__answer, .tale__card, .tale__more) { animation: none !important; }
+
+.tale__corner strong,
+.tale__corner small { display: block; }
+.tale__corner small { opacity: 0.8; line-height: 1.35; }
+
+/* --- Die eigene Ecke im Match: Gesicht neben „Durchatmen“ ------------------------------------------ */
+.helper {
+  position: relative;
+  z-index: 1;
+  grid-area: stage;
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  justify-items: center;
+  width: 66px;
+  height: 76px;
+  margin: 0 0 0.9rem calc(0.8rem + 88px);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff4d8;
+  font: 700 0.72rem/1 var(--font-display);
+  touch-action: manipulation;
+  animation: helper-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.helper[hidden], .helper__note[hidden] { display: none; }
+.helper .face { width: 58px; height: 58px; margin: 0; border: 3px solid #f0b93a; border-radius: 50%; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+.helper .face img { width: 100%; height: 100%; }
+.helper > span:last-child { position: absolute; bottom: 0; padding: 0.22rem 0.5rem; border-radius: 99px; background: #a8261c; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
+.helper:active .face { transform: scale(0.94); }
+.shell[data-handedness='left'] .helper { justify-self: end; margin: 0 calc(0.8rem + 88px) 0.9rem 0; }
+@keyframes helper-in { from { opacity: 0; transform: translateY(24px) scale(0.7); } }
+
+.helper__note {
+  position: relative;
+  z-index: 2;
+  grid-area: stage;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  max-width: min(19rem, 76%);
+  margin: 0 0 0.8rem 0.8rem;
+  padding: 0.5rem 0.85rem 0.55rem 0.5rem;
+  border-radius: 18px 18px 18px 4px;
+  background: #fbf3df;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: #2a1d10;
+  line-height: 1.3;
+  pointer-events: none;
+  animation: helper-in 260ms ease-out both;
+}
+.helper__note .face { flex: none; width: 46px; height: 46px; margin: 0; }
+.helper__note .face img { width: 100%; height: 100%; }
+.helper__note strong { display: block; color: #a8261c; font-family: var(--font-display); }
+.shell[data-handedness='left'] .helper__note { justify-self: end; margin-right: 0.8rem; margin-left: 0; border-radius: 18px 18px 4px 18px; }
+[data-motion='reduced'] .helper, [data-motion='reduced'] .helper__note { animation: none; }
+
+/* Auf ganz kleinen Handys unter „Durchatmen“ oben in der Ecke. */
+@media (orientation: portrait) and (max-width: 359px) {
+  .helper { align-self: start; justify-self: end; margin: calc(0.4rem + 72px) 0.4rem 0 0; width: 64px; }
+  .helper .face { width: 46px; height: 46px; }
+  .helper { height: 60px; font-size: 0.64rem; }
+  .shell[data-handedness='left'] .helper { justify-self: start; margin: calc(0.4rem + 72px) 0 0 0.4rem; }
+  .helper__note { max-width: 88%; margin-bottom: 0.8rem; font-size: 0.85rem; }
+}

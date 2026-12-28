@@ -26,7 +26,7 @@ export const createTale = (router: Router, app: AppPort): FramedScreen =>
       return [
         h('div', { class: 'jar' }, picture('glas'), h('div', {}, h('strong', {}, t.jar.title), h('span', {}, t.jar.of(jar, RANSOM)), h('i', { class: 'jar__bar', 'aria-hidden': 'true' }, h('b', { style: `width: ${(share * 100).toFixed(1)}%` })))),
         stepCard(app, router, refresh),
-        corner ? h('p', { class: 'tale__corner' }, face(corner, ''), h('span', {}, t.corner(rivalById(corner).name))) : null,
+        corner ? h('p', { class: 'tale__corner' }, face(corner, ''), h('span', {}, h('strong', {}, t.corner(rivalById(corner).name)), h('small', {}, t.help.text(rivalById(corner).name)))) : null,
         h(
           'ol',
           { class: 'tale__book' },

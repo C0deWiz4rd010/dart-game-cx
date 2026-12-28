@@ -1,4 +1,6 @@
 import type { ChapterId } from '../../game/tale/chapters';
+import type { VenueId } from '../../game/bar/sites';
+import type { FigureId } from '../../game/characters/figures';
 import type { TierId } from '../../game/career/ladder';
 
 import { careerDe } from './career.de';
@@ -26,7 +28,18 @@ export const taleDe = {
     spende: 'Wirf etwas ins Gurkenglas',
     dunkel: 'Mia hat eine Idee',
     kerzen: 'Schlag Mia bei Kerzenlicht',
-    aufbruch: 'Kassensturz'
+    aufbruch: 'Kassensturz',
+    moin: 'Auf in den Klabauter',
+    boden: 'Schlag Jörg, nur mit Doppeln',
+    post: 'Enno hat Post bekommen',
+    flut: 'Spiel mit Enno um den Topf',
+    kante: 'Spiel mit Enno um den Topf',
+    topf: 'Was im Topf ist',
+    blasmusik: 'Samstag im Festzelt',
+    rabatt: 'Schlag Opa Willi trotz Altersrabatt',
+    angebot: 'Tisch neun',
+    samt: 'Schlag Violetta im Scheinwerferlicht',
+    vorhang: 'Der Vorhang fällt'
   } as Record<string, string>,
   jar: {
     title: 'Gurkenglas',
@@ -42,7 +55,8 @@ export const taleDe = {
   scene: 'Weiter',
   play: (name: string) => `Match gegen ${name}`,
   later: 'Später',
-  look: 'Noch in der Kneipe bleiben',
+  look: { kneipe: 'Noch in der Kneipe bleiben', hafen: 'Noch im Hafen bleiben', zelt: 'Erst mal zurück in die Kneipe' } as Partial<Record<VenueId, string>>,
+  lookAny: 'Noch ein bisschen bleiben',
   toBook: 'Zum Kneipenbuch',
   skip: 'Überspringen',
   tap: 'Tippen für weiter',
@@ -57,6 +71,20 @@ export const taleDe = {
   toCareer: 'Zur Karriere',
   end: 'Fortsetzung folgt',
   endText: 'Bis hierher ist die Geschichte erzählt. Das nächste Kapitel kommt.',
+  /** Einmal im Match darf die Ecke helfen. */
+  help: {
+    call: 'Ecke',
+    label: (name: string) => `${name} in deiner Ecke um Ruhe bitten, einmal im Match`,
+    text: (name: string) => `${name} kann dich einmal im Match beruhigen. Tipp auf das Gesicht neben der Scheibe, wenn dein Puls steigt.`,
+    says: {
+      heinz: ['Atme. Die Scheibe läuft dir nicht weg.', 'Schultern runter. Ein Dart nach dem anderen.'],
+      mia: ['DU SCHAFFST DAS! Und jetzt ganz leise: Du schaffst das.', 'Denk an was Lustiges! An Kalles Frisur!'],
+      kalle: ['Stell dir vor, es ist nur Dienstag bei uns.', 'Danach gibt es was Kaltes. Ganz in Ruhe.'],
+      enno: ['Ruhige See.', 'Lass die Welle durch. Dann wirf.'],
+      violetta: ['Augen zu. Vorhang auf. Alle lieben dich.', 'Das Kribbeln ist Applaus, der noch wartet.']
+    } as Partial<Record<FigureId, readonly string[]>>,
+    anyone: ['Ganz ruhig. Du kannst das.', 'Tief durchatmen, dann werfen.']
+  },
   failed: 'Die Szene lässt sich gerade nicht laden',
   /** Besonderheiten eines Matches: kurz für die Tafel, lang für die Karte. */
   rules: {
@@ -64,6 +92,7 @@ export const taleDe = {
     onlyText: 'Nur Doppel zählen. Alles andere bringt nichts, macht aber auch nichts kaputt.',
     borrowedText: (name: string) => `Du wirfst mit geliehenen Darts: ${name}.`,
     dimText: 'Es brennen nur Kerzen. Die Scheibe ist dunkler als sonst.',
+    spotText: 'Nur ein Scheinwerfer brennt. Die Scheibe ist dunkler als sonst.',
     aheadText: (name: string, n: number) => `${name} startet mit ${n} Punkten Vorsprung.`,
     behindText: (n: number) => `Du startest mit ${n} Punkten Vorsprung.`
   }

@@ -21,6 +21,8 @@ const PUSH = { ball: 20, big: 8, max: 20, finish: 20, bust: 10, missed: 8 } as c
 /** Eigene starke Aufnahmen machen ruhig, ein gewonnenes Leg auch. */
 const RELIEF = { ton: 10, big: 15, max: 20, leg: 10 } as const;
 export const BREATH = 22;
+/** Ein Zuruf aus der eigenen Ecke, einmal im Match. */
+export const CORNER = 35;
 const LOW = -30;
 const HIGH = 50;
 
@@ -34,13 +36,15 @@ export interface Pulse {
   slips?: number[];
   /** In dieser Aufnahme schon durchgeatmet. */
   breathed: boolean;
+  /** Die Ecke hat in diesem Match schon geholfen. */
+  called?: true;
 }
 
 export const firstPulse = ({ format, seats }: Pick<MatchConfig, 'format' | 'seats'>): Pulse | undefined => (format.pressure === undefined ? undefined : { swing: seats.map(() => 0), why: seats.map(() => null), slips: seats.map(() => 0), breathed: false });
 
 export const isPulse = (value: unknown, seats: number): value is Pulse => {
   const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Pulse, unknown>>;
-  return Array.isArray(raw.swing) && raw.swing.length === seats && raw.swing.every((n) => typeof n === 'number' && n >= LOW && n <= HIGH) && Array.isArray(raw.why) && raw.why.length === seats && (raw.slips === undefined || (Array.isArray(raw.slips) && raw.slips.length === seats && raw.slips.every((n) => Number.isInteger(n)))) && typeof raw.breathed === 'boolean';
+  return Array.isArray(raw.swing) && raw.swing.length === seats && raw.swing.every((n) => typeof n === 'number' && n >= LOW && n <= HIGH) && Array.isArray(raw.why) && raw.why.length === seats && (raw.slips === undefined || (Array.isArray(raw.slips) && raw.slips.length === seats && raw.slips.every((n) => Number.isInteger(n)))) && typeof raw.breathed === 'boolean' && (raw.called === undefined || raw.called === true);
 };
 
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
@@ -68,6 +72,8 @@ export const pulseAfterVisit = (pulse: Pulse, seat: Seat, score: number, won: bo
 };
 
 export const withBreath = (pulse: Pulse, seat: Seat): Pulse => ({ ...push(pulse, seat, -BREATH, null), breathed: true });
+
+export const withCorner = (pulse: Pulse, seat: Seat): Pulse => ({ ...push(pulse, seat, -CORNER, null), called: true });
 
 /** Steht der nächste Dart für den Sieg, oder könnte jemand anderes in der nächsten Aufnahme gewinnen? */
 const matchBall = (state: MatchState, seat: Seat): Why | null => {
@@ -126,6 +132,10 @@ export const underPressure = <T extends { sway: number; window: number }>(tweak:
 /** Ab hier lohnt sich Durchatmen, und der Knopf erscheint. */
 export const BREATHE_FROM = 0.2;
 export const canBreathe = (state: MatchState, felt: number): boolean => state.phase === 'aiming' && !state.paused && state.pulse !== undefined && !state.pulse.breathed && felt >= BREATHE_FROM;
+
+/** Die Ecke hilft nur einmal, darum meldet sie sich erst, wenn es sich lohnt. */
+export const CALL_FROM = 0.28;
+export const canCall = (state: MatchState, felt: number): boolean => state.phase === 'aiming' && !state.paused && state.pulse !== undefined && !state.pulse.called && state.format.pressure?.corner !== undefined && felt >= CALL_FROM;
 
 /** So schwer muss es sein, damit ein Treffer die Nerven stärkt. */
 export const HOT = 40;

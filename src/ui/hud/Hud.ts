@@ -4,6 +4,7 @@ import { Wager, type WagerView } from './wager';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
 import { BreathButton } from './breathButton';
+import { HelperButton } from './helperButton';
 import { Photo } from './photo';
 import { Plaque } from './plaque';
 import { PulseRing } from './pulseRing';
@@ -145,6 +146,7 @@ export class Hud {
   private readonly knack: HTMLElement;
   private readonly spark: SparkButton;
   readonly breath: BreathButton;
+  readonly helper: HelperButton;
   private readonly rings = Array.from({ length: 4 }, () => new PulseRing());
   /** Dunkler Rand um die Scheibe. */
   private readonly edge = h('div', { class: 'edge', 'aria-hidden': 'true' });
@@ -178,7 +180,7 @@ export class Hud {
     if (this.led instanceof LedCanvas && this.root.dataset.led !== 'raum') this.led.paint();
   }
 
-  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void, onPlayer: (seat: number) => void) {
+  constructor(onSkip: () => void, onSkipTutorial: () => void, onBank: () => void, onSpark: () => void, onDeed: () => void, onBreath: () => void, onHelper: () => void, onPlayer: (seat: number) => void) {
     const { root } = this;
     root.className = 'hud';
     root.innerHTML = `
@@ -244,7 +246,11 @@ export class Hud {
       this.stage.focus({ preventScroll: true });
       onBreath();
     });
-    this.bank.after(this.spark.el, this.breath.el, this.breath.note);
+    this.helper = new HelperButton(() => {
+      this.stage.focus({ preventScroll: true });
+      onHelper();
+    });
+    this.bank.after(this.spark.el, this.breath.el, this.breath.note, this.helper.el, this.helper.note);
     this.root.prepend(this.edge);
     this.bubble.before(this.photo.el);
     this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
@@ -252,7 +258,7 @@ export class Hud {
     this.quests = new QuestSlip(back);
     this.wager = new Wager(back, (who, moment) => betDe.says[moment][who], ({ name, task, prize }) => betDe.spoken(name, task, prize));
     this.deeds = new DeedSlip(onDeed);
-    this.breath.note.after(this.quests.tab, this.wager.el, this.quests.panel, this.deeds.el);
+    this.helper.note.after(this.quests.tab, this.wager.el, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
     // Wer schon wieder anlegt, braucht den Blick auf die Scheibe.
     this.stage.addEventListener('pointerdown', () => {

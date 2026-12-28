@@ -74,7 +74,7 @@ const HALL_SEATS: readonly Place[] = [
 /** Durchs Festzelt geht niemand spazieren, in der Geschichte stehen dort aber Leute im Gang zwischen den Bierbänken. */
 const TENT: Site = {
   plan: { area: { minX: -1.6, maxX: 1.6, minZ: 1, maxZ: 5 }, pillars: [], blocks: [] },
-  view: { box: { minX: -3.4, maxX: 3.4, minY: 0.4, maxY: 2.9, minZ: 0.4, maxZ: 5.4 }, solids: [] },
+  view: { box: { minX: -3.4, maxX: 3.4, minY: 0.4, maxY: 2.9, minZ: 0.4, maxZ: 3.7 }, solids: [] },
   places: [],
   host: null,
   seats: [],
@@ -142,5 +142,16 @@ const PUB_SCENE: ViewSpace = {
   ]
 };
 
+/** Im Hafen ebenso: Der Tresen ist ein halbes Boot, davor stehen Zapfsäule und Klabautermann. */
+const HARBOUR_SCENE: ViewSpace = {
+  box: { ...HARBOUR_VIEW.box, maxZ: 5.02 },
+  solids: [
+    ...HARBOUR_VIEW.solids,
+    { minX: -2.6, maxX: 2.6, minY: 0, maxY: 1.28, minZ: 3.95, maxZ: 4.75 },
+    { minX: -0.85, maxX: -0.4, minY: 1, maxY: 1.72, minZ: 4.2, maxZ: 4.62 },
+    { minX: 1.65, maxX: 2.25, minY: 1, maxY: 1.75, minZ: 4.2, maxZ: 4.7 }
+  ]
+};
+
 /** Wo Szenen spielen können. */
-export const SCENE_SITES: Record<VenueId, Site> = { ...SITES, kneipe: { ...SITES.kneipe, view: PUB_SCENE }, zelt: TENT };
+export const SCENE_SITES: Record<VenueId, Site> = { ...SITES, kneipe: { ...SITES.kneipe, view: PUB_SCENE }, hafen: { ...SITES.hafen, view: HARBOUR_SCENE }, zelt: TENT };

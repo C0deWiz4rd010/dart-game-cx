@@ -3,6 +3,7 @@ import { planBotDart } from '../src/game/ai/botPlanner';
 import { SCENE_SITES } from '../src/game/bar/sites';
 import { bookById, careerConfig, matchById, venueOf } from '../src/game/career/career';
 import { callOf } from '../src/game/career/calls';
+import type { FigureId } from '../src/game/characters/figures';
 import { dartSetById } from '../src/game/darts/catalogue';
 import { createMatch, reduce, type FlowDeps, type MatchState } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig } from '../src/game/flow/matchSetup';
@@ -10,17 +11,22 @@ import type { X01State } from '../src/game/flow/modes/x01Mode';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { closeOn, twoShot, wideView, type Head, type View } from '../src/game/tale/cameraWork';
 import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
-import { isAsk, type Scene, type Say, type Who } from '../src/game/tale/script';
+import { isAsk, sceneIn, type Scene, type SceneBook, type Say, type Who } from '../src/game/tale/script';
 import { bookScene, jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { scenes as wasser } from '../src/ui/texts/tale/wasser';
+import { scenes as zelt } from '../src/ui/texts/tale/zelt';
 import { scenes as runde } from '../src/ui/texts/tale/runde';
 import { taleDe } from '../src/ui/texts/tale.de';
 
-const BOOKS: Partial<Record<ChapterId, Record<string, Scene>>> = { runde };
+const BOOKS: Partial<Record<ChapterId, SceneBook>> = { runde, wasser, zelt };
+/** Jede Szene, einmal mit jedem, der schon einmal in der Ecke stehen kann. */
+const CORNERS: (FigureId | undefined)[] = [undefined, 'heinz', 'mia', 'kalle', 'enno', 'violetta'];
+const scenesOf = (book: SceneBook, flags: ReadonlySet<string> = new Set()): [string, Scene][] => Object.keys(book).flatMap((id) => CORNERS.map((corner): [string, Scene] => [`${id} mit ${corner}`, sceneIn(book, id, { flags, corner }) as Scene]));
 const LONGEST = 150;
 
 /** Alle Kombinationen von Entscheidungen, die in den Drehbüchern vorkommen, je eine auf einmal. */
 const flagSets = (): ReadonlySet<string>[] => {
-  const flags = Object.values(BOOKS).flatMap((scenes) => Object.values(scenes).flatMap((scene) => scene.beats(new Set()).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ flag }) => flag ?? []) : []))));
+  const flags = Object.values(BOOKS).flatMap((book) => scenesOf(book).flatMap(([, scene]) => scene.beats(new Set()).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ flag }) => flag ?? []) : []))));
   return [new Set<string>(), ...flags.map((flag) => new Set([flag]))];
 };
 const stepsOf = (id: ChapterId): Step[] => {
@@ -39,10 +45,10 @@ describe('Drehbuch', () => {
     });
 
     it(`${id}: Nur wer da ist, spricht, und kein Satz ist zu lang für die Blase`, () => {
-      for (const [name, scene] of Object.entries(BOOKS[id] ?? {})) {
+      for (const flags of flagSets()) for (const [name, scene] of scenesOf(BOOKS[id] ?? {}, flags)) {
         const present = new Set<Who>(['self', ...scene.cast.map(({ who }) => who)]);
         expect(present.size, name).toBe(scene.cast.length + 1);
-        for (const flags of flagSets()) {
+        {
           for (const { who, to, text, react } of saysOf(scene, flags)) {
             for (const person of [who, to, ...(Object.keys(react ?? {}) as Who[])]) if (person) expect(present, `${name}: ${text}`).toContain(person);
             expect(text.length, text).toBeLessThanOrEqual(LONGEST);
@@ -59,6 +65,12 @@ describe('Drehbuch', () => {
   });
 });
 
+/** Winkel zwischen Bildmitte und Gesicht, in Grad. */
+const offAxis = ({ eye, target }: View, { x, y, z }: Head): number => {
+  const [a, b] = [[target.x - eye.x, target.y - eye.y, target.z - eye.z], [x - eye.x, y - eye.y, z - eye.z]];
+  return (Math.acos(a.reduce((sum, n, i) => sum + n * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180) / Math.PI;
+};
+
 describe('Kamera', () => {
   const inside = ({ eye }: View, scene: Scene): boolean => {
     const { box, solids } = SCENE_SITES[scene.site].view;
@@ -67,7 +79,7 @@ describe('Kamera', () => {
   };
   it('steht bei jedem Blick frei im Raum, in jedem Bildformat', () => {
     for (const scenes of Object.values(BOOKS)) {
-      for (const [name, scene] of Object.entries(scenes)) {
+      for (const [name, scene] of scenesOf(scenes)) {
         const { view } = SCENE_SITES[scene.site];
         const heads: Head[] = [{ ...scene.self, y: 1.5 }, ...scene.cast.map(({ x, z, up = 0, pose }) => ({ x, z, y: (pose === 'sit' ? 1.35 : 1.55) + up }))];
         for (const aspect of [0.46, 0.56, 1.6, 2.2]) {
@@ -78,6 +90,8 @@ describe('Kamera', () => {
             for (const shot of [closeOn(a, b, others, aspect, view), twoShot(a, b, others, aspect, view)]) {
               expect(inside(shot, scene), `${name} ${JSON.stringify([a, b, aspect, shot.eye])}`).toBe(true);
               expect(shot.fov).toBeLessThanOrEqual(74);
+              expect(offAxis(shot, a), `${name}: Gesicht im Bild`).toBeLessThan(38);
+              expect(Math.hypot(shot.eye.x - a.x, shot.eye.z - a.z), `${name}: zu nah`).toBeGreaterThan(0.5);
             }
           }
         }
@@ -98,7 +112,8 @@ describe('Ablauf', () => {
       expect(now.needs).toBeNull();
       const { step, chapter } = now;
       if (step.kind === 'scene') {
-        const scene = BOOKS[chapter.id]?.[step.id];
+        const { flags, corner } = taleOf(save.career);
+        const scene = sceneIn(BOOKS[chapter.id] ?? {}, step.id, { flags: new Set(flags), corner });
         const answers = (scene?.beats(new Set(taleOf(save.career).flags)) ?? []).flatMap((beat) => (isAsk(beat) ? [beat.ask[pick(beat.ask.length)]] : []));
         bookScene(save, step.id, { flags: answers.flatMap(({ flag }) => flag ?? []), corner: answers.map(({ corner }) => corner).find(Boolean) });
       } else if (step.kind === 'jar') {

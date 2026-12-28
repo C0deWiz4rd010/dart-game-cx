@@ -1,13 +1,15 @@
 import type { ChapterId } from '../../game/tale/chapters';
-import type { Scene } from '../../game/tale/script';
-import { taleMatch, taleNow } from '../../game/tale/tale';
+import { sceneIn, type Scene, type SceneBook } from '../../game/tale/script';
+import { flagsOf, taleMatch, taleNow, taleOf } from '../../game/tale/tale';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { taleDe } from '../texts/tale.de';
 
 /** Jedes Kapitel ist eine eigene Datei und kommt erst, wenn man es spielt. */
-const BOOKS: Partial<Record<ChapterId, () => Promise<{ scenes: Record<string, Scene> }>>> = {
-  runde: () => import('../texts/tale/runde')
+const BOOKS: Partial<Record<ChapterId, () => Promise<{ scenes: SceneBook }>>> = {
+  runde: () => import('../texts/tale/runde'),
+  wasser: () => import('../texts/tale/wasser'),
+  zelt: () => import('../texts/tale/zelt')
 };
 
 export interface Showing {
@@ -32,7 +34,7 @@ export const endScene = (app: AppPort): void => {
 
 export const showScene = async (app: AppPort, router: Router, chapter: ChapterId, id: string): Promise<void> => {
   const from = router.current;
-  const scene = await BOOKS[chapter]?.().then(({ scenes }) => scenes[id], () => undefined);
+  const scene = await BOOKS[chapter]?.().then(({ scenes }) => sceneIn(scenes, id, { flags: flagsOf(app.save.career), corner: taleOf(app.save.career).corner }), () => undefined);
   // Wer inzwischen woanders ist, will nicht mehr dorthin.
   if (router.current !== from) return;
   if (!scene) return app.tell(taleDe.failed);

@@ -73,6 +73,36 @@ export const CHAPTERS: readonly Chapter[] = [
       { kind: 'match', id: 'kerzen', site: 'kneipe', rival: 'mia', rules: { ...OPEN, dim: true } },
       scene('aufbruch')
     ]
+  },
+  {
+    id: 'wasser',
+    needs: 'verein',
+    jar: 2160,
+    coins: 80,
+    steps: [
+      scene('moin', 'enno', 'hafen'),
+      // Nur mit einem geraden Rest geht es mit Doppeln auf.
+      { kind: 'match', id: 'boden', site: 'hafen', rival: 'joerg', offset: -8, rules: { start: 170, out: 'double', legsToWin: 1, only: 'double' } },
+      scene('post', 'enno', 'hafen'),
+      (flags) =>
+        flags.has('feind')
+          ? { kind: 'match', id: 'kante', site: 'hafen', rival: 'enno', rules: { start: 301, out: 'double', legsToWin: 1, rests: [301, 251] } }
+          : { kind: 'match', id: 'flut', site: 'hafen', rival: 'enno', offset: -5, rules: { start: 301, out: 'double', legsToWin: 1 } },
+      scene('topf', 'enno', 'hafen')
+    ]
+  },
+  {
+    id: 'zelt',
+    needs: 'verein',
+    jar: 1700,
+    coins: 100,
+    steps: [
+      scene('blasmusik'),
+      { kind: 'match', id: 'rabatt', site: 'zelt', rival: 'willi', rules: { start: 301, out: 'double', legsToWin: 1, rests: [301, 201] } },
+      scene('angebot'),
+      { kind: 'match', id: 'samt', site: 'zelt', rival: 'violetta', offset: -8, rules: { start: 301, out: 'double', legsToWin: 1, dim: true }, round: 'semi' },
+      scene('vorhang')
+    ]
   }
 ];
 

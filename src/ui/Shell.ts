@@ -39,6 +39,8 @@ export interface ShellEvents {
   /** Ein Auftrag oder das Tagesziel ist geschafft. */
   onDeed(): void;
   onBreath(): void;
+  /** Die Ecke soll helfen. */
+  onHelper(): void;
   /** Tipp auf ein Porträt über der Scheibe. */
   onPlayer(seat: number): void;
   /** Der Bildschirm hat gewechselt. `view` ist der Bereich, in dem die Szene frei zu sehen ist. */
@@ -68,7 +70,7 @@ export class Shell {
   readonly forget: () => void;
 
   constructor(host: HTMLElement, app: AppPort, events: ShellEvents) {
-    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark(), () => events.onDeed(), () => events.onBreath(), (seat) => events.onPlayer(seat));
+    this.hud = new Hud(() => events.onSkip(), () => events.onSkipTutorial(), () => events.onBank(), () => events.onSpark(), () => events.onDeed(), () => events.onBreath(), () => events.onHelper(), (seat) => events.onPlayer(seat));
     const choice = parseChoice(app.save.setup);
     let kept = JSON.stringify(choice);
     /** Mit jedem Spiel merkt sich der Spielstand die Auswahl. */

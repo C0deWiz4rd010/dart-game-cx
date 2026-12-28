@@ -3,6 +3,7 @@ import { isTraining } from '../flow/matchSetup';
 import type { MatchFormat, ModeId } from '../flow/modeEngine';
 import { STAGE, type RoundId } from '../flow/pressure';
 import type { CareerState, SaveV2 } from '../save/schema';
+import { taleOf } from '../tale/tale';
 import { venueOf, type CareerMatch } from './career';
 import { roundsLeft } from './cup';
 import { TO_WIN, feudOf } from './feud';
@@ -32,5 +33,7 @@ export const pressureFor = ({ career, settings }: Pick<SaveV2, 'career' | 'setti
   const venue = venueOf(match);
   const stage = venue !== 'kneipe' ? STAGE[venue] : match.kind === 'season' || match.kind === 'feud' || (match.kind === 'tale' && career.tier !== 'kneipe') || (match.kind === 'ladder' && career.tier !== 'kneipe') ? STAGE.verein : STAGE.kneipe;
   const round = roundOf(match, career);
-  return { stage, ...(round && { round }) };
+  // Gegen die eigene Ecke spielt man allein.
+  const { corner } = taleOf(career);
+  return { stage, ...(round && { round }), ...(corner && corner !== match.opponent.baseId && { corner }) };
 };

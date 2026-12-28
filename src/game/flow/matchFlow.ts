@@ -10,7 +10,7 @@ import type { Parts } from '../rpg/parts';
 import type { ProfileId } from '../save/schema';
 import type { SettledThrow } from '../throw/settleLanding';
 import type { ApplyResult, MatchFormat, ModeEngine, ModeVerdict } from './modeEngine';
-import { firstPulse, pulseAfterDart, pulseAfterVisit, withBreath, type Pulse } from './pressure';
+import { firstPulse, pulseAfterDart, pulseAfterVisit, withBreath, withCorner, type Pulse } from './pressure';
 import { cheerOf, firstTent, logVisit, type TentLog } from './tent';
 import { firstSpark, sparkStep, styleAt } from './spark';
 
@@ -139,6 +139,8 @@ export type FlowEvent =
   | { t: 'spark' }
   /** Einmal je Aufnahme durchatmen. */
   | { t: 'breathe' }
+  /** Wer in der Ecke steht, ruft etwas Beruhigendes. */
+  | { t: 'corner' }
   /** Andere Pfeile, nur zwischen zwei eigenen Aufnahmen. */
   | { t: 'gear'; seat: Seat; gear: Gear }
   | { t: 'landed'; throwId: number }
@@ -521,6 +523,8 @@ export const reduce = (state: MatchState, ev: FlowEvent, deps: FlowDeps): FlowSt
       return phase === 'aiming' && !state.holding && !state.playoff ? (bank(state, deps, []) ?? ignored) : ignored;
     case 'spark':
       return phase === 'aiming' && !state.holding && state.spark && styleAt(state) ? { state: { ...state, spark: toggleSpark(state.spark) }, effects: [] } : ignored;
+    case 'corner':
+      return phase === 'aiming' && !state.holding && state.pulse && !state.pulse.called && state.format.pressure?.corner ? { state: { ...state, pulse: withCorner(state.pulse, state.seat) }, effects: [] } : ignored;
     case 'breathe':
       return phase === 'aiming' && !state.holding && state.pulse && !state.pulse.breathed ? { state: { ...state, pulse: withBreath(state.pulse, state.seat) }, effects: [] } : ignored;
     case 'gear':

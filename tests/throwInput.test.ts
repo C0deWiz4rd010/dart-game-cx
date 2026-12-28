@@ -21,7 +21,7 @@ const setUp = () => {
   const skipped = vi.fn();
   const input = new ThrowInput(stage as unknown as HTMLElement, new KeyRouter(window), {
     canAim: () => can.aim, canHold: () => can.hold, canSkip: () => can.skip, boardAt: () => ({ x: 0, y: 0 }), pressToThrow: () => can.press,
-    onThrow: (_aim, holdMs) => thrown.push(holdMs), onSkip: skipped, onBank: () => undefined, onSpark: () => undefined, onBreath: () => undefined, onAbort: () => undefined
+    onThrow: (_aim, holdMs) => thrown.push(holdMs), onSkip: skipped, onBank: () => undefined, onSpark: () => undefined, onBreath: () => undefined, onHelper: () => undefined, onAbort: () => undefined
   });
   return { stage, window, can, thrown, skipped, input };
 };

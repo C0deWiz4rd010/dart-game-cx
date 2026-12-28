@@ -20,6 +20,7 @@ export interface ThrowInputPort {
   onSpark(): void;
   /** Taste zum Luftholen, gedrückt oder losgelassen. */
   onBreath(down: boolean): void;
+  onHelper(): void;
   onAbort(reason: 'early' | 'cancel'): void;
 }
 
@@ -250,6 +251,10 @@ export class ThrowInput {
     }
     if (event.key.toLowerCase() === 'q' && !event.repeat) {
       this.port.onSpark();
+      return true;
+    }
+    if (event.key.toLowerCase() === 'r' && !event.repeat && !event.ctrlKey && !event.metaKey) {
+      this.port.onHelper();
       return true;
     }
     if (event.key.toLowerCase() === 'e') {

@@ -115,7 +115,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene }: Showin
     const chapter = done as ReturnType<typeof bookScene>;
     const card = h('section', { class: 'tale__card card' });
     const draw = (): void => {
-      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter)), stepCard(app, router, draw, { text: t.look, run: () => endScene(app) })].filter((node) => node !== null));
+      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter)), stepCard(app, router, draw, { text: t.look[scene.site] ?? t.lookAny, run: () => endScene(app) })].filter((node) => node !== null));
       card.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
     };
     foot.replaceChildren(card);

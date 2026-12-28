@@ -19,7 +19,7 @@ export const rulesOf = ({ step, opponent }: Pick<CareerMatch, 'step' | 'opponent
   return [
     ...(borrowed ? [t.rules.borrowedText(dartSetById(borrowed).name)] : []),
     ...(only ? [t.rules.onlyText] : []),
-    ...(dim ? [t.rules.dimText] : []),
+    ...(dim ? [step?.site === 'zelt' ? t.rules.spotText : t.rules.dimText] : []),
     ...(other < own ? [t.rules.aheadText(opponent.name, own - other)] : own < other ? [t.rules.behindText(other - own)] : [])
   ];
 };

@@ -1,5 +1,5 @@
 import { STOOL_Y } from '../../../game/bar/guests';
-import type { Mark, Scene } from '../../../game/tale/script';
+import type { Mark, SceneBook } from '../../../game/tale/script';
 
 // Kapitel 1: Letzte Runde. Kalle soll den Pfeil räumen, und die Stammgäste legen zusammen.
 
@@ -8,7 +8,7 @@ const HEINZ: Mark = { who: 'heinz', x: -0.719, z: 4.48, heading: 2.5, pose: 'sit
 const SELF = { x: 0.45, z: 3.62, heading: 0.1 };
 const WIDE = { eye: { x: -1.15, y: 1.8, z: 0.75 }, target: { x: 0.3, y: 1.2, z: 4.4 } };
 
-export const scenes: Record<string, Scene> = {
+export const scenes: SceneBook = {
   brief: {
     site: 'kneipe',
     self: SELF,

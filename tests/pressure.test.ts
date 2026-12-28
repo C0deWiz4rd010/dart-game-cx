@@ -5,7 +5,7 @@ import { pressureFor } from '../src/game/career/stage';
 import { createMatch, reduce, type FlowDeps, type FlowEvent, type MatchState, type SeatConfig } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
-import { BREATH, SWAY_UP, WINDOW_DOWN, canBreathe, feltBy, loadOf, shareOf, underPressure } from '../src/game/flow/pressure';
+import { BREATH, SWAY_UP, WINDOW_DOWN, canBreathe, canCall, feltBy, isPulse, loadOf, shareOf, underPressure, withCorner, type Pulse } from '../src/game/flow/pressure';
 import type { X01State } from '../src/game/flow/modes/x01Mode';
 import { NO_TWEAK, coolOf, ownGear, plainGear } from '../src/game/rpg/gear';
 import { emptyRpg } from '../src/game/rpg/state';
@@ -38,6 +38,18 @@ const table = (fmt: MatchFormat, seats: SeatConfig[] = [{ ...humanSeat('Du', 'ow
 const raw = (state: MatchState, seat = 0): number => loadOf(state, seat)!.raw;
 
 describe('Druck', () => {
+  it('die Ecke beruhigt einmal im Match, nicht je Aufnahme', () => {
+    const pulse: Pulse = { swing: [30, 10], why: ['ball', null], breathed: false };
+    const calm = withCorner(pulse, 0);
+    expect(calm.swing).toEqual([-5, 10]);
+    expect(calm.called).toBe(true);
+    expect(isPulse(calm, 2)).toBe(true);
+    const state = { phase: 'aiming', paused: false, pulse, format: { pressure: { stage: 15, corner: 'heinz' } } } as unknown as MatchState;
+    expect(canCall(state, 0.5)).toBe(true);
+    expect(canCall({ ...state, pulse: calm }, 0.5)).toBe(false);
+    expect(canCall({ ...state, format: { ...state.format, pressure: { stage: 15 } } }, 0.5)).toBe(false);
+  });
+
   it('wächst mit Ort und Runde und bleibt zwischen 0 und 100', () => {
     expect(raw(table(format()).state)).toBe(0);
     expect(raw(table(format({ stage: 15 })).state)).toBe(15);

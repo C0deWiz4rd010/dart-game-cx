@@ -174,7 +174,7 @@ import { FlightSystem, type Flight } from './throw/FlightSystem';
 import { STYLE_LEVEL, boostOf, fitsStyle, withBoost, type Boost } from './rpg/style';
 import { planField } from './flow/rest';
 import { styleAt } from './flow/spark';
-import { HOT, canBreathe, feltBy, loadOf, underPressure } from './flow/pressure';
+import { HOT, canBreathe, canCall, feltBy, loadOf, underPressure } from './flow/pressure';
 import { mannerOf } from './ai/manners';
 import { nervesOf } from './ai/nerves';
 import { CornerShow, PHOTO_WAIT_MS } from './cornerShow';
@@ -541,6 +541,7 @@ export class GameApp {
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
       onBreath: () => this.breathe(),
+      onHelper: () => this.callCorner(),
       onPlayer: (seat) => void this.showPlayer(seat),
       onDeed: () => this.audio.play('errand'),
       onSkipTutorial: () => this.endTutorial(() => this.ui.router.leave()),
@@ -628,6 +629,7 @@ export class GameApp {
       onBank: () => this.runner?.send({ t: 'bank' }),
       onSpark: () => this.toggleSpark(),
       onBreath: (down) => this.ui.hud.breath.hold(down),
+      onHelper: () => this.callCorner(),
       canSkip: () => !this.clock.paused && this.ui.hud.isSkippable,
       onSkip: () => this.skip(),
       onAbort: (reason) => {
@@ -751,6 +753,19 @@ export class GameApp {
     this.nerves.relieve();
     this.corner.react(whoOf(match, match.seat), { clip: null, expression: 'relief' });
     this.knowPulse();
+    buzz('land', this.save.settings.vibration);
+    this.syncHud();
+  }
+
+  /** Einmal im Match hilft, wer in der eigenen Ecke steht. */
+  private callCorner(): void {
+    const { match } = this;
+    if (!match || !canCall(match, this.feltIn(match))) return;
+    this.runner?.send({ t: 'corner' });
+    if (!this.match?.pulse?.called) return;
+    this.ui.hud.helper.say(match.seed);
+    this.nerves.relieve();
+    this.corner.react(whoOf(match, match.seat), { clip: null, expression: 'relief' });
     buzz('land', this.save.settings.vibration);
     this.syncHud();
   }
@@ -1142,7 +1157,7 @@ export class GameApp {
   private stageScene(scene: SceneSet | null): void {
     this.scenery = scene;
     if (scene) this.audio.prepareTale();
-    if (scene && scene.site !== 'zelt') this.site = scene.site;
+    if (scene) this.site = scene.site === 'zelt' ? 'kneipe' : scene.site;
     if (this.barGovernor) this.travel(this.site);
   }
 
@@ -2899,6 +2914,8 @@ export class GameApp {
     this.ui.hud.render(hudModel(this.match));
     this.ui.hud.breath.shown = canBreathe(this.match, this.feltIn(this.match));
     this.nerves.hint(true);
+    const helper = canCall(this.match, this.feltIn(this.match)) ? this.match.format.pressure?.corner : undefined;
+    this.ui.hud.helper.show(helper ?? null, helper && rivalById(helper).name);
     const dart = this.dartOf(this.match.seats[this.match.seat].kind === 'bot');
     const again = () => this.syncHud();
     // Der Dart des anderen soll fertig sein, wenn er hinüberfliegt.
