@@ -184,6 +184,12 @@
 .tale__done span { display: flex; gap: 0.4rem; align-items: center; }
 .tale__done img { width: 1.7rem; height: 1.7rem; object-fit: contain; }
 
+.tale__gifts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; width: 100%; margin-top: 0.35rem; }
+.tale__done .tale__gift { display: grid; gap: 0.1rem; justify-items: center; align-content: start; padding: 0.35rem 0.25rem 0.45rem; border-radius: 10px; background: rgba(0, 0, 0, 0.24); line-height: 1.15; text-align: center; min-width: 0; }
+.tale__done .tale__gift img { width: 100%; height: 3.4rem; border-radius: 6px; object-fit: cover; }
+.tale__gift .is-dart { object-position: 50% 40%; }
+.tale__gift small { opacity: 0.8; }
+
 /* Kneipenbuch */
 .screen--tale .screen__body { display: grid; align-content: start; gap: 0.9rem; }
 .screen--tale .tale__next {
@@ -307,4 +313,22 @@
   .helper { height: 60px; font-size: 0.64rem; }
   .shell[data-handedness='left'] .helper { justify-self: start; margin: calc(0.4rem + 72px) 0 0 0.4rem; }
   .helper__note { max-width: 88%; margin-bottom: 0.8rem; font-size: 0.85rem; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Schlusskarte: Beträge nebeneinander, sonst rutscht der Knopf aus dem Bild. */
+  .tale__done { grid-template-columns: auto auto; justify-content: center; column-gap: 1.2rem; padding-bottom: 0.5rem; }
+  .tale__done strong, .tale__gifts { grid-column: 1 / -1; justify-self: stretch; text-align: center; }
+  .tale__done { gap: 0.15rem 1.2rem; }
+  .tale__done ~ .tale__next .tale__goal img { height: 2.6rem; }
+  .tale__done .tale__gift { grid-template-columns: 3.6rem minmax(0, 1fr); justify-items: start; column-gap: 0.45rem; align-content: center; text-align: left; }
+  .tale__done .tale__gift img { grid-row: 1 / 3; height: 2.3rem; }
+  .tale__done ~ .tale__next p { display: none; }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .tale__gifts { gap: 0.3rem; }
+  .tale__done .tale__gift { font-size: 0.8rem; }
+  .tale__done .tale__gift img { height: 2.6rem; }
+  .tale__done ~ .tale__next p { display: none; }
 }

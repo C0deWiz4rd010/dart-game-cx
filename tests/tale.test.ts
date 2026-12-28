@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { SCENE_SITES } from '../src/game/bar/sites';
-import { bookById, careerConfig, matchById, venueOf } from '../src/game/career/career';
+import { ownedDecor, withKeepsake } from '../src/game/bar/decor';
+import { bookById, bookScene, careerConfig, matchById, venueOf } from '../src/game/career/career';
 import { callOf } from '../src/game/career/calls';
 import type { FigureId } from '../src/game/characters/figures';
 import { dartSetById } from '../src/game/darts/catalogue';
@@ -12,15 +13,18 @@ import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { closeOn, twoShot, wideView, type Head, type View } from '../src/game/tale/cameraWork';
 import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
 import { isAsk, sceneIn, type Scene, type SceneBook, type Say, type Who } from '../src/game/tale/script';
-import { bookScene, jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { scenes as heim } from '../src/ui/texts/tale/heim';
+import { scenes as krone } from '../src/ui/texts/tale/krone';
+import { scenes as palast } from '../src/ui/texts/tale/palast';
 import { scenes as wasser } from '../src/ui/texts/tale/wasser';
 import { scenes as zelt } from '../src/ui/texts/tale/zelt';
 import { scenes as runde } from '../src/ui/texts/tale/runde';
 import { taleDe } from '../src/ui/texts/tale.de';
 
-const BOOKS: Partial<Record<ChapterId, SceneBook>> = { runde, wasser, zelt };
+const BOOKS: Partial<Record<ChapterId, SceneBook>> = { runde, wasser, zelt, heim, palast, krone };
 /** Jede Szene, einmal mit jedem, der schon einmal in der Ecke stehen kann. */
-const CORNERS: (FigureId | undefined)[] = [undefined, 'heinz', 'mia', 'kalle', 'enno', 'violetta'];
+const CORNERS: (FigureId | undefined)[] = [undefined, 'heinz', 'mia', 'kalle', 'enno', 'violetta', 'rex', 'selma'];
 const scenesOf = (book: SceneBook, flags: ReadonlySet<string> = new Set()): [string, Scene][] => Object.keys(book).flatMap((id) => CORNERS.map((corner): [string, Scene] => [`${id} mit ${corner}`, sceneIn(book, id, { flags, corner }) as Scene]));
 const LONGEST = 150;
 
@@ -66,6 +70,12 @@ describe('Drehbuch', () => {
 });
 
 /** Winkel zwischen Bildmitte und Gesicht, in Grad. */
+/** Seitlicher Abstand zur Bildmitte, als Anteil der halben Bildbreite. */
+const sideways = ({ eye, target, fov }: View, { x, z }: Head, aspect: number): number => {
+  const turn = Math.atan2(x - eye.x, z - eye.z) - Math.atan2(target.x - eye.x, target.z - eye.z);
+  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) / Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
+};
+
 const offAxis = ({ eye, target }: View, { x, y, z }: Head): number => {
   const [a, b] = [[target.x - eye.x, target.y - eye.y, target.z - eye.z], [x - eye.x, y - eye.y, z - eye.z]];
   return (Math.acos(a.reduce((sum, n, i) => sum + n * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180) / Math.PI;
@@ -77,6 +87,22 @@ describe('Kamera', () => {
     const isIn = (b: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }, by: number): boolean => eye.x > b.minX - by && eye.x < b.maxX + by && eye.y > b.minY - by && eye.y < b.maxY + by && eye.z > b.minZ - by && eye.z < b.maxZ + by;
     return isIn(box, 0.01) && !solids.some((solid) => isIn(solid, -0.02));
   };
+  it('lässt niemanden am Bildrand verschwinden, der spricht', () => {
+    const lost: string[] = [];
+    for (const scenes of Object.values(BOOKS)) {
+      for (const [name, scene] of scenesOf(scenes)) {
+        const { view } = SCENE_SITES[scene.site];
+        const heads: Head[] = [{ ...scene.self, y: 1.5 }, ...scene.cast.map(({ x, z, up = 0, pose }) => ({ x, z, y: (pose === 'sit' ? 1.35 : 1.55) + up }))];
+        for (const aspect of [0.46, 1.6, 2.2]) for (const a of heads) for (const b of heads) {
+          if (a === b) continue;
+          const off = sideways(twoShot(a, b, heads.filter((head) => head !== a && head !== b), aspect, view), a, aspect);
+          if (off > 0.9) lost.push(`${name} ${aspect} ${heads.indexOf(a)}>${heads.indexOf(b)} ${off.toFixed(2)}`);
+        }
+      }
+    }
+    expect([...new Set(lost)]).toEqual([]);
+  });
+
   it('steht bei jedem Blick frei im Raum, in jedem Bildformat', () => {
     for (const scenes of Object.values(BOOKS)) {
       for (const [name, scene] of scenesOf(scenes)) {
@@ -115,7 +141,7 @@ describe('Ablauf', () => {
         const { flags, corner } = taleOf(save.career);
         const scene = sceneIn(BOOKS[chapter.id] ?? {}, step.id, { flags: new Set(flags), corner });
         const answers = (scene?.beats(new Set(taleOf(save.career).flags)) ?? []).flatMap((beat) => (isAsk(beat) ? [beat.ask[pick(beat.ask.length)]] : []));
-        bookScene(save, step.id, { flags: answers.flatMap(({ flag }) => flag ?? []), corner: answers.map(({ corner }) => corner).find(Boolean) });
+        save = bookScene(save, step.id, { flags: answers.flatMap(({ flag }) => flag ?? []), corner: answers.map(({ corner }) => corner).find(Boolean) })?.save ?? save;
       } else if (step.kind === 'jar') {
         const next = withGift(save.career, save.wallet.coins);
         expect(next).not.toBeNull();
@@ -136,13 +162,29 @@ describe('Ablauf', () => {
   };
 
   it('lässt sich mit jeder Wahl bis zum Ende spielen', () => {
+    const endings = new Set<string>();
     for (const pick of [() => 0, (n: number) => n - 1, (n: number) => Math.min(1, n - 1)]) {
-      const { career } = playThrough(pick);
+      const { career, wallet } = playThrough(pick);
       expect(taleOf(career).done).toEqual(CHAPTERS.map(({ id }) => id));
       expect(taleOf(career).corner).toBeTruthy();
-      expect(jarOf(career)).toBeGreaterThan(0);
-      expect(jarOf(career)).toBeLessThanOrEqual(RANSOM);
+      expect(jarOf(career)).toBe(RANSOM);
+      expect(wallet.unlocked).toEqual(expect.arrayContaining(['set:letzterunde', 'deko:gurkenglas', 'deko:urkunde']));
+      endings.add(withKeepsake(ownedDecor(wallet.unlocked), new Set(taleOf(career).flags)).find(({ id }) => id === 'urkunde')?.parts.join() ?? '');
     }
+    // Beide Enden kommen vor und hinterlassen etwas anderes an der Wand.
+    expect([...endings].sort()).toEqual(['urkunde,kroenchen', 'urkunde,siegel']);
+  });
+
+  it('das Andenken gibt es erst, wenn alles erzählt ist', () => {
+    const save = defaultSave();
+    const booking = bookScene(save, 'brief', { flags: ['kampf'] });
+    expect(booking?.unlocked).toEqual([]);
+    save.career.tier = 'stadt';
+    save.career.tale = { chapter: 'krone', step: 3, flags: ['versoehnt'], done: ['runde', 'wasser', 'zelt', 'heim', 'palast'], given: 50 };
+    const end = bookScene(save, 'zuhause', { flags: [] });
+    expect(end?.done?.id).toBe('krone');
+    expect([...(end?.unlocked ?? [])].sort()).toEqual(['deko:gurkenglas', 'deko:urkunde', 'set:letzterunde']);
+    expect(end?.save.wallet.coins).toBe(save.wallet.coins + 250);
   });
 
   it('beginnt ohne Eintrag im Spielstand vorn, auch für alte Stände', () => {
@@ -155,11 +197,10 @@ describe('Ablauf', () => {
   it('eine Szene zählt nur, wenn sie dran ist', () => {
     const save = defaultSave();
     expect(bookScene(save, 'glas', { flags: [] })).toBeNull();
+    const next = bookScene(save, 'brief', { flags: ['kampf'] });
+    expect(next?.save.career.tale?.flags).toEqual(['kampf']);
     expect(save.career.tale).toBeUndefined();
-    bookScene(save, 'brief', { flags: ['kampf'] });
-    const { tale } = save.career;
-    bookScene(save, 'brief', { flags: ['rechnen'] });
-    expect(save.career.tale).toBe(tale);
+    expect(next && bookScene(next.save, 'brief', { flags: ['rechnen'] })).toBeNull();
   });
 
   it('Verlieren kostet nichts, und der Gegner kommt einem entgegen', () => {

@@ -1,10 +1,9 @@
 import type { SceneBook } from '../../../game/tale/script';
-import { palOf, says } from './pals';
+import { NAMES, palOf, says } from './pals';
 
 // Kapitel 3: Zeltgeflüster. Violetta bringt ein Angebot, der Buchhalter das Kleingedruckte.
 
 const PALS = ['heinz', 'mia', 'kalle', 'enno'] as const;
-const NAMES = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', enno: 'Enno' };
 const SELF = { x: 0, z: 2.15, heading: 0 };
 const WIDE = { eye: { x: -0.95, y: 1.72, z: 0.45 }, target: { x: 0.15, y: 1.3, z: 3.4 } };
 

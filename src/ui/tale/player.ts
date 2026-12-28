@@ -1,6 +1,7 @@
 import { CHAPTERS } from '../../game/tale/chapters';
 import { isAsk, type Answer, type Beat, type Say } from '../../game/tale/script';
-import { bookScene, flagsOf, taleNow } from '../../game/tale/tale';
+import { bookScene, type SceneBooking } from '../../game/career/career';
+import { flagsOf, taleNow } from '../../game/tale/tale';
 import { rivalById } from '../../game/ai/roster';
 import type { FigureId } from '../../game/characters/figures';
 import { h } from '../dom';
@@ -110,12 +111,17 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene }: Showin
     box.hidden = true;
     answers.hidden = true;
     app.bar.cue({ who: null, text: '', shot: 'wide', ...(scene.dark && { dark: false }) }, 0);
-    let done = null as ReturnType<typeof bookScene>;
-    if (isLive) app.change((save) => void (done = bookScene(save, id, { flags: [...flags], corner })));
-    const chapter = done as ReturnType<typeof bookScene>;
+    let result = null as SceneBooking | null;
+    if (isLive) {
+      app.change((save) => {
+        result = bookScene(save, id, { flags: [...flags], corner });
+        if (result) Object.assign(save, result.save);
+      });
+    }
+    const { done: chapter = null, unlocked = [] } = (result as SceneBooking | null) ?? {};
     const card = h('section', { class: 'tale__card card' });
     const draw = (): void => {
-      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter)), stepCard(app, router, draw, { text: t.look[scene.site] ?? t.lookAny, run: () => endScene(app) })].filter((node) => node !== null));
+      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter), unlocked), stepCard(app, router, draw, { text: t.look[scene.site] ?? t.lookAny, run: () => endScene(app) })].filter((node) => node !== null));
       card.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
     };
     foot.replaceChildren(card);

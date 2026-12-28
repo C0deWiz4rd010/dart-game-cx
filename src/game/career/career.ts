@@ -21,7 +21,7 @@ import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
 import type { Practice } from '../ai/practice';
 import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
-import { isTaleId, taleMatch, withTaleMatch } from '../tale/tale';
+import { isTaleId, isTaleTold, taleMatch, withScene, withTaleMatch, type SceneResult } from '../tale/tale';
 import type { Chapter, MatchStep } from '../tale/chapters';
 import type { VenueId } from '../bar/sites';
 import { awayAt, isSeasonId, seasonMatch, withSeasonDay, type SeasonEnd } from './season';
@@ -197,7 +197,7 @@ export interface Unlock {
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
-  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft, `liga` für die Arcade-Liga oder `lose` für Lottes Gewinntheke. */
+  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft, `liga` für die Arcade-Liga, `tale` für das Ende der Geschichte oder `lose` für Lottes Gewinntheke. */
   needs: string;
 }
 
@@ -222,6 +222,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'set:klabauter', price: 190, needs: 'kneipe' },
   { id: 'set:lebkuchenherz', price: 240, needs: 'verein' },
   { id: 'set:kronjuwel', price: 0, needs: 'krone' },
+  { id: 'set:letzterunde', price: 0, needs: 'tale' },
   { id: 'outfit:1', price: 100, needs: 'kneipe' },
   { id: 'outfit:2', price: 200, needs: 'verein' },
   { id: 'outfit:3', price: 140, needs: 'kneipe' },
@@ -242,6 +243,8 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:schild', price: 150, needs: 'kneipe' },
   { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
   { id: 'deko:discokugel', price: 320, needs: 'verein' },
+  { id: 'deko:gurkenglas', price: 0, needs: 'tale' },
+  { id: 'deko:urkunde', price: 0, needs: 'tale' },
   ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' })),
   ...PRIZES.map(({ id }): Unlock => ({ id, price: 0, needs: 'lose' })),
   ...PRINT_IDS.slice(FREE_PRINTS).filter((id) => id !== 'pixel').map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
@@ -250,6 +253,7 @@ export const UNLOCKS: readonly Unlock[] = [
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
   if (needs === 'cup') return career.cupsWon > 0;
   if (needs === 'krone') return (career.crownsWon ?? 0) > 0;
+  if (needs === 'tale') return isTaleTold(career);
   if (needs === 'liga') return leagueWins(career, LEAGUE_FINAL) > 0;
   // Was Lotte gegen Lose tauscht, kommt nie von allein.
   if (needs === 'lose') return false;
@@ -383,6 +387,22 @@ export interface CareerBooking {
 
 const prizes = (career: CareerState, { unlocked }: SaveV2['wallet']): string[] =>
   UNLOCKS.filter((entry) => entry.price === 0 && isAvailable(career, entry) && !unlocked.includes(entry.id)).map(({ id }) => id);
+
+/** Eine Szene ist zu Ende: weiter in der Geschichte, samt allem, was es dafür gibt. */
+export const bookScene = (save: SaveV2, id: string, result: SceneResult): SceneBooking | null => {
+  const next = withScene(save.career, id, result);
+  if (!next) return null;
+  const { career, done } = next;
+  const gifts = UNLOCKS.filter(({ needs }) => needs === 'tale').map(({ id }) => id);
+  const unlocked = done ? prizes(career, save.wallet).filter((id) => gifts.includes(id)) : [];
+  return { save: { ...save, career, wallet: { coins: save.wallet.coins + (done?.coins ?? 0), unlocked: [...save.wallet.unlocked, ...unlocked] } }, done, unlocked };
+};
+export interface SceneBooking {
+  save: SaveV2;
+  /** Das Kapitel, das damit fertig ist. */
+  done: Chapter | null;
+  unlocked: string[];
+}
 
 /** Nach einem Match der Arcade-Liga. `null`, wenn es schon entschieden ist. */
 const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): CareerBooking | null => {

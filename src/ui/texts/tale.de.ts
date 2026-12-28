@@ -39,7 +39,22 @@ export const taleDe = {
     rabatt: 'Schlag Opa Willi trotz Altersrabatt',
     angebot: 'Tisch neun',
     samt: 'Schlag Violetta im Scheinwerferlicht',
-    vorhang: 'Der Vorhang fällt'
+    vorhang: 'Der Vorhang fällt',
+    banner: 'Auf in die Stadthalle',
+    vorkampf: 'Schlag Ronny mit den Darts von Rex',
+    vertrag: 'Rex und der Vertrag',
+    hauptkampf: 'Schlag Rex in seiner Halle',
+    glanz: 'Schlag Rex, der jetzt richtig sauer ist',
+    heimsieg: 'Ein viel zu großer Scheck',
+    nerven: 'Sprechstunde bei Dr. Frost',
+    puls: 'Behalt die Nerven gegen Dr. Frost',
+    drahtseil: 'Der Befund',
+    quali: 'Qualifikation: Schlag den Buchhalter',
+    partner: 'Silber und Partner',
+    beichte: 'Heinz muss etwas erzählen',
+    finale: 'Finale gegen Viktor Kron',
+    neundarter: 'Neun Darts',
+    zuhause: 'Nach Hause in den Pfeil'
   } as Record<string, string>,
   jar: {
     title: 'Gurkenglas',
@@ -65,12 +80,14 @@ export const taleDe = {
   again: 'Noch einmal ansehen',
   done: (n: number) => `Kapitel ${n + 1} geschafft`,
   reward: (n: number) => `${careerDe.coins(n)} für dich`,
+  newSet: 'im Koffer',
+  newDecor: 'im Pfeil',
   raised: (n: number) => `${taler(n)} fürs Gurkenglas`,
   corner: (name: string) => `In deiner Ecke: ${name}`,
   needs: { kneipe: '', verein: 'Geht weiter, sobald du in der Karriere im Verein bist', stadt: 'Geht weiter, sobald du in der Karriere in der Stadthalle bist' } as Record<TierId, string>,
   toCareer: 'Zur Karriere',
-  end: 'Fortsetzung folgt',
-  endText: 'Bis hierher ist die Geschichte erzählt. Das nächste Kapitel kommt.',
+  end: 'Der Pfeil ist gerettet',
+  endText: 'Die Geschichte ist erzählt. Schau dir deine Lieblingsszenen noch einmal an, wann du willst.',
   /** Einmal im Match darf die Ecke helfen. */
   help: {
     call: 'Ecke',
@@ -81,6 +98,8 @@ export const taleDe = {
       mia: ['DU SCHAFFST DAS! Und jetzt ganz leise: Du schaffst das.', 'Denk an was Lustiges! An Kalles Frisur!'],
       kalle: ['Stell dir vor, es ist nur Dienstag bei uns.', 'Danach gibt es was Kaltes. Ganz in Ruhe.'],
       enno: ['Ruhige See.', 'Lass die Welle durch. Dann wirf.'],
+      rex: ['Kinn hoch, Schultern breit. Die gucken alle nur zu.', 'Lächeln. Dann denkt der andere, du weißt was.'],
+      selma: ['Vier Sekunden ein, sechs Sekunden aus.', 'Die Scheibe ist gleich weit weg wie immer. 2,37 Meter.'],
       violetta: ['Augen zu. Vorhang auf. Alle lieben dich.', 'Das Kribbeln ist Applaus, der noch wartet.']
     } as Partial<Record<FigureId, readonly string[]>>,
     anyone: ['Ganz ruhig. Du kannst das.', 'Tief durchatmen, dann werfen.']
@@ -93,6 +112,7 @@ export const taleDe = {
     borrowedText: (name: string) => `Du wirfst mit geliehenen Darts: ${name}.`,
     dimText: 'Es brennen nur Kerzen. Die Scheibe ist dunkler als sonst.',
     spotText: 'Nur ein Scheinwerfer brennt. Die Scheibe ist dunkler als sonst.',
+    roundText: 'Es geht um viel. Dein Puls schlägt schneller als sonst.',
     aheadText: (name: string, n: number) => `${name} startet mit ${n} Punkten Vorsprung.`,
     behindText: (n: number) => `Du startest mit ${n} Punkten Vorsprung.`
   }

@@ -94,7 +94,7 @@ import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { PLUSH } from './arcade/plush';
-import { decorKey, ownedDecor } from './bar/decor';
+import { DECOR, TALE_GIFTS, decorKey, ownedDecor, withKeepsake, type Decor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId, VenueId } from './bar/sites';
@@ -126,7 +126,7 @@ import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import type { SceneSet } from './tale/script';
-import { isTaleId } from './tale/tale';
+import { flagsOf, isTaleId } from './tale/tale';
 import { goTale } from '../ui/tale/go';
 import { taleIntro } from '../ui/tale/stepCard';
 import { taleDe } from '../ui/texts/tale.de';
@@ -413,12 +413,12 @@ export class GameApp {
         },
         furnish: (id) => {
           this.change((save) => void (save.wallet = buy(save, decorKey(id)) ?? save.wallet));
-          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
+          const owned = this.decorAt(this.site);
           const fresh = owned.find((decor) => decor.id === id);
           if (fresh) this.scene.bar.furnish(owned, fresh);
         },
         look: (id) => {
-          const owned = ownedDecor(this.save.wallet.unlocked, this.site);
+          const owned = this.decorAt(this.site);
           const old = owned.find((decor) => decor.id === id);
           if (old) this.scene.bar.furnish(owned, old);
         },
@@ -1166,7 +1166,10 @@ export class GameApp {
     const guests = scene.cast.map(({ who }) => ({ id: who, spec: this.look(who) }));
     const none = { talks: [], remark: () => null, welcome: null, game: null };
     if (scene.site === 'zelt') return { guests, ...none, honours: null, medals: [], finds: [], decor: [], cup: null, scores: null, scene };
-    return { ...this.barCall(), guests, ...none, finds: [], scene };
+    const call = this.barCall();
+    // Zum Schluss hängt die Urkunde schon, auch wenn sie erst danach gebucht wird.
+    const decor = scene.isSaved ? [...(call.decor ?? []).filter(({ id }) => !TALE_GIFTS.includes(id)), ...withKeepsake(DECOR.filter(({ id }) => TALE_GIFTS.includes(id)), flagsOf(this.save.career))] : call.decor;
+    return { ...call, guests, ...none, finds: [], decor, scene };
   }
 
   /** Mit `isWelcome` begrüßt das Publikum, wer auf die Bühne kommt. */
@@ -1223,12 +1226,12 @@ export class GameApp {
 
   /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
   private arcadeCall(): BarCall {
-    const { bests, owner, stats, wallet } = this.save;
+    const { bests, owner, stats } = this.save;
     const guests = this.seat('spielhalle', guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
     this.seated.spielhalle = guests;
     const { scores: title, game } = arcadeDe;
     return {
-      guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: ownedDecor(wallet.unlocked, 'spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: this.decorAt('spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
@@ -1254,7 +1257,6 @@ export class GameApp {
   }
 
   private pubCall(): BarCall {
-    const { wallet } = this.save;
     const guests = this.seat('kneipe', pubGuests(this.save));
     this.seated.kneipe = guests;
     return {
@@ -1266,10 +1268,14 @@ export class GameApp {
       honours: this.pubHonours(),
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
-      decor: ownedDecor(wallet.unlocked),
+      decor: this.decorAt('kneipe'),
       cup: null,
       scores: null
     };
+  }
+
+  private decorAt(site: string): Decor[] {
+    return withKeepsake(ownedDecor(this.save.wallet.unlocked, site), flagsOf(this.save.career));
   }
 
   private ownMedals(): string[] {
@@ -1708,7 +1714,7 @@ export class GameApp {
       if (award) Object.assign(save, award.save);
     });
     if (award) this.honourAward(award);
-    if (this.scene.bar.isOpen) this.scene.bar.redecorate(ownedDecor(this.save.wallet.unlocked, this.site), this.site === 'kneipe' ? this.ownMedals() : []);
+    if (this.scene.bar.isOpen) this.scene.bar.redecorate(this.decorAt(this.site), this.site === 'kneipe' ? this.ownMedals() : []);
   }
 
   private honourAward(award: Award): void {

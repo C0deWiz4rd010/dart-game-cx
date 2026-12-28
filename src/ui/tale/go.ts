@@ -9,7 +9,10 @@ import { taleDe } from '../texts/tale.de';
 const BOOKS: Partial<Record<ChapterId, () => Promise<{ scenes: SceneBook }>>> = {
   runde: () => import('../texts/tale/runde'),
   wasser: () => import('../texts/tale/wasser'),
-  zelt: () => import('../texts/tale/zelt')
+  zelt: () => import('../texts/tale/zelt'),
+  heim: () => import('../texts/tale/heim'),
+  palast: () => import('../texts/tale/palast'),
+  krone: () => import('../texts/tale/krone')
 };
 
 export interface Showing {

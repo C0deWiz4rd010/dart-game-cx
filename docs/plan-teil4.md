@@ -224,7 +224,7 @@ Für N bis Q: `RoomId`, `SiteId`, `ROOM_LIGHT`, `PULSE`, `SITES` und `venueOf` e
 2. **Fremdes Wasser:** Im Hafen um Geld und Ehre, Enno wird Freund oder Gegner.
 3. **Zeltgeflüster:** Festzelt, Violetta und ein verdächtig gutes Angebot.
 
-### T. Kapitel 4 bis 6
+### ✅ T. Kapitel 4 bis 6
 4. **Heimspiel:** Stadthalle, Rex steht vor einer Entscheidung, deine Wahl zählt.
 5. **Der Palast ruft:** Qualifikation, Training mit Dr. Frost, erster echter Druck.
 6. **Krone:** Finale gegen Viktor Kron, zwei Enden, danach verändert sich die Kneipe dauerhaft.

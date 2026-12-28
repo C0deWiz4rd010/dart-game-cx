@@ -2,7 +2,7 @@ import type { FigureId } from '../characters/figures';
 import type { MatchFormat } from '../flow/modeEngine';
 import { opponentAt, tierReached, type Opponent, type TierId } from '../career/ladder';
 import type { CareerState } from '../save/schema';
-import { CHAPTERS, chapterOf, type Chapter, type ChapterId, type JarStep, type MatchStep, type Step } from './chapters';
+import { CHAPTERS, chapterOf, type Chapter, type ChapterId, type MatchStep, type Step } from './chapters';
 
 // Wie weit die Geschichte ist. Reine Rechnung auf dem Spielstand, Bilder und Texte kennt sie nicht.
 
@@ -57,8 +57,8 @@ export const taleNow = (career: CareerState): Now | null => {
   return step ? { chapter, no: CHAPTERS.indexOf(chapter), step, needs: chapter.needs && !tierReached(career, chapter.needs) ? chapter.needs : null } : null;
 };
 
-/** Hat man schon einmal hineingeschaut? */
-export const hasBegun = ({ tale }: Holder): boolean => tale !== undefined && (tale.step > 0 || tale.done.length > 0);
+/** Ist die ganze Geschichte erzählt? */
+export const isTaleTold = (career: Holder): boolean => taleOf(career).done.includes('krone');
 
 /** Was bis jetzt für den Pfeil zusammengekommen ist. */
 export const jarOf = (career: Holder): number => {
@@ -97,10 +97,6 @@ export const withGift = (career: CareerState, coins: number): { career: CareerSt
   if (now?.step.kind !== 'jar' || now.needs || coins < now.step.coins) return null;
   const tale = taleOf(career);
   return { career: advance({ ...career, tale: { ...tale, given: (tale.given ?? 0) + now.step.coins } }).career, coins: coins - now.step.coins };
-};
-export const jarStep = (career: CareerState): JarStep | null => {
-  const now = taleNow(career);
-  return now?.step.kind === 'jar' && !now.needs ? now.step : null;
 };
 
 // --- Matches -------------------------------------------------------------------
@@ -155,13 +151,4 @@ export const parseTale = (value: unknown, count: (value: unknown) => number, isF
     ...(lost > 0 && { lost }),
     ...(given > 0 && { given })
   };
-};
-
-/** Schreibt eine gesehene Szene in den Spielstand. Liefert das Kapitel, das damit fertig ist. */
-export const bookScene = (save: { career: CareerState; wallet: { coins: number } }, id: string, result: SceneResult): Chapter | null => {
-  const next = withScene(save.career, id, result);
-  if (!next) return null;
-  save.career = next.career;
-  if (next.done) save.wallet = { ...save.wallet, coins: save.wallet.coins + next.done.coins };
-  return next.done;
 };

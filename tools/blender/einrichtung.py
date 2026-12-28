@@ -309,15 +309,117 @@ def hund():
         pipe([ear, ear + Vector((s * 0.026, -0.006, 0.012)), ear + Vector((s * 0.034, -0.045, 0.026)), ear + Vector((s * 0.026, -0.072, 0.034))], [0.016, 0.022, 0.025, 0.009], "fur", 7, 1.8)
 
 
-ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund)}
+JAR = (0.3, 1.121, 5.04)
+
+
+def gurkenglas():
+    """Das Spendenglas auf dem Tresen, halb voll mit Münzen."""
+    x, y, z = JAR
+    M.update({"jar": paint("gurkenglas", "#a9cfa4", 0.12), "jar_deep": paint("gurkenglas-tief", "#6f9c62", 0.2), "coin": paint("taler", "#f3c14a", 0.3, 0.35), "coin_dark": paint("taler-dunkel", "#c08a26", 0.45, 0.35), "lid": paint("deckel", "#b8281f", 0.35), "tag_paper": paint("etikett", "#f6ead0", 0.8)})
+    lathe(x, y, z, [(0.0, 0.0), (0.082, 0.0), (0.09, 0.012), (0.09, 0.115)], "coin_dark", 20, A, 1.6)
+    # Münzen, die von innen am Glas lehnen. Vorn sitzt das Etikett.
+    rng2 = np.random.default_rng(7)
+    for k in range(20):
+        a, h = -math.pi / 2 + 0.95 + (math.tau - 1.9) * (k + 0.5) / 20, rng2.uniform(0.024, 0.098)
+        out, along = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        rim2 = [(0.018 * math.cos(t), 0.018 * math.sin(t)) for t in np.linspace(0, math.tau, 9, endpoint=False)]
+        vs = [g(x + 0.0935 * out[0] + u * along[0], y + h + v, z + 0.0935 * out[1] + u * along[1]) for u, v in rim2]
+        mesh(vs, [tuple(range(9))], "coin", A, 1.6)
+    lathe(x, y, z, [(0.09, 0.115), (0.09, 0.165), (0.082, 0.19), (0.068, 0.205), (0.068, 0.218)], "jar", 20, A, 1.6)
+    lathe(x, y + 0.112, z, [(0.0, 0.006), (0.0895, 0.004)], "coin", 20, A, 1.2)
+    lathe(x, y + 0.214, z, [(0.074, 0.0), (0.077, 0.004), (0.077, 0.024), (0.07, 0.03), (0.0, 0.03)], "lid", 20, A, 1.6)
+    # Schlitz im Deckel, daneben eine Münze, die nicht mehr hineinpasst
+    box(x, y + 0.2455, z, 0.05, 0.002, 0.009, "ink", A, 2.0)
+    lathe(x + 0.12, y, z - 0.03, [(0.0, 0.006), (0.017, 0.006), (0.017, 0.0)], "coin", 12, A, 1.6)
+    lathe(x + 0.135, y + 0.006, z - 0.02, [(0.0, 0.006), (0.017, 0.006), (0.017, 0.0)], "coin", 12, A, 1.6)
+    # Etikett rund ums Glas, zur Scheibe hin
+    span = [(-0.72 + 1.44 * i / 8) for i in range(9)]
+    for a, b in zip(span, span[1:]):
+        pa, pb = ((x + 0.0935 * math.sin(t), z - 0.0935 * math.cos(t)) for t in (a, b))
+        mesh([g(pa[0], y + 0.045, pa[1]), g(pb[0], y + 0.045, pb[1]), g(pb[0], y + 0.128, pb[1]), g(pa[0], y + 0.128, pa[1])], [(0, 1, 2, 3)], "tag_paper", A, 2.6)
+    text("Für den", x, y + 0.094, z - 0.0955, 0.028, "ink", detail=3.0, atlas=A)
+    text("Pfeil", x, y + 0.062, z - 0.0955, 0.034, "lid", detail=3.0, atlas=A)
+
+
+def urkunde():
+    """Die Urkunde zwischen den beiden Neonschildern: Das Haus gehört allen."""
+    x, y, z = 0.0, 2.6, 6.4
+    M.update({"gilt": paint("goldrahmen", "#d9a441", 0.28, 0.8), "gilt_dark": paint("goldrahmen-dunkel", "#8f6420", 0.4, 0.7), "deed": paint("urkunde", "#f7ecd0", 0.85), "wax": paint("siegelwachs", "#b3261c", 0.35), "deed_ink": paint("urkunde-tinte", "#3a2a1a", 0.8)})
+    box(x, y, z - 0.012, 0.76, 0.5, 0.024, "gilt_dark", A, 1.4, 0.008)
+    for s in (-1, 1):
+        box(x + s * 0.355, y, z - 0.026, 0.05, 0.5, 0.03, "gilt", A, 1.6, 0.01)
+        box(x, y + s * 0.225, z - 0.026, 0.76, 0.05, 0.03, "gilt", A, 1.6, 0.01)
+        for t in (-1, 1):
+            ball(x + s * 0.355, y + t * 0.225, z - 0.04, 0.03, 0.03, 0.014, "gilt", (8, 5), 1.6)
+    box(x, y, z - 0.026, 0.66, 0.4, 0.004, "deed", A, 2.2)
+    text("Zum Pfeil", x, y + 0.085, z - 0.0295, 0.105, "wax", detail=2.6, atlas=A)
+    text("gehört uns allen", x, y + 0.015, z - 0.0295, 0.06, "deed_ink", detail=2.6, atlas=A)
+    # Unterschriften
+    for k, (dx, dy, w) in enumerate(((-0.2, -0.05, 0.13), (-0.02, -0.05, 0.15), (-0.2, -0.1, 0.16), (0.0, -0.1, 0.11), (-0.19, -0.15, 0.12), (-0.01, -0.15, 0.14))):
+        box(x + dx, y + dy, z - 0.0295, w, 0.005, 0.001, "deed_ink", A, 2.4)
+        pts = [(x + dx - w / 2 + w * i / 7, y + dy + 0.012 + 0.009 * math.sin(i * 2.3 + k), z - 0.03) for i in range(8)]
+        pipe(pts, [0.0016] * 8, "deed_ink", 4, 2.2)
+    lathe(x + 0.21, y - 0.1, z - 0.029, [(0.0, -0.01), (0.03, -0.01), (0.034, -0.006), (0.047, -0.006), (0.05, 0.0)], "wax", 18, A, 2.2, axis="z")
+
+
+def kroenchen():
+    """Viktor Krons kleine Krone, schief auf der Ecke des Rahmens."""
+    cx, cy, cz = 0.31, 2.852, 6.352
+    tilt = -0.2
+    def spin(px, py):
+        return cx + px * math.cos(tilt) - py * math.sin(tilt), cy + px * math.sin(tilt) + py * math.cos(tilt)
+    ring = [i / 24 * math.tau for i in range(24)]
+    vs, fs = [], []
+    for r, h in ((0.062, 0.0), (0.066, 0.03), (0.07, None)):
+        for i, a in enumerate(ring):
+            top = 0.095 if i % 4 == 0 else 0.066 if i % 2 else 0.05
+            px, py = spin(r * math.sin(a), top if h is None else h)
+            vs.append(g(px, py, cz + 0.6 * r * math.cos(a)))
+    for k in range(2):
+        for i in range(24):
+            a, b = k * 24 + i, k * 24 + (i + 1) % 24
+            fs.append((a, b, b + 24, a + 24))
+            fs.append((a + 24, b + 24, b, a))
+    M.update({"crown": paint("kroenchen", "#f0bd3c", 0.22, 0.85), "ruby": paint("rubin", "#c2183a", 0.15), "sapphire": paint("saphir", "#2a62c9", 0.15)})
+    solid(vs, fs, "crown", 1.8, False)
+    for i in range(0, 24, 4):
+        a = ring[i]
+        px, py = spin(0.071 * math.sin(a), 0.1)
+        ball(px, py, cz + 0.043 * math.cos(a), 0.009, 0.009, 0.009, "crown", (8, 6), 1.6)
+        px, py = spin(0.066 * math.sin(a), 0.016)
+        ball(px, py, cz + 0.041 * math.cos(a), 0.009, 0.009, 0.006, "ruby" if i % 8 else "sapphire", (8, 6), 1.8)
+
+
+def siegel():
+    """Das silberne Siegel des Kontors, mit einem Dart an die Wand geheftet."""
+    x, y, z = 0.62, 2.6, 6.4
+    M.update({"silver": paint("silbersiegel", "#c9ced4", 0.25, 0.85), "silver_dark": paint("silbersiegel-dunkel", "#7d848c", 0.35, 0.8)})
+    lathe(x, y, z, [(0.0, -0.012), (0.075, -0.012), (0.08, -0.02), (0.096, -0.02), (0.102, -0.012), (0.102, 0.0)], "silver", 28, A, 1.8, axis="z")
+    for i in range(14):
+        a = i / 14 * math.tau
+        ball(x + 0.088 * math.cos(a), y + 0.088 * math.sin(a), z - 0.021, 0.005, 0.005, 0.004, "silver_dark", (6, 5), 1.4)
+    text("K · S", x, y - 0.045, z - 0.0135, 0.05, "silver_dark", detail=2.6, atlas=A)
+    # Sprung im Metall und der Dart mittendrin
+    pipe([(x + 0.01, y + 0.025, z - 0.014), (x + 0.03, y + 0.05, z - 0.014), (x + 0.026, y + 0.07, z - 0.021), (x + 0.045, y + 0.09, z - 0.021)], [0.0018, 0.0022, 0.0018, 0.001], "ink", 4, 2.0)
+    lathe(x, y + 0.02, z, [(0.001, -0.012), (0.0025, -0.035), (0.0075, -0.04), (0.0085, -0.085), (0.004, -0.1), (0.0035, -0.16), (0.0, -0.165)], "brass", 9, A, 2.0, axis="z")
+    box(x, y + 0.02, z - 0.185, 0.056, 0.002, 0.055, "red", A, 2.0)
+    box(x, y + 0.02, z - 0.185, 0.002, 0.056, 0.055, "cream", A, 2.0)
+
+
+ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund, gurkenglas, urkunde, kroenchen, siegel)}
 VIEWS = {
     "lichterkette": ((0.6, 1.5, 0.7), (-0.3, 2.45, 3.4), 46),
     "teppich": ((0.7, 1.75, 1.75), (0, 0, 3.45), 46),
     "hirsch": ((0.32, 2.15, 1.25), (0, 2.4, 0.12), 34),
     "automat": ((-0.95, 1.45, 1.75), (-1.62, 0.98, 0.3), 46),
     "aquarium": ((2.95, 1.25, 1.95), (4.2, 0.82, 2.3), 42),
+    "gurkenglas": ((0.16, 1.36, 4.4), (0.32, 1.235, 5.04), 26),
+    "urkunde": ((0.12, 2.52, 4.9), (0.0, 2.62, 6.4), 32),
     "hund": ((1.12, 0.62, 1.0), (1.37, 0.12, 0.38), 34),
 }
+
+
+groups = {}
 
 
 def place():
@@ -325,6 +427,7 @@ def place():
     for k, build in enumerate(ITEMS.values(), 1):
         before = len(parts[A])
         build()
+        groups[build.__name__] = parts[A][before:]
         for ob in parts[A][before:]:
             layer = ob.data.attributes.new("gruppe", "INT", "FACE")
             layer.data.foreach_set("value", [k] * len(ob.data.polygons))
@@ -349,6 +452,10 @@ def split(whole):
     return out
 
 
+#: Andenken an das Ende der Geschichte. Welches es wird, verrät der Laden nicht.
+SECRET = ("kroenchen", "siegel")
+
+
 def finish_items(exposure, world_colour, eyes):
     world = bpy.data.worlds.new("welt")
     world.use_nodes = True
@@ -356,6 +463,9 @@ def finish_items(exposure, world_colour, eyes):
     scene.world = world
     scene.cycles.max_bounces = 6
     only = opt.only.split(",") if opt.only else VIEWS
+    hidden = [] if opt.preview else [ob for name in SECRET for ob in groups[name]]
+    for ob in hidden:
+        ob.hide_render = True
     if opt.preview:
         for name in only:
             eye, target, vfov = VIEWS[name]
@@ -365,6 +475,8 @@ def finish_items(exposure, world_colour, eyes):
     for name in only:
         eye, target, vfov = VIEWS[name]
         view(eye, target, vfov, 480, 330, os.path.join(opt.root, f"public/assets/ui/deko-{name}.webp"), 160, exposure * 1.25)
+    for ob in hidden:
+        ob.hide_render = False
     if opt.only:
         return
     scene.view_settings.exposure = 0

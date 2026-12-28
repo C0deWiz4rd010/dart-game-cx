@@ -44,6 +44,20 @@ const nearLine = (head: Head, eye: Vec3, target: Vec3): number => {
   return Math.hypot(head.x - eye.x - dx * share, head.z - eye.z - dz * share);
 };
 
+/** Steht zwischen Gesicht und Kamera etwas, etwa eine Zapfsäule? */
+const isHidden = (face: Head, eye: Vec3, space: ViewSpace): boolean => {
+  const [dx, dy, dz] = [eye.x - face.x, eye.y - face.y, eye.z - face.z];
+  const far = Math.hypot(dx, dy, dz);
+  return reach(face, { x: dx / far, y: dy / far, z: dz / far }, space) < far - 0.05;
+};
+
+/** Wie weit ein Gesicht aus dem Bild ragt: 0 ist sicher drin, ab 1 ist es am Rand angeschnitten. */
+const offEdge = (face: Head, eye: Vec3, target: Vec3, halfWidth: number): number => {
+  const turn = Math.atan2(face.x - eye.x, face.z - eye.z) - Math.atan2(target.x - eye.x, target.z - eye.z);
+  const off = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+  return Math.max((off - halfWidth * 0.55) / (halfWidth * 0.3), 0);
+};
+
 interface Wish {
   target: Vec3;
   /** Richtung vom Ziel zur Kamera im Grundriss. */
@@ -51,12 +65,13 @@ interface Wish {
   angles: readonly number[];
   far: number;
   fov: number;
+  aspect: number;
   lift: number;
   /** Diese Köpfe müssen frei zu sehen sein, der erste ist der wichtigste. */
   faces: readonly Head[];
 }
 
-const best = ({ target, yaw, angles, far, fov, lift, faces }: Wish, others: readonly Head[], space: ViewSpace): View => {
+const best = ({ target, yaw, angles, far, fov, aspect, lift, faces }: Wish, others: readonly Head[], space: ViewSpace): View => {
   let pick: { view: View; worth: number } | null = null;
   // Gemessen wird auf Augenhöhe, sonst läge der Punkt zwischen zwei Leuten schon mal im Tresen.
   const from = { ...target, y: Math.max(target.y, Math.min(...faces.map(({ y }) => y)) - 0.02) };
@@ -69,8 +84,11 @@ const best = ({ target, yaw, angles, far, fov, lift, faces }: Wish, others: read
     const blocked = faces.reduce((all, face, k) => all + others.reduce((sum, head) => sum + Math.max(CLEAR_M - nearLine(head, eye, face), 0) / CLEAR_M, 0) / (k + 1), 0);
     // Fehlt Abstand, wird das Bild weiter. Das geht, sieht aber nach Weitwinkel aus.
     const wider = 2 * Math.atan((Math.tan((fov * RAD) / 2) * far) / free) / RAD;
-    const worth = -blocked * 3 - (far - free) / far * 2 - i * 0.05;
-    if (!pick || worth > pick.worth) pick = { view: { eye, target, fov: Math.min(wider, 74) }, worth };
+    const shown = Math.min(wider, 74);
+    const half = Math.atan(Math.tan((shown * RAD) / 2) * aspect);
+    const lost = faces.reduce((all, face, k) => all + ((isHidden(face, eye, space) ? 1 : 0) + offEdge(face, eye, target, half)) / (k + 1), 0);
+    const worth = -(blocked + lost) * 3 - (far - free) / far * 2 - i * 0.05;
+    if (!pick || worth > pick.worth) pick = { view: { eye, target, fov: shown }, worth };
   }
   return (pick as { view: View }).view;
 };
@@ -84,6 +102,7 @@ export const closeOn = (speaker: Head, to: Head, others: readonly Head[], aspect
     angles: CLOSE_ANGLES,
     far: Math.max(farFor(FRAME.close, fov, aspect), NEAREST),
     fov,
+    aspect,
     lift: 0.02,
     faces: [speaker]
   }, [...others, to], space);
@@ -99,6 +118,7 @@ export const twoShot = (a: Head, b: Head, others: readonly Head[], aspect: numbe
     angles: TWO_ANGLES,
     far: Math.max(farFor({ w: FRAME.two.w + apart * 0.85, h: FRAME.two.h }, fov, aspect), 1.4),
     fov,
+    aspect,
     lift: 0.06,
     faces: [a, b]
   }, others, space);

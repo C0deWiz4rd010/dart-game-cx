@@ -399,4 +399,25 @@ def jewels():
         yield [star(x, y, 1.5, 0.3)], "main", 0
 
 
-MOTIFS = {f.__name__: f for f in (checker, hearts, clover, target, anchor, skull, jewels, stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, pixels, puffs, bite, beams)}
+def mugs():
+    """Zwei Krüge stoßen an, obendrüber spritzt der Schaum."""
+    for side in (-1, 1):
+        turn, cx, cy, k = 0.26 * side, 26 + 0.5 * side, 8.9 + 4.1 * side, 0.8
+        co, si = math.cos(turn), math.sin(turn)
+
+        def put(points):
+            return [(cx + k * (px * co - py * si), cy + k * (px * si + py * co)) for px, py in points]
+
+        # Der Boden zeigt zum Schaft, der Schaum nach hinten.
+        yield [stroke(put([(-4, 3.2 * side), (-4, 6.2 * side), (3.2, 6.2 * side), (3.2, 3.2 * side)]), 1.3)], "accent", 1
+        yield [put([(-7, -3.7), (5.5, -4.1), (5.5, 4.1), (-7, 3.7)])], "main", 2
+        for u in (-2, 0, 2):
+            yield [stroke(put([(-5.4, u), (3.6, u * 1.1)]), 0.7)], ("main", "ground", 0.35), 3
+        yield [stroke(put([(-7, -3.9), (-7, 3.9)]), 1.1)], "accent", 3
+        for u, r in ((-3, 2.1), (0, 2.6), (3, 2.1)):
+            yield [circle(*put([(6.4, u)])[0], r * k)], "accent", 4
+    for x, y, r in ((37.5, 9.8, 1.5), (40.6, 6.4, 1.0), (40.2, 13.6, 1.1), (42.4, 10, 0.7), (13, 9.8, 1.2), (9.6, 5.2, 0.9), (10.4, 13.2, 0.7)):
+        yield [circle(x, y, r)], "accent", 0
+
+
+MOTIFS = {f.__name__: f for f in (mugs, checker, hearts, clover, target, anchor, skull, jewels, stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, pixels, puffs, bite, beams)}

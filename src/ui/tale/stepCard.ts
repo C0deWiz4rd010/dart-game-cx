@@ -4,11 +4,13 @@ import { dartSetById } from '../../game/darts/catalogue';
 import type { Chapter, Step } from '../../game/tale/chapters';
 import { taleMatch, taleNow, withGift } from '../../game/tale/tale';
 import { button, h } from '../dom';
-import { picture, type PictureId } from '../picture';
+import { picture, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { face } from '../screens/face';
+import { setImage } from '../screens/goods';
 import { de } from '../strings.de';
+import { careerDe } from '../texts/career.de';
 import { taleDe as t } from '../texts/tale.de';
 import { goTale } from './go';
 
@@ -20,6 +22,7 @@ export const rulesOf = ({ step, opponent }: Pick<CareerMatch, 'step' | 'opponent
     ...(borrowed ? [t.rules.borrowedText(dartSetById(borrowed).name)] : []),
     ...(only ? [t.rules.onlyText] : []),
     ...(dim ? [step?.site === 'zelt' ? t.rules.spotText : t.rules.dimText] : []),
+    ...(step?.round ? [t.rules.roundText] : []),
     ...(other < own ? [t.rules.aheadText(opponent.name, own - other)] : own < other ? [t.rules.behindText(other - own)] : [])
   ];
 };
@@ -30,8 +33,15 @@ export const taleIntro = (match: CareerMatch): HTMLElement =>
 
 const PICTURE: Record<Step['kind'], PictureId> = { scene: 'buch', match: 'duell', jar: 'glas' };
 
-export const chapterDone = (chapter: Chapter, no: number): HTMLElement =>
-  h('div', { class: 'tale__done' }, h('strong', {}, t.done(no)), h('span', {}, picture('glas'), t.raised(chapter.jar)), h('span', {}, picture('muenze'), t.reward(chapter.coins)));
+/** Dart-Sets und Einrichtung, die es zum Kapitel dazugibt. */
+const gift = (id: string): HTMLElement => {
+  const [kind, key] = id.split(':');
+  const isSet = kind === 'set';
+  return h('span', { class: 'tale__gift' }, isSet ? h('img', { class: 'is-dart', src: setImage(key), alt: '' }) : h('img', { src: pictureUrl(`deko-${key}`), alt: '' }), h('b', {}, isSet ? dartSetById(key).name : careerDe.unlockName(id)), h('small', {}, isSet ? t.newSet : t.newDecor));
+};
+
+export const chapterDone = (chapter: Chapter, no: number, gifts: readonly string[] = []): HTMLElement =>
+  h('div', { class: 'tale__done' }, h('strong', {}, t.done(no)), h('span', {}, picture('glas'), t.raised(chapter.jar)), h('span', {}, picture('muenze'), t.reward(chapter.coins)), gifts.length > 0 && h('div', { class: 'tale__gifts' }, ...gifts.map(gift)));
 
 /** Wie es weitergeht: Szene, Match, Münzen ins Glas oder warten. `redraw` nach einer Münze. */
 export const stepCard = (app: AppPort, router: Router, redraw: () => void, later?: { text: string; run: () => void }): HTMLElement => {

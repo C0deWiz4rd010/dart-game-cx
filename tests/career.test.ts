@@ -10,6 +10,7 @@ import { PLAYER, createCrown, createCup, cupPairs, nextPlayerMatch, resolveRound
 import { DAILY_GOALS, addProgress, dailyFor, goalById, goalForDay } from '../src/game/career/dailyGoal';
 import { CUP_GUESTS, TOUR, cupOpponentAt, opponentAt } from '../src/game/career/ladder';
 import { startRecorder } from '../src/game/career/stats';
+import { CHAPTERS } from '../src/game/tale/chapters';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { createMatch, reduce, type Seat } from '../src/game/flow/matchFlow';
 import { arcadeModeFormat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
@@ -318,7 +319,7 @@ describe('Münzen und Freischaltungen', () => {
 
   it('jede Freischaltung ist erreichbar', () => {
     let save = winCrown(winCup(cityPlayer()));
-    save = { ...save, career: { ...save.career, league: { automat1: 1 } } };
+    save = { ...save, career: { ...save.career, league: { automat1: 1 }, tale: { chapter: null, step: 0, flags: [], done: CHAPTERS.map(({ id }) => id) } } };
     // Oft geschlagene Gegner zahlen weniger, es dauert, aber es reicht.
     for (let i = 0; i < 560; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {

@@ -46,6 +46,10 @@ export const BARREL_OUTLINES = {
   sceptre: barrel([
     [0.031, 0.32], [0.0325, 0.9], [0.0345, 1.2], [0.0385, 1.2], [0.0395, 0.98], [0.0415, 0.86], [0.0545, 0.84], [0.0675, 0.84], [0.0695, 0.98], [0.0705, 1.14], [0.0735, 1.14], [0.0745, 0.92], [0.0775, 1.02], [0.0805, 0.9], [0.083, 0.54]
   ]),
+  // Griff eines Zapfhahns
+  tap: barrel([
+    [0.031, 0.32], [0.0325, 0.9], [0.0345, 1.14], [0.0375, 1.14], [0.0385, 0.84], [0.0405, 0.78], [0.0475, 0.92], [0.0555, 1.12], [0.0625, 1.2], [0.0685, 1.08], [0.0715, 0.86], [0.0725, 1.04], [0.0755, 1.04], [0.0765, 0.8], [0.0795, 0.54]
+  ]),
   beam: barrel([[0.031, 0.3], [0.0325, 0.68], [0.036, 0.88], [0.0535, 0.88], [0.054, 0.76], [0.0565, 0.76], [0.057, 0.88], [0.078, 0.8], [0.082, 0.7], [0.084, 0.52]])
 } as const satisfies Record<string, Profile>;
 
@@ -77,7 +81,7 @@ export type MotifId =
   | 'stripes' | 'rays' | 'waves' | 'lightning' | 'honeycomb' | 'gears' | 'scales'
   | 'flames' | 'stars' | 'crown' | 'leaves' | 'circuit' | 'feather'
   | 'creature' | 'fireflies' | 'digits' | 'puffs' | 'bite' | 'beams'
-  | 'anchor' | 'hearts' | 'jewels';
+  | 'anchor' | 'hearts' | 'jewels' | 'mugs';
 
 export type MaterialId = 'tungsten' | 'brass' | 'blackOxide' | 'titanGold' | 'copper' | 'enamel';
 
@@ -395,6 +399,17 @@ export const DART_SETS: readonly DartSet[] = [
     shaft: { shape: 'waisted', lengthMm: 42, color: '#1c2f7a' },
     flight: { shape: 'kite', motif: 'jewels', colors: { ground: '#131f54', main: '#e3b34a', accent: '#7fd6ff' } },
     stats: stats(24, 76, 70, 58, 56)
+  },
+  {
+    id: 'letzterunde',
+    name: 'Letzte Runde',
+    story: 'Aus dem alten Zapfhahn vom Pfeil gedreht. Trägt neun kleine Kerben, eine für jeden Dart von 1994.',
+    barrel: { outline: 'tap', surface: BRASS },
+    grip: { pattern: 'grooves', surface: enamel('#4a2415'), zones: [[0.0425, 0.0685]] },
+    tip: { shape: 'classic', surface: BRASS },
+    shaft: { shape: 'beaded', lengthMm: 39, color: '#8c1f1a' },
+    flight: { shape: 'shield', motif: 'mugs', colors: { ground: '#15402f', main: '#f2a72c', accent: '#fff3d6' } },
+    stats: stats(25, 70, 74, 54, 62)
   }
 ];
 

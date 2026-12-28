@@ -1,10 +1,9 @@
-import type { Beat, Mark, SceneBook } from '../../../game/tale/script';
-import { palOf, says } from './pals';
+import type { Mark, SceneBook } from '../../../game/tale/script';
+import { NAMES, only, palOf, says } from './pals';
 
 // Kapitel 2: Fremdes Wasser. Im Klabauter geht es um den Topf, und Enno hat Post vom Kontor.
 
 const PALS = ['heinz', 'mia', 'kalle'] as const;
-const NAMES = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle' };
 const ENNO: Mark = { who: 'enno', x: 0.1, z: 4.96, heading: Math.PI, pose: 'bar', up: 0.18 };
 const JOERG: Mark = { who: 'joerg', x: 1.15, z: 3.25 };
 const SELF = { x: 0.3, z: 3.12, heading: 0.1 };
@@ -75,7 +74,6 @@ export const scenes: SceneBook = {
   topf: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     const isFoe = flags.has('feind');
-    const only = (when: boolean, ...beats: Beat[]): Beat[] => (when ? beats : []);
     return {
       site: 'hafen',
       self: SELF,

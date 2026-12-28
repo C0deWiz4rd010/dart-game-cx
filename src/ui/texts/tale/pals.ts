@@ -1,8 +1,13 @@
 import type { FigureId } from '../../../game/characters/figures';
-import type { Say } from '../../../game/tale/script';
+import type { Beat, Say } from '../../../game/tale/script';
 
 /** Wer mitkommt, wenn die Szene auswärts spielt. `among` sind die, für die es Texte gibt. */
 export const palOf = <T extends FigureId>(corner: FigureId | undefined, among: readonly T[]): T => among.find((id) => id === corner) ?? among[0];
+
+export const NAMES = { heinz: 'Heinz', mia: 'Mia', kalle: 'Kalle', enno: 'Enno', violetta: 'Violetta', rex: 'Rex', selma: 'Dr. Frost' };
+
+/** Sätze, die nur unter einer Bedingung fallen. */
+export const only = (when: boolean, ...beats: Beat[]): Beat[] => (when ? beats : []);
 
 type Line = string | Omit<Say, 'who'>;
 /** Derselbe Augenblick, von jedem anders kommentiert. */

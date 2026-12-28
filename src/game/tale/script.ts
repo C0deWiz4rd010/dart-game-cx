@@ -68,6 +68,8 @@ export interface SceneSet {
   wide: { eye: Vec3; target: Vec3 };
   /** Beginnt im Dunkeln. */
   dark?: boolean;
+  /** Das Haus ist gerettet, Urkunde und Andenken sind schon da. */
+  isSaved?: boolean;
 }
 
 /** Was die Geschichte bisher ausmacht. Danach richtet sich, wer mitkommt und was gesagt wird. */

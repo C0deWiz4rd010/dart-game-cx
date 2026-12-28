@@ -103,6 +103,49 @@ export const CHAPTERS: readonly Chapter[] = [
       { kind: 'match', id: 'samt', site: 'zelt', rival: 'violetta', offset: -8, rules: { start: 301, out: 'double', legsToWin: 1, dim: true }, round: 'semi' },
       scene('vorhang')
     ]
+  },
+  {
+    id: 'heim',
+    needs: 'stadt',
+    jar: 1500,
+    coins: 120,
+    steps: [
+      scene('banner'),
+      // Rex leiht dir seine eigenen, deine hat das Kontor.
+      { kind: 'match', id: 'vorkampf', site: 'halle', rival: 'ronny', offset: -8, rules: { start: 301, out: 'double', legsToWin: 1, borrowed: 'thronfolger' } },
+      scene('vertrag'),
+      (flags) =>
+        flags.has('rexfeind')
+          ? { kind: 'match', id: 'glanz', site: 'halle', rival: 'rex', offset: -20, rules: { start: 301, out: 'double', legsToWin: 1, rests: [301, 251] }, round: 'semi' }
+          : { kind: 'match', id: 'hauptkampf', site: 'halle', rival: 'rex', offset: -22, rules: { start: 301, out: 'double', legsToWin: 1 }, round: 'semi' },
+      scene('heimsieg')
+    ]
+  },
+  {
+    id: 'palast',
+    needs: 'stadt',
+    jar: 1500,
+    coins: 140,
+    steps: [
+      scene('nerven', 'selma'),
+      { kind: 'match', id: 'puls', site: 'kneipe', rival: 'selma', offset: -12, rules: { start: 301, out: 'double', legsToWin: 1, rests: [401, 301] }, round: 'final' },
+      scene('drahtseil', 'selma'),
+      { kind: 'match', id: 'quali', site: 'palast', rival: 'buchhalter', offset: -14, rules: { start: 501, out: 'double', legsToWin: 1 } },
+      scene('partner')
+    ]
+  },
+  {
+    id: 'krone',
+    needs: 'stadt',
+    // Mit den Münzen aus Kapitel 1 sind es genau zehntausend.
+    jar: 2450,
+    coins: 250,
+    steps: [
+      scene('beichte', 'heinz'),
+      { kind: 'match', id: 'finale', site: 'palast', rival: 'kron', offset: -24, rules: { start: 501, out: 'double', legsToWin: 2 }, round: 'final' },
+      scene('neundarter'),
+      scene('zuhause')
+    ]
   }
 ];
 

@@ -219,8 +219,8 @@ describe('Laden', () => {
     while (openMatches(save.career)[0].kind === 'cup') save = book(save, openMatches(save.career)[0].id, [2, 0]).save;
     save = book({ ...save, career: { ...save.career, league: { automat1: 1 } } }, openMatches(save.career)[0].id, [2, 0]).save;
     save = { ...save, wallet: { ...save.wallet, coins: 3150 } };
-    // Das Kronjuwel gibt es nur für die Krone.
-    for (const unlock of UNLOCKS.filter((u) => u.id.startsWith('set:') && u.id !== 'set:kronjuwel')) {
+    // Das Kronjuwel gibt es nur für die Krone, „Letzte Runde“ nur für die Geschichte.
+    for (const unlock of UNLOCKS.filter((u) => u.id.startsWith('set:') && u.id !== 'set:kronjuwel' && u.id !== 'set:letzterunde')) {
       expect(isAvailable(save.career, unlock), unlock.id).toBe(true);
       if (unlock.price > 0) save = { ...save, wallet: buy(save, unlock.id)! };
       expect(save.wallet.unlocked).toContain(unlock.id);

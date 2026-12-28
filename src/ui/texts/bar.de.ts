@@ -46,6 +46,8 @@ const decor: Record<DecorId, readonly [string, string]> = {
   hund: ['Hund Bulli', 'Schläft fest. Wacht nur bei 180 auf, angeblich.'],
   automat: ['Spielautomat', 'Turbo 20. Den Rekord halte ich.'],
   aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.'],
+  gurkenglas: ['Das Gurkenglas', 'Leer war es nie so schön wie voll.'],
+  urkunde: ['Die Urkunde', 'Gehört uns allen. Steht da. Mit Siegel.'],
   pluesch: ['Plüsch zieht ein', 'Sitzen herum, trinken nichts. Beste Gäste.'],
   schild: ['Leuchtschild', 'Dein Name in Neon. Ich putze ihn sogar.'],
   leuchtboden: ['Leuchtboden', 'Tanzen erlaubt, solange der Pfeil trifft.'],

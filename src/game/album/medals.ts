@@ -10,6 +10,8 @@ import type { SaveV2 } from '../save/schema';
 import { PLUSH } from '../arcade/plush';
 import { crowns } from '../arcade/records';
 import { canKinds, CANS } from '../arcade/vending';
+import { CHAPTERS } from '../tale/chapters';
+import { taleOf } from '../tale/tale';
 import { COASTER_ROWS, coastersOf } from './coasters';
 import { CARD_IDS, albumOf, knowledge, recordOf, rimOf } from './rivals';
 import { isCollected } from './sets';
@@ -94,7 +96,8 @@ export const MEDALS: readonly Medal[] = [
   medal('platzhirsch', 'automat', 'gold', 'knueppel', (save) => [crowns(save), 3]),
   medal('plueschzoo', 'sammeln', 'silber', 'baer', ({ arcade }) => [PLUSH.filter(({ id }) => arcade?.plush?.[id]).length, PLUSH.length]),
   medal('dosenpfand', 'sammeln', 'bronze', 'dose', ({ arcade }) => [canKinds(arcade?.cans), CANS.length]),
-  medal('nachteule', 'automat', 'silber', 'fledermaus', ({ stats }) => [NIGHT_MODE_IDS.filter((mode) => (stats.perMode[mode]?.won ?? 0) > 0).length, NIGHT_MODE_IDS.length])
+  medal('nachteule', 'automat', 'silber', 'fledermaus', ({ stats }) => [NIGHT_MODE_IDS.filter((mode) => (stats.perMode[mode]?.won ?? 0) > 0).length, NIGHT_MODE_IDS.length]),
+  medal('pfeilretter', 'karriere', 'gold', 'glas', ({ career }) => [taleOf(career).done.length, CHAPTERS.length])
 ];
 
 export const medalById = (id: string): Medal | null => MEDALS.find((entry) => entry.id === id) ?? null;

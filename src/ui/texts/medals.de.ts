@@ -47,7 +47,8 @@ const list: Record<string, Entry> = {
   platzhirsch: ['Platzhirsch', 'Steh an drei Geräten der Spielhalle ganz oben', 'Highscore-Schreck'],
   plueschzoo: ['Plüschzoo', 'Sammle alle zwölf Plüschtiere', 'Kuscheltier'],
   dosenpfand: ['Dosenpfand', 'Zieh alle acht Sorten am Getränkeautomaten', 'Dosenfuchs'],
-  nachteule: ['Nachteule', 'Gewinne alle vier Spiele an der NACHTSCHICHT', 'Nachteule']
+  nachteule: ['Nachteule', 'Gewinne alle vier Spiele an der NACHTSCHICHT', 'Nachteule'],
+  pfeilretter: ['Retter des Pfeils', 'Erzähl die Geschichte im Kneipenbuch zu Ende', 'Pfeilretter']
 };
 
 /** Mehr verrät ein geheimer Orden vorher nicht. */
