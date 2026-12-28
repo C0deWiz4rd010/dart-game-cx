@@ -125,6 +125,11 @@ import { guitar } from './characters/guitar';
 import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
+import type { SceneSet } from './tale/script';
+import { isTaleId } from './tale/tale';
+import { goTale } from '../ui/tale/go';
+import { taleIntro } from '../ui/tale/stepCard';
+import { taleDe } from '../ui/texts/tale.de';
 import { localDay } from './systems/day';
 import { browserFull } from '../fullscreen';
 import { ExtrasKeeper } from './extras/keeper';
@@ -263,6 +268,9 @@ const copyOf = (source: HTMLCanvasElement): HTMLCanvasElement => {
   return copy;
 };
 
+/** Mit einem geliehenen Set in der Hand, sonst mit dem eigenen. */
+const lentTo = (save: SaveV2, set: string | undefined): SaveV2 => (set ? { ...save, owner: { ...save.owner, dart: { ...save.owner.dart, barrelId: set } } } : save);
+
 export class GameApp {
   private readonly store = new SaveStore(browserStorage());
   private readonly saveStatus = this.store.load();
@@ -375,7 +383,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
-        void this.unlessOpen(() => this.withRival(match && venueOf(match) !== this.site ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId));
+        void this.unlessOpen(() => this.withRival(this.scenery || (match && venueOf(match) !== this.site) ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId) || isTaleId(matchId));
       },
       playLeague: (stepId) => {
         const step = LEAGUE.find(({ id }) => id === stepId);
@@ -415,6 +423,16 @@ export class GameApp {
           if (old) this.scene.bar.furnish(owned, old);
         },
         call: (ids) => void (this.scene.bar.callers = ids),
+        stage: (scene) => this.stageScene(scene),
+        get scene() {
+          return app.scenery;
+        },
+        cue: (say, readMs) => {
+          if (say.dark !== undefined) this.scene.stage.setCandle(say.dark);
+          if (say.sound) this.audio.play(say.sound);
+          this.scene.bar.cue(say, readMs);
+        },
+        headAt: (who) => this.scene.bar.headAt(who),
         get site() {
           return app.site;
         },
@@ -659,7 +677,7 @@ export class GameApp {
     const seats = cfg.seats.map((seat): SeatConfig => {
       if (!seat.profile || seat.trial) return seat;
       const own = seat.profile === 'owner' && !format.fair;
-      return { ...seat, ...(seat.profile === 'owner' && { honour: honourOf(this.save) }), gear: own ? ownGear(this.save) : plainGear(this.save[seat.profile].dart.barrelId) };
+      return { ...seat, ...(seat.profile === 'owner' && { honour: honourOf(this.save) }), gear: own ? ownGear(lentTo(this.save, format.borrowed)) : plainGear(this.save[seat.profile].dart.barrelId) };
     });
     const rpg = rpgOf(this.save);
     const perks = {
@@ -1106,6 +1124,11 @@ export class GameApp {
     this.scene.setFreeArea(view);
     if (id === 'home') this.site = 'kneipe';
     if (id === 'bar') this.enterBar();
+    // Wer aus einer Szene hinausgeht, findet beim nächsten Mal wieder den gewöhnlichen Raum vor.
+    else if (this.scenery) {
+      this.scenery = null;
+      this.scene.stage.setCandle(this.match?.format.dim === true, true);
+    }
     if (id === 'training') this.scene.drill.prepare();
     if (id === 'workshop') this.audio.prepareBench();
     this.setMood();
@@ -1113,13 +1136,33 @@ export class GameApp {
 
   // --- Bar -------------------------------------------------------------------
 
+  /** Die Szene der Geschichte, die gerade aufgebaut ist. */
+  private scenery: SceneSet | null = null;
+
+  private stageScene(scene: SceneSet | null): void {
+    this.scenery = scene;
+    if (scene) this.audio.prepareTale();
+    if (scene && scene.site !== 'zelt') this.site = scene.site;
+    if (this.barGovernor) this.travel(this.site);
+  }
+
+  /** Wer in der Szene steht, sonst ist alles wie an einem gewöhnlichen Abend. */
+  private sceneCall(scene: SceneSet): BarCall {
+    const guests = scene.cast.map(({ who }) => ({ id: who, spec: this.look(who) }));
+    const none = { talks: [], remark: () => null, welcome: null, game: null };
+    if (scene.site === 'zelt') return { guests, ...none, honours: null, medals: [], finds: [], decor: [], cup: null, scores: null, scene };
+    return { ...this.barCall(), guests, ...none, finds: [], scene };
+  }
+
   /** Mit `isWelcome` begrüßt das Publikum, wer auf die Bühne kommt. */
   private enterBar(isWelcome = false): void {
     const { career } = this.save;
     // Nach dem Zurücksetzen sind Halle und Palast wieder zu.
-    if (!siteOpen(career, this.site)) this.site = 'kneipe';
-    this.venue = this.site;
-    this.showBoard(this.site === 'spielhalle' ? 'soft' : 'steel');
+    if (!this.scenery && !siteOpen(career, this.site)) this.site = 'kneipe';
+    const where = this.scenery?.site ?? this.site;
+    this.venue = where;
+    this.scene.stage.setCandle(this.scenery?.dark === true, true);
+    this.showBoard(where === 'spielhalle' ? 'soft' : 'steel');
     this.scene.releaseHidden();
     this.applySpace();
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
@@ -1129,7 +1172,7 @@ export class GameApp {
     this.show.keep([]);
     this.scene.bar.ownName = this.save.owner.name;
     this.scene.bar.toys = PLUSH.map(({ id }) => id).filter((id) => this.save.arcade?.plush?.[id]);
-    void this.scene.enterBar(this.site, this.figureOf('owner'), this.barCall()).then(() => {
+    void this.scene.enterBar(where, this.figureOf('owner'), this.scenery ? this.sceneCall(this.scenery) : this.barCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
       this.freshRival = null;
@@ -1286,7 +1329,7 @@ export class GameApp {
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
   private openMatches(): MatchState[] {
     const { career } = this.save;
-    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !isRankedId(matchId) || matchById(career, matchId) !== null));
+    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !(isRankedId(matchId) || isTaleId(matchId)) || matchById(career, matchId) !== null));
   }
 
   /** Nur hier kostet ein offenes Match in Turnier oder Liga den Sieg. Die Oberfläche fragt vorher nach. */
@@ -1416,7 +1459,7 @@ export class GameApp {
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
     // Sonst ließe sich ein fast verlorenes Match durch neues Antreten ungeschehen machen.
-    if (isRankedId(match.id) && this.saved.find(match.id)) return this.resume(match.id);
+    if ((isRankedId(match.id) || isTaleId(match.id)) && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)), match);
   }
@@ -1485,6 +1528,7 @@ export class GameApp {
     this.scene.clearBoard();
     this.scene.smoothBoard();
     this.scene.stage.reset();
+    this.scene.stage.setCandle(false, true);
     this.legOver = false;
     this.toldTent = [];
     this.scene.drill.set(null);
@@ -1497,6 +1541,7 @@ export class GameApp {
     this.scene.releaseHidden(format.mode === 'drill');
     const matchId = career?.id ?? '';
     this.career = career;
+    this.scene.stage.setCandle(format.dim === true, true);
     this.setVenue(career, boardOf(format).id, format);
     if (format.mode === 'drill') this.audio.prepareDrill();
     this.runner = new MatchRunner(
@@ -2238,8 +2283,8 @@ export class GameApp {
     const rival = this.castSeat >= 0 ? state.seats[this.castSeat] : undefined;
     const calm = this.isCalm;
     const { career } = this;
-    const card = rival && career && state.seats.length === 2 ? duelCard(this.save, career) : null;
-    const isSeries = career?.kind === 'feud';
+    const card = rival && career && state.seats.length === 2 ? (career.kind === 'tale' ? taleIntro(career) : duelCard(this.save, career)) : null;
+    const isSeries = career?.kind === 'feud' || career?.kind === 'tale';
     const marches = this.venue === 'palast' && rival !== undefined && !calm && !marched && state.seats.length === 2 && !this.isMachine(rival);
     // Die Karte wartet nicht auf die Figur. Im Palast kommt sie erst nach dem Einmarsch.
     if (!waited && !marches) this.ui.hud.setDuel(card);
@@ -2542,9 +2587,18 @@ export class GameApp {
     return [{ label: stage === old ? careerDe.rematch : albumDe.rival.goOn(stage), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
   }
 
+  /** Nach einem Sieg geht die Geschichte weiter, sonst versucht man es noch einmal. */
+  private taleActions(played: CareerMatch): CardAction[] {
+    const next = nextMatch(this.save.career, played);
+    const book: CardAction = { label: taleDe.toBook, art: goArt('buch'), run: () => this.ui.router.backTo('tale') };
+    if (this.booking?.won !== false || !next) return [{ label: taleDe.goOn, primary: true, art: goArt('buch'), run: () => void goTale(this.port, this.ui.router) }, book];
+    return [{ label: taleDe.retry, primary: true, look: 'again', art: faceOf(next), run: () => this.playCareer(next) }, book];
+  }
+
   private careerActions(played: CareerMatch): CardAction[] {
     if (played.kind === 'card') return this.cardActions(played);
     const { booking } = this;
+    if (played.kind === 'tale') return this.taleActions(played);
     const back: CardAction = { label: careerDe.toCareer, art: goArt('leiter'), run: () => this.ui.router.backTo('career') };
     // Die Herausforderung wartet in der Karriere.
     if (booking?.asks) return [{ ...back, label: feudDe.asks(opponentAt(booking.asks, 0).name), primary: true }];

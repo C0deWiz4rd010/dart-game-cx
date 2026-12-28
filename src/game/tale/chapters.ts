@@ -1,0 +1,79 @@
+import type { SiteId, VenueId } from '../bar/sites';
+import type { FigureId } from '../characters/figures';
+import type { MatchFormat } from '../flow/modeEngine';
+import type { RoundId } from '../flow/pressure';
+import type { TierId } from '../career/ladder';
+
+// Der Ablauf der Geschichte: Kapitel aus Szenen, Sondermatches und kleinen Aufgaben. Was gesagt wird, steht in `ui/texts/tale/`.
+
+/** Was an einem Match der Geschichte anders ist als sonst. */
+export interface TaleRules extends Pick<MatchFormat, 'start' | 'out' | 'legsToWin' | 'only' | 'rests' | 'borrowed' | 'dim'> {}
+
+export interface MatchStep {
+  kind: 'match';
+  id: string;
+  site: VenueId;
+  rival: FigureId;
+  /** Stärker oder schwächer als in der Kneipe. */
+  offset?: number;
+  rules: TaleRules;
+  /** Zusätzlicher Druck. */
+  round?: RoundId;
+}
+export interface SceneStep {
+  kind: 'scene';
+  id: string;
+  /** Wer im Raum danach winkt, wenn man von selbst vorbeikommt. */
+  caller: FigureId;
+  at: SiteId;
+}
+/** Münzen ins Spendenglas. */
+export interface JarStep {
+  kind: 'jar';
+  id: string;
+  coins: number;
+}
+export type Step = SceneStep | MatchStep | JarStep;
+
+/** Ein Schritt kann von früheren Entscheidungen abhängen. */
+type Turn = Step | ((flags: ReadonlySet<string>) => Step);
+
+export interface Chapter {
+  id: ChapterId;
+  /** So weit muss die Karriere sein. */
+  needs: TierId | null;
+  /** So viel kommt am Ende in die Rettungskasse. */
+  jar: number;
+  /** Lohn für dich. */
+  coins: number;
+  steps: readonly Turn[];
+}
+export type ChapterId = 'runde' | 'wasser' | 'zelt' | 'heim' | 'palast' | 'krone';
+
+const scene = (id: string, caller: FigureId = 'kalle', at: SiteId = 'kneipe'): SceneStep => ({ kind: 'scene', id, caller, at });
+/** Wie in der Kneipe: Jedes Feld darf beenden. */
+const OPEN: TaleRules = { start: 301, out: 'single', legsToWin: 1 };
+
+/** So viel verlangt der neue Eigentümer. */
+export const RANSOM = 10000;
+
+export const CHAPTERS: readonly Chapter[] = [
+  {
+    id: 'runde',
+    needs: null,
+    jar: 640,
+    coins: 60,
+    steps: [
+      scene('brief'),
+      // Wer den Pfeil vertritt, wirft mit den Pfeilen vom Pfeil.
+      { kind: 'match', id: 'auswahl', site: 'kneipe', rival: 'heinz', rules: { ...OPEN, borrowed: 'brummbaer' } },
+      scene('glas'),
+      { kind: 'jar', id: 'spende', coins: 50 },
+      scene('dunkel', 'mia'),
+      { kind: 'match', id: 'kerzen', site: 'kneipe', rival: 'mia', rules: { ...OPEN, dim: true } },
+      scene('aufbruch')
+    ]
+  }
+];
+
+export const chapterOf = (id: string): Chapter | undefined => CHAPTERS.find((chapter) => chapter.id === id);

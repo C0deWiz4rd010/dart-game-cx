@@ -17,6 +17,7 @@ import type { SiteId } from '../game/bar/sites';
 import type { Sign } from '../game/bar/signs';
 import type { FigureId } from '../game/characters/figures';
 import type { CharacterView } from '../game/characters/types';
+import type { Say, SceneSet, Who } from '../game/tale/script';
 import type { MatchRequest } from './screens/setup';
 
 /** Was die Bildschirme vom Spiel wissen und verlangen dürfen. */
@@ -99,6 +100,14 @@ export interface BarPort {
   hurry(): void;
   /** Bricht ihn ab, der Gast geht zurück. */
   stay(): void;
+  /** Stellt eine Szene der Geschichte auf, sobald der Raum das nächste Mal aufgeht. Ist er offen, wechselt er gleich. `null` räumt sie wieder ab. */
+  stage(scene: SceneSet | null): void;
+  /** Die Szene, die gerade steht. */
+  readonly scene: SceneSet | null;
+  /** Der nächste Satz: Kamera, Gesten und Mienen dazu. */
+  cue(say: Say, readMs: number): void;
+  /** Wo dessen Kopf im Bild ist. */
+  headAt(who: Who): Pixel | null;
   /** Wo man gerade herumgeht. */
   readonly site: SiteId;
   /** Orte dort, in der Reihenfolge der Liste. */

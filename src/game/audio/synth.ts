@@ -62,7 +62,9 @@ export type SoundId =
   | 'sink'
   | 'jackpot'
   | 'clack'
-  | 'rail';
+  | 'rail'
+  // Geschichte
+  | 'fuse';
 
 /** Ein Klang in Arbeit. Jeder Auftrag rechnet eine Schicht, so lässt sich die Arbeit auf viele Bilder verteilen. */
 export interface Track {
@@ -418,6 +420,15 @@ const step = (rng: Rng, sr: number): Track => {
   addNoise(track, 0.05, 0.05, { attack: 0.012, tau: 0.03, length: 0.1, hz: 2300 * tune, q: 0.7 });
   if (rng.next() < 0.34) addNoise(track, 0.06, 0.22, { attack: 0.02, tau: 0.05, length: 0.13, hz: between(rng, 520, 760), q: 9, shape: grains(rng, 0.13, 14, 0.003) });
   return finish(track, 0.7, { fadeOut: 0.03, loud: 0.07 });
+};
+
+/** Die Sicherung fliegt: ein harter Schalter, danach läuft das Brummen des Kühlschranks aus. */
+const fuse = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.9);
+  addNoise(track, 0, 1.8, { attack: 0.0005, tau: 0.008, length: 0.05, hz: 1900, q: 0.7 });
+  for (const [hz, amp, tau] of [[180, 1, 0.05], [410, 0.6, 0.035], [960, 0.35, 0.02]] as const) addTone(track, 0, [hz, amp, tau], { attack: 0.0008, drop: 0.2 });
+  for (const [hz, amp] of [[100, 0.32], [200, 0.16], [300, 0.07]] as const) addTone(track, 0.01, [hz, amp, 0.2], { attack: 0.004 });
+  return finish(track, 0.55, { fadeOut: 0.1 });
 };
 
 const wall = (rng: Rng, sr: number): Track => {
@@ -1110,6 +1121,8 @@ export interface SoundSpec {
   harbour?: true;
   /** Nur im Festzelt. */
   tent?: true;
+  /** Nur in den Szenen der Geschichte. */
+  tale?: true;
   /** Erst wenn man vor Flipper, Greifer oder Lufthockey steht. */
   table?: true;
   create: (rng: Rng, sr: number) => Track;
@@ -1174,7 +1187,8 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   sink: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: sink },
   jackpot: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: jackpot },
   clack: { rate: SOFT_RATE, variants: 4, room: true, table: true, create: clack },
-  rail: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: rail }
+  rail: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: rail },
+  fuse: { rate: SOFT_RATE, variants: 1, room: true, tale: true, create: fuse }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

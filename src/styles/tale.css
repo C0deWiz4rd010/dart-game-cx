@@ -1,0 +1,242 @@
+/* Die Geschichte: Szenen im Raum, Sprechblasen und das Kneipenbuch */
+/* Der Knopf behält seinen Platz, dort steht jetzt „Überspringen“. */
+.screen--bar.is-tale .bar__where { visibility: hidden; }
+.screen--bar.is-tale :is(.bar__use, .bar__hint, .bar__signs, .joystick) { display: none; }
+
+.tale {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Schmale Balken wie im Kino, unten kaum zu sehen, dort liegt die Blase. */
+.tale__bars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(8, 5, 3, 0.72), transparent 5.4rem),
+    linear-gradient(0deg, rgba(8, 5, 3, 0.8), transparent 13rem);
+}
+
+.tale__foot {
+  position: absolute;
+  left: calc(var(--safe-l, 0px) + 0.8rem);
+  right: calc(var(--safe-r, 0px) + 0.8rem);
+  bottom: calc(var(--safe-b, 0px) + 0.9rem);
+  display: grid;
+  justify-items: center;
+}
+.tale__foot[hidden],
+.tale__foot > [hidden] { display: none; }
+
+.tale__box {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  min-height: 6.1rem;
+  padding: 1.15rem 1.1rem 1.1rem;
+  border-radius: 20px;
+  background: linear-gradient(#fffaf0, #f1e6d0);
+  color: #241a10;
+  box-shadow: 0 0 0 3px #3a2413, 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+.tale__box.is-new { animation: tale-pop 0.24s cubic-bezier(0.2, 1.5, 0.5, 1); }
+@keyframes tale-pop { from { transform: translateY(10px) scale(0.96); opacity: 0.2; } }
+
+.tale__box[data-who='self'] { background: linear-gradient(#eefaf0, #cfe9d4); }
+
+.tale__box[data-who='story'] {
+  background: rgba(16, 11, 8, 0.82);
+  color: #f6ead2;
+  box-shadow: 0 0 0 1px rgba(240, 187, 85, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.tale__box[data-who='story'] .tale__name { display: none; }
+.tale__box[data-who='story'] .tale__text { font-style: italic; text-align: center; }
+
+.tale__name {
+  position: absolute;
+  top: -0.95rem;
+  left: 1rem;
+  padding: 0.18rem 0.8rem 0.24rem;
+  border-radius: 9px;
+  background: linear-gradient(#c5362c, #8f1f1a);
+  color: #fff4dc;
+  box-shadow: 0 0 0 2px #3a2413, 0 3px 6px rgba(0, 0, 0, 0.4);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+.tale__box[data-who='self'] .tale__name { left: auto; right: 1rem; background: linear-gradient(#23844f, #125232); }
+
+.tale__text { margin: 0; font-size: 1.12rem; line-height: 1.38; text-wrap: pretty; }
+.tale__rest { visibility: hidden; }
+
+/* Die Spitze zeigt zum Kopf. Ihre Farbe gehört zur Blase, der Rand zu deren Rahmen. */
+.tale__tail {
+  position: absolute;
+  top: -15px;
+  width: 26px;
+  height: 17px;
+  margin-left: -13px;
+  background: #3a2413;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.tale__tail::after {
+  content: '';
+  position: absolute;
+  inset: 5px 4px 0;
+  background: #fffaf0;
+  clip-path: inherit;
+}
+.tale__box[data-who='self'] .tale__tail::after { background: #eefaf0; }
+.tale__tail[hidden] { display: none; }
+
+.tale__more {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.55rem;
+  width: 0.85rem;
+  height: 0.6rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0;
+}
+.tale__box.is-full .tale__more { opacity: 0.65; animation: tale-nod 1s ease-in-out infinite; }
+@keyframes tale-nod { 50% { transform: translateY(4px); } }
+
+.tale__skip {
+  position: absolute;
+  top: calc(var(--safe-t, 0px) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(16, 11, 8, 0.72);
+  color: #f6ead2;
+  box-shadow: inset 0 0 0 1px rgba(246, 234, 210, 0.35);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.tale__skip[hidden] { display: none; }
+
+/* Antworten: Zettel, wie man sie über den Tresen schiebt */
+.tale__answers { display: grid; gap: 0.6rem; width: min(100%, 560px); }
+.tale__answer {
+  min-height: 3.1rem;
+  padding: 0.6rem 1rem 0.65rem;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(#eefaf0, #cfe9d4);
+  color: #17301f;
+  box-shadow: 0 0 0 3px #1c4a30, 0 6px 14px rgba(0, 0, 0, 0.5);
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 600;
+  text-align: left;
+  text-wrap: balance;
+  animation: tale-pop 0.28s backwards cubic-bezier(0.2, 1.4, 0.5, 1);
+}
+.tale__answer:nth-child(2) { animation-delay: 0.06s; }
+.tale__answer:nth-child(3) { animation-delay: 0.12s; }
+.tale__answer:active { transform: translateY(2px); }
+@media (hover: hover) { .tale__answer:hover { background: linear-gradient(#fff, #dff3e3); } }
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .tale__skip { left: calc(var(--safe-l, 0px) + 4.2rem); transform: none; padding: 0 0.9rem; font-size: 0.9rem; }
+}
+
+/* Nach der Szene */
+.tale__card {
+  position: static;
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.8rem;
+  width: min(100%, 480px);
+  max-height: calc(100dvh - 6rem);
+  margin: 0;
+  overflow-y: auto;
+  cursor: default;
+  animation: tale-pop 0.3s cubic-bezier(0.2, 1.3, 0.5, 1);
+}
+
+.tale__next { display: grid; gap: 0.7rem; min-width: 0; }
+.tale__goal { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.8rem; align-items: center; text-align: left; }
+.tale__goal > img { width: 4.2rem; height: 4.2rem; object-fit: contain; }
+.tale__goal .face { width: 4.2rem; height: 4.2rem; }
+.tale__goal small { display: block; color: var(--brass); font-size: 0.92rem; }
+.tale__goal strong { display: block; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.15; text-wrap: balance; }
+.tale__goal p,
+.tale__next > p { margin: 0.2rem 0 0; color: var(--muted); text-align: left; text-wrap: pretty; }
+.tale__do { display: grid; gap: 0.5rem; }
+
+.tale__rules { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; text-align: left; }
+.tale__rules li { padding-left: 1.2rem; background: radial-gradient(circle, var(--brass) 0 38%, transparent 42%) 0 0.42em / 0.62rem 0.62rem no-repeat; line-height: 1.35; }
+
+.tale__done { display: grid; gap: 0.3rem; justify-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed rgba(240, 187, 85, 0.45); }
+.tale__done strong { color: var(--brass); font-family: var(--font-display); font-size: 1.5rem; }
+.tale__done span { display: flex; gap: 0.4rem; align-items: center; }
+.tale__done img { width: 1.7rem; height: 1.7rem; object-fit: contain; }
+
+/* Kneipenbuch */
+.screen--tale .screen__body { display: grid; align-content: start; gap: 0.9rem; }
+.screen--tale .tale__next {
+  padding: 0.9rem;
+  border-radius: 16px;
+  background: linear-gradient(rgba(74, 45, 24, 0.92), rgba(44, 25, 13, 0.94));
+  box-shadow: inset 0 0 0 1px rgba(240, 187, 85, 0.5), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.screen--tale .tale__goal p,
+.screen--tale .tale__next > p { color: #ecdcbd; }
+
+.jar { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.jar > img { width: 4.6rem; height: 4.6rem; object-fit: contain; }
+.jar strong { display: block; font-family: var(--font-display); font-size: 1.3rem; }
+.jar span { font-variant-numeric: tabular-nums; }
+.jar__bar { display: block; height: 0.8rem; margin-top: 0.4rem; border-radius: 999px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(240, 187, 85, 0.4); overflow: hidden; }
+.jar__bar b { display: block; min-width: 0.8rem; height: 100%; border-radius: inherit; background: linear-gradient(#ffe08a, #e09a22); }
+
+.tale__corner { display: flex; gap: 0.7rem; align-items: center; margin: 0; }
+.tale__corner .face { width: 2.6rem; height: 2.6rem; }
+
+.tale__book { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.tale__page { padding: 0.75rem 0.95rem 0.8rem; border-radius: 6px 14px 14px 6px; border-left: 7px solid #8a2f22; background: linear-gradient(#f7ecd4, #ead9b6); color: #2a1d10; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); }
+.tale__page small { color: #7c4a22; }
+.tale__page strong { display: block; font-family: var(--font-display); font-size: 1.25rem; }
+.tale__page p { margin: 0.1rem 0 0; line-height: 1.35; }
+.tale__page.is-now { border-left-color: #e09a22; }
+.tale__page.is-done { border-left-color: #1f7a4a; }
+.tale__page.is-ahead { opacity: 0.72; }
+.tale__page summary { min-height: 44px; display: flex; align-items: center; color: #7a2a1c; font-weight: 600; cursor: pointer; }
+.tale__replay { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+/* Startseite */
+.tile.tile--tale { position: relative; min-height: 66px; padding-right: 5rem; }
+.tile--tale img { position: absolute; right: 0.9rem; top: 50%; width: 3.3rem; height: 3.3rem; object-fit: contain; transform: translateY(-50%); }
+.call--tale { padding: 0; background: none; }
+.call--tale img { width: 1.35rem; height: 1.35rem; display: block; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .tale__foot { bottom: calc(var(--safe-b, 0px) + 0.6rem); }
+  .tale__box { min-height: 4.6rem; padding: 1rem 1rem 0.8rem; }
+  .tale__text { font-size: 1.05rem; line-height: 1.3; }
+  .tale__answers { gap: 0.45rem; }
+  .tale__answer { min-height: 2.75rem; padding: 0.4rem 0.9rem 0.45rem; font-size: 1rem; }
+  .tale__card { max-height: calc(100dvh - 4.4rem); width: min(100%, 560px); }
+  .tale__do { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
+
+@media (min-width: 1100px) and (min-height: 561px) {
+  .tale__foot { bottom: 2.2rem; }
+  .tale__box { width: 760px; padding: 1.4rem 1.6rem 1.3rem; }
+  .tale__text { font-size: 1.3rem; }
+  .tale__name { font-size: 1.2rem; top: -1.1rem; }
+}
+
+[data-motion='reduced'] :is(.tale__box, .tale__answer, .tale__card, .tale__more) { animation: none !important; }

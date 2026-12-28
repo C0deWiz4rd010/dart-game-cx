@@ -21,11 +21,15 @@ export interface FinishMarks {
 const MOST_OTHERS = 3;
 const ON_THE_LINE = ['aiming', 'flight', 'landed'];
 
+/** Zählen nur Doppel, gibt es höchstens ein Feld, das jetzt beendet. */
+const onlyDouble = (rest: number): FinishMarks | null => (rest === 50 || (rest <= 40 && rest % 2 === 0) ? { now: rest === 50 ? 'D25' : `D${rest / 2}`, later: [], also: [] } : null);
+
 /** Felder für den Menschen, der gerade wirft. `null`, solange nichts auszumachen ist. */
 export const finishMarks = (state: MatchState, light: FinishLight): FinishMarks | null => {
   const { mode } = state.format;
   if (light === 'off' || (mode !== 'x01' && mode !== 'finish') || state.playoff) return null;
   if (state.seats[state.seat].kind !== 'human' || !ON_THE_LINE.includes(state.phase) || state.outcome?.visitOver) return null;
+  if (mode === 'x01' && (state.mode as X01State).only) return onlyDouble((state.mode as X01State).visit.rest);
   if (mode === 'x01' && isShut(state.mode as X01State, state.seat)) return null;
   const now = planField(state);
   const aim = restOf(state, state.seat);

@@ -85,7 +85,9 @@ export const rematchConfig = (state: MatchState, seed: number): MatchConfig => {
 };
 
 /** Schlüssel für den Bestwert, z. B. `x01:501:double` oder `clock`. `null` in Modi, in denen wenige Darts nichts bedeuten. */
-export const bestKey = ({ mode, start, out, in: opening, board }: MatchFormat): string | null => {
+export const bestKey = ({ mode, start, out, in: opening, board, only, rests }: MatchFormat): string | null => {
+  // Mit Sonderregeln aus der Geschichte ist es nicht mehr dasselbe Spiel.
+  if (only || rests) return null;
   // Auf der Lochscheibe sind die Felder größer, deshalb zählt sie für sich.
   const end = `${opening ? ':in' : ''}${board === 'soft' ? ':soft' : ''}`;
   if (mode === 'clock' || mode === 'ladder') return mode + end;

@@ -12,7 +12,7 @@ import type { Handedness, QualitySetting } from '../save/schema';
 import type { DartSet } from '../darts/catalogue';
 import type { Settled } from '../throw/settleLanding';
 import { CharacterLibrary } from '../characters/CharacterLibrary';
-import type { SiteId, VenueId } from '../bar/sites';
+import type { VenueId } from '../bar/sites';
 import type { FirstPersonArm } from '../characters/FirstPersonArm';
 import type { ArmGesture } from '../characters/armPose';
 import type { CharacterView, FigureSpec } from '../characters/types';
@@ -342,7 +342,7 @@ export class BoardScene {
   }
 
   /** Räumt die Bühne an der Wurflinie frei und öffnet die Bar. Fertig, sobald der Raum steht. */
-  async enterBar(site: SiteId, spec: FigureSpec, call: BarCall): Promise<void> {
+  async enterBar(site: VenueId, spec: FigureSpec, call: BarCall): Promise<void> {
     if (this.bar.isOpen) return;
     this.held = null;
     this.rack.clear();
@@ -355,10 +355,13 @@ export class BoardScene {
     this.clearPortrait();
     this.keyLight.intensity = KEY_POWER * BAR_KEY;
     this.showOche(false);
-    const ready = this.setRoom(`${site}-bar`);
-    void this.bar.enter(site, spec, resolveQuality(this.options.quality), call, ready);
+    // Im Festzelt gibt es nur den Raum, in dem auch geworfen wird.
+    const ready = this.setRoom(site === 'zelt' ? site : `${site}-bar`);
+    const entered = this.bar.enter(site, spec, resolveQuality(this.options.quality), call, ready);
     this.programs.prepareBar([...this.bar.group.children, this.board.group], this.camera);
     await ready;
+    // Eine Szene beginnt erst, wenn alle da sind.
+    if (call.scene) await entered;
   }
 
   leaveBar(): void {
@@ -421,6 +424,8 @@ export class BoardScene {
     this.room?.sea?.update(dtMs, this.swell || this.heaveMs > 0, reducedMotion);
     this.heaveMs = Math.max(this.heaveMs - dtMs, 0);
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
+    this.keyLight.intensity = KEY_POWER * (this.bar.isOpen ? BAR_KEY : 1) * this.stage.lamps;
+    this.bar.lamps = this.stage.lamps;
     const walls = this.stage.walls(siteOf(this.shownRoom ?? 'kneipe'));
     const isNight = this.boardId === 'soft' && this.skin === 'nacht' && !this.bar.isOpen;
     this.room?.paint(isNight ? [walls[0] * BLACKLIGHT[0], walls[1] * BLACKLIGHT[1], walls[2] * BLACKLIGHT[2]] : walls);

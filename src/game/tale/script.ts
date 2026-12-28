@@ -1,0 +1,76 @@
+import type { SoundId } from '../audio/synth';
+import type { PoseId } from '../bar/guests';
+import type { VenueId } from '../bar/sites';
+import type { FigureId } from '../characters/figures';
+import type { ClipId, Expression } from '../characters/types';
+import type { Vec3 } from '../throw/flightPath';
+
+// Das Drehbuch: Wer steht wo, wer sagt was, was zeigt die Kamera. Die Texte liegen in `ui/texts/tale/`.
+
+export type Who = FigureId | 'self';
+
+/** Platz einer Figur in einer Szene. */
+export interface Mark {
+  who: FigureId;
+  x: number;
+  z: number;
+  /** Blickrichtung des Körpers. 0 schaut von der Scheibe weg. Ohne Angabe wendet sie sich dem Spieler zu. */
+  heading?: number;
+  /** Ohne Angabe steht sie einfach da. */
+  pose?: PoseId;
+  seat?: number;
+  up?: number;
+}
+
+/** `wide` zeigt alle, `two` Sprecher und Gegenüber von der Seite, `close` nur das Gesicht. */
+export type ShotId = 'wide' | 'two' | 'close';
+
+export interface Say {
+  /** `null` erzählt, ohne dass jemand spricht. */
+  who: Who | null;
+  text: string;
+  face?: Expression;
+  clip?: ClipId;
+  /** Ohne Angabe wechselt die Kamera von selbst zwischen nah und zu zweit. */
+  shot?: ShotId;
+  /** Wen er dabei ansieht, sonst den Spieler oder wer zuletzt sprach. */
+  to?: Who;
+  /** Wie die anderen dabei schauen. */
+  react?: Partial<Record<Who, Expression>>;
+  sound?: SoundId;
+  /** Ab hier ist es dunkel oder wieder hell. */
+  dark?: boolean;
+}
+
+export interface Answer {
+  text: string;
+  /** Merkt sich die Wahl, siehe `TaleState.flags`. */
+  flag?: string;
+  /** Wer ab jetzt in deiner Ecke steht. */
+  corner?: FigureId;
+  /** Was darauf folgt, bevor es gemeinsam weitergeht. */
+  then?: readonly Say[];
+}
+
+export interface Ask {
+  ask: readonly Answer[];
+}
+
+export type Beat = Say | Ask;
+export const isAsk = (beat: Beat): beat is Ask => 'ask' in beat;
+
+/** Was die Bühne von einer Szene wissen muss. */
+export interface SceneSet {
+  site: VenueId;
+  self: { x: number; z: number; heading: number };
+  cast: readonly Mark[];
+  /** Blick über alle zu Beginn und am Ende. */
+  wide: { eye: Vec3; target: Vec3 };
+  /** Beginnt im Dunkeln. */
+  dark?: boolean;
+}
+
+export interface Scene extends SceneSet {
+  /** Mit den bisherigen Entscheidungen. */
+  beats(flags: ReadonlySet<string>): readonly Beat[];
+}

@@ -11,6 +11,7 @@ import { countsPoints, dartText, dartsLeft, modeInfo, modeRound, restOf, sideNot
 import { DARTS_PER_VISIT, type OutRule, type ScoredDart } from '../../game/rules/x01';
 import type { FlowEffect, MatchState, Playoff, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
+import { taleDe } from '../texts/tale.de';
 import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
@@ -257,7 +258,7 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
       if (dart.bounced) return { kind: 'bounceOut', text: de.msg.bounce, sub: note };
       if (dart.fieldId === 'MISS') return { kind: 'dart', text: effect.settled.settled.kind === 'off' ? de.msg.off : de.msg.miss, sub: note };
       const own = dartText(state, effect.seat, dart, verdict.kind === 'hit', before);
-      if (own !== null) return { kind: 'dart', text: own, sub: mode === 'x01' && verdict.kind === 'miss' ? de.msg.shutText : note };
+      if (own !== null) return { kind: 'dart', text: own, sub: mode === 'x01' && verdict.kind === 'miss' ? (state.format.only ? taleDe.rules.only : de.msg.shutText) : note };
       return { kind: 'dart', text: de.msg.points(fieldName(fieldById(dart.fieldId)), dart.points), sub: note };
     }
     case 'visitClosed':

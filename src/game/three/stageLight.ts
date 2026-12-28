@@ -24,6 +24,10 @@ const PULSE: Record<VenueId, readonly [Rgb, Rgb]> = {
   zelt: [[0.62, 0.42, 0.12], [0.5, 0.16, 0.12]]
 };
 
+/** Kerzenschein: kaum Blau, nur ein Drittel so hell. */
+const CANDLE: Rgb = [0.46, 0.27, 0.13];
+const wobble = (t: number): number => 0.5 * Math.sin(t * 5.1) + 0.3 * Math.sin(t * 8.3 + 1) + 0.2 * Math.sin(t * 13.7 + 2);
+
 const ease = (k: number): number => k * k * (3 - 2 * k);
 
 export class StageLight {
@@ -31,6 +35,10 @@ export class StageLight {
   tension = 0;
   /** Druck auf den, der wirft. Macht den Raum ebenfalls dunkler, aber nie so sehr wie die Entscheidung. */
   strain = 0;
+  /** Stromausfall: Nur Kerzen brennen. */
+  candle = false;
+  private candleLevel = 0;
+  private flicker = 0;
   private level = 0;
   private warmMs = 0;
   private beat = 0;
@@ -56,10 +64,24 @@ export class StageLight {
     this.tension = this.strain = this.level = this.warmMs = this.pulse = 0;
   }
 
+  /** Wie hell die Lampen auf Scheibe und Figuren noch sind, 1 ist wie immer. */
+  get lamps(): number {
+    return 1 - this.candleLevel * (0.42 - 0.05 * wobble(this.flicker));
+  }
+
+  /** Strom weg oder wieder da. Mit `now` ohne Übergang. */
+  setCandle(on: boolean, now = false): void {
+    this.candle = on;
+    if (now) this.candleLevel = on ? 1 : 0;
+  }
+
   /** `steady`, solange jemand zielt: Dann klingt nur der Jubel aus, sonst ändert sich nichts. */
   update(dtMs: number, cheer: number, steady: boolean): void {
     this.pulse = steady ? Math.max(this.pulse - dtMs / FADE_MS, 0) : cheer;
     this.beat = this.pulse > 0 ? this.beat + dtMs / 1000 : 0;
+    // Kerzen flackern weiter, aber langsam und nur ein wenig. Beim Zielen stehen sie still.
+    if (!steady) this.flicker += dtMs / 1000;
+    this.candleLevel += ((this.candle ? 1 : 0) - this.candleLevel) * (1 - Math.exp(-dtMs / 130));
     if (steady) return;
     // Nach dem Treffer kommt das Licht schneller zurück, als es gegangen ist.
     const goal = this.gloom;
@@ -74,6 +96,7 @@ export class StageLight {
     const warm = Math.sin(Math.PI * Math.sqrt(this.warmMs / WARM_MS)) ** 2;
     const wave = this.pulse * (0.5 - 0.5 * Math.cos(this.beat * PULSE_HZ * 2 * Math.PI));
     const tint = PULSE[site][Math.floor(this.beat * PULSE_HZ) % 2];
-    return [0, 1, 2].map((i) => (1 + (DIM[i] - 1) * dark) * (1 + WARM[i] * warm + tint[i] * wave)) as Rgb;
+    const candle = CANDLE.map((share) => 1 + (share * (1 + 0.12 * wobble(this.flicker)) - 1) * this.candleLevel);
+    return [0, 1, 2].map((i) => candle[i] * (1 + (DIM[i] - 1) * dark) * (1 + WARM[i] * warm + tint[i] * wave)) as Rgb;
   }
 }

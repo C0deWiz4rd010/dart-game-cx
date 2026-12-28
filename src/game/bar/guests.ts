@@ -11,14 +11,16 @@ export interface Pose {
   glass: 'R' | 'L' | null;
 }
 
-export type PoseId = 'bar' | 'sit' | 'hold' | 'lean' | 'zock';
+export type PoseId = 'bar' | 'sit' | 'hold' | 'lean' | 'zock' | 'stand';
 
 export const POSES: Record<PoseId, Pose> = {
   bar: { rest: 'polish', now: null, greet: null, glass: 'L' },
   sit: { rest: 'sit', now: 'sitSip', greet: 'sitWave', glass: 'R' },
   hold: { rest: 'hold', now: 'sip', greet: 'wave', glass: 'R' },
   lean: { rest: 'lean', now: null, greet: 'leanNod', glass: null },
-  zock: { rest: 'zock', now: null, greet: 'wave', glass: null }
+  zock: { rest: 'zock', now: null, greet: 'wave', glass: null },
+  // In den Szenen der Geschichte: die Hände frei, um etwas zu zeigen.
+  stand: { rest: 'idle', now: null, greet: 'wave', glass: null }
 };
 
 /** Platz eines Gasts und wo man sich hinstellt, um mit ihm zu reden. */

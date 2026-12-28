@@ -43,6 +43,9 @@ import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { errandOffer, noteBoard } from './errandCard';
+import { callAt } from './callMarks';
+import { goTale } from '../tale/go';
+import { taleDe } from '../texts/tale.de';
 import { latestGhost } from './ghostList';
 import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
@@ -143,13 +146,16 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
   const { name, strength } = rivalById(id);
   // In der Karriere wird er mit jeder Niederlage stärker, im Freundschaftsspiel gilt die eigene Einstellung.
   const level = t.level(strength + choice.strength);
-  const fights = [
+  const fights: BarAction[] = [
     ...(ask === id ? [{ label: feudDe.asks(name), text: feudDe.title, kind: 'match' as const, picture: 'duell' as const, run: () => router.go('career') }] : []),
     ...(duel && series && duel.opponent.id === id ? [{ label: feudDe.next(eveningOf(series), name), text: feudDe.about(series.stake), kind: 'match' as const, picture: 'duell' as const, run: () => app.playCareer(duel.id) }] : []),
     ...(league?.opponent.id === id ? [seasonAction(app, league)] : []), ...(career
     ? [{ label: t.career, text: t.level(career.opponent.strength), kind: 'match' as const, picture: 'pokal' as const, run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, kind: 'friendly' as const, picture: 'scheibe' as const, run: friendly }]
     : [{ label: t.friendly, text: level, kind: 'friendly' as const, picture: 'scheibe' as const, run: friendly }])
   ];
+  const story = callAt(app, id)?.tale;
+  // Die Geschichte steht immer zuoberst.
+  if (story) fights.unshift({ label: taleDe.goals[story] ?? taleDe.title, text: taleDe.kind, kind: 'match', picture: 'buch', run: () => void goTale(app, router) });
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
   const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: (ask === id ? feudDe.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };

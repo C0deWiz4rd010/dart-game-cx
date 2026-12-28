@@ -23,6 +23,9 @@ import { planCard } from './planCard';
 import { planDe } from '../texts/plan.de';
 import { backOnce, type FramedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
+import { hangCurtain, nowShowing } from '../tale/go';
+import { createPlayer, type ScenePlayer } from '../tale/player';
+import { prefersReducedMotion } from '../a11y/motion';
 import type { SetupChoice } from './setup';
 
 /** Mit `?bar` geht es ohne Startseite hinein. */
@@ -246,6 +249,15 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       arrive();
     }, FADE_MS);
   };
+  /** Spielt eine Szene der Geschichte, gehört der Raum ihr. */
+  let player: ScenePlayer | null = null;
+  const arriveScene = (): void => {
+    player?.close();
+    const showing = app.bar.scene && nowShowing();
+    player = showing ? createPlayer(app, router, showing, prefersReducedMotion(app.save.settings.reducedMotion)) : null;
+    el.classList.toggle('is-tale', player !== null);
+    if (player) top.before(player.el);
+  };
   /** Schilder und Überschrift gehören zum Ort. In der Halle heißen dieselben Figuren anders. */
   const arrive = (): void => {
     title.textContent = barDe.sites[app.bar.site];
@@ -256,6 +268,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     near = null;
     mat = false;
     use.hidden = true;
+    arriveScene();
     listen();
   };
   /** Nach dem Kauf steht man vor dem neuen Stück. */
@@ -286,7 +299,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {
-    const key = nameOf(app, id) + JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league));
+    const key = nameOf(app, id) + JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league) + (calls.get(id)?.tale ?? ''));
     const old = boards.get(id);
     if (old?.key === key) return old;
     // Mit den Zeichen ändert sich auch die Größe.
@@ -402,6 +415,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   });
 
   const onKey = (event: KeyboardEvent): void => {
+    if (player) return void (ready && player.key(event));
     // Am Automaten gehören alle Tasten dem Spiel.
     if (quit) return;
     // Wer Enter hält, soll eine Karte öffnen und nicht gleich ihren Knopf drücken.
@@ -440,6 +454,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   app.bar.onReady = () => {
     ready = true;
     fade.classList.remove('is-on');
+    if (player) return player.start();
     // Die Bedienung einmal zu erklären genügt.
     if (hinted) return;
     hinted = true;
@@ -460,6 +475,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     });
   };
   app.bar.onSigns = (list, now) => {
+    if (player) return;
     if (now !== near || app.bar.mat !== mat) {
       near = now;
       mat = app.bar.mat;
@@ -491,6 +507,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     // Karten entstehen beim Öffnen, hier gibt es nichts zu erneuern.
     refresh: () => undefined,
     enter: () => {
+      hangCurtain(leaveFor);
       arrive();
       sizes.observe(stage);
       sizes.observe(panel);
@@ -501,6 +518,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       window.addEventListener('blur', letGo);
     },
     leave: () => {
+      hangCurtain(null);
+      player?.close();
+      player = null;
       letGo();
       ready = false;
       walking = false;

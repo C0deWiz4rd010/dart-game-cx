@@ -77,7 +77,7 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22, 46, 68);
 
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
-const reach = (from: Vec3, dir: Vec3, { box: room, solids }: ViewSpace): number => {
+export const reach = (from: Vec3, dir: Vec3, { box: room, solids }: ViewSpace): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
   const solid = solids.map((box) => {
     let [enter, leave] = [-Infinity, Infinity];

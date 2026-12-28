@@ -35,6 +35,8 @@ import { showStats } from './stats';
 import { tip } from './tip';
 import { newGoods } from '../../game/career/shop';
 import { shopDe } from '../texts/shop.de';
+import { taleNow } from '../../game/tale/tale';
+import { taleDe } from '../texts/tale.de';
 import { tipsDe } from '../texts/tips.de';
 import { allFields, ranksOf } from '../../game/career/fieldStats';
 
@@ -125,6 +127,14 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
     ];
   };
 
+  /** Wo die Geschichte gerade steht. */
+  const storyTile = (): HTMLElement => {
+    const { career } = app.save;
+    const now = taleNow(career);
+    const [name] = now ? taleDe.chapters[now.chapter.id] : [taleDe.end];
+    return tile(taleDe.title, now ? `${name}: ${now.needs ? taleDe.needs[now.needs] : (taleDe.goals[now.step.id] ?? name)}` : name, go('tale'), { class: `tile tile--tale${now && !now.needs ? ' is-open' : ''}` }, picture('buch'));
+  };
+
   return createFrame(
     router,
     'home',
@@ -134,7 +144,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
       const { career } = app.save;
       const waiting = (state: MatchState, first: boolean): HTMLElement => {
         const match = matchOf(app.save, state.matchId);
-        const against = match && { cup: careerDe.cup.against, season: seasonDe.against, feud: feudDe.against, ladder: careerDe.against, card: albumDe.rival.against }[match.kind](match.opponent.name);
+        const against = match && { cup: careerDe.cup.against, season: seasonDe.against, feud: feudDe.against, ladder: careerDe.against, card: albumDe.rival.against, tale: careerDe.against }[match.kind](match.opponent.name);
         return h(
           'div',
           { class: 'split' },
@@ -168,6 +178,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           next && tile(t.goOn(next.opponent.name), t.goOnText(next.kind === 'cup' ? careerDe.cups[kindOf(career.cup)].rounds[career.cup?.round ?? 0] : next.kind === 'season' ? `${seasonDe.title}, ${seasonDe.day(career.season?.results.length ?? 0)}` : next.kind === 'feud' ? evening() : careerDe.title, prizeOf(next)), () => app.playCareer(next.id), { class: `${main(true)} tile--next` }),
           h('div', { class: `split split--play${next ? ' split--second' : ''}` }, play, h('button', { type: 'button', class: 'rules', 'aria-label': t.change, title: t.change, onclick: go('opponents') }, icon('sliders'))),
           tile(barDe.enter, barDe.calls.news(news.match?.opponent.name ?? null, news.errands) || barDe.enterText, go('bar'), { class: 'tile tile--bar', style: `--picture: ${pictureCss('bar')}` }),
+          !fresh && storyTile(),
           h(
             'div',
             { class: 'posters' },

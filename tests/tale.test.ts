@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { planBotDart } from '../src/game/ai/botPlanner';
+import { SCENE_SITES } from '../src/game/bar/sites';
+import { bookById, careerConfig, matchById, venueOf } from '../src/game/career/career';
+import { callOf } from '../src/game/career/calls';
+import { dartSetById } from '../src/game/darts/catalogue';
+import { createMatch, reduce, type FlowDeps, type MatchState } from '../src/game/flow/matchFlow';
+import { botSeat, engineFor, humanSeat, matchConfig } from '../src/game/flow/matchSetup';
+import type { X01State } from '../src/game/flow/modes/x01Mode';
+import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
+import { closeOn, twoShot, wideView, type Head, type View } from '../src/game/tale/cameraWork';
+import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
+import { isAsk, type Scene, type Say, type Who } from '../src/game/tale/script';
+import { bookScene, jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { scenes as runde } from '../src/ui/texts/tale/runde';
+import { taleDe } from '../src/ui/texts/tale.de';
+
+const BOOKS: Partial<Record<ChapterId, Record<string, Scene>>> = { runde };
+const LONGEST = 150;
+
+/** Alle Kombinationen von Entscheidungen, die in den Drehbüchern vorkommen, je eine auf einmal. */
+const flagSets = (): ReadonlySet<string>[] => {
+  const flags = Object.values(BOOKS).flatMap((scenes) => Object.values(scenes).flatMap((scene) => scene.beats(new Set()).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ flag }) => flag ?? []) : []))));
+  return [new Set<string>(), ...flags.map((flag) => new Set([flag]))];
+};
+const stepsOf = (id: ChapterId): Step[] => {
+  const chapter = CHAPTERS.find((entry) => entry.id === id);
+  const all = flagSets().flatMap((flags) => (chapter?.steps ?? []).map((turn) => (typeof turn === 'function' ? turn(flags) : turn)));
+  return [...new Map(all.map((step) => [step.id, step])).values()];
+};
+const saysOf = (scene: Scene, flags: ReadonlySet<string>): Say[] => scene.beats(flags).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ then }) => then ?? []) : [beat]));
+
+describe('Drehbuch', () => {
+  for (const { id } of CHAPTERS) {
+    it(`${id}: Zu jedem Schritt gibt es ein Ziel, zu jeder Szene ein Drehbuch und umgekehrt`, () => {
+      const steps = stepsOf(id);
+      for (const { id: step } of steps) expect(taleDe.goals[step], step).toBeTruthy();
+      expect(Object.keys(BOOKS[id] ?? {}).sort()).toEqual(steps.filter(({ kind }) => kind === 'scene').map(({ id: step }) => step).sort());
+    });
+
+    it(`${id}: Nur wer da ist, spricht, und kein Satz ist zu lang für die Blase`, () => {
+      for (const [name, scene] of Object.entries(BOOKS[id] ?? {})) {
+        const present = new Set<Who>(['self', ...scene.cast.map(({ who }) => who)]);
+        expect(present.size, name).toBe(scene.cast.length + 1);
+        for (const flags of flagSets()) {
+          for (const { who, to, text, react } of saysOf(scene, flags)) {
+            for (const person of [who, to, ...(Object.keys(react ?? {}) as Who[])]) if (person) expect(present, `${name}: ${text}`).toContain(person);
+            expect(text.length, text).toBeLessThanOrEqual(LONGEST);
+            expect(to === undefined || to !== who, text).toBe(true);
+          }
+          for (const beat of scene.beats(flags)) if (isAsk(beat)) expect(beat.ask.length).toBeGreaterThan(1);
+        }
+      }
+    });
+  }
+
+  it('geliehene Darts gibt es wirklich', () => {
+    for (const { id } of CHAPTERS) for (const step of stepsOf(id)) if (step.kind === 'match' && step.rules.borrowed) expect(dartSetById(step.rules.borrowed).id).toBe(step.rules.borrowed);
+  });
+});
+
+describe('Kamera', () => {
+  const inside = ({ eye }: View, scene: Scene): boolean => {
+    const { box, solids } = SCENE_SITES[scene.site].view;
+    const isIn = (b: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }, by: number): boolean => eye.x > b.minX - by && eye.x < b.maxX + by && eye.y > b.minY - by && eye.y < b.maxY + by && eye.z > b.minZ - by && eye.z < b.maxZ + by;
+    return isIn(box, 0.01) && !solids.some((solid) => isIn(solid, -0.02));
+  };
+  it('steht bei jedem Blick frei im Raum, in jedem Bildformat', () => {
+    for (const scenes of Object.values(BOOKS)) {
+      for (const [name, scene] of Object.entries(scenes)) {
+        const { view } = SCENE_SITES[scene.site];
+        const heads: Head[] = [{ ...scene.self, y: 1.5 }, ...scene.cast.map(({ x, z, up = 0, pose }) => ({ x, z, y: (pose === 'sit' ? 1.35 : 1.55) + up }))];
+        for (const aspect of [0.46, 0.56, 1.6, 2.2]) {
+          expect(inside(wideView(scene.wide, aspect), scene), `${name} Totale`).toBe(true);
+          for (const a of heads) for (const b of heads) {
+            if (a === b) continue;
+            const others = heads.filter((head) => head !== a && head !== b);
+            for (const shot of [closeOn(a, b, others, aspect, view), twoShot(a, b, others, aspect, view)]) {
+              expect(inside(shot, scene), `${name} ${JSON.stringify([a, b, aspect, shot.eye])}`).toBe(true);
+              expect(shot.fov).toBeLessThanOrEqual(74);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('Ablauf', () => {
+  /** Spielt alles durch. `pick` wählt die Antwort, vor jedem Match wird einmal verloren. */
+  const playThrough = (pick: (n: number) => number): SaveV2 => {
+    let save = defaultSave();
+    save.career.tier = 'stadt';
+    save.wallet.coins = 5000;
+    for (let guard = 0; guard < 200; guard += 1) {
+      const now = taleNow(save.career);
+      if (!now) return save;
+      expect(now.needs).toBeNull();
+      const { step, chapter } = now;
+      if (step.kind === 'scene') {
+        const scene = BOOKS[chapter.id]?.[step.id];
+        const answers = (scene?.beats(new Set(taleOf(save.career).flags)) ?? []).flatMap((beat) => (isAsk(beat) ? [beat.ask[pick(beat.ask.length)]] : []));
+        bookScene(save, step.id, { flags: answers.flatMap(({ flag }) => flag ?? []), corner: answers.map(({ corner }) => corner).find(Boolean) });
+      } else if (step.kind === 'jar') {
+        const next = withGift(save.career, save.wallet.coins);
+        expect(next).not.toBeNull();
+        if (next) save = { ...save, career: next.career, wallet: { ...save.wallet, coins: next.coins } };
+      } else {
+        for (const legs of [[0, 1], [1, 0]] as const) {
+          const id = taleMatch(save.career)?.id ?? '';
+          expect(venueOf(matchById(save.career, id))).toBe(step.site);
+          const booking = bookById(save, id, [...legs], '2026-12-28');
+          expect(booking?.won).toBe(legs[0] > legs[1]);
+          if (booking) save = booking.save;
+        }
+      }
+      // Nach jedem Schritt überlebt der Stand das Speichern.
+      expect(parseSave(JSON.parse(JSON.stringify(save)))?.career.tale).toEqual(save.career.tale);
+    }
+    throw new Error('Die Geschichte hört nicht auf');
+  };
+
+  it('lässt sich mit jeder Wahl bis zum Ende spielen', () => {
+    for (const pick of [() => 0, (n: number) => n - 1, (n: number) => Math.min(1, n - 1)]) {
+      const { career } = playThrough(pick);
+      expect(taleOf(career).done).toEqual(CHAPTERS.map(({ id }) => id));
+      expect(taleOf(career).corner).toBeTruthy();
+      expect(jarOf(career)).toBeGreaterThan(0);
+      expect(jarOf(career)).toBeLessThanOrEqual(RANSOM);
+    }
+  });
+
+  it('beginnt ohne Eintrag im Spielstand vorn, auch für alte Stände', () => {
+    const save = defaultSave();
+    expect(save.career.tale).toBeUndefined();
+    expect(taleNow(save.career)?.step.id).toBe('brief');
+    expect(callOf({ ...save, tutorialVersion: 2 }, 'kneipe', 'kalle')?.tale).toBe('brief');
+  });
+
+  it('eine Szene zählt nur, wenn sie dran ist', () => {
+    const save = defaultSave();
+    expect(bookScene(save, 'glas', { flags: [] })).toBeNull();
+    expect(save.career.tale).toBeUndefined();
+    bookScene(save, 'brief', { flags: ['kampf'] });
+    const { tale } = save.career;
+    bookScene(save, 'brief', { flags: ['rechnen'] });
+    expect(save.career.tale).toBe(tale);
+  });
+
+  it('Verlieren kostet nichts, und der Gegner kommt einem entgegen', () => {
+    let save = defaultSave();
+    save.career.tale = { chapter: 'runde', step: 1, flags: [], done: [] };
+    const first = taleMatch(save.career);
+    for (let i = 0; i < 6; i += 1) save = bookById(save, taleMatch(save.career)?.id ?? '', [0, 1], '2026-12-28')?.save ?? save;
+    const later = taleMatch(save.career);
+    expect(taleOf(save.career).step).toBe(1);
+    expect(later?.opponent.strength).toBeLessThan(first?.opponent.strength ?? 0);
+    expect(later?.opponent.strength).toBeGreaterThanOrEqual(8);
+  });
+
+  it('Unsinn im Spielstand schadet nicht', () => {
+    for (const tale of [7, null, 'x', [], { chapter: 'nirgends', step: -3, flags: 9, done: ['runde', 4], corner: '__proto__' }, { chapter: 'runde', step: 999 }]) {
+      const save = parseSave({ ...defaultSave(), career: { ...defaultSave().career, tale } });
+      expect(save).not.toBeNull();
+      if (save) expect(() => taleNow(save.career)).not.toThrow();
+    }
+  });
+});
+
+describe('Sondermatches', () => {
+  const deps: FlowDeps = { engine: engineFor('x01'), planBotDart };
+  const finish = (start: MatchState): MatchState => {
+    let state = start;
+    for (let i = 0; i < 200000 && state.phase !== 'result'; i += 1) ({ state } = reduce(state, { t: 'tick', dtMs: 500 }, deps));
+    return state;
+  };
+
+  it('zählen nur Doppel, kommen auch die Gegner ans Ziel', () => {
+    const cfg = matchConfig({ mode: 'x01', start: 170, out: 'double', legsToWin: 1, only: 'double' }, [botSeat('Mia', 'mia', 0), botSeat('Enno', 'enno', 0)], 11);
+    const end = finish(createMatch(cfg, deps));
+    expect(end.phase).toBe('result');
+    expect(end.stats.every(({ darts }) => darts < 400)).toBe(true);
+  });
+
+  it('ein Vorsprung gilt von Anfang an und in jedem Leg', () => {
+    const cfg = matchConfig({ mode: 'x01', start: 301, out: 'single', legsToWin: 1, rests: [301, 201] }, [humanSeat('Mara', 'owner'), botSeat('Mia', 'mia', 0)], 3);
+    expect((createMatch(cfg, deps).mode as X01State).rests).toEqual([301, 201]);
+  });
+
+  it('das Match kennt seine Regeln', () => {
+    const save = defaultSave();
+    save.career.tale = { chapter: 'runde', step: 5, flags: [], done: [] };
+    const match = taleMatch(save.career);
+    expect(match && careerConfig(match, humanSeat('Mara', 'owner'), 1).format.dim).toBe(true);
+  });
+});

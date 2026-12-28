@@ -19,6 +19,7 @@ import { createSettings } from './screens/settings';
 import { parseChoice } from '../game/save/setupChoice';
 import { createShop } from './screens/shop';
 import { createStats } from './screens/stats';
+import { createTale } from './screens/tale';
 import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { de } from './strings.de';
@@ -116,6 +117,7 @@ export class Shell {
       ['settings', createSettings(router, app)],
       ['help', createHelp(router, app)],
       ['credits', createCredits(router)],
+      ['tale', createTale(router, app)],
       ['bar', createBar(router, app, choice)]
     ];
     this.hud.root.append(

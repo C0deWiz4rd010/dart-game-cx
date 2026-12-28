@@ -14,6 +14,7 @@ import './styles/plan.css';
 import './styles/strike.css';
 import './styles/led.css';
 import './styles/night.css';
+import './styles/tale.css';
 import './styles/billboard.css';
 import './styles/kit.css';
 import './styles/lift.css';

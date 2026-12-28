@@ -237,7 +237,7 @@ export const startRecorder = (state: MatchState, setup: RecorderSetup): Recorder
   const { cfg, rests, visit } = state.mode as X01State;
   const open = state.seat === own && ['aiming', 'flight', 'landed'].includes(state.phase) ? state.visitDarts : [];
   const restBefore = open.length > 0 ? visit.startRest : rests[own];
-  const resumed: Recorder = { ...rec, leg: { darts: state.unitDarts[own] - open.length, points: cfg.start - restBefore } };
+  const resumed: Recorder = { ...rec, leg: { darts: state.unitDarts[own] - open.length, points: (state.format.rests?.[own] ?? cfg.start) - restBefore } };
   return open.reduce(
     ({ rec: current, at }, dart) => {
       const step = applyDart(cfg, at, dart);

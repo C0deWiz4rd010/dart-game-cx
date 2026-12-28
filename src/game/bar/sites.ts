@@ -71,6 +71,17 @@ const HALL_SEATS: readonly Place[] = [
   { x: -4, z: 0.24, heading: 0.1, pose: 'lean', meet: { x: -3.95, z: 1.2 } }
 ];
 
+/** Durchs Festzelt geht niemand spazieren, in der Geschichte stehen dort aber Leute im Gang zwischen den Bierbänken. */
+const TENT: Site = {
+  plan: { area: { minX: -1.6, maxX: 1.6, minZ: 1, maxZ: 5 }, pillars: [], blocks: [] },
+  view: { box: { minX: -3.4, maxX: 3.4, minY: 0.4, maxY: 2.9, minZ: 0.4, maxZ: 5.4 }, solids: [] },
+  places: [],
+  host: null,
+  seats: [],
+  door: { at: { x: 0, z: 2.6 }, heading: 0 },
+  light: { sky: '#fff0d6', ground: '#6a3326', power: 1.2, lamp: '#ffe6c0' }
+};
+
 export const SITES: Record<SiteId, Site> = {
   kneipe: {
     plan: PUB,
@@ -120,3 +131,16 @@ export const SITES: Record<SiteId, Site> = {
     light: { sky: '#ffdfb4', ground: '#23303a', power: 1.15, lamp: '#ffdcb0' }
   }
 };
+
+/** In einer Szene darf die Kamera auch über die Theke schauen, nur nicht durch Platte, Zapfhähne und Flaschen. */
+const PUB_SCENE: ViewSpace = {
+  box: { ...PUB_VIEW.box, maxZ: 5.78 },
+  solids: [
+    ...PUB_VIEW.solids,
+    { minX: -4.4, maxX: 4.4, minY: 0, maxY: 1.32, minZ: 4.62, maxZ: 5.45 },
+    ...[-1.3, 1.3].map((x) => ({ minX: x - 0.26, maxX: x + 0.26, minY: 1, maxY: 1.72, minZ: 4.98, maxZ: 5.28 }))
+  ]
+};
+
+/** Wo Szenen spielen können. */
+export const SCENE_SITES: Record<VenueId, Site> = { ...SITES, kneipe: { ...SITES.kneipe, view: PUB_SCENE }, zelt: TENT };

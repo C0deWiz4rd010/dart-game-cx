@@ -213,7 +213,7 @@ Für N bis Q: `RoomId`, `SiteId`, `ROOM_LIGHT`, `PULSE`, `SITES` und `venueOf` e
 
 ## Block 6: Geschichte und lebendige Welt
 
-### R. Erzählwerk
+### ✅ R. Erzählwerk
 1. Neue Dateien `src/game/story/` (Kapitel, Schritte, Bedingungen) und `src/ui/texts/story.de.ts`. Fortschritt als optionales Feld im Spielstand, rund 1 KB.
 2. Szenen spielen in den echten Räumen: Kamera, Sprechblasen, Mimik, Antworten zur Auswahl. Tippen geht weiter, Überspringen geht immer.
 3. Besondere Matches: Handicap, nur Doppel zählen, geliehene Darts, gestörtes Licht.

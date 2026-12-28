@@ -1235,6 +1235,62 @@ def flix():
     return (0, 0, 0.02), 2.1
 
 
+def turned(x, y, z):
+    """Dreht alles, was schon dasteht."""
+    turn = Euler([math.radians(a) for a in (x, y, z)]).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    for ob in bpy.data.objects:
+        if ob.type == "MESH":
+            ob.matrix_world = turn @ ob.matrix_world
+
+
+def tint(name, colour, base="red"):
+    """Neue Farbe mit dem Glanz eines vorhandenen Materials."""
+    look = mat(base).copy()
+    look.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*srgb(colour), 1)
+    MATS[name] = look
+
+
+def buch():
+    """Kneipenbuch: dicker Lederband mit Messingecken, Lesezeichen und einem Pfeil auf dem Deckel."""
+    tint("leder", "#8a2f22")
+    for y in (-0.23, 0.23):
+        box((1.36, 0.08, 1.76), "leder", 0.03, at=(0, y, 0))
+    box((1.22, 0.4, 1.62), "cream", 0.02, at=(0.03, 0, 0))
+    box((0.12, 0.54, 1.76), "leder", 0.05, at=(-0.68, 0, 0))
+    for z in (-0.52, 0, 0.52):
+        box((0.15, 0.58, 0.08), "brass", 0.02, at=(-0.68, 0, z))
+    for x in (-0.5, 0.58):
+        for z in (-0.76, 0.76):
+            s = (1 if x > 0 else -1, 1 if z > 0 else -1)
+            slab([(x + 0.1 * s[0], z + 0.12 * s[1]), (x - 0.22 * s[0], z + 0.12 * s[1]), (x + 0.1 * s[0], z - 0.2 * s[1])], 0.11, "brass", 0.012, at=(0, -0.245, 0), smooth=False)
+    lathe([(0.0, 0), (0.44, 0), (0.46, 0.03), (0.42, 0.05), (0.4, 0.03), (0, 0.03)], "gold", 80, turn=(90, 0, 0), at=(0.04, -0.27, 0))
+    lathe([(0, 0), (0.4, 0), (0.4, 0.02), (0, 0.02)], "green", 80, turn=(90, 0, 0), at=(0.04, -0.29, 0))
+    dart((0.02, -0.36, -0.02), (0.5, -0.5, 0.5), 1.0, "red")
+    slab([(0.2, -0.8), (0.4, -0.8), (0.4, -1.2), (0.3, -1.08), (0.2, -1.2)], 0.03, "red", 0.004, at=(0, 0.02, 0), smooth=False)
+    turned(-8, 4, 24)
+    return (0.02, 0, -0.04), 2.5
+
+
+def glas():
+    """Gurkenglas als Spendenkasse: voll mit Talern, auf dem Etikett ein Pfeil, oben fällt einer hinein."""
+    for k in range(5):
+        for i in range(9):
+            a = i * 0.7 + k * 0.4
+            r = 0.4 if i < 6 else 0.16
+            lathe([(0, -0.03), (0.2, -0.03), (0.22, 0), (0.2, 0.03), (0, 0.03)], "coin", 28, at=(r * math.cos(a), r * math.sin(a), -0.7 + 0.15 * k + 0.02 * (i % 3)), turn=(24 * math.sin(a * 3 + k), 22 * math.cos(a * 2 + k), 0))
+    lathe([(0, 0), (0.6, 0), (0.68, 0.07), (0.7, 0.2), (0.7, 1.24), (0.6, 1.42), (0.5, 1.5), (0.5, 1.6), (0.54, 1.62), (0.54, 1.7), (0.47, 1.7), (0.47, 1.5), (0.64, 1.24), (0.64, 0.2), (0.56, 0.06), (0, 0.06)], "steel", 72, at=(0, 0, -0.85))
+    pane = mat("steel").copy()
+    pane.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.24
+    bpy.context.collection.objects[-1].data.materials[0] = pane
+    label = [(0.715 * math.sin(a), -0.715 * math.cos(a)) for a in np.linspace(-0.62, 0.62, 15)]
+    n = len(label)
+    put(mesh([(x, y, z) for z in (-0.5, 0.06) for x, y in label], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]), "cream")
+    slab(star(0.17), 0.03, "red", 0.004, at=(0, -0.73, -0.22), smooth=False)
+    lathe([(0, -0.04), (0.24, -0.04), (0.27, 0), (0.24, 0.04), (0, 0.04)], "coin", 40, at=(0.12, -0.1, 1.12), turn=(70, 0, 28))
+    return (0, 0, 0.18), 2.4
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1279,7 +1335,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

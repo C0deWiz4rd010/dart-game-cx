@@ -55,6 +55,14 @@ export interface MatchFormat {
   swell?: true;
   /** Im Festzelt redet das Publikum mit, siehe `tent.ts`. */
   tent?: true;
+  /** Nur in der Geschichte: Alles außer Doppeln ist nichts wert. */
+  only?: 'double';
+  /** Vorsprung: Rest je Platz zu Beginn, statt `start` für alle. */
+  rests?: readonly number[];
+  /** Der Spieler wirft mit diesem geliehenen Set statt mit seinem eigenen. */
+  borrowed?: string;
+  /** Nur Kerzenlicht. */
+  dim?: true;
 }
 
 /** `progress`, `hit` und `miss` sind für Modi ohne Überwerfen. */

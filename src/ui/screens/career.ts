@@ -136,9 +136,9 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     const round = career.cup?.round ?? 0;
     const day = career.season?.results.length ?? 0;
     const { duel } = feudOf(career);
-    const title = { cup: `${t.cups[kindOf(career.cup)].rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name }[kind];
+    const title = { cup: `${t.cups[kindOf(career.cup)].rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name, tale: opponent.name }[kind];
     const lines = [
-      t.opponents[opponent.id],
+      t.opponents[opponent.id] ?? '',
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
       kind === 'season' && career.season ? seasonDe.twists[twistAt(career.season.no)][0] : '',
       t.rules(format.start ?? 0, `${format.in ? `${de.hud.in}, ` : ''}${de.hud.out[format.out ?? 'double']}`, format.legsToWin),

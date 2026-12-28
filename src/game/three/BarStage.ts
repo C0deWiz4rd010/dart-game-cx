@@ -9,7 +9,7 @@ import { Momentum, UPRIGHT } from '../characters/posture';
 import { footprint, type Place } from '../bar/guests';
 import { BOARD, DUEL } from '../bar/oche';
 import { inReach, isPlace, type CardId, type PlaceId, type TargetId } from '../bar/places';
-import { SITES, type Site, type SiteId } from '../bar/sites';
+import { SCENE_SITES, SITES, type Site, type VenueId } from '../bar/sites';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
 import { headingTo } from '../bar/Walker';
@@ -35,7 +35,9 @@ import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { MedalCase } from './MedalCase';
 import { PlushGuests } from './PlushGuests';
 import { createFootShadow } from './room';
+import { SceneDirector } from './SceneDirector';
 import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
+import type { Say, SceneSet, Who } from '../tale/script';
 
 /** Kalle eingerechnet. */
 export const GUEST_COUNT: Record<Tier, number> = { low: 3, medium: 5, high: 5 };
@@ -57,6 +59,7 @@ const IN_LINE_M = 0.42;
 const GREET_M = 1.7;
 const MARK_MS = 700;
 const EYE_SHARE = 0.86;
+const LAMP_POWER = 1.35;
 /** Man steht vor der Scheibe und schaut in die Kneipe. */
 /** Hinteres Ende des Laufstegs im Palast. */
 const PARADE = { x: 0, z: 10 };
@@ -115,6 +118,8 @@ export interface BarCall {
   cup: CupNotice | null;
   /** Bestenliste an der Wand der Spielhalle. */
   scores: ScoreNotice | null;
+  /** Statt eines Besuchs spielt hier eine Szene der Geschichte. Die Gäste sind dann ihre Besetzung. */
+  scene?: SceneSet;
 }
 
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
@@ -150,7 +155,7 @@ export class BarStage {
   private readonly walker = this.stroll.walker;
   private readonly look = this.stroll.look;
   private readonly shadow = createFootShadow();
-  private readonly lamp = new THREE.DirectionalLight('#ffffff', 1.35);
+  private readonly lamp = new THREE.DirectionalLight('#ffffff', LAMP_POWER);
   private readonly sky = new THREE.HemisphereLight();
   private readonly cupBoard = new CupBoard();
   private readonly scoreBoard = new ScoreBoard();
@@ -189,6 +194,9 @@ export class BarStage {
   private readonly beside = new Set<FigureId>();
   private speech: { id: FigureId; text: string; ms: number; isChat: boolean } | null = null;
   private duel: Duel | null = null;
+  private director: SceneDirector | null = null;
+  /** Wie hell die Lampen gerade sind. */
+  lamps = 1;
   private readonly shiftTo = new THREE.Vector2();
   private readonly shifted = new THREE.Vector2();
   private markMs = 0;
@@ -243,13 +251,16 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: SiteId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores }: BarCall, room: Promise<void>): Promise<void> {
-    const site = SITES[where];
-    const { host, seats, door } = site;
+  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene }: BarCall, room: Promise<void>): Promise<void> {
+    const site = where === 'zelt' ? SCENE_SITES.zelt : SITES[where];
+    const { host, seats, door } = scene ? { host: null, seats: scene.cast.map((mark) => placeOf(mark, scene)), door: { at: scene.self, heading: scene.self.heading } } : site;
+    this.director = scene ? new SceneDirector(scene, SCENE_SITES[where].view, () => this.self, () => this.guests) : null;
+    // Szenen haben ihren eigenen Bildwinkel, danach gilt wieder der übliche.
+    this.size = { w: 0, h: 0 };
     const moved = site !== this.site;
     this.site = site;
     this.light();
-    this.planned = GUEST_COUNT[tier];
+    this.planned = scene ? seats.length : GUEST_COUNT[tier];
     this.company = [...(host ? [{ id: host.who, spec: hostSpec ?? FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
@@ -274,7 +285,7 @@ export class BarStage {
     // Hindernisse gelten sofort, zu sehen ist die Einrichtung erst mit dem Raum.
     this.setDecor(decor);
     // Auch im selben Raum kann inzwischen jemand den einzigen Weg verstellen, dann geht es an der Tür weiter.
-    if (moved || !this.walker.reaches(door.at)) this.stroll.place(door.at, door.heading);
+    if (scene || moved || !this.walker.reaches(door.at)) this.stroll.place(door.at, door.heading);
     const self = await this.library.create(spec, {}, 'self');
     await this.prepare(self.root);
     if (visit !== this.visit) return this.drop(self);
@@ -323,6 +334,7 @@ export class BarStage {
     this.keepGuests(0);
     this.wanted = null;
     this.duel = null;
+    this.director = null;
     this.speech = null;
     this.shiftTo.set(0, 0);
     this.decor.clear();
@@ -339,7 +351,7 @@ export class BarStage {
 
   /** Schwache Geräte bekommen weniger Gäste. Wer schon weg ist, kommt erst beim nächsten Besuch wieder. */
   setTier(tier: Tier): void {
-    if (this.planned <= GUEST_COUNT[tier]) return;
+    if (this.director || this.planned <= GUEST_COUNT[tier]) return;
     this.planned = GUEST_COUNT[tier];
     this.game.abort();
     this.toast.abort();
@@ -620,7 +632,7 @@ export class BarStage {
 
   /** Was man gerade vor sich hat, auch im Gehen. Wer schon ein Ziel hat, bekommt unterwegs nichts angeboten. */
   get near(): TargetId | null {
-    if (this.walker.goal || this.wanted || this.duel) return (this.front = null);
+    if (this.walker.goal || this.wanted || this.duel || this.director) return (this.front = null);
     const goals = [...this.places, ...this.present].flatMap((id) => {
       const goal = this.goalOf(id);
       return goal ? [{ id: id as TargetId, ...goal }] : [];
@@ -630,6 +642,7 @@ export class BarStage {
 
   /** Schilder über Orten und nahen Gästen, in Bildpunkten. */
   signs(): Sign[] {
+    if (this.director) return [];
     const list: [TargetId, number, number, number][] = this.site.places.map(({ id, at, sign }) => [id, at.x, sign, at.z]);
     for (const guest of this.guests) if (guest.view.root.visible) list.push([guest.id, guest.at.x, guest.headY + NAME_UP, guest.at.z]);
     return list.flatMap(([id, x, y, z]) => {
@@ -665,6 +678,7 @@ export class BarStage {
   update(dtMs: number): void {
     const { walker } = this;
     this.frames += 1;
+    if (this.director) return this.perform(this.director, dtMs);
     const { ahead, side } = this.stroll.keys;
     if (ahead !== 0 || side !== 0) {
       this.wanted = null;
@@ -685,6 +699,40 @@ export class BarStage {
     this.mark.material.opacity = walker.goal ? 0.85 : 0.85 * (this.markMs / MARK_MS);
     this.slide(dtMs);
     this.placeCamera(dtMs);
+  }
+
+  /** Ein Satz der Geschichte: Wer redet, bewegt sich, die Kamera sucht ihr Bild. */
+  cue(say: Say, readMs: number): void {
+    this.director?.cue(say, readMs);
+  }
+
+  /** Wo der Kopf im Bild ist, für die Spitze der Sprechblase. */
+  headAt(who: Who): Pixel | null {
+    const head = this.director?.headOf(who);
+    return head ? this.project(head.x, head.y, head.z) : null;
+  }
+
+  private perform(director: SceneDirector, dtMs: number): void {
+    const { self, walker } = this;
+    if (self) {
+      self.root.position.set(walker.at.x, 0, walker.at.z);
+      self.root.rotation.y = walker.heading;
+      this.shadow.position.set(walker.at.x, 0.008, walker.at.z);
+      self.update(dtMs);
+    }
+    director.update(dtMs);
+    this.decor.update(dtMs, this.calm);
+    this.neon.update(dtMs, this.calm);
+    this.mark.visible = false;
+    this.slide(dtMs);
+    this.placeCamera(dtMs);
+    for (const guest of this.guests) {
+      const { at, view, shadow, place, headY } = guest;
+      const isSeen = !director.hides({ x: at.x, z: at.z, y: headY }, this.camera.position);
+      view.root.visible = isSeen;
+      shadow.visible = isSeen && !place.up;
+      view.update(dtMs);
+    }
   }
 
   private slide(dtMs: number): void {
@@ -957,7 +1005,15 @@ export class BarStage {
   }
 
   private placeCamera(dtMs: number): void {
-    const { camera, walker } = this;
+    const { camera, walker, director } = this;
+    if (director) {
+      director.place(camera, this.calm);
+      camera.rotateZ(this.roll);
+      camera.updateMatrixWorld();
+      if (this.self) this.self.root.visible = this.shadow.visible = !director.hides({ ...walker.at, y: 0 }, camera.position);
+      const ahead = camera.getWorldDirection(point);
+      return this.aimLamp(camera.position, { x: camera.position.x + ahead.x, z: camera.position.z + ahead.z });
+    }
     const { eye, target, showsSelf } = this.look.place(walker.at, this.headY, camera.aspect, dtMs);
     camera.position.set(eye.x, eye.y, eye.z);
     camera.lookAt(target.x, target.y, target.z);
@@ -965,7 +1021,13 @@ export class BarStage {
     camera.updateMatrixWorld();
     if (this.self) this.self.root.visible = showsSelf;
     this.shadow.visible = showsSelf;
-    // Die Lampe steht schräg über der Kamera, damit Gesichter Form behalten.
+    this.aimLamp(eye, target);
+  }
+
+  /** Die Lampe steht schräg über der Kamera, damit Gesichter Form behalten. */
+  private aimLamp(eye: { x: number; y: number; z: number }, target: Spot): void {
+    this.lamp.intensity = LAMP_POWER * this.lamps;
+    this.sky.intensity = this.site.light.power * this.lamps;
     const [dx, dz] = [target.x - eye.x, target.z - eye.z];
     this.lamp.position.set(eye.x + dz * 1.4, eye.y + 1.7, eye.z - dx * 1.4);
     this.lamp.target.position.set(eye.x + dx * 2.4, 0.9, eye.z + dz * 2.4);
@@ -1007,6 +1069,9 @@ const toLine = (guest: Spot, eye: Spot, self: Spot): number => {
   const share = THREE.MathUtils.clamp(((guest.x - eye.x) * dx + (guest.z - eye.z) * dz) / Math.max(dx * dx + dz * dz, 1e-6), 0, 1);
   return Math.hypot(guest.x - eye.x - dx * share, guest.z - eye.z - dz * share);
 };
+
+/** Ohne eigene Richtung wendet sich jeder dem Spieler zu. */
+const placeOf = ({ x, z, heading, pose = 'stand', seat, up }: SceneSet['cast'][number], { self }: SceneSet): Place => ({ x, z, heading: heading ?? headingTo({ x, z }, self), pose, meet: self, ...(seat !== undefined && { seat }), ...(up !== undefined && { up }) });
 
 const solidsOf = (decor: readonly Decor[]): Solid[] => decor.flatMap(({ solid }) => (solid ? [solid] : []));
 

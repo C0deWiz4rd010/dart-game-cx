@@ -9,15 +9,19 @@ export interface X01State {
   visit: X01Visit;
   /** Wer schon sein Doppel getroffen hat. Nur mit Doppel-In vorhanden. */
   open?: boolean[];
+  /** Nur Doppel zählen, das ganze Match lang. */
+  only?: 'double';
 }
 
-export const isShut = ({ open }: X01State, seat: number): boolean => open !== undefined && !open[seat];
+/** Gerade zählt nur ein Doppel. */
+export const isShut = ({ open, only }: X01State, seat: number): boolean => only === 'double' || (open !== undefined && !open[seat]);
 
 export const x01Mode: ModeEngine<X01State> = {
   id: 'x01',
   init: (format, seats) => {
     const cfg: X01Config = { start: format.start ?? 501, out: format.out ?? 'double', ...(format.in && { in: format.in }) };
-    return { cfg, rests: Array.from({ length: seats }, () => cfg.start), visit: beginVisit(cfg.start), ...(format.in && { open: Array.from({ length: seats }, () => false) }) };
+    const rests = Array.from({ length: seats }, (_, seat) => format.rests?.[seat] ?? cfg.start);
+    return { cfg, rests, visit: beginVisit(rests[0]), ...(format.only && { only: format.only }), ...(format.in && { open: Array.from({ length: seats }, () => false) }) };
   },
   beginVisit: (state, seat) => ({ ...state, visit: beginVisit(state.rests[seat]) }),
   applyDart: (state, seat, dart) => {
@@ -28,12 +32,12 @@ export const x01Mode: ModeEngine<X01State> = {
     }
     const { visit, verdict, visitOver } = applyDart(state.cfg, state.visit, dart);
     return {
-      state: { ...state, visit, rests: state.rests.map((rest, i) => (i === seat ? visit.rest : rest)), ...(shut && { open: state.open?.map((open, i) => open || i === seat) }) },
-      verdict: shut && verdict.kind === 'scored' ? { kind: 'hit' } : verdict,
+      state: { ...state, visit, rests: state.rests.map((rest, i) => (i === seat ? visit.rest : rest)), ...(shut && state.open && { open: state.open.map((open, i) => open || i === seat) }) },
+      verdict: shut && !state.only && verdict.kind === 'scored' ? { kind: 'hit' } : verdict,
       visitOver,
       unitWonBy: verdict.kind === 'checkout' ? seat : null,
       sessionOver: false,
-      couldFinish: !shut && isFinishDart(state.visit.rest, state.cfg.out)
+      couldFinish: (!shut || state.only !== undefined) && isFinishDart(state.visit.rest, state.cfg.out)
     };
   },
   leader: (state) => state.rests.indexOf(Math.min(...state.rests))

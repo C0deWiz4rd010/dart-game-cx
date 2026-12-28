@@ -1,0 +1,203 @@
+import { CHAPTERS } from '../../game/tale/chapters';
+import { isAsk, type Answer, type Beat, type Say } from '../../game/tale/script';
+import { bookScene, flagsOf, taleNow } from '../../game/tale/tale';
+import { rivalById } from '../../game/ai/roster';
+import type { FigureId } from '../../game/characters/figures';
+import { h } from '../dom';
+import type { AppPort } from '../port';
+import type { Router } from '../router';
+import { taleDe as t } from '../texts/tale.de';
+import { endScene, type Showing } from './go';
+import { chapterDone, stepCard } from './stepCard';
+
+/** Buchstaben je Sekunde. */
+const SPEED = 46;
+/** So lange zählt ein zweiter Tipp noch zum ersten. */
+const ECHO_MS = 160;
+/** Die Spitze der Blase bleibt so weit von den Ecken weg. */
+const TAIL_PX = 30;
+
+export interface ScenePlayer {
+  readonly el: HTMLElement;
+  /** Der Raum steht, es geht los. */
+  start(): void;
+  /** Weiter mit Leertaste, Eingabe oder Pfeil. */
+  key(event: KeyboardEvent): boolean;
+  close(): void;
+}
+
+const nameOf = (app: AppPort, who: FigureId | 'self'): string => (who === 'self' ? app.save.owner.name || t.you : rivalById(who).name);
+
+/** Spielt eine Szene ab: ein Satz nach dem anderen, Antworten zur Wahl, danach die Karte mit dem nächsten Schritt. */
+export const createPlayer = (app: AppPort, router: Router, { id, scene }: Showing, calm: boolean): ScenePlayer => {
+  const { career } = app.save;
+  const now = taleNow(career);
+  /** Eine alte Szene sieht man sich nur noch einmal an. */
+  const isLive = now?.step.kind === 'scene' && now.step.id === id && !now.needs;
+  const flags = new Set<string>();
+  let corner: FigureId | undefined;
+  const queue: Beat[] = [...scene.beats(flagsOf(career))];
+
+  const name = h('strong', { class: 'tale__name' });
+  // Vorgelesen wird der ganze Satz auf einmal, zu sehen ist er Buchstabe für Buchstabe.
+  const spoken = h('p', { class: 'sr-only', role: 'status' });
+  const seen = h('span');
+  const rest = h('span', { class: 'tale__rest' });
+  const text = h('p', { class: 'tale__text', 'aria-hidden': 'true' }, seen, rest);
+  const more = h('i', { class: 'tale__more', 'aria-hidden': 'true' });
+  const tail = h('i', { class: 'tale__tail', 'aria-hidden': 'true' });
+  const box = h('div', { class: 'tale__box' }, tail, name, text, more);
+  const answers = h('div', { class: 'tale__answers', role: 'group', 'aria-label': t.choose, hidden: true });
+  const skip = h('button', { type: 'button', class: 'tale__skip', onclick: () => hurry() }, t.skip);
+  const foot = h('div', { class: 'tale__foot' }, box, answers);
+  const el = h('div', { class: 'tale', tabindex: '-1' }, h('i', { class: 'tale__bars', 'aria-hidden': 'true' }), spoken, foot, skip);
+  foot.hidden = true;
+
+  let line: Say | null = null;
+  let startedAt = 0;
+  let shownChars = 0;
+  let tappedAt = -Infinity;
+  let frame = 0;
+  let over = false;
+
+  const cover = (): void => app.bar.cover(0, foot.offsetHeight);
+  const sizes = new ResizeObserver(cover);
+
+  const say = (next: Say): void => {
+    line = next;
+    const { who } = next;
+    foot.hidden = false;
+    answers.hidden = true;
+    box.hidden = false;
+    box.dataset.who = who === null ? 'story' : who === 'self' ? 'self' : 'other';
+    name.textContent = who === null ? '' : nameOf(app, who);
+    spoken.textContent = who === null ? next.text : `${name.textContent}: ${next.text}`;
+    startedAt = performance.now();
+    shownChars = -1;
+    // Ein neuer Sprecher bekommt eine neue Blase.
+    box.classList.remove('is-new');
+    void box.offsetWidth;
+    box.classList.add('is-new');
+    app.bar.cue(next, 800 + (next.text.length / SPEED) * 1000);
+    cover();
+  };
+
+  const ask = (options: readonly Answer[]): void => {
+    line = null;
+    box.hidden = true;
+    answers.hidden = false;
+    foot.hidden = false;
+    skip.hidden = true;
+    app.bar.cue({ who: null, text: '', shot: 'wide' }, 0);
+    answers.replaceChildren(
+      ...options.map((option) => h('button', { type: 'button', class: 'tale__answer', onclick: () => {
+        if (option.flag) flags.add(option.flag);
+        corner = option.corner ?? corner;
+        queue.unshift({ who: 'self', text: option.text, shot: 'close' }, ...(option.then ?? []));
+        skip.hidden = false;
+        step();
+        el.focus({ preventScroll: true });
+      } }, option.text))
+    );
+    answers.querySelector('button')?.focus({ preventScroll: true });
+    cover();
+  };
+
+  const finish = (): void => {
+    over = true;
+    line = null;
+    skip.hidden = true;
+    box.hidden = true;
+    answers.hidden = true;
+    app.bar.cue({ who: null, text: '', shot: 'wide', ...(scene.dark && { dark: false }) }, 0);
+    let done = null as ReturnType<typeof bookScene>;
+    if (isLive) app.change((save) => void (done = bookScene(save, id, { flags: [...flags], corner })));
+    const chapter = done as ReturnType<typeof bookScene>;
+    const card = h('section', { class: 'tale__card card' });
+    const draw = (): void => {
+      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter)), stepCard(app, router, draw, { text: t.look, run: () => endScene(app) })].filter((node) => node !== null));
+      card.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+    };
+    foot.replaceChildren(card);
+    foot.hidden = false;
+    draw();
+    if (chapter) app.sound('good');
+    cover();
+  };
+
+  const step = (): void => {
+    const next = queue.shift();
+    if (!next) return finish();
+    if (isAsk(next)) ask(next.ask);
+    else say(next);
+  };
+
+  /** Bis zur nächsten Antwort oder ans Ende. Licht aus und an gilt trotzdem. */
+  const hurry = (): void => {
+    while (queue.length > 0) {
+      const next = queue[0];
+      if (isAsk(next)) break;
+      if (next.dark !== undefined) app.bar.cue({ who: null, text: '', dark: next.dark }, 0);
+      queue.shift();
+    }
+    step();
+    if (!over) el.focus({ preventScroll: true });
+  };
+
+  const tap = (): void => {
+    if (over || !line) return;
+    const at = performance.now();
+    if (at - tappedAt < ECHO_MS) return;
+    tappedAt = at;
+    // Der erste Tipp zeigt den ganzen Satz, der nächste geht weiter.
+    if (shownChars < line.text.length) {
+      startedAt = -Infinity;
+      return;
+    }
+    step();
+  };
+  el.addEventListener('click', ({ target }) => {
+    if (!(target as HTMLElement).closest('button, .tale__card')) tap();
+  });
+
+  const draw = (): void => {
+    frame = requestAnimationFrame(draw);
+    if (!line) return;
+    const chars = calm ? line.text.length : Math.min(line.text.length, Math.floor(((performance.now() - startedAt) / 1000) * SPEED));
+    if (chars !== shownChars) {
+      shownChars = chars;
+      seen.textContent = line.text.slice(0, chars);
+      // Der Rest steht unsichtbar schon da, sonst sprängen die Zeilen beim Schreiben.
+      rest.textContent = line.text.slice(chars);
+      box.classList.toggle('is-full', chars >= line.text.length);
+    }
+    const head = line.who === null ? null : app.bar.headAt(line.who);
+    const { left, width } = box.getBoundingClientRect();
+    tail.hidden = head === null;
+    if (head) tail.style.left = `${Math.min(Math.max(head.x - left, TAIL_PX), width - TAIL_PX).toFixed(0)}px`;
+  };
+
+  return {
+    el,
+    start: () => {
+      if (frame) return;
+      sizes.observe(foot);
+      step();
+      frame = requestAnimationFrame(draw);
+      el.focus({ preventScroll: true });
+    },
+    key: (event) => {
+      if (event.type !== 'keydown' || !['Enter', 'Space', 'ArrowRight', 'KeyE'].includes(event.code)) return false;
+      if ((event.target as HTMLElement).closest?.('button') || document.querySelector('dialog[open]')) return false;
+      event.preventDefault();
+      if (!event.repeat) tap();
+      return true;
+    },
+    close: () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      app.bar.cover(0, 0);
+      el.remove();
+    }
+  };
+};

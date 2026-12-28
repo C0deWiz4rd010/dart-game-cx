@@ -46,13 +46,14 @@ export const planBotDart: FlowDeps['planBotDart'] = (state, key) => {
   const dartsLeft = (DARTS_PER_VISIT - key.dart) as 1 | 2 | 3;
   switch (format.mode) {
     case 'x01': {
-      const { cfg, rests } = state.mode as X01State;
+      const { cfg, rests, only } = state.mode as X01State;
       return planDart({
         ...input,
         rest: rests[seat],
         dartsLeft,
         out: cfg.out,
-        shut: isShut(state.mode as X01State, seat),
+        // Zählen nur Doppel, sammelt er welche, bis eines davon das Leg beendet.
+        shut: only ? rests[seat] > 40 : isShut(state.mode as X01State, seat),
         opponentRest: seats.length > 1 ? Math.min(...rests.filter((_, i) => i !== seat)) : null
       });
     }

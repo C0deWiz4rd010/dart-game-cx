@@ -99,6 +99,8 @@ export const dartText = (state: MatchState, seat: number, dart: ScoredDart, hit:
   const field = fieldById(dart.fieldId);
   const { mode } = state.format;
   if (mode === 'x01') {
+    const { only } = state.mode as X01State;
+    if (only) return dart.isDouble ? null : de.msg.noCount(fieldName(field));
     if (isShut(state.mode as X01State, seat)) return de.msg.shut(fieldName(field));
     return hit ? de.msg.opened(fieldName(field), dart.points) : null;
   }

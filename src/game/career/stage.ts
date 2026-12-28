@@ -20,6 +20,7 @@ const roundOf = (match: CareerMatch, career: CareerState): RoundId | undefined =
     const { duel } = feudOf(career);
     return duel && duel.won === TO_WIN - 1 && duel.lost === TO_WIN - 1 ? 'final' : undefined;
   }
+  if (match.step) return match.step.round;
   const { season } = career;
   return match.kind === 'season' && season && twistAt(season.no) === 'finale' && season.results.length === DAYS - 1 ? 'final' : undefined;
 };
@@ -29,7 +30,7 @@ export const pressureFor = ({ career, settings }: Pick<SaveV2, 'career' | 'setti
   if (settings.pressure === false || seats.length < 2 || isTraining(mode) || !SERIOUS.includes(mode) || seats.some(({ trial, ghost }) => trial || ghost)) return undefined;
   if (!match) return { stage: tent ? STAGE.zelt : STAGE.kneipe };
   const venue = venueOf(match);
-  const stage = venue !== 'kneipe' ? STAGE[venue] : match.kind === 'season' || match.kind === 'feud' || (match.kind === 'ladder' && career.tier !== 'kneipe') ? STAGE.verein : STAGE.kneipe;
+  const stage = venue !== 'kneipe' ? STAGE[venue] : match.kind === 'season' || match.kind === 'feud' || (match.kind === 'tale' && career.tier !== 'kneipe') || (match.kind === 'ladder' && career.tier !== 'kneipe') ? STAGE.verein : STAGE.kneipe;
   const round = roundOf(match, career);
   return { stage, ...(round && { round }) };
 };

@@ -9,6 +9,8 @@ import { barDe } from '../texts/bar.de';
 import { seasonDe } from '../texts/season.de';
 import { feudDe } from '../texts/feud.de';
 import { extrasDe } from '../texts/extras.de';
+import { taleDe } from '../texts/tale.de';
+import { picture } from '../picture';
 
 /** Was jemand dort will, wo man gerade ist. */
 export const callAt = (app: AppPort, id: TargetId): Call | null => callOf(app.save, app.bar.site, id);
@@ -21,13 +23,15 @@ export const callsAt = (app: AppPort, site: SiteId): Map<TargetId, Call> =>
   }));
 
 /** Marken fürs Schild: ein roter Dart für ein Match, ein Bierdeckel für einen Auftrag, mit Ausrufezeichen oder Stand. */
-export const marksOf = ({ match, league, errand }: Call): Node[] => [
+export const marksOf = ({ match, league, errand, tale }: Call): Node[] => [
+  ...(tale ? [h('span', { class: 'call call--tale' }, picture('buch'))] : []),
   ...(match || league ? [h('span', { class: 'call call--match' }, icon('dart'))] : []),
   ...(errand ? [h('span', { class: 'call call--errand' }, errand.n === null ? '!' : `${errand.n}/${errand.target}`)] : [])
 ];
 
 /** Dasselbe in Worten. */
-export const wishesOf = ({ match, league, errand }: Call): string[] => [
+export const wishesOf = ({ match, league, errand, tale }: Call): string[] => [
+  ...(tale ? [`${taleDe.kind}: ${taleDe.goals[tale] ?? taleDe.title}`] : []),
   ...(match ? [match.kind === 'cup' ? barDe.calls.cup : match.kind === 'season' ? seasonDe.title : match.kind === 'feud' ? feudDe.title : barDe.calls.career] : []),
   ...(league ? [barDe.calls.league] : []),
   ...(errand ? [`${extrasDe.errands.textOf(errand.id)}${errand.n === null ? '' : ` (${extrasDe.errands.progress(errand.n, errand.target)})`}`] : [])

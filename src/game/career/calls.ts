@@ -4,6 +4,7 @@ import type { SiteId } from '../bar/sites';
 import { HARBOUR_REGULARS, guestsOf } from '../bar/guests';
 import { isFull, offerOf } from '../extras/errands';
 import type { SaveV2 } from '../save/schema';
+import { taleNow } from '../tale/tale';
 import { cupAt, isStage } from './venues';
 import { nextUp, openMatches, venueOf, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
@@ -16,6 +17,8 @@ export interface Call {
   league: LeagueStep | null;
   /** Ein Auftrag: `n` ist der Fortschritt, `null` solange er nicht angenommen ist. */
   errand: { id: string; n: number | null; target: number } | null;
+  /** Die Geschichte geht bei ihm weiter. */
+  tale?: string;
 }
 
 type Known = Pick<SaveV2, 'career' | 'errands' | 'rpg' | 'stats' | 'tutorialVersion'>;
@@ -41,7 +44,9 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   // Neulingen bietet Kalle erst das Tutorial an, noch keinen Auftrag.
   const waits = id === 'kalle' && isNewcomer(save);
   const errand = offer && (offer.n !== null || (!isFull(save) && !waits)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;
-  return match || league || errand ? { match, league, errand } : null;
+  const now = waits ? null : taleNow(save.career);
+  const isTeller = now !== null && !now.needs && (now.step.kind === 'scene' ? now.step.at === site && now.step.caller === id : site === 'kneipe' && (now.step.kind === 'jar' ? id === 'kalle' : now.step.site === site && now.step.rival === id));
+  return match || league || errand || isTeller ? { match, league, errand, ...(isTeller && { tale: now.step.id }) } : null;
 };
 
 /** Wer am nächsten Spieltag am Hafen wartet, `null` wenn es nicht dorthin geht. */
