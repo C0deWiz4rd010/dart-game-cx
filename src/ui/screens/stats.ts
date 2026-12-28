@@ -96,7 +96,7 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
         const rings = ringBars(allFields(save.fields));
         return [h('div', { class: 'stack' }, tabs, ...(save.fields?.steel || save.fields?.soft ? [hitMap(app)] : [h('p', { class: 'note' }, t.empty)]), ...(rings.all > 0 ? [h('h2', {}, t.ringTitle), bars(rings.bars, t.ringText(rings.all))] : []), ...groupCard(save.grouping))];
       }
-      if (tab === 'chronicle') return [h('div', { class: 'stack' }, tabs, ...chronicleView(save))];
+      if (tab === 'chronicle') return [h('div', { class: 'stack' }, tabs, ...chronicleView(app))];
       return [
         h(
           'div',

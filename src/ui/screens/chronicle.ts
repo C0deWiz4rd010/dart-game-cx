@@ -2,13 +2,17 @@ import { MEASURES, chronicleOf, formOf, weekCurve, weeksBetween, type Chronicle,
 import { isRival } from '../../game/ai/roster';
 import { isOpponent } from '../../game/career/ladder';
 import { cardOpponent } from '../../game/album/rivals';
-import type { SaveV2 } from '../../game/save/schema';
 import { localDay } from '../../game/systems/day';
 import { button, h } from '../dom';
 import { formatName } from '../hud/matchView';
 import { chronicleDe as t } from '../texts/chronicle.de';
 import { face } from './face';
 import { paperChart } from './paperChart';
+import { pressOf } from '../../game/career/press';
+import { openPaper } from '../paper/reader';
+import { picture } from '../picture';
+import type { AppPort } from '../port';
+import { paperDe } from '../texts/paper.de';
 
 /** Wenige Wochen sollen nicht über die ganze Breite gezerrt werden. */
 const MIN_SPAN = 5;
@@ -106,7 +110,9 @@ const book = ({ matches }: Chronicle): HTMLElement => {
 };
 
 /** Verlauf über Wochen, Form und Matchbuch. */
-export const chronicleView = (save: SaveV2): (Node | null)[] => {
+export const chronicleView = (app: AppPort): (Node | null)[] => {
+  const { save } = app;
+  const { issues } = pressOf(save);
   const chronicle = chronicleOf(save);
-  return [h('h2', {}, t.curve), history(chronicle), ...formCard(chronicle), h('h2', {}, t.book), book(chronicle)];
+  return [...(issues.length > 0 ? [h('button', { type: 'button', class: 'kiosk', onclick: () => void openPaper(app) }, picture('zeitung'), h('span', {}, paperDe.archive(issues.length)))] : []), h('h2', {}, t.curve), history(chronicle), ...formCard(chronicle), h('h2', {}, t.book), book(chronicle)];
 };

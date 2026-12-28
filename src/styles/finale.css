@@ -161,7 +161,7 @@
   grid-column: auto;
 }
 
-.card--slip.card--finale .card__actions > :is(.primary, .goto--wide):nth-child(n) {
+.card--slip.card--finale .card__actions > :is(.primary, .goto--wide, .goto--news):nth-child(n) {
   grid-column: 1 / -1;
 }
 
@@ -257,6 +257,29 @@
   border: 11px solid transparent;
   border-image: var(--schild-blau) 51 fill / 11px stretch;
   filter: drop-shadow(0 3px 2px rgba(20, 8, 0, 0.55));
+}
+
+/* Ein Angebot über die ganze Breite: gelbes Schild mit dunkler Schrift */
+.goto--wide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 11px solid transparent;
+  border-image: var(--schild-gelb) 51 fill / 11px stretch;
+  filter: drop-shadow(0 3px 2px rgba(20, 8, 0, 0.55));
+}
+
+/* Die frische Zeitung, zusammengefaltet: Kopf, Schlagzeile und Spalten sind angedeutet. */
+.card--slip .card__actions .goto.goto--news {
+  min-height: 66px;
+  border-radius: 2px;
+  background: linear-gradient(#1d1812 0 0) 50% 5px / calc(100% - 16px) 3px no-repeat, linear-gradient(#1d1812 0 0) 50% 10px / calc(100% - 16px) 1px no-repeat, linear-gradient(#1d1812 0 0) 50% calc(100% - 6px) / calc(100% - 16px) 1px no-repeat, var(--flaeche-papier, none) 50% / 240px, #efe5cd;
+  box-shadow: 0 1px 0 #cdbf9c, 0 3px 0 #efe5cd, 0 4px 0 #b7a57c, 0 7px 10px rgba(20, 8, 0, 0.5);
+  color: #1d1812;
+  font: 900 1.25rem/1.1 Georgia, 'Noto Serif', serif;
+  text-shadow: none;
+  transform: rotate(-0.8deg);
 }
 
 /* Filmstreifen mit dem Bild vom Wurf */

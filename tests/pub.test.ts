@@ -4,6 +4,7 @@ import { recordOf } from '../src/game/album/rivals';
 import { CAT_SPOTS, PETS_FOR_GIFT, nextNap } from '../src/game/bar/cat';
 import { Chatter } from '../src/game/bar/Chatter';
 import { DECOR, withDecor } from '../src/game/bar/decor';
+import { PRESS_PLACE } from '../src/game/bar/pressWall';
 import { EVENINGS, EVENING_PLACES, birthdayOf, eveningAt, quizAt } from '../src/game/bar/evenings';
 import { PUB, clearance, findPath } from '../src/game/bar/floor';
 import { PLACES, footprint } from '../src/game/bar/guests';
@@ -63,7 +64,7 @@ describe('Besondere Abende', () => {
     expect(birthdayOf(days[0], [])).toBeNull();
   });
 
-  it.each(Object.values(EVENING_PLACES))('$id ist erreichbar und wird dort auch angesprochen', (place) => {
+  it.each([...Object.values(EVENING_PLACES), PRESS_PLACE])('$id ist erreichbar und wird dort auch angesprochen', (place) => {
     const { id, at, stand } = place;
     expect(clearance(full, stand)).toBeGreaterThanOrEqual(0);
     const end = findPath(full, { x: 0.55, z: 2.45 }, stand).pop();

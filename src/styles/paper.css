@@ -1,0 +1,167 @@
+/* Der Kneipenbote, aufgeschlagen */
+.paper {
+  width: min(100vw, 660px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f4ead4;
+  overflow: hidden;
+}
+
+.paper[open] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.paper::backdrop {
+  background: rgb(8 5 3 / 82%);
+}
+
+.paper__scroll {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: calc(14px + env(safe-area-inset-top)) 14px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #a98a52 transparent;
+}
+
+.paper__sheet {
+  position: relative;
+  perspective: 1400px;
+}
+
+.paper__page {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 2px 0 #d8c9a4, 0 4px 0 #b7a57c, 0 24px 60px rgb(0 0 0 / 70%);
+}
+
+.paper__page[data-how='spin'] {
+  animation: paper-spin 900ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.paper__page[data-how='left'] {
+  transform-origin: left center;
+  animation: paper-turn 420ms ease-out both;
+}
+
+.paper__page[data-how='right'] {
+  transform-origin: right center;
+  animation: paper-turn 420ms ease-out both;
+}
+
+@keyframes paper-spin {
+  from {
+    transform: rotate(-1080deg) scale(0.02);
+  }
+}
+
+@keyframes paper-turn {
+  from {
+    opacity: 0.2;
+    transform: rotateY(58deg);
+  }
+}
+
+.paper__wait {
+  width: 100%;
+  background: linear-gradient(100deg, #efe5cd22 30%, #efe5cd55 50%, #efe5cd22 70%) 0 0 / 220% 100%;
+  animation: paper-wait 1200ms linear infinite;
+}
+
+@keyframes paper-wait {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+.paper__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgb(20 12 7 / 70%), rgb(20 12 7 / 96%));
+}
+
+.paper__bar > button {
+  flex: 1 1 0;
+  min-width: 130px;
+  max-width: 260px;
+  padding-inline: 10px;
+}
+
+.paper__pager {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.paper__count {
+  min-width: 62px;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.paper__turn {
+  min-width: 44px;
+  padding: 0 12px;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.paper__turn[disabled] {
+  opacity: 0.35;
+}
+
+/* Quer steht die Leiste daneben, sonst bliebe von der Zeitung nur ein Streifen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .paper {
+    width: min(100vw, 860px);
+  }
+
+  .paper[open] {
+    grid-template: 1fr / 1fr 190px;
+  }
+
+  .paper__bar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding-right: calc(14px + env(safe-area-inset-right));
+  }
+
+  .paper__bar > button {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+}
+
+[data-motion='reduced'] .paper__page,
+[data-motion='reduced'] .paper__wait {
+  animation: none;
+}
+
+/* Knopf im Matchbuch */
+.kiosk {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+.kiosk img {
+  width: 52px;
+  height: 52px;
+}

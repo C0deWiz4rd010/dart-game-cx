@@ -3,12 +3,11 @@ import { bandMaterials } from '../characters/band';
 import { glassHold } from '../characters/reach';
 import type { CharacterView } from '../characters/types';
 import { loadGltf } from './assets';
+import { loadCityCup } from './pressKit';
 
 const TIMEOUT_MS = 15_000;
-/** Der Pokal ist 34 cm hoch, in den großen Händen der Figuren darf er größer sein. */
-const SIZE = 1.3;
-/** Hier am Knauf fasst die Hand zu, gemessen vom Fuß. */
-const GRIP = 0.098;
+/** Die Krone ist 34 cm hoch, der Stadtpokal 20. In den großen Händen der Figuren dürfen beide größer sein. `grip` ist der Knauf, gemessen vom Fuß. */
+const CUPS = { krone: { load: () => loadCrownCup(), size: 1.3, grip: 0.098 }, stadt: { load: loadCityCup, size: 1.85, grip: 0.072 } } as const;
 
 let kit: Promise<THREE.Object3D | null> | null = null;
 /** Modell aus `tools/blender/krone.py`. Es steht auf y = 0, seine Farben stecken in den Ecken. */
@@ -25,22 +24,23 @@ export const loadCrownCup = (): Promise<THREE.Object3D | null> =>
     return gltf.scene;
   }));
 
-/** Wer Kronenmeister wird, nimmt den Pokal in die Hand und stemmt ihn in die Höhe. */
+/** Wer ein Turnier gewinnt, nimmt den Pokal in die Hand und stemmt ihn in die Höhe. */
 export class CrownLift {
   private cup: THREE.Object3D | null = null;
   private view: CharacterView | null = null;
 
   /** Nimmt den Pokal vor die Brust. Ist er noch nicht geladen, jubelt die Figur ohne ihn. */
-  take(view: CharacterView): void {
+  take(view: CharacterView, kind: keyof typeof CUPS = 'krone'): Promise<void> {
+    const { load, size, grip } = CUPS[kind];
     this.drop();
     this.view = view;
     this.lift(false);
-    void loadCrownCup().then((source) => {
+    return load().then((source) => {
       const hand = view.root.getObjectByName('hand_R');
       if (!source || !hand || this.view !== view) return;
       const cup = source.clone();
-      cup.scale.setScalar(SIZE);
-      cup.position.copy(glassHold('R', view.spec.handScale)).add(new THREE.Vector3(0, 0, -GRIP * SIZE));
+      cup.scale.setScalar(size);
+      cup.position.copy(glassHold('R', view.spec.handScale)).add(new THREE.Vector3(0, 0, -grip * size));
       cup.rotation.set(Math.PI / 2, 0, 0);
       cup.traverse((node) => void (node.frustumCulled = false));
       hand.add(cup);

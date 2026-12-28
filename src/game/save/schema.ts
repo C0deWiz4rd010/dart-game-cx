@@ -15,6 +15,7 @@ import { parseGrouping, type Grouping } from '../career/grouping';
 import type { FinishLight } from '../flow/finishMarks';
 import { parseArcade, type ArcadeState } from '../arcade/purse';
 import { parsePub, type PubState } from '../bar/pub';
+import { parsePress, type PressState } from '../career/press';
 import { parseBestThrow, type BestThrow } from '../extras/bestThrow';
 import { parseErrands, type ErrandState } from '../extras/errands';
 import { parseGoals, type GoalState } from '../extras/goals';
@@ -241,6 +242,8 @@ export interface SaveV2 {
   arcade?: ArcadeState;
   /** Kater, Quiz und besondere Abende in der Kneipe. */
   pub?: PubState;
+  /** Ausgaben des Kneipenboten. */
+  press?: PressState;
   /** Wurf des Tages. */
   bestThrow?: BestThrow;
   /** Wie eng die eigenen Darts um ihr Ziel liegen, je Monat. */
@@ -494,6 +497,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
     ...(bestThrow && { bestThrow }),
     ...(arcade && { arcade }),
     ...(raw.pub !== undefined && { pub: parsePub(raw.pub) }),
+    ...(raw.press !== undefined && { press: parsePress(raw.press) }),
     ...(grouping && { grouping }),
     ...(raw.chronicle !== undefined && { chronicle: parseChronicle(raw.chronicle) }),
     ...(raw.fields !== undefined && { fields: parseFieldBook(raw.fields) }),

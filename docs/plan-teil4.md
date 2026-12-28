@@ -234,7 +234,7 @@ Deine Wahl bestimmt, wer in deiner Ecke steht. Die Person darf dich im Match ein
 ### ✅ U. Geschichten der Stammgäste
 Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschichte mit drei kurzen Szenen und einem Match. Lohn: Andenken im Album, Deko, Geste. Baut auf Aufträgen (`extras/errands.ts`) und Gesprächen in der Bar auf.
 
-### V. Lebendigere Welt
+### ✅ V. Lebendigere Welt
 1. ✅ **Das Fenster lebt** (Wunsch von John, statt des flachen Bilds): Draußen liegt eine kleine Straße mit echter Tiefe, in Blender in mehreren Ebenen gerendert. Geht man am Fenster vorbei, verschieben sich Häuser, Laternen und Dächer gegeneinander.
    - Tageszeit und Wetter: Abendrot, blaue Stunde, Nacht, Nebel, Regen und Schnee. Tropfen laufen an der Scheibe herunter, bei Schnee sammelt er sich am Fensterbrett, innen beschlägt das Glas.
    - Leben: Die Straßenbahn fährt vorbei und wirft Licht in den Raum, Leute mit Schirm und Hund, Fenster gegenüber gehen an und aus, eine Katze läuft übers Dach.

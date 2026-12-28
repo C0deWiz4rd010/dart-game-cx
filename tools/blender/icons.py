@@ -1593,6 +1593,24 @@ def fernseher():
     return (0, 0, 0), 2.5
 
 
+def zeitung():
+    """Gefaltete Zeitung mit Schlagzeile und Bild."""
+    for i, turn in enumerate((-5, 0)):
+        box((1.36, 0.1, 1.78), "cream", 0.03, at=(0.03 * i, 0.1 - 0.12 * i, 0.02 * i))
+    text("BOTE", 0.42, "ink", (0.03, -0.08, 0.68), 0.012, 0.004)
+    box((1.18, 0.02, 0.025), "ink", 0.004, at=(0.03, -0.08, 0.5))
+    box((1.18, 0.02, 0.13), "red", 0.01, at=(0.03, -0.08, 0.37))
+    box((0.62, 0.02, 0.62), "slate", 0.02, at=(-0.24, -0.08, -0.06))
+    lathe([(0.04, 0), (0.1, 0.02), (0.03, 0.05), (0.03, 0.14), (0.15, 0.22), (0.18, 0.42), (0.13, 0.42), (0, 0.3)], "gold", 40, at=(-0.24, -0.16, -0.28))
+    for k in range(5):
+        box((0.42, 0.02, 0.05), "ink", 0.008, at=(0.4, -0.08, 0.2 - 0.13 * k))
+    for k in range(3):
+        box((1.18 if k < 2 else 0.8, 0.02, 0.05), "ink", 0.008, at=(0.03 if k < 2 else -0.16, -0.08, -0.52 - 0.12 * k))
+    turned(-10, 6, 20)
+    return (0.02, 0, 0), 2.3
+
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1637,7 +1655,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

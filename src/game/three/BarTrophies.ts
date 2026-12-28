@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadCrownCup } from './CrownLift';
+import { loadPressKit } from './pressKit';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Tabelle der Kneipenliga für die Tafel. */
@@ -40,6 +41,8 @@ const SPACE_M = 0.135;
 /** Der Kronenpokal ist im Original 34 cm hoch, unter der Tafel ist nur Platz für gut 28. */
 const CROWN_SIZE = 0.8;
 const MOST_CROWNS = 2;
+/** Der Stadtpokal ist mit Henkeln 18 cm breit. Schräg gestellt passen fünf nebeneinander. */
+const CITY = { size: 0.86, turn: Math.PI + 0.55 };
 
 const createCup = (): THREE.LatheGeometry =>
   new THREE.LatheGeometry([[0.045, 0], [0.045, 0.025], [0.013, 0.045], [0.011, 0.1], [0.044, 0.14], [0.054, 0.22], [0.046, 0.22], [0, 0.155]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
@@ -83,7 +86,7 @@ const createPennants = (colours: Honours['pennants']): THREE.BufferGeometry => {
 /** Eigene Pokale auf dem Bord, darüber mit Kreide das beste Leg oder die Tabelle der Liga und die Wimpel der Meistertitel. */
 export class BarTrophies {
   readonly group = new THREE.Group();
-  private readonly cups = new THREE.InstancedMesh(createCup(), new THREE.MeshStandardMaterial({ color: '#e0a93c', roughness: 0.32, metalness: 0.55, emissive: '#6b4208', emissiveIntensity: 0.55, side: THREE.DoubleSide }), MOST_CUPS);
+  private readonly cups = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>(createCup(), new THREE.MeshStandardMaterial({ color: '#e0a93c', roughness: 0.32, metalness: 0.55, emissive: '#6b4208', emissiveIntensity: 0.55, side: THREE.DoubleSide }), MOST_CUPS);
   private readonly canvas = document.createElement('canvas');
   private readonly chalk: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly flags = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, color: '#c4b6a2' }));
@@ -113,10 +116,12 @@ export class BarTrophies {
     const count = Math.min(cups, MOST_CUPS - tall);
     this.cups.count = count;
     this.cups.visible = count > 0;
+    if (count > 0) void this.polish();
     const at = new THREE.Matrix4();
+    const turned = new THREE.Matrix4().makeRotationY(CITY.turn).scale(new THREE.Vector3().setScalar(CITY.size));
     for (let i = 0; i < count; i += 1) {
       const x = SHELF.x + (i - (count + tall - 1) / 2) * SPACE_M;
-      this.cups.setMatrixAt(i, at.makeTranslation(x, SHELF.y, SHELF.z));
+      this.cups.setMatrixAt(i, at.makeTranslation(x, SHELF.y, SHELF.z).multiply(turned));
     }
     this.cups.instanceMatrix.needsUpdate = true;
     this.cups.computeBoundingSphere();
@@ -135,6 +140,17 @@ export class BarTrophies {
     if (line) this.confess(line);
     else if (table) this.list(table);
     else if (best) this.write(best);
+  }
+
+  /** Ersetzt die einfachen Becher durch das Modell aus Blender, sobald es da ist. */
+  private async polish(): Promise<void> {
+    const cup = (await loadPressKit())?.cup;
+    if (!cup || this.cups.geometry === cup.geometry) return;
+    this.cups.geometry.dispose();
+    (this.cups.material as THREE.Material).dispose();
+    this.cups.geometry = cup.geometry;
+    this.cups.material = cup.material as THREE.Material;
+    this.cups.computeBoundingSphere();
   }
 
   /** Kronenpokale stehen links neben den übrigen. */

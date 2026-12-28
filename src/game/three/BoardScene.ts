@@ -19,6 +19,7 @@ import type { CharacterView, FigureSpec } from '../characters/types';
 import { getPixelRatio, resolveQuality } from '../systems/responsive';
 import { positionAt, velocityAt, type FlightPath, type Vec3 } from '../throw/flightPath';
 import { ArmRack } from './ArmRack';
+import { PressCamera, type PressShot } from './PressCamera';
 import { BarStage, type BarCall } from './BarStage';
 import { createBoard } from './boardFactory';
 import { NIGHT_PALETTES, PALETTES, SOFT_PALETTES, fieldColour, type FieldPaint, type PaletteId } from './boardGeometry';
@@ -136,6 +137,7 @@ export class BoardScene {
   private readonly layer = new DartLayer(this.scene, this.darts, this.marks);
   private readonly library = new CharacterLibrary();
   /** Die begehbare Kneipe. Ist sie offen, ruht alles andere. */
+  private readonly press = new PressCamera(this.library);
   readonly bar = new BarStage(this.scene, this.library, this.darts, this.upload);
   readonly rival = new Rival(this.library, this.upload);
   /** Der eigene Avatar. Er ist nur in seinen Auftritten zu sehen. */
@@ -1122,7 +1124,16 @@ export class BoardScene {
     guest.render(this.renderer);
   }
 
+  /** Der Fotograf vom Kneipenboten. */
+  pressPhoto(shot: PressShot): Promise<HTMLCanvasElement> {
+    return this.press.take(shot, () => {
+      this.press.develop(this.renderer);
+      if (this.isRunning) this.render();
+    });
+  }
+
   render(): void {
+    if (this.press.isWaiting) this.press.develop(this.renderer);
     this.isRunning = true;
     if (this.bar.isOpen) return this.bar.render(this.renderer);
     this.frames += 1;

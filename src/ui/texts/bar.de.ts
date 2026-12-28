@@ -38,6 +38,7 @@ const places: Record<PlaceId, string> = {
   faust: 'Faustkönig',
   block: 'Blocksturz',
   sicherung: 'Sicherungskasten',
+  presse: 'Aus der Presse',
   torte: 'Geburtstagstorte',
   quiztafel: 'Quizabend',
   fernseher: 'Fernseher'

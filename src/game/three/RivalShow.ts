@@ -11,6 +11,7 @@ import type { Vec3 } from '../throw/flightPath';
 import type { BoardScene } from './BoardScene';
 import { marchSpeed, viewOf, type Who } from './shots';
 import { CrownLift, loadCrownCup } from './CrownLift';
+import { loadCityCup } from './pressKit';
 import { MEET_MS, WIPE_MS, bumpFists, wipeBrow } from './meeting';
 import { boardToWorld } from './units';
 import { Vector3 } from 'three';
@@ -258,19 +259,19 @@ export class RivalShow {
   }
 
   /** Vor dem Finale, damit der Pokal bei der Siegerehrung schon da ist. */
-  prepareCrown(): void {
-    void loadCrownCup();
+  prepareCrown(cup: 'krone' | 'stadt'): void {
+    void (cup === 'krone' ? loadCrownCup() : loadCityCup());
   }
 
-  /** Siegerehrung: Der Name steht auf der Leinwand, der Pokal geht in die Höhe. Liefert die Dauer. */
-  crowned(name: string, onLift: () => void): number {
+  /** Siegerehrung: Im Palast steht der Name auf der Leinwand, der Pokal geht in die Höhe. Liefert die Dauer. */
+  crowned(name: string, cup: 'krone' | 'stadt', onLift: () => void): number {
     const { view } = this.scene.self;
     if (!view) return 0;
     this.cancel();
     this.scene.setShot({ kind: 'crown', who: 'self', ms: CROWN_MS });
-    this.scene.announce(name);
+    if (cup === 'krone') this.scene.announce(name);
     this.act('self', { clip: 'idle', expression: 'smile' });
-    this.crown.take(view);
+    void this.crown.take(view, cup);
     this.cue(LIFT_MS, () => {
       this.crown.lift();
       view.setExpression('cheer');

@@ -38,6 +38,7 @@ const places: Record<PlaceId, string> = {
   keksklau: 'Eine Maus, ein Sack und sehr viele Kekse.',
   faust: 'Sechs Gegner, ein Gürtel, keine Ausreden.',
   block: 'Steine stapeln, Reihen räumen, Dart werfen.',
+  presse: 'Was die Zeitung über dich schreibt.',
   sicherung: 'Heute Abend ist es verdächtig dunkel hier.',
   torte: 'Heute wird gefeiert. Finger weg von der Glasur.',
   quiztafel: 'Eine Frage, drei Antworten, ein paar Münzen.',

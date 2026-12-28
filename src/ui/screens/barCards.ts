@@ -49,6 +49,9 @@ import { goTale } from '../tale/go';
 import { taleDe } from '../texts/tale.de';
 import { latestGhost } from './ghostList';
 import { windowCard } from './windowCard';
+import { pressOf } from '../../game/career/press';
+import { openPaper } from '../paper/reader';
+import { paperDe } from '../texts/paper.de';
 import { EVENING_CARDS } from './eveningCards';
 import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
@@ -313,6 +316,13 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
   fenster: windowCard,
+  presse: ({ app }) => {
+    const { issues } = pressOf(app.save);
+    const t = paperDe.wall;
+    return issues.length === 0
+      ? { title: barDe.places.presse, text: t.onlyPhotos, actions: [] }
+      : { title: barDe.places.presse, text: t.text, note: t.list(issues.length), actions: [{ label: paperDe.open, run: () => void openPaper(app) }] };
+  },
   spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
   musikbox: ({ app, again }) => {
     const { music, sound } = app.save.settings;

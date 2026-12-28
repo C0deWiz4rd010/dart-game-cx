@@ -9,6 +9,7 @@ import { Momentum, UPRIGHT } from '../characters/posture';
 import { footprint, type Place } from '../bar/guests';
 import { BOARD, DUEL } from '../bar/oche';
 import { inReach, isPlace, type BarPlace, type CardId, type PlaceId, type TargetId } from '../bar/places';
+import { PRESS_PLACE } from '../bar/pressWall';
 import { SCENE_SITES, SITES, type Site, type VenueId } from '../bar/sites';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
@@ -31,6 +32,7 @@ import { EVENING_PLACES, type Evening } from '../bar/evenings';
 import { BarGame, type PubLines } from './BarGame';
 import { Guest } from './BarGuest';
 import { BarTrophies, type Honours } from './BarTrophies';
+import { PressWall, type PressNotice } from './PressWall';
 import { CupBoard, type CupNotice } from './CupBoard';
 import type { DartModelCache } from './dartFactory';
 import { BarToast } from './BarToast';
@@ -125,6 +127,8 @@ export interface BarCall {
   evening?: Evening | null;
   /** Statt eines Besuchs spielt hier eine Szene der Geschichte. Die Gäste sind dann ihre Besetzung. */
   scene?: SceneSet;
+  /** Zeitungsseiten und Fotos für Kalles Pressewand, `null`, solange es nichts zu zeigen gibt. */
+  press?: PressNotice | null;
 }
 
 /** Wer heute da ist, auch wenn die Figur noch lädt. */
@@ -167,6 +171,7 @@ export class BarStage {
   readonly finds = new BarFinds();
   private readonly medals = new MedalCase();
   private readonly trophies = new BarTrophies();
+  private readonly press = new PressWall();
   private readonly decor = new BarDecor(this.shadow);
   private readonly neon = new ArcadeDecor();
   /** Der Boden, wie er gerade ist, mit allen Gästen. */
@@ -240,7 +245,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.cat.group, this.evening.group, this.decor.group, this.plush.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.press.group, this.medals.group, this.finds.group, this.cat.group, this.evening.group, this.decor.group, this.plush.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.toast.onClink = () => this.onToast();
@@ -269,7 +274,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene, evening = null }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene, evening = null, press = null }: BarCall, room: Promise<void>): Promise<void> {
     const site = where === 'zelt' ? SCENE_SITES.zelt : SITES[where];
     const { host, seats, door } = scene ? { host: null, seats: scene.cast.map((mark) => placeOf(mark, scene)), door: { at: scene.self, heading: scene.self.heading } } : site;
     this.director = scene ? new SceneDirector(scene, SCENE_SITES[where].view, () => this.self, () => this.guests) : null;
@@ -277,7 +282,8 @@ export class BarStage {
     this.size = { w: 0, h: 0 };
     const moved = site !== this.site;
     this.site = site;
-    this.spots = evening ? [...site.places, EVENING_PLACES[evening.id]] : site.places;
+    this.spots = [...site.places, ...(press ? [PRESS_PLACE] : []), ...(evening ? [EVENING_PLACES[evening.id]] : [])];
+    if (!press) this.press.hide();
     this.light();
     this.planned = scene ? seats.length : GUEST_COUNT[tier];
     this.company = [...(host ? [{ id: host.who, spec: hostSpec ?? FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
@@ -318,6 +324,8 @@ export class BarStage {
     await this.evening.show(evening);
     this.evening.burn(evening?.id !== 'strom' || evening.isDark);
     if (visit !== this.visit) return;
+    // Fotos und Zeitungen dürfen nachkommen, darauf wartet niemand.
+    void this.press.show(press);
     // Inzwischen kann etwas dazugekauft sein.
     await this.showDecor();
     if (visit !== this.visit) return;

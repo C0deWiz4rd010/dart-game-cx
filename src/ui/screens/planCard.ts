@@ -2,6 +2,7 @@ import { isPlace, type PlaceId, type TargetId } from '../../game/bar/places';
 import { spreadPins, type PlanPoint } from '../../game/bar/planPins';
 import { PLANS, TOWN, TOWN_SPOTS, onPlan, onTown, type TownId } from '../../game/bar/roomPlan';
 import { EVENING_PLACES } from '../../game/bar/evenings';
+import { PRESS_PLACE } from '../../game/bar/pressWall';
 import { SITES, type SiteId } from '../../game/bar/sites';
 import type { Call } from '../../game/career/calls';
 import { siteOpen } from '../../game/career/venues';
@@ -22,7 +23,7 @@ const PICTURES: Record<PlaceId, PictureId> = {
   turnierplan: 'podest', pokal: 'pokal', publikum: 'publikum', ausgang: 'tuer', laufsteg: 'publikum', strikeomat: 'strikeomat', gewinne: 'ballon', training: 'ziel', bestenliste: 'leiter',
   plane: 'plane', flipper: 'komet', greifer: 'kralle', hockey: 'puck', rennen: 'lenkrad', ping: 'ping', getraenke: 'limo', wechsler: 'marke', weltraum: 'rakete', keksklau: 'keks', faust: 'handschuh', block: 'steine',
   steuerrad: 'steuerrad', nebelhorn: 'nebelhorn', fernrohr: 'fernrohr', klabauter: 'klabauter',
-  sicherung: 'sicherung', torte: 'torte', quiztafel: 'quiz', fernseher: 'fernseher'
+  sicherung: 'sicherung', torte: 'torte', quiztafel: 'quiz', fernseher: 'fernseher', presse: 'zeitung'
 };
 /** Wer im Festzelt immer für ein Match zu haben ist. */
 const TENT_FOLK = ['willi', 'violetta'] as const;
@@ -111,7 +112,7 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
     const list = (label: string, group: TargetId[]): HTMLElement => h('ul', { 'aria-label': label }, ...group.map((id) => h('li', {}, pins.get(id) as HTMLElement)));
     board.append(lines, list(barDe.things, ids.filter(isPlace)), list(barDe.guests, ids.filter((id) => !isPlace(id))), you);
 
-    const placeOf = new Map<TargetId, { x: number; y: number; z: number }>([...SITES[site].places, ...Object.values(EVENING_PLACES)].map(({ id, at }) => [id, at]));
+    const placeOf = new Map<TargetId, { x: number; y: number; z: number }>([...SITES[site].places, ...Object.values(EVENING_PLACES), PRESS_PLACE].map(({ id, at }) => [id, at]));
     const layout = (): void => {
       const [w, high] = [board.clientWidth, board.clientHeight];
       if (w === 0 || high === 0) return;

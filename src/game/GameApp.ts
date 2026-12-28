@@ -92,7 +92,7 @@ import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
 import { isStoryId, bookById, bookRecord, buy, canStartCrown, canStartCup, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
-import { kindOf } from './career/cup';
+import { kindOf, roundsLeft } from './career/cup';
 import { seasonMatch } from './career/season';
 import { noseAtDoor, outsideAt, type Outside } from './bar/outside';
 import { EVENINGS, birthdayOf, eveningAt, type Evening } from './bar/evenings';
@@ -145,6 +145,11 @@ import { ghostKey, ghostSeat, ghostsOf } from './extras/ghosts';
 import { isWeeklyId, taskOf, weekOf, weeklyMatchId, weeklyOf, weeklySeed } from './extras/weekly';
 import { REPLAY, ThrowReplay } from './three/ThrowReplay';
 import { withNote } from './career/chronicle';
+import { cupIssue, hasPressWall, pressOf, taleIssue, withIssue, type Issue } from './career/press';
+import { createNewsroom } from '../ui/paper/newsroom';
+import { WALL, paintWall, wallKey } from '../ui/paper/press';
+import { openPaper } from '../ui/paper/reader';
+import { paperDe } from '../ui/texts/paper.de';
 import { stampOf } from './career/stamp';
 import { storyCard } from '../ui/hud/storyCard';
 import { startStory, tellStory, type MatchStory } from './flow/matchStory';
@@ -390,6 +395,10 @@ export class GameApp {
         return app.save;
       },
       change: (edit) => this.change(edit),
+      get newsroom() {
+        return app.newsroom;
+      },
+      rustle: () => this.audio.play('whoosh', { gain: 0.35, rate: 1.5 }),
       playing: () => this.match?.format ?? null,
       play: (request) => void this.unlessOpen(() => this.withRival(request.format.tent ? null : request.seats.find(({ rivalId }) => rivalId)?.rivalId, () => this.play(request)), isTraining(request.format.mode)),
       learn: () => this.learn(),
@@ -1330,6 +1339,20 @@ export class GameApp {
     return guestSpec(inPawn(this.save, { id, baseId: id, palette: {} })) ?? FIGURES[id];
   }
 
+  /** Redaktion des Kneipenboten. */
+  private readonly newsroom = createNewsroom({
+    name: () => this.playerName, own: () => this.figureOf('owner'), look: (id) => this.look(id), shoot: (shot) => this.scene.pressPhoto(shot)
+  });
+  /** Die Ausgabe zum eben gespielten Match, für die Ergebniskarte. */
+  private freshIssue: number | null = null;
+
+  private printIssue(issue: Omit<Issue, 'no'> | null): void {
+    if (!issue) return;
+    this.store.update((save) => void (save.press = withIssue(pressOf(save), issue)));
+    const { issues } = pressOf(this.save);
+    this.freshIssue = issues[issues.length - 1].no;
+  }
+
   private pubHonours(): Honours {
     const { career } = this.save;
     const best = bestLeg(this.save);
@@ -1347,6 +1370,7 @@ export class GameApp {
       ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
       honours: this.pubHonours(),
+      press: hasPressWall(this.save) ? { key: wallKey(this.save, this.newsroom), ...WALL, paint: (ink) => paintWall(ink, this.newsroom, this.save) } : null,
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
       decor: this.decorAt('kneipe'),
@@ -1611,6 +1635,7 @@ export class GameApp {
     this.bigVisit = 0;
     this.news = [];
     this.lift = null;
+    this.freshIssue = null;
     this.feats = [];
     this.runner?.dispose();
     this.runner = null;
@@ -1684,6 +1709,9 @@ export class GameApp {
     // Der Automat hat keine Figur, nur ein Bild.
     const hasFigure = rivalSeat >= 0 && !this.isMachine(seats[rivalSeat]);
     this.scene.portraitWanted = hasFigure;
+    // Damit der Pokal bei der Siegerehrung schon da ist.
+    const { cup } = this.save.career;
+    if (cup && this.career?.kind === 'cup' && roundsLeft(cup) === 0) this.show.prepareCrown(kindOf(cup));
     this.scene.clearPortrait();
     this.corner.reset();
     begin(this.runner);
@@ -1800,6 +1828,7 @@ export class GameApp {
 
   /** Verleiht, was außerhalb einer Aufnahme verdient wurde, und schreibt neue Bierdeckel auf. */
   private settleAwards(): void {
+    this.printIssue(taleIssue(this.save, localDay()));
     if (!settle(this.save, localDay())) return;
     let award: Award | null = null;
     // Gerechnet wird auf dem gespeicherten Stand, ein zweiter Tab kann weiter sein.
@@ -1923,6 +1952,9 @@ export class GameApp {
         ...(stamp && { stamp })
       });
     });
+    const numbers = { ...(format.mode === 'x01' && darts > 0 && { avg: Math.round((30 * points) / darts) / 10 }), ...(this.bigVisit > 0 && { big: this.bigVisit }) };
+    if (this.booking?.inCup) this.printIssue(cupIssue(this.save, localDay(), numbers));
+    if (this.booking?.season?.end?.place === 1) this.printIssue({ day: localDay(), kind: 'liga', won: true, legs: [unitsWon[own], unitsWon[1 - own]], ...(vs && { foe: vs }), ...numbers });
   }
 
   /** Freie Spiele zählen fürs Album mit. */
@@ -2316,12 +2348,13 @@ export class GameApp {
     }
   }
 
-  /** Wer die Krone gewonnen hat, wird erst geehrt. Danach kommt die Ergebniskarte. */
+  /** Wer ein Turnier gewonnen hat, wird erst geehrt. Danach kommt die Ergebniskarte. */
   private crownWinner(state: MatchState): void {
-    if (this.booking?.cupWon !== 'krone' || this.isCalm) return this.showResult(state);
+    const cup = this.booking?.cupWon;
+    if (!cup || this.isCalm) return this.showResult(state);
     this.ui.hud.setSkippable(true);
     this.crowd(1);
-    const ms = this.show.crowned(this.playerName, () => {
+    const ms = this.show.crowned(this.playerName, cup, () => {
       this.scene.setConfetti(true);
       this.audio.play('win');
       this.crowd(1);
@@ -2590,6 +2623,8 @@ export class GameApp {
       };
       card.actions.push(take);
     }
+    const { freshIssue } = this;
+    if (freshIssue !== null && this.booking) card.actions.splice(1, 0, { label: paperDe.fresh, look: 'news', art: goArt('zeitung'), run: () => void openPaper(this.port, freshIssue) });
     const watch = drill ? null : this.watchAction(state, () => this.ui.hud.showCard(`ergebnis-${state.matchId}`, card));
     if (watch) card.actions.push(watch);
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);

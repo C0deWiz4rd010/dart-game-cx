@@ -27,8 +27,8 @@ export interface CardAction {
   primary?: boolean;
   /** Bild auf dem Knopf. */
   art?: HTMLElement;
-  /** `way`: Wegweiser zurück. `again`: Revanche. `film`: der Wurf des Tages. `wide`: ein Angebot über die ganze Breite. */
-  look?: 'way' | 'again' | 'film' | 'wide';
+  /** `way`: Wegweiser zurück. `again`: Revanche. `film`: der Wurf des Tages. `wide`: ein Angebot über die ganze Breite. `news`: die Zeitung zum Turnier. */
+  look?: 'way' | 'again' | 'film' | 'wide' | 'news';
 }
 
 const KNACK_MS = 1600;
@@ -573,7 +573,7 @@ export class Hud {
     const actions = add('div');
     actions.className = 'card__actions';
     if (content.crest) {
-      const side = Math.max(1, content.actions.filter(({ primary, look }) => !primary && look !== 'wide').length);
+      const side = Math.max(1, content.actions.filter(({ primary, look }) => !primary && look !== 'wide' && look !== 'news').length);
       actions.dataset.side = String(side);
       actions.style.setProperty('--side', String(side));
     }

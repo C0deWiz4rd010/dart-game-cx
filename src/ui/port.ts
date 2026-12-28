@@ -5,6 +5,7 @@ import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { Outside } from '../game/bar/outside';
 import type { Evening } from '../game/bar/evenings';
+import type { Newsroom } from './paper/press';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { MatchFormat } from '../game/flow/modeEngine';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
@@ -28,6 +29,10 @@ export interface AppPort {
   /** Wessen Einstellungen gerade gelten: im Match die des Werfers. */
   readonly turn: ProfileId;
   change(edit: (save: SaveV2) => void): void;
+  /** Name und Fotos für den Kneipenboten. */
+  readonly newsroom: Newsroom;
+  /** Zeitungspapier raschelt. */
+  rustle(): void;
   play(request: MatchRequest): void;
   /** Wechselt auf eine neue Fassung, `null`, solange keine bereitliegt. */
   readonly update: (() => void) | null;
