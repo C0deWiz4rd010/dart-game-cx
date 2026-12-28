@@ -37,7 +37,11 @@ const places: Record<PlaceId, string> = {
   weltraum: 'Gelandete Raumkapsel. Drinnen warten Aliens.',
   keksklau: 'Eine Maus, ein Sack und sehr viele Kekse.',
   faust: 'Sechs Gegner, ein Gürtel, keine Ausreden.',
-  block: 'Steine stapeln, Reihen räumen, Dart werfen.'
+  block: 'Steine stapeln, Reihen räumen, Dart werfen.',
+  sicherung: 'Heute Abend ist es verdächtig dunkel hier.',
+  torte: 'Heute wird gefeiert. Finger weg von der Glasur.',
+  quiztafel: 'Eine Frage, drei Antworten, ein paar Münzen.',
+  fernseher: 'Heute live aus dem Kronenpalast.'
 };
 
 /** Name und ein Satz zu jedem Haus. */

@@ -6,9 +6,15 @@ export interface Talk {
   lines: readonly (readonly [0 | 1, string])[];
   /** Danach stoßen beide an. */
   toast?: boolean;
+  /** Sie zanken sich. */
+  row?: boolean;
+  /** Es geht um den Spieler: kommt vor allem anderen dran, und man schaut zu ihm hinüber. */
+  about?: boolean;
+  /** Heute ein besonderer Abend: Darüber reden sie zuerst. */
+  topic?: boolean;
 }
 
-export type TalkEvent = { t: 'line'; speaker: FigureId; listener: FigureId; text: string; ms: number; toast: boolean } | { t: 'toast' | 'end'; who: readonly [FigureId, FigureId] };
+export type TalkEvent = { t: 'line'; speaker: FigureId; listener: FigureId; text: string; ms: number; toast: boolean; row: boolean; about: boolean } | { t: 'toast' | 'end'; who: readonly [FigureId, FigureId] };
 
 const FIRST_MS = [4000, 7000] as const;
 const PAUSE_MS = [9000, 18000] as const;
@@ -45,7 +51,7 @@ export class Chatter {
       const [turn, text] = line;
       this.next += 1;
       this.waitMs = lineMs(text);
-      return { t: 'line', speaker: talk.who[turn], listener: talk.who[1 - turn], text, ms: this.waitMs, toast: talk.toast ?? false };
+      return { t: 'line', speaker: talk.who[turn], listener: talk.who[1 - turn], text, ms: this.waitMs, toast: talk.toast ?? false, row: talk.row ?? false, about: talk.about ?? false };
     }
     if (talk.toast && this.next === talk.lines.length) {
       this.next += 1;
@@ -67,8 +73,15 @@ export class Chatter {
     if (fit.length === 0) return null;
     let fresh = fit.filter((talk) => !this.told.has(talk));
     if (fresh.length === 0) {
-      fit.forEach((talk) => this.told.delete(talk));
-      fresh = fit;
+      // Über das letzte Match wird nur einmal geredet.
+      fresh = fit.filter(({ about }) => !about);
+      if (fresh.length === 0) return null;
+      fresh.forEach((talk) => this.told.delete(talk));
+    }
+    for (const news of [fresh.filter(({ about }) => about), fresh.filter(({ topic }) => topic)]) {
+      if (news.length === 0) continue;
+      fresh = news;
+      break;
     }
     const talk = fresh[Math.min(Math.floor(this.random() * fresh.length), fresh.length - 1)];
     this.told.add(talk);

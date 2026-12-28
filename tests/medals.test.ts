@@ -69,10 +69,11 @@ describe('Orden', () => {
 });
 
 describe('Bierdeckel', () => {
-  it('sind achtundvierzig in sechs Reihen, je Ort fünf versteckte, jeder mit Text', () => {
-    expect(COASTERS).toHaveLength(48);
-    expect(new Set(COASTERS.map(({ id }) => id)).size).toBe(48);
+  it('sind 56 in sieben Reihen, am Hafen zwei versteckte, sonst je Ort fünf, jeder mit Text', () => {
+    expect(COASTERS).toHaveLength(56);
+    expect(new Set(COASTERS.map(({ id }) => id)).size).toBe(56);
     for (const site of ['kneipe', 'halle', 'spielhalle'] as const) expect(hiddenAt(defaultSave(), site)).toHaveLength(5);
+    expect(hiddenAt(defaultSave(), 'hafen')).toHaveLength(2);
     for (const { id } of COASTERS) {
       expect(coasterDe.nameOf(id), id).not.toBe(id);
       expect(coasterDe.textOf(id), id).toBeTruthy();

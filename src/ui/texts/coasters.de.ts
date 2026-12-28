@@ -44,7 +44,15 @@ const list: Record<string, Entry> = {
   'platz-flipper': ['Extraball', 'Komm bei Kometenjagd unter die ersten drei'],
   'platz-rennen': ['Pole-Position', 'Komm bei Turbo 3000 unter die ersten drei'],
   'platz-hockey': ['Abgeräumt', 'Komm bei Luftnummer unter die ersten drei'],
-  'platz-ping': ['Rundum', 'Komm bei Ping unter die ersten drei']
+  'platz-ping': ['Rundum', 'Komm bei Ping unter die ersten drei'],
+  kater: ['Neun Leben', 'Streichle Kater Triple neunmal'],
+  'abend-strom': ['Kerzenschein', 'Hilf bei einem Stromausfall in der Kneipe'],
+  'abend-geburtstag': ['Dreimal hoch', 'Feiere in der Kneipe einen Geburtstag mit'],
+  'abend-fernsehen': ['Live dabei', 'Fiebere vor Kalles Fernseher mit'],
+  quiz: ['Besserwisser', 'Beantworte drei Quizfragen richtig'],
+  scheibe: ['Heiße Luft', 'Male dreimal etwas an die Fensterscheibe'],
+  anker: ['Ankerplatz', 'Liegt irgendwo in der Hafenkneipe'],
+  moewe: ['Freche Möwe', 'Liegt irgendwo in der Hafenkneipe']
 };
 
 const entryOf = (id: string): Entry => {
@@ -59,7 +67,7 @@ export const coasterDe = {
   list,
   nameOf: (id: string): string => entryOf(id)[0],
   textOf: (id: string): string => entryOf(id)[1],
-  rows: { stammtisch: 'Stammtisch', kneipe: 'Kneipe', halle: 'Stadthalle', spielhalle: 'Spielhalle', wurfkunst: 'Wurfkunst', geraete: 'Bestenlisten' } as Record<string, string>,
+  rows: { stammtisch: 'Stammtisch', kneipe: 'Kneipe', halle: 'Stadthalle', spielhalle: 'Spielhalle', wurfkunst: 'Wurfkunst', geraete: 'Bestenlisten', abende: 'Besondere Abende' } as Record<string, string>,
   source: { versteckt: 'Versteckt', gast: 'Von einem Gast', lohn: 'Lohn' },
   found: 'Bierdeckel gefunden',
   fresh: (names: readonly string[]): string => `${names.length === 1 ? 'Neuer Bierdeckel' : 'Neue Bierdeckel'}: ${names.join(', ')}`,

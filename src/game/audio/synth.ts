@@ -3,6 +3,8 @@
 import type { Rng } from '../rules/rng';
 
 export type SoundId =
+  | 'purr'
+  | 'meow'
   | 'bell'
   | 'thud'
   | 'wire'
@@ -429,6 +431,52 @@ const fuse = (rng: Rng, sr: number): Track => {
   for (const [hz, amp, tau] of [[180, 1, 0.05], [410, 0.6, 0.035], [960, 0.35, 0.02]] as const) addTone(track, 0, [hz, amp, tau], { attack: 0.0008, drop: 0.2 });
   for (const [hz, amp] of [[100, 0.32], [200, 0.16], [300, 0.07]] as const) addTone(track, 0.01, [hz, amp, 0.2], { attack: 0.004 });
   return finish(track, 0.55, { fadeOut: 0.1 });
+};
+
+/** Schnurren: tiefe, weiche Stöße, 25 je Sekunde, beim Einatmen etwas leiser und höher. */
+const purr = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 2.7);
+  const { out, jobs } = track;
+  jobs.push(() => {
+    let [low, body] = [0, 0];
+    for (let i = 0; i < out.length; i += 1) {
+      const t = i / sr;
+      const inhale = Math.sin(t * TAU * 0.62) > 0 ? 0 : 1;
+      const beat = (t * (24.5 + 2.5 * inhale)) % 1;
+      const puff = Math.exp(-beat * 5) * (1 - 0.35 * inhale) * Math.min(t / 0.25, 1);
+      low += (rng.next() * 2 - 1 - low) * 0.055;
+      body += (low - body) * 0.3;
+      out[i] += puff * (body * 5 + 0.28 * Math.sin(TAU * 52 * t) + 0.12 * Math.sin(TAU * 104 * t));
+    }
+  });
+  return finish(track, 0.3, { fadeOut: 0.5 });
+};
+
+/** Ein kurzes, fragendes Maunzen: der Ton steigt und fällt, der Mund geht auf und wieder zu. */
+const meow = (rng: Rng, sr: number): Track => {
+  const track = createTrack(rng, sr, 0.62);
+  const { out, jobs } = track;
+  const base = 520 * vary(rng, 0.12);
+  const long = 0.4 + 0.12 * rng.next();
+  jobs.push(() => {
+    let phase = 0;
+    for (let i = 0; i < Math.min(out.length, long * sr); i += 1) {
+      const u = i / sr / long;
+      const hz = base * (0.86 + 0.42 * Math.sin(Math.min(u * 1.25, 1) * Math.PI * 0.72) - 0.16 * u) * (1 + 0.012 * Math.sin(u * 40));
+      phase += (TAU * hz) / sr;
+      const open = Math.sin(Math.PI * u ** 0.75);
+      let sum = 0;
+      // Zwei Formanten wandern von „i“ über „a“ zu „u“.
+      for (let k = 1; k <= 9; k += 1) {
+        const f = hz * k;
+        const first = 520 + 620 * open;
+        const second = 2300 - 1100 * u;
+        sum += (Math.sin(phase * k) / k ** 0.6) * (Math.exp(-(((f - first) / 340) ** 2)) + 0.55 * Math.exp(-(((f - second) / 420) ** 2)));
+      }
+      out[i] += sum * Math.min(u / 0.12, 1) * Math.min((1 - u) / 0.25, 1);
+    }
+  });
+  return finish(track, 0.22, { fadeOut: 0.04 });
 };
 
 const wall = (rng: Rng, sr: number): Track => {
@@ -1123,6 +1171,8 @@ export interface SoundSpec {
   tent?: true;
   /** Nur in den Szenen der Geschichte. */
   tale?: true;
+  /** Nur in der Kneipe: der Kater. */
+  pub?: true;
   /** Erst wenn man vor Flipper, Greifer oder Lufthockey steht. */
   table?: true;
   create: (rng: Rng, sr: number) => Track;
@@ -1188,7 +1238,9 @@ export const SOUNDS: Record<SoundId, SoundSpec> = {
   jackpot: { rate: SOFT_RATE, variants: 1, room: true, table: true, create: jackpot },
   clack: { rate: SOFT_RATE, variants: 4, room: true, table: true, create: clack },
   rail: { rate: SOFT_RATE, variants: 3, room: true, table: true, create: rail },
-  fuse: { rate: SOFT_RATE, variants: 1, room: true, tale: true, create: fuse }
+  fuse: { rate: SOFT_RATE, variants: 1, room: true, tale: true, create: fuse },
+  purr: { rate: SOFT_RATE, variants: 1, room: true, pub: true, create: purr },
+  meow: { rate: SOFT_RATE, variants: 3, room: true, pub: true, create: meow }
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];

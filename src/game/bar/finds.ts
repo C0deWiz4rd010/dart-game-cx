@@ -32,5 +32,7 @@ export const FINDS: readonly Find[] = [
   find('greifer', 'spielhalle', -3.9, 0, 2.55, -25),
   find('rennsitz', 'spielhalle', 2.98, 0.121, 1.6, 40),
   find('wechsler', 'spielhalle', 4.55, 0, 2.35, -8),
-  find('hockey', 'spielhalle', 2.46, 0.821, 2.86, 33)
+  find('hockey', 'spielhalle', 2.46, 0.821, 2.86, 33),
+  find('anker', 'hafen', 2.14, 0, 0.36, -15),
+  find('moewe', 'hafen', 1.86, 1.026, 2.84, 28)
 ];

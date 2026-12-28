@@ -1,3 +1,6 @@
+import { PETS_FOR_GIFT } from '../bar/cat';
+import type { EveningId } from '../bar/evenings';
+import { pubOf } from '../bar/pub';
 import type { SiteId } from '../bar/sites';
 import type { SaveV2 } from '../save/schema';
 import { toThird } from '../arcade/records';
@@ -28,6 +31,8 @@ export interface CoasterState {
 const hidden = (id: string, site: SiteId): Coaster => ({ id, source: { kind: 'versteckt', site } });
 const guest = (who: string): Coaster => ({ id: `gast-${who}`, source: { kind: 'gast', who } });
 const earned = (id: string, progress: (save: SaveV2) => readonly [number, number]): Coaster => ({ id, source: { kind: 'lohn', progress } });
+/** Einen besonderen Abend in der Kneipe miterlebt. */
+const night = (id: EveningId): Coaster => earned(`abend-${id}`, (save) => [pubOf(save).nights.includes(id) ? 1 : 0, 1]);
 const played = ({ stats }: SaveV2, mode: string): number => stats.perMode[mode]?.played ?? 0;
 
 export const COASTER_ROWS: readonly CoasterRow[] = [
@@ -60,8 +65,15 @@ export const COASTER_ROWS: readonly CoasterRow[] = [
       earned('fuenfhundert', (save) => [thrown(save, 'darts'), 500]), earned('fuenftausend', (save) => [thrown(save, 'darts'), 5000]), earned('klang', (save) => [thrown(save, 'bounces'), 10]), earned('fuenf180', ({ stats }) => [stats.count180, 5])
     ]
   },
-  // Hinten angehängt: Das Sammelbild zählt der Reihe nach.
-  { id: 'geraete', prize: { unlock: null, coins: 200 }, coasters: (['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'rennen', 'hockey', 'ping'] as const).map((id) => earned(`platz-${id}`, (save) => toThird(save, id))) }
+  // Ab hier hinten angehängt: Das Sammelbild zählt der Reihe nach.
+  { id: 'geraete', prize: { unlock: null, coins: 200 }, coasters: (['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'rennen', 'hockey', 'ping'] as const).map((id) => earned(`platz-${id}`, (save) => toThird(save, id))) },
+  {
+    id: 'abende', prize: { unlock: null, coins: 200 },
+    coasters: [
+      earned('kater', (save) => [pubOf(save).pets, PETS_FOR_GIFT]), night('strom'), night('geburtstag'), night('fernsehen'), earned('quiz', (save) => [pubOf(save).quiz, 3]), earned('scheibe', (save) => [pubOf(save).breaths, 3]),
+      hidden('anker', 'hafen'), hidden('moewe', 'hafen')
+    ]
+  }
 ];
 
 export const COASTERS: readonly Coaster[] = COASTER_ROWS.flatMap(({ coasters }) => coasters);

@@ -159,13 +159,13 @@ export class FollowCamera {
 
   private before: number | null = null;
 
-  /** Mit den eigenen Augen, etwa aus dem Fenster. Danach gilt wieder der alte Abstand. */
-  peek(on: boolean): void {
+  /** Mit den eigenen Augen, etwa aus dem Fenster oder hinunter zum Kater. Danach gilt wieder der alte Abstand. */
+  peek(on: boolean, pitch = 0.02): void {
     if (on === (this.before !== null)) return;
     if (on) this.before = this.wish;
     this.wish = on ? ZOOM.min : this.before ?? DISTANCE;
     if (!on) this.before = null;
-    if (on) this.rest = { yaw: this.rest.yaw, pitch: 0.02 - this.pitch, ease: EASE_CENTER };
+    if (on) this.rest = { yaw: this.rest.yaw, pitch: pitch - this.pitch, ease: EASE_CENTER };
   }
 
   /** Kamera heran oder weg, `by` ist der Faktor. */

@@ -109,8 +109,11 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   let near: TargetId | null = null;
   /** Vor einem liegt ein Bierdeckel. Der geht vor, er ist ja gleich weg. */
   let mat = false;
+  /** Man kommt an den Kater heran. */
+  let cat = false;
   const useIt = (): void => {
     if (mat) app.bar.pick();
+    else if (cat) app.bar.pet();
     else if (near) address(near);
   };
   /** Was die Karte gerade zeigt. */
@@ -210,7 +213,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.cover(hide);
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], actions, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', says, text, extra = [], actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
@@ -233,8 +236,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       ...extra,
       actions.length > 0 ? h(
         'div',
-        { class: actions.filter(({ kind }) => !kind).length > 2 || (actions.length > 2 && actions[0].kind) ? 'bar__actions bar__actions--many' : 'bar__actions' },
-        ...actions.map(actionButton)
+        { class: isQuiz ? 'bar__actions' : actions.filter(({ kind }) => !kind).length > 2 || (actions.length > 2 && actions[0].kind) ? 'bar__actions bar__actions--many' : 'bar__actions' },
+        ...actions.map((action, i) => actionButton(action, isQuiz ? 1 : i))
       ) : null
     ]);
   };
@@ -429,7 +432,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       return steer();
     }
     const uses = event.code === 'KeyE' || (event.code === 'Enter' && !isControl(event.target));
-    if (event.type === 'keydown' && uses && (near || mat) && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
+    if (event.type === 'keydown' && uses && (near || mat || cat) && ready && !shown && !walking && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !document.querySelector('dialog[open]')) {
       event.preventDefault();
       return useIt();
     }
@@ -476,14 +479,15 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
   app.bar.onSigns = (list, now) => {
     if (player) return;
-    if (now !== near || app.bar.mat !== mat) {
+    if (now !== near || app.bar.mat !== mat || app.bar.cat !== cat) {
       near = now;
       mat = app.bar.mat;
-      use.textContent = mat ? barDe.pick : now ? nameOf(app, now) : '';
+      cat = app.bar.cat;
+      use.textContent = mat ? barDe.pick : cat ? barDe.pet : now ? nameOf(app, now) : '';
       use.classList.toggle('bar__use--mat', mat);
       if (now && !saying) quiet();
     }
-    use.hidden = !ready || (near === null && !mat) || shown !== null || walking;
+    use.hidden = !ready || (near === null && !mat && !cat) || shown !== null || walking;
     // Auch eine Ehrung hält an, die sich mitten im Gehen öffnet.
     const isAsking = document.querySelector('dialog[open]') !== null;
     if (isAsking) letGo();

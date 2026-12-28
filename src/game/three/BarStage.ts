@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
-import { untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
+import { PUB, untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
 import { Momentum, UPRIGHT } from '../characters/posture';
 import { footprint, type Place } from '../bar/guests';
 import { BOARD, DUEL } from '../bar/oche';
-import { inReach, isPlace, type CardId, type PlaceId, type TargetId } from '../bar/places';
+import { inReach, isPlace, type BarPlace, type CardId, type PlaceId, type TargetId } from '../bar/places';
 import { SCENE_SITES, SITES, type Site, type VenueId } from '../bar/sites';
 import type { Sign } from '../bar/signs';
 import { NO_KEYS, Stroll, type Steering } from '../bar/Stroll';
@@ -23,8 +23,11 @@ import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
 import { ArcadeDecor } from './ArcadeDecor';
 import type { PlushId } from '../arcade/plush';
+import { BarCat } from './BarCat';
 import { BarDecor } from './BarDecor';
 import { BarFinds } from './BarFinds';
+import { EveningProps } from './EveningProps';
+import { EVENING_PLACES, type Evening } from '../bar/evenings';
 import { BarGame, type PubLines } from './BarGame';
 import { Guest } from './BarGuest';
 import { BarTrophies, type Honours } from './BarTrophies';
@@ -118,6 +121,8 @@ export interface BarCall {
   cup: CupNotice | null;
   /** Bestenliste an der Wand der Spielhalle. */
   scores: ScoreNotice | null;
+  /** Was heute Besonderes los ist, nur in der Kneipe. */
+  evening?: Evening | null;
   /** Statt eines Besuchs spielt hier eine Szene der Geschichte. Die Gäste sind dann ihre Besetzung. */
   scene?: SceneSet;
 }
@@ -164,10 +169,23 @@ export class BarStage {
   private readonly trophies = new BarTrophies();
   private readonly decor = new BarDecor(this.shadow);
   private readonly neon = new ArcadeDecor();
+  /** Der Boden, wie er gerade ist, mit allen Gästen. */
+  private ground: FloorPlan = PUB;
+  /** Kater Triple, nur in der Kneipe. */
+  readonly cat = new BarCat(createFootShadow());
+  readonly evening = new EveningProps();
+  /** Was heute los ist. Die Requisiten dazu kommen nach. */
+  special: Evening | null = null;
+  /** Man beugt sich gerade zu ihm. */
+  private isPetting = false;
+  /** Jemand hat ihn gestreichelt. */
+  onPet: () => void = () => undefined;
   private readonly game: BarGame;
   private readonly toast = new BarToast();
   private lines: PubLines | null = null;
   private site: Site = SITES.kneipe;
+  /** Orte des Raums, dazu der des besonderen Abends. */
+  private spots: readonly BarPlace[] = SITES.kneipe.places;
   /** Wo gerade Gäste im Weg stehen. Nur bei einer Änderung rechnet die Wegsuche neu. */
   private crowd = '';
   private owned: readonly Decor[] = [];
@@ -222,7 +240,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.decor.group, this.plush.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.cat.group, this.evening.group, this.decor.group, this.plush.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.toast.onClink = () => this.onToast();
@@ -251,7 +269,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene, evening = null }: BarCall, room: Promise<void>): Promise<void> {
     const site = where === 'zelt' ? SCENE_SITES.zelt : SITES[where];
     const { host, seats, door } = scene ? { host: null, seats: scene.cast.map((mark) => placeOf(mark, scene)), door: { at: scene.self, heading: scene.self.heading } } : site;
     this.director = scene ? new SceneDirector(scene, SCENE_SITES[where].view, () => this.self, () => this.guests) : null;
@@ -259,6 +277,7 @@ export class BarStage {
     this.size = { w: 0, h: 0 };
     const moved = site !== this.site;
     this.site = site;
+    this.spots = evening ? [...site.places, EVENING_PLACES[evening.id]] : site.places;
     this.light();
     this.planned = scene ? seats.length : GUEST_COUNT[tier];
     this.company = [...(host ? [{ id: host.who, spec: hostSpec ?? FIGURES[host.who], place: host }] : []), ...guests.slice(0, seats.length).map((guest, i) => ({ ...guest, place: seats[i] }))];
@@ -294,6 +313,11 @@ export class BarStage {
     this.play(self, 'idle');
     await room;
     if (visit !== this.visit) return;
+    if (where === 'kneipe' && !scene) void this.cat.show(this.ground);
+    this.special = evening;
+    await this.evening.show(evening);
+    this.evening.burn(evening?.id !== 'strom' || evening.isDark);
+    if (visit !== this.visit) return;
     // Inzwischen kann etwas dazugekauft sein.
     await this.showDecor();
     if (visit !== this.visit) return;
@@ -307,6 +331,7 @@ export class BarStage {
       const guest = new Guest(id, place, view, this.shadow.clone(), Math.random);
       this.guests.push(guest);
       this.group.add(view.root, guest.shadow);
+      if (id === evening?.child) this.evening.crown(view.root, id);
     }
   }
 
@@ -341,6 +366,8 @@ export class BarStage {
     this.plush.clear();
     this.neon.clear();
     this.finds.clear();
+    this.cat.clear();
+    this.evening.clear();
     this.cupBoard.clear();
     this.scoreBoard.clear();
     this.gestureMs = 0;
@@ -394,6 +421,7 @@ export class BarStage {
     if (target) return this.walkTo(target);
     this.forget();
     if (found) return this.go(found, found, null);
+    if (this.isCatAt(at)) return this.petsCat ? this.pet() : void this.go(this.cat.at, this.cat.at, null);
     const spot = this.floorAt(at);
     if (spot) this.go(spot, null, null);
   }
@@ -414,6 +442,34 @@ export class BarStage {
     this.self?.reach({ side: 'R', touch: 'palm', of: 'world', at: new THREE.Vector3(at.x, at.y + 0.05, at.z), along: new THREE.Vector3(at.x - this.walker.at.x, -0.3, at.z - this.walker.at.z), thumb: new THREE.Vector3(0, 1, 0), curl: 0.4 });
     this.reachMs = REACH_MS;
     return true;
+  }
+
+  /** Der Kater ist in Reichweite. */
+  get petsCat(): boolean {
+    return !this.duel && this.host === null && !this.director && !this.walker.goal && this.cat.near(this.walker.at);
+  }
+
+  pet(): void {
+    if (!this.petsCat) return;
+    const { x, y, z } = this.cat.at;
+    this.forget();
+    this.stroll.face({ x, z });
+    this.cat.pet();
+    this.onPet();
+    if (!this.calm) {
+      this.look.center(headingTo(this.walker.at, { x, z }));
+      this.look.peek(true, Math.max(Math.atan2(y + 0.24 - this.headY, Math.hypot(x - this.walker.at.x, z - this.walker.at.z)), -1.02));
+      this.isPetting = true;
+    }
+    if (this.calm || y < REACH_LOW) return;
+    this.self?.reach({ side: 'R', touch: 'palm', of: 'world', at: new THREE.Vector3(x, y + 0.3, z), along: new THREE.Vector3(x - this.walker.at.x, -0.2, z - this.walker.at.z), thumb: new THREE.Vector3(0, 1, 0), curl: 0.25 });
+    this.reachMs = 1900;
+  }
+
+  private isCatAt(at: Pixel): boolean {
+    const { x, y, z } = this.cat.middle;
+    const pixel = this.cat.isHere ? this.project(x, y, z) : null;
+    return pixel !== null && Math.hypot(pixel.x - at.x, pixel.y - at.y) < Math.max(28, (0.24 * this.size.h) / pixel.far);
   }
 
   /** Ein liegender Bierdeckel unter dem Finger. */
@@ -550,7 +606,9 @@ export class BarStage {
   /** Mit wem die Karte offen ist. Seine Begrüßung hat er damit gesagt. */
   attend(id: CardId | null): void {
     this.host = id;
-    this.look.peek(id === 'fenster');
+    // Der Fernseher hängt hoch.
+    if (id === 'fernseher') this.look.peek(true, 0.36);
+    else this.look.peek(id === 'fenster');
     if (id === this.welcome) this.welcome = null;
   }
 
@@ -610,6 +668,14 @@ export class BarStage {
     this.gestureMs = GESTURE_MS;
   }
 
+  /** Alle freuen sich und winken. */
+  cheer(): void {
+    for (const guest of this.guests) {
+      if (!this.calm && !this.game.has(guest) && !this.toast.has(guest)) guest.greet();
+      guest.view.setExpression('cheer', GESTURE_MS);
+    }
+  }
+
   /** Schiebt das Bild nach links und oben, damit die Karte nicht verdeckt, worum es geht. */
   shift(left: number, up: number): void {
     this.shiftTo.set(left, up);
@@ -617,7 +683,7 @@ export class BarStage {
 
   /** Orte in der Reihenfolge der Liste. */
   get places(): PlaceId[] {
-    return this.site.places.map(({ id }) => id);
+    return this.spots.map(({ id }) => id);
   }
 
   /** Wer heute da ist, Kalle zuerst. */
@@ -644,7 +710,7 @@ export class BarStage {
   /** Schilder über Orten und nahen Gästen, in Bildpunkten. */
   signs(): Sign[] {
     if (this.director) return [];
-    const list: [TargetId, number, number, number][] = this.site.places.map(({ id, at, sign }) => [id, at.x, sign, at.z]);
+    const list: [TargetId, number, number, number][] = this.spots.map(({ id, at, sign }) => [id, at.x, sign, at.z]);
     for (const guest of this.guests) if (guest.view.root.visible) list.push([guest.id, guest.at.x, guest.headY + NAME_UP, guest.at.z]);
     return list.flatMap(([id, x, y, z]) => {
       const spot = this.project(x, y, z);
@@ -655,7 +721,7 @@ export class BarStage {
   }
 
   private goalOf(id: TargetId): { at: Spot; stand: Spot; aside: boolean; person?: boolean; along?: number } | null {
-    const place = this.site.places.find((entry) => entry.id === id);
+    const place = this.spots.find((entry) => entry.id === id);
     if (place) return { at: place.at, stand: place.stand, aside: place.low ?? false };
     const guest = this.company.slice(0, this.planned).find((entry) => entry.id === id);
     const player = this.guests.find((entry) => entry.id === id && this.game.isPlaying(entry));
@@ -694,6 +760,13 @@ export class BarStage {
     this.decor.update(dtMs, this.calm);
     this.plush.update(this.camera.position);
     this.neon.update(dtMs, this.calm);
+    if (this.isPetting && (!this.cat.isPetted || this.walker.isBusy || this.host !== null)) {
+      this.isPetting = false;
+      if (this.host === null) this.look.center(this.walker.heading);
+      this.look.peek(false);
+    }
+    this.evening.update(dtMs, this.calm);
+    this.cat.update(dtMs, walker.at, this.ground, this.calm);
     if (this.host === null && !this.duel) this.finds.update(dtMs, walker.at, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);
     this.mark.visible = this.markMs > 0 || walker.goal !== null;
@@ -835,7 +908,8 @@ export class BarStage {
     const seats = this.company.slice(0, planned).filter(({ place }) => place !== site.host).map(({ place }) => footprint(place));
     const players = this.pacing.filter(({ x, z }) => Math.hypot(at.x - x, at.z - z) > ROOM_M);
     this.crowd = this.crowdKey;
-    this.walker.setPlan({ ...floor, pillars: [...floor.pillars, ...seats, ...players] });
+    this.ground = { ...floor, pillars: [...floor.pillars, ...seats, ...players] };
+    this.walker.setPlan(this.ground);
   }
 
   /** Wer gerade nicht an seinem Platz ist, steht dort im Weg, wo er hingeht. */
@@ -925,7 +999,10 @@ export class BarStage {
       if (!speaker || !listener) return;
       speaker.focus = new THREE.Vector3(listener.at.x, listener.headY, listener.at.z);
       listener.focus = new THREE.Vector3(speaker.at.x, speaker.headY, speaker.at.z);
-      listener.view.setExpression('smile', event.ms);
+      // Geredet wird über einen selbst, also ein Blick hinüber.
+      if (event.about) listener.focus.set(this.walker.at.x, this.headY, this.walker.at.z);
+      if (event.row) speaker.view.setExpression('angry', event.ms);
+      listener.view.setExpression(event.row ? 'smug' : 'smile', event.ms);
       if (event.toast && !this.calm) this.toast.begin([speaker, listener], this.floorWithout(speaker, listener));
       this.say(event.speaker, event.text, event.ms, true);
       return;
@@ -1038,7 +1115,7 @@ export class BarStage {
     const list: [TargetId, number, number, number, number][] = this.guests
       .filter(({ view }) => view.root.visible)
       .map((guest) => [guest.id, guest.at.x, guest.headY - 0.28, guest.at.z, 0.42]);
-    for (const { id, at, r, sign } of this.site.places) list.push([id, at.x, at.y, at.z, r], [id, at.x, sign, at.z, 0.12]);
+    for (const { id, at, r, sign } of this.spots) list.push([id, at.x, at.y, at.z, r], [id, at.x, sign, at.z, 0.12]);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     return list.flatMap(([id, x, y, z, r]) => {
       const spot = this.project(x, y, z);

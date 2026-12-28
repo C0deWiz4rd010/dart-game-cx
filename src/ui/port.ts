@@ -4,6 +4,7 @@ import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
 import type { Outside } from '../game/bar/outside';
+import type { Evening } from '../game/bar/evenings';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { MatchFormat } from '../game/flow/modeEngine';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
@@ -133,6 +134,12 @@ export interface BarPort {
   readonly outside: Outside;
   /** Haucht die Scheibe an und malt etwas hinein: Herz, Gesicht oder Dartscheibe. */
   breathe(motif: number): void;
+  /** Was heute Besonderes los ist, sonst `null`. */
+  readonly evening: Evening | null;
+  /** Strom wieder an, oder noch einmal aus. */
+  power(on: boolean): void;
+  /** Die ganze Kneipe freut sich. Mit `cake` gehen die Kerzen auf der Torte aus. */
+  celebrate(cake: boolean): void;
   /** Am Hafen: das Nebelhorn. */
   toot(): void;
   /** Dem Publikum zuwinken. */
@@ -148,6 +155,9 @@ export interface BarPort {
   readonly mat: boolean;
   /** Hebt ihn auf. */
   pick(): void;
+  /** Der Kater ist in Reichweite. */
+  readonly cat: boolean;
+  pet(): void;
   /** Kamera zurück hinter die Figur. */
   center(): void;
   /** Wendet sich dem zu, was man schon vor sich hat. Danach kommt `onArrive`. */

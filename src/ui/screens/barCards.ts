@@ -49,6 +49,7 @@ import { goTale } from '../tale/go';
 import { taleDe } from '../texts/tale.de';
 import { latestGhost } from './ghostList';
 import { windowCard } from './windowCard';
+import { EVENING_CARDS } from './eveningCards';
 import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { bestLeg } from './statsView';
@@ -75,6 +76,8 @@ export interface BarCard {
   extra?: (Node | null)[];
   /** Statt der Karte geht dieser Automat auf. */
   machine?: MachineId & PlaceId;
+  /** Lauter gleichwertige Antworten: Keine sticht hervor, sonst wäre es ein Tipp. */
+  isQuiz?: true;
   /** Die erste ist die wichtigste. */
   actions: BarAction[];
 }
@@ -272,6 +275,7 @@ const ghostActions = (app: AppPort): BarCard['actions'] => {
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ...ARCADE_CARDS,
   ...HARBOUR_CARDS,
+  ...EVENING_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : context.app.bar.site === 'palast' ? palaceCard(context) : boardCard(context)),
   laufsteg: ({ parade }) => ({ title: barDe.places.laufsteg, text: barDe.palace.walk, actions: [{ label: barDe.palace.walkGo, text: barDe.palace.walkText, run: parade }] }),
   pokale: ({ app, router }) => {

@@ -3,9 +3,10 @@ import type { TargetId } from '../bar/places';
 import type { SiteId } from '../bar/sites';
 import { HARBOUR_REGULARS, guestsOf } from '../bar/guests';
 import { isFull, offerOf } from '../extras/errands';
+import { recordOf } from '../album/rivals';
 import type { SaveV2 } from '../save/schema';
 import { hasSideBegun, isSide, isSideDone, SIDE_IDS, SIDES, sideNow, type SideId } from '../tale/sides';
-import { taleNow } from '../tale/tale';
+import { flagsOf, taleNow } from '../tale/tale';
 import { cupAt, isStage } from './venues';
 import { nextUp, openMatches, venueOf, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
@@ -77,11 +78,29 @@ export const harbourGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | '
   return next === 'kalle' ? [next, ...guests].slice(0, guests.length) : guests;
 };
 
+/** Wer sonst nur auf Turnieren zu sehen ist. */
+const VISITORS: readonly FigureId[] = ['paul', 'ronny', 'gerda', 'uwe', 'jule', 'joerg', 'violetta', 'willi', 'pia', 'buchhalter', 'kron'];
+/** So oft schaut einer herein, in gespielten Partien. */
+const VISIT_EVERY = 3;
+
+/** Alle paar Partien schaut jemand vorbei, den man vom Turnier kennt. Kron kommt nur, wenn man sich versöhnt hat. */
+export const visitorOf = ({ album, career }: Pick<SaveV2, 'album' | 'career'>, day: number): FigureId | null => {
+  if (day % VISIT_EVERY !== VISIT_EVERY - 1) return null;
+  const known = VISITORS.filter((id) => (id === 'kron' ? flagsOf(career).has('versoehnt') : recordOf({ album, career }, id).met > 0));
+  return known[Math.floor(day / VISIT_EVERY) % Math.max(known.length, 1)] ?? null;
+};
+
 /** Wer heute in der Kneipe sitzt, Kalle zuerst. Der nächste Gegner der Karriere und der letzte sind immer dabei, außer er wartet am Hafen. */
 export const pubGuests = ({ album, career, stats }: Pick<SaveV2, 'album' | 'career' | 'stats'>): FigureId[] => {
   const away = awayNext(career);
   const next = away ? null : nextUp(career)?.opponent.id;
-  return guestsOf(stats.legsWon + stats.legsLost, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id).filter((id) => id !== away);
+  const day = stats.legsWon + stats.legsLost;
+  const guests = guestsOf(day, next && next in FIGURES ? (next as FigureId) : null, album?.last?.id).filter((id) => id !== away);
+  const visitor = visitorOf({ album, career }, day);
+  if (!visitor || visitor === away || guests.includes(visitor)) return guests;
+  // Weit vorn, damit man den Besuch auch auf schwachen Geräten sieht.
+  const seat = guests.findIndex((id, i) => i > 0 && id !== next && id !== album?.last?.id);
+  return guests.map((id, i) => (i === seat ? visitor : id));
 };
 
 /** Für die Startseite: wer in der Kneipe ein Match will und wie viele Aufträge es dort noch gibt. `guests` sind alle, die man dort trifft. */

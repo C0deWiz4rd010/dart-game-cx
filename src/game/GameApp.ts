@@ -71,12 +71,14 @@ import { showCeremony } from '../ui/ceremony';
 import { settle, withCoaster, type Award, type Honoured } from './album/award';
 import type { AlbumState } from './album/state';
 import { hiddenAt } from './album/coasters';
+import { pubOf } from './bar/pub';
 import { hasMedal, honourOf, MEDALS } from './album/medals';
 import { transferDe } from '../ui/texts/transfer.de';
 import { onThisDevice } from './save/transfer';
 import { remark } from '../ui/texts/memory.de';
 import { quips } from '../ui/texts/quips.de';
 import { recordTalk } from '../ui/texts/records.de';
+import { rumours } from '../ui/texts/rumours.de';
 import { arcadeTalks, hallTalks, harbourTalks, pubGameDe, talks } from '../ui/texts/talks.de';
 import { tutorialDe } from '../ui/texts/tutorial.de';
 import type { AppPort } from '../ui/port';
@@ -93,6 +95,8 @@ import { cupPlan } from './career/hall';
 import { kindOf } from './career/cup';
 import { seasonMatch } from './career/season';
 import { noseAtDoor, outsideAt, type Outside } from './bar/outside';
+import { EVENINGS, birthdayOf, eveningAt, type Evening } from './bar/evenings';
+import { eveningTalks } from '../ui/texts/evenings.de';
 import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
@@ -213,6 +217,10 @@ const CARD_MS = 2200;
 /** Länger wartet das Spiel nicht auf die nächste Figur an der Linie. */
 const CAST_WAIT_MS = 1200;
 /** Zum Ansehen ohne Karriere. */
+/** Mit `?abend=strom` ist heute ein besonderer Abend. */
+const FORCE_EVENING = EVENINGS.find((id) => new URLSearchParams(window.location.search).get('abend') === id);
+/** Wer im Fernsehen zu sehen sein kann. */
+const TV_STARS = ['kron', 'violetta', 'pia', 'paul', 'enno'] as const;
 const FORCE_VENUE = (['halle', 'palast', 'hafen', 'zelt'] as const).find((id) => new URLSearchParams(window.location.search).has(id));
 /** Um diesen Anteil der Karte weicht das Bild in der Bar aus. */
 const CARD_SHIFT = 0.32;
@@ -461,6 +469,18 @@ export class GameApp {
         breathe: (motif) => {
           this.scene.street?.breathe(1, motif);
           this.audio.play('exhale', { gain: 0.6 });
+          this.change((save) => void (save.pub = { ...pubOf(save), breaths: pubOf(save).breaths + 1 }));
+        },
+        get evening() {
+          return app.evening;
+        },
+        power: (on) => this.power(on),
+        celebrate: (cake) => {
+          this.scene.bar.cheer();
+          this.crowd(0.8);
+          if (!cake) return;
+          this.audio.play('exhale', { gain: 0.7 });
+          this.clock.after(420, () => this.scene.bar.evening.burn(false));
         },
         unveil: () => {
           this.change((save) => void (save.arcade = { ...arcadeOf(save, localDay()), night: true }));
@@ -503,6 +523,10 @@ export class GameApp {
         pick: () => {
           if (this.scene.bar.pick()) this.audio.play('ui');
         },
+        get cat() {
+          return app.scene.bar.petsCat;
+        },
+        pet: () => this.scene.bar.pet(),
         steer: (steering) => this.scene.bar.steer(steering),
         onJump: (run) => run(),
         onReady: () => undefined
@@ -589,6 +613,12 @@ export class GameApp {
       ringing = this.audio.play(sound, { rate: 2 ** (tone / 12) });
     };
     this.scene.bar.finds.onFind = (id) => this.pocket(id);
+    this.scene.bar.cat.onSound = (id) => this.audio.play(id, { gain: id === 'purr' ? 0.9 : 0.5 });
+    this.scene.bar.evening.onBig = () => {
+      this.crowd(0.25);
+      this.scene.bar.cheer();
+    };
+    this.scene.bar.onPet = () => this.change((save) => void (save.pub = { ...pubOf(save), pets: pubOf(save).pets + 1 }));
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
     this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
@@ -999,7 +1029,8 @@ export class GameApp {
     if (this.barGovernor && isDue) {
       this.onBarFrame();
       const { voices, music } = this.scene.bar.hearing;
-      this.ambience.place(voices, music);
+      // Ohne Strom schweigt die Musikbox.
+      this.ambience.place(voices, music * (this.evening?.isDark ? 0 : 1));
     }
     this.showAim(now);
     this.replay.frame();
@@ -1152,8 +1183,8 @@ export class GameApp {
     if (id === 'home') this.site = 'kneipe';
     if (id === 'bar') this.enterBar();
     // Wer aus einer Szene hinausgeht, findet beim nächsten Mal wieder den gewöhnlichen Raum vor.
-    else if (this.scenery) {
-      this.scenery = null;
+    else if (this.scenery || this.evening) {
+      this.scenery = this.evening = null;
       this.scene.stage.setCandle(this.match?.format.dim === true, true);
     }
     if (id === 'training') this.scene.drill.prepare();
@@ -1191,7 +1222,8 @@ export class GameApp {
     if (!this.scenery && !siteOpen(career, this.site)) this.site = 'kneipe';
     const where = this.scenery?.site ?? this.site;
     this.venue = where;
-    this.scene.stage.setCandle(this.scenery?.dark === true, true);
+    this.evening = this.scenery || where !== 'kneipe' ? null : this.tonightIs();
+    this.scene.stage.setCandle(this.scenery?.dark === true || this.evening?.isDark === true, true);
     this.showBoard(where === 'spielhalle' ? 'soft' : 'steel');
     this.scene.releaseHidden();
     this.applySpace();
@@ -1212,6 +1244,22 @@ export class GameApp {
       this.onBarReady();
       if (isWelcome) this.crowd(0.5);
     });
+  }
+
+  /** Was heute in der Kneipe los ist. */
+  private evening: Evening | null = null;
+  /** An diesem Tag ist die Sicherung schon wieder drin. */
+  private fixedDay = '';
+
+  private tonightIs(): Evening | null {
+    const { career, stats } = this.save;
+    const now = new Date();
+    const id = FORCE_EVENING ?? eveningAt(now, { games: stats.legsWon + stats.legsLost, crown: kindOf(career.cup) === 'krone' && career.cup?.status === 'running' });
+    if (!id) return null;
+    const here = this.tonight();
+    // Im Fernsehen spielt nur, wer nicht gerade am Tresen sitzt.
+    const [a, b] = TV_STARS.filter((star) => !here.includes(star));
+    return { id, child: id === 'geburtstag' ? birthdayOf(now, here) : null, isDark: id === 'strom' && this.fixedDay !== localDay(), match: [rivalById(a).name, rivalById(b).name] };
   }
 
   /** Nach einem Turniersieg steigen draußen Raketen auf, bis zum übernächsten Besuch. */
@@ -1273,7 +1321,7 @@ export class GameApp {
     const guests = this.seat('hafen', harbourGuests(this.save));
     this.seated.hafen = guests;
     return {
-      guests: guests.map((id) => ({ id, spec: this.look(id) })), host: this.look('enno'), talks: harbourTalks, ...this.greeters(['enno', ...guests]), game: null, honours: null, medals: [], finds: [], decor: [], cup: null, scores: null
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), host: this.look('enno'), talks: harbourTalks, ...this.greeters(['enno', ...guests]), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'hafen'), decor: [], cup: null, scores: null
     };
   }
 
@@ -1294,7 +1342,8 @@ export class GameApp {
     return {
       guests: guests.map((id) => ({ id, spec: this.look(id) })),
       host: this.look('kalle'),
-      talks,
+      talks: [...rumours(this.save, ['kalle', ...guests], (id) => rivalById(id)?.name ?? id), ...(this.evening ? eveningTalks(this.evening.id, ['kalle', ...guests.slice(0, this.visible)]) : []), ...talks],
+      evening: this.evening,
       ...this.greeters(['kalle', ...guests]),
       game: pubGameDe,
       honours: this.pubHonours(),
@@ -1324,6 +1373,19 @@ export class GameApp {
     const kind = cupAt(site);
     const { title, rounds } = careerDe.cups[kind];
     return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerDe.cup.you, kind), empty: kind === 'krone' ? barDe.palace.noCup : barDe.hall.noCup }, scores: null };
+  }
+
+  /** Die Sicherung ist wieder drin, oder jemand dreht sie zum Spaß noch einmal heraus. */
+  private power(on: boolean): void {
+    if (this.evening?.id !== 'strom') return;
+    this.evening = { ...this.evening, isDark: !on };
+    this.fixedDay = on ? localDay() : '';
+    this.audio.play(on ? 'good' : 'fuse', { gain: 0.8 });
+    this.scene.stage.setCandle(!on);
+    this.scene.bar.evening.burn(!on);
+    if (!on) return;
+    this.scene.bar.cheer();
+    this.crowd(0.7);
   }
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
@@ -2881,6 +2943,7 @@ export class GameApp {
     this.ambience.set(this.venue, mood, this.save.settings.music);
     if (this.venue === 'hafen') this.audio.prepareHarbour();
     if (this.venue === 'zelt') this.audio.prepareTent();
+    if (this.venue === 'kneipe' && this.ui.router.current === 'bar') this.audio.preparePub();
     this.scene.spirit = mood === 'play' && this.match ? tentMood(this.match, this.match.seat) / 2 : 0;
     // Nur solange gespielt wird: Beim Ergebnis steht der Boden wieder still.
     this.scene.swell = mood === 'play' && this.match !== null && isSwell(this.match);

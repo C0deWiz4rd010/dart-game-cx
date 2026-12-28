@@ -41,7 +41,26 @@ export const talks: readonly Talk[] = [
   { who: ['enno', 'heinz'], lines: [[0, 'Der Anker auf deinen Pfeilen. Woher?'], [1, 'Gewonnen. Von einem Matrosen.'], [0, 'Soso.']] },
   { who: ['violetta', 'rex'], lines: [[0, 'Dein Glitzer ist verrutscht.'], [1, 'Das ist ein Statement.']] },
   { who: ['violetta', 'kalle'], lines: [[0, 'Kein Vorhang? Kein Orchester?'], [1, 'Eine Musikbox. Nimmt auch Knöpfe.']] },
-  { who: ['ronny', 'selma'], lines: [[0, 'Sitzt die Frisur?'], [1, 'Die Frisur ja. Der Ellbogen nein.']] }
+  { who: ['ronny', 'selma'], lines: [[0, 'Sitzt die Frisur?'], [1, 'Die Frisur ja. Der Ellbogen nein.']] },
+  { who: ['ronny', 'kalle'], lines: [[0, 'Hängt hier irgendwo ein Bild von mir?'], [1, 'Auf dem Klo. Ehrenplatz.']] },
+  { who: ['jule', 'kalle'], lines: [[0, 'Ein Wasser. Ich laufe nachher heim.'], [1, 'Das sind elf Kilometer, Jule.'], [0, 'Umweg eingeplant.']] },
+  { who: ['buchhalter', 'kalle'], lines: [[0, 'Auf dem Deckel fehlen zwölf Cent.'], [1, 'Die sind im Trinkgeld versickert.']] },
+  { who: ['buchhalter', 'gerda'], lines: [[0, 'Ihre Buchführung ist tadellos.'], [1, 'Sagen Sie so was öfter?']] },
+  { who: ['buchhalter', 'bruno'], lines: [[0, 'Sie werfen 4,2 Prozent zu fest.'], [1, 'Nur? Dann geht ja noch was!']] },
+  { who: ['kron', 'kalle'], lines: [[0, 'Hier hab ich mal angefangen.'], [1, 'Dein Deckel hängt noch, Viktor.']] },
+  { who: ['kron', 'heinz'], lines: [[0, 'Du hast mir damals den Griff gezeigt.'], [1, 'Und du hast nie Danke gesagt.'], [0, 'Danke, Heinz.']] },
+  { who: ['kron', 'mia'], lines: [[0, 'Willst du ein Autogramm?'], [1, 'Lieber eine Revanche!']] },
+  { who: ['kron', 'rex'], lines: [[0, 'Netter Glitzer.'], [1, 'Nette Krone. Ach nein, die ist ja weg.']], row: true },
+  // Hier wird gezankt.
+  { who: ['heinz', 'rex'], lines: [[0, 'Der war draußen.'], [1, 'Der war so was von drin!'], [0, 'Hol die Brille.'], [1, 'Hol du dir Geschmack.']], row: true },
+  { who: ['mia', 'rex'], lines: [[0, 'Du hast übergetreten!'], [1, 'Mein Schatten zählt nicht.'], [0, 'Dein Fuß schon!']], row: true },
+  { who: ['selma', 'bruno'], lines: [[0, 'Das waren 57. Nicht 75.'], [1, 'Ich lese andersrum!'], [0, 'Man merkt es.']], row: true },
+  { who: ['bruno', 'heinz'], lines: [[0, 'Fußball ist auch Sport!'], [1, 'Mit so einem großen Ball? Kinderkram.']], row: true },
+  { who: ['kalle', 'rex'], lines: [[0, 'Der Deckel hat Überlänge.'], [1, 'Den signier ich dir.'], [0, 'Bezahlen, Rex. Bezahlen.']], row: true },
+  { who: ['selma', 'heinz'], lines: [[0, 'Glück ist messbar.'], [1, 'Dann miss mal meins.'], [0, 'Zu klein für mein Gerät.']], row: true },
+  { who: ['heinz', 'kalle'], lines: [[0, 'Wo ist der Kater hin?'], [1, 'Immer da, wo du gleich sitzen willst.']] },
+  { who: ['mia', 'selma'], lines: [[0, 'Auf die Wissenschaft!'], [1, 'Und auf Ausreißer nach oben.']], toast: true },
+  { who: ['rex', 'heinz'], lines: [[0, 'Auf mich!'], [1, 'Na gut. Einer muss ja.']], toast: true }
 ];
 
 /** In der Spielhalle, Lotte ist immer dabei. */

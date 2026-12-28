@@ -36,7 +36,11 @@ const places: Record<PlaceId, string> = {
   weltraum: 'Weltraum',
   keksklau: 'Keksklau',
   faust: 'Faustkönig',
-  block: 'Blocksturz'
+  block: 'Blocksturz',
+  sicherung: 'Sicherungskasten',
+  torte: 'Geburtstagstorte',
+  quiztafel: 'Quizabend',
+  fernseher: 'Fernseher'
 };
 
 /** Name und ein Satz von Kalle, bei den letzten drei von Lotte. */
@@ -66,6 +70,7 @@ export const barDe = {
   places,
   close: 'Schließen',
   pick: 'Bierdeckel aufheben',
+  pet: 'Kater Triple streicheln',
   skip: 'Auf geht’s zur Scheibe. Tippen überspringt den Weg.',
   where: 'Wohin?',
   calls: {

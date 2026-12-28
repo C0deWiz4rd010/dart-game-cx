@@ -1525,6 +1525,74 @@ def silbermarke():
     return (0, 0, 0), 2.3
 
 
+def sicherung():
+    """Porzellansicherung mit rotem Kennplättchen, dahinter ein Blitz."""
+    tint("porzellan", "#f4eee0", "blue")
+    tint("warnung", "#f7c21f", "blue")
+    slab([(0.16, 1.02), (-0.62, -0.02), (-0.12, -0.02), (-0.34, -1.02), (0.66, 0.2), (0.12, 0.2), (0.5, 1.02)], 0.14, "warnung", 0.03, at=(0.3, 0.42, 0.0), smooth=False)
+    lathe([(0, -0.8), (0.16, -0.8), (0.2, -0.72), (0.2, -0.56), (0.36, -0.52)], "gold", 48, at=(-0.18, -0.1, 0))
+    lathe([(0.2, -0.56), (0.4, -0.52), (0.44, -0.4), (0.44, 0.1), (0.5, 0.16), (0.5, 0.42), (0.42, 0.5), (0, 0.5)], "porzellan", 64, at=(-0.18, -0.1, 0))
+    for k in range(4):
+        lathe([(0.44, -0.4 + k * 0.12), (0.485, -0.37 + k * 0.12), (0.485, -0.34 + k * 0.12), (0.44, -0.31 + k * 0.12)], "gold", 48, at=(-0.18, -0.1, 0))
+    lathe([(0.3, 0.5), (0.3, 0.53), (0, 0.55)], "steel", 48, at=(-0.18, -0.1, 0))
+    lathe([(0.16, 0.54), (0.15, 0.6), (0, 0.63)], "red", 32, at=(-0.18, -0.1, 0))
+    tilted(24, 0, 6)
+    return (0.06, 0, 0.02), 2.3
+
+
+def torte():
+    """Zweistöckige Torte mit Schokoguss und einer Kerze."""
+    tint("sahne", "#fff1d8", "cream")
+    tint("schoko", "#5a2a18", "blue")
+    glow("flamme", "#ffb02e", 3.0)
+    lathe([(0, -0.86), (0.7, -0.86), (1.04, -0.78), (1.06, -0.73), (0.9, -0.74), (0, -0.76)], "steel", 72)
+    for r, z, h in ((0.84, -0.75, 0.56), (0.54, -0.19, 0.46)):
+        lathe([(0, z), (r - 0.03, z), (r, z + 0.03), (r, z + h - 0.06), (r - 0.06, z + h), (0, z + h)], "sahne", 72)
+        lathe([(r + 0.02, z + h - 0.14), (r + 0.035, z + h - 0.03), (r - 0.05, z + h + 0.035), (0, z + h + 0.035)], "schoko", 72)
+        n = 14 if r > 0.6 else 10
+        for i in range(n):
+            a = i / n * math.tau
+            long = 0.12 + 0.12 * abs(math.sin(i * 2.3))
+            egg(0.055, 0.04, long, "schoko", (r * 1.0 * math.cos(a), r * 1.0 * math.sin(a), z + h - 0.12))
+    for i in range(9):
+        a = i / 9 * math.tau
+        egg(0.085, 0.085, 0.085, "red", (0.69 * math.cos(a), 0.69 * math.sin(a), -0.1))
+    lathe([(0.055, 0.3), (0.055, 0.68), (0, 0.69)], "blue", 24)
+    egg(0.075, 0.075, 0.15, "flamme", (0, 0, 0.86))
+    tilted(14, 0, 0)
+    return (0, 0, 0.02), 2.35
+
+
+def quiz():
+    """Tischklingel vor einem Fragezeichen."""
+    text("?", 1.7, "gold", (0.36, 0.45, 0.28), 0.09, 0.03)
+    lathe([(0, -0.82), (0.74, -0.82), (0.78, -0.76), (0.74, -0.66), (0, -0.66)], "wood", 72, at=(-0.2, -0.2, 0))
+    lathe([(0.62, -0.58), (0.61, -0.44), (0.5, -0.2), (0.3, -0.06), (0, -0.01)], "gold", 72, at=(-0.2, -0.2, 0))
+    lathe([(0.08, -0.05), (0.08, 0.1), (0.15, 0.13), (0.14, 0.2), (0, 0.23)], "red", 32, at=(-0.2, -0.2, 0))
+    tilted(12, 0, 0)
+    return (0, 0, 0.05), 2.35
+
+
+def fernseher():
+    """Röhrenfernseher mit Antenne, auf dem Schirm eine Scheibe."""
+    tint("nuss", "#7a4022", "blue")
+    glow("roehre", "#4fd0e8", 0.9)
+    box((1.9, 0.8, 1.35), "nuss", 0.12, at=(0, 0, -0.25))
+    box((1.24, 0.06, 1.06), "ink", 0.06, at=(-0.22, -0.4, -0.25))
+    box((1.08, 0.06, 0.9), "roehre", 0.08, at=(-0.22, -0.43, -0.25))
+    board(0.34, (-0.22, -0.5, -0.25), 0.04)
+    for z in (0.12, -0.2):
+        lathe([(0.13, 0), (0.13, 0.08), (0, 0.1)], "gold", 40, turn=(90, 0, 0), at=(0.66, -0.4, z))
+    for k in range(4):
+        box((0.3, 0.03, 0.035), "ink", 0.008, at=(0.66, -0.41, -0.45 - k * 0.09))
+    for s in (-1, 1):
+        tube([(0.05 * s, 0, 0.42), (0.5 * s, 0, 1.02)], 0.028, "steel")
+        egg(0.06, 0.06, 0.06, "gold", (0.5 * s, 0, 1.02))
+        box((0.12, 0.12, 0.16), "ink", 0.03, at=(0.7 * s, 0, -0.98))
+    tilted(-6, 0, 16)
+    return (0, 0, 0), 2.5
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1569,7 +1637,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

@@ -1,4 +1,4 @@
-// Zeichnet die 48 Bierdeckel und legt sie als ein Sammelbild ab.
+// Zeichnet die 56 Bierdeckel und legt sie als ein Sammelbild ab.
 // Aufruf: node tools/deckel/build.mjs
 // Welche es gibt, steht in src/game/album/coasters.ts. Gezeichnet wird im Browser, die Bilder der Gäste kommen aus public/assets/portraits.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,8 @@ const paint = async (mats) => {
     halle: ['#efe6d2', '#1c3f6e', '#18345b', '#e2a52a', 'rund'],
     spielhalle: ['#2a1746', '#ff4fa0', '#f7f0ff', '#35d6cf', 'eckig'],
     wurfkunst: ['#f2e2bb', '#1c1b1d', '#b3231c', '#17683f', 'achteck'],
-    geraete: ['#101a3c', '#ffb21e', '#ffe9a8', '#ff5a48', 'rund']
+    geraete: ['#101a3c', '#ffb21e', '#ffe9a8', '#ff5a48', 'rund'],
+    abende: ['#f4e3bd', '#3b1d4f', '#3b1d4f', '#e2912a', 'achteck']
   };
   let ink, hot, ground;
   const fill = (color) => { c.fillStyle = color; c.fill(); };
@@ -59,6 +60,14 @@ const paint = async (mats) => {
     'platz-rennen': () => { ring(0, 0, 50, 13); disc(0, 0, 15, hot); line([[-46, 0], [-12, 0]], 11); line([[46, 0], [12, 0]], 11); line([[0, 12], [0, 46]], 11); box(-6, -57, 12, 14, hot, 2); },
     'platz-hockey': () => { c.beginPath(); c.ellipse(-14, 26, 44, 20, 0, 0, TAU); fill(ink); c.beginPath(); c.ellipse(-14, 14, 44, 20, 0, 0, TAU); fill(hot); box(-28, -34, 28, 46, ink, 10); disc(-14, -38, 17); c.beginPath(); c.ellipse(44, -6, 17, 8, 0, 0, TAU); fill(ink); [[34, -24], [48, -26], [60, -18]].forEach(([x, y]) => line([[x, y], [x + 5, y - 13]], 4, hot)); },
     'platz-ping': () => { ring(0, 0, 54, 5, hot); ring(0, 0, 54, 14, ink, 0.5, 1.5); ring(0, 0, 54, 14, ink, 3.6, 4.6); disc(10, -8, 11); [[-4, 6, 6], [-15, 17, 4]].forEach(([x, y, r]) => disc(x, y, r, hot)); },
+    kater: () => { poly([[-44, -58], [-14, -34], [-44, -8]]); poly([[44, -58], [14, -34], [44, -8]]); c.beginPath(); c.ellipse(0, 4, 50, 44, 0, 0, TAU); fill(ink); [-14, 0, 14].forEach((x) => line([[x, -34], [x * 0.8, -16]], 6, hot)); [-19, 19].forEach((x) => { c.beginPath(); c.ellipse(x, 4, 10, 11, 0, 0, TAU); fill(ground); c.beginPath(); c.ellipse(x, 4, 3.5, 9, 0, 0, TAU); fill(ink); }); poly([[-7, 20], [7, 20], [0, 28]], hot); for (const s of [-1, 1]) { line([[s * 18, 25], [s * 62, 16]], 3); line([[s * 18, 30], [s * 60, 36]], 3); } },
+    'abend-strom': () => { c.beginPath(); c.moveTo(0, -66); c.bezierCurveTo(10, -46, 20, -38, 15, -22); c.quadraticCurveTo(0, -8, -15, -22); c.bezierCurveTo(-20, -38, -8, -46, 0, -66); fill(hot); line([[0, -18], [0, -6]], 4); box(-13, -6, 26, 40, ink, 5); [[-13, 2, 12], [9, 0, 20]].forEach(([x, y, long]) => box(x, y, 7, long + 12, ink, 4)); c.beginPath(); c.ellipse(0, 42, 44, 12, 0, 0, TAU); fill(ink); ring(46, 34, 11, 6); [-40, 40].forEach((a) => at(0, -34, a, 1, () => line([[0, -42], [0, -54]], 5, hot))); [-85, 85].forEach((a) => at(0, -34, a, 1, () => line([[0, -40], [0, -52]], 5, hot))); },
+    'abend-geburtstag': () => { box(-48, 14, 96, 38, ink, 6); box(-30, -16, 60, 32, ink, 6); for (let i = 0; i < 6; i += 1) disc(-40 + i * 16, 16, 9, hot); for (let i = 0; i < 4; i += 1) disc(-23 + i * 15.4, -15, 8, hot); [-15, 0, 15].forEach((x) => { box(x - 3, -46, 6, 26); c.beginPath(); c.ellipse(x, -55, 5, 9, 0, 0, TAU); fill(hot); }); box(-58, 50, 116, 8, ink, 4); },
+    'abend-fernsehen': () => { line([[-6, -34], [-30, -62]], 5); line([[6, -34], [30, -62]], 5); disc(-30, -62, 5, hot); disc(30, -62, 5, hot); box(-58, -36, 116, 84, ink, 12); box(-49, -27, 74, 66, ground, 10); disc(-12, 6, 26); disc(-12, 6, 17, hot); disc(-12, 6, 8, ground); disc(-12, 6, 3.5); disc(41, -14, 7, hot); disc(41, 6, 7, hot); [22, 30].forEach((y) => box(34, y, 15, 4, ground, 2)); [-34, 24].forEach((x) => box(x, 46, 11, 12)); },
+    quiz: () => { words('?', 118, ink, -4); c.beginPath(); c.arc(42, 44, 22, Math.PI, 0); fill(hot); box(16, 43, 52, 8, ink, 4); disc(42, 19, 5); },
+    scheibe: () => { box(-54, -54, 108, 108, ink, 8); box(-46, -46, 92, 92, ground, 4); c.beginPath(); c.moveTo(0, 34); c.bezierCurveTo(-56, -2, -30, -42, 0, -16); c.bezierCurveTo(30, -42, 56, -2, 0, 34); fill(hot); box(-3, -50, 6, 24); line([[-38, 38], [-30, 20]], 4); box(-62, 52, 124, 9, ink, 4); },
+    anker: () => { ring(0, -46, 12, 8, hot); line([[0, -34], [0, 48]], 11); line([[-24, -18], [24, -18]], 10); ring(0, 6, 44, 11, ink, 0.25, Math.PI - 0.25); poly([[-58, 24], [-34, 16], [-46, -4]]); poly([[58, 24], [34, 16], [46, -4]]); },
+    moewe: () => { c.beginPath(); c.moveTo(-62, -22); c.quadraticCurveTo(-34, -46, -8, -6); c.quadraticCurveTo(26, -50, 62, -34); c.quadraticCurveTo(34, -24, 18, 14); c.quadraticCurveTo(2, 34, -20, 18); c.quadraticCurveTo(-30, -12, -62, -22); fill(ink); disc(24, 8, 15); poly([[36, 2], [58, 12], [35, 16]], hot); disc(27, 4, 3.5, ground); [[-44, 46], [0, 52], [40, 44]].forEach(([x, y]) => ring(x, y, 14, 5, hot, Math.PI * 1.15, Math.PI * 1.85)); },
     theke: mug,
     koffer: () => { ring(0, -40, 15, 9); line([[0, -26], [0, 56]], 9); at(0, -40, 62, 0.72, dart); },
     musikbox: () => { disc(0, 0, 58); [48, 40, 32].forEach((r) => ring(0, 0, r, 1.6, ground)); disc(0, 0, 22, hot); disc(0, 0, 5, ground); },
@@ -144,7 +153,7 @@ const paint = async (mats) => {
       words(row === 'spielhalle' ? '★  SPIELHALLE  ★' : '★  DART STRIKE  ★', 19, print, 122);
     } else {
       arc(name.toUpperCase(), 124, 27, print);
-      arc(row === 'halle' ? '★ STADTHALLE ★' : row === 'stammtisch' ? '★ STAMMTISCH ★' : row === 'geraete' ? '★ TOP 3 ★' : '★ 180 ★', 124, 19, print, true);
+      arc(row === 'halle' ? '★ STADTHALLE ★' : row === 'stammtisch' ? '★ STAMMTISCH ★' : row === 'geraete' ? '★ TOP 3 ★' : row === 'abende' ? '★ ZUM PFEIL ★' : '★ 180 ★', 124, 19, print, true);
     }
     if (face) {
       const image = new Image();
