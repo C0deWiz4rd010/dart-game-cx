@@ -5,21 +5,12 @@ import { localDay } from '../../game/systems/day';
 import { GreiferView } from '../../game/three/arcade/GreiferView';
 import { prefersReducedMotion } from '../a11y/motion';
 import { h } from '../dom';
+import { plushPicture } from '../hallPicture';
 import { LedCanvas } from '../hud/ledCanvas';
 import type { AppPort } from '../port';
 import { greiferDe as t } from '../texts/greifer.de';
 import type { Face } from './face';
 import { GreiferDots } from './greiferDots';
-
-/** Bild eines Plüschtiers aus dem Bilderbogen `pluesch.webp`, vier mal drei Felder. */
-export const plushPicture = (id: PlushId): HTMLElement => {
-  const at = PLUSH_SHEET.indexOf(id);
-  const el = h('span', { class: 'plush', role: 'img', 'aria-label': t.toys[id][0] });
-  el.style.backgroundPosition = `${((at % 4) / 3) * 100}% ${(Math.floor(at / 4) / 2) * 100}%`;
-  return el;
-};
-/** Reihenfolge wie `TOYS` in tools/blender/pluesch.py. */
-const PLUSH_SHEET: readonly PlushId[] = ['krake', 'hai', 'pommes', 'kaktus', 'donut', 'geist', 'hund', 'drache', 'pilz', 'ente', 'zwanzig', 'fledermaus'];
 
 /** Greifautomat: oben die Leuchtanzeige, dahinter der Kasten in 3D. */
 export const openGreifer = async (app: AppPort): Promise<Face | null> => {

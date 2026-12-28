@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { PRIZES, redeem } from '../src/game/arcade/prizes';
+import { arcadeOf } from '../src/game/arcade/purse';
 import { RIVALS, rivalById } from '../src/game/ai/roster';
 import { hasMedal, newMedals } from '../src/game/album/medals';
 import {
@@ -322,6 +324,11 @@ describe('Münzen und Freischaltungen', () => {
     for (const { id, price } of UNLOCKS) {
       if (price > 0) save = { ...save, wallet: buy(save, id) ?? save.wallet };
     }
+    // Der Rest liegt bei Lotte und kostet Lose
+    for (const { id } of PRIZES) {
+      save.arcade = { ...arcadeOf(save, '2026-12-28'), tickets: 100 };
+      expect(redeem(save, { prize: id }, '2026-12-28'), id).toBe(true);
+    }
     expect([...save.wallet.unlocked].sort()).toEqual(UNLOCKS.map((u) => u.id).sort());
     expect(UNLOCKS.every(({ id }) => isUnlocked(save.wallet, id))).toBe(true);
   });
@@ -342,7 +349,7 @@ describe('Münzen und Freischaltungen', () => {
     expect(sets).toEqual(expect.arrayContaining(keys('set')));
     expect(sets.filter((id) => isUnlocked(defaultSave().wallet, `set:${id}`)).length).toBeGreaterThanOrEqual(6);
     expect(keys('flight')).toEqual([]);
-    expect(RIVALS.map((r) => r.id)).toEqual(expect.arrayContaining(keys('geste')));
+    expect([...RIVALS.map((r) => r.id), 'lotte']).toEqual(expect.arrayContaining(keys('geste')));
     for (const { id, needs } of UNLOCKS) {
       if (!id.startsWith('set:')) expect(careerDe.unlockName(id), id).toBeTruthy();
       expect(careerDe.shop.needs(needs)).not.toContain('undefined');

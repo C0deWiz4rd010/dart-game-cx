@@ -4,6 +4,7 @@ import type { HockeyFoe } from './hockey';
 import { parseGhost } from './rennen';
 import { HOCKEY_RIVALS } from './hockeyRivals';
 import { parseShelf, type PlushId, type Shelf } from './plush';
+import { parseFridge, type Fridge } from './vending';
 
 /** Marken, Lose und Rekorde der Spielhalle. Die Geräte zahlen nie Münzen aus, sonst wäre Dart Nebensache. */
 export interface ArcadeState {
@@ -19,6 +20,8 @@ export interface ArcadeState {
   plays: number;
   /** Plüschtiere aus dem Greifautomaten, mit Anzahl. */
   plush?: Shelf;
+  /** Dosen aus dem Getränkeautomaten, mit Anzahl. */
+  cans?: Fridge;
   /** Fehlgriffe hintereinander. Ab dem dritten stellt Lotte den Greifer nach. */
   misses?: number;
   /** Lufthockey: gegen wen es zuletzt ging und wie viele der Reihe nach schon geschlagen sind. */
@@ -139,6 +142,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
   if (typeof value !== 'object' || value === null) return undefined;
   const raw = value as Record<string, unknown>;
   const shelf = parseShelf(raw.plush);
+  const cans = parseFridge(raw.cans);
   const hockey = parseHockey(raw.hockey);
   const ghost = parseGhost(raw.ghost);
   const best = (typeof raw.best === 'object' && raw.best !== null ? raw.best : {}) as Record<string, unknown>;
@@ -151,6 +155,7 @@ export const parseArcade = (value: unknown): ArcadeState | undefined => {
     best: Object.fromEntries(IDS.flatMap((id) => (whole(best[id], 1e9) > 0 ? [[id, whole(best[id], 1e9)]] : []))),
     plays: whole(raw.plays, 1e6),
     ...(Object.keys(shelf).length > 0 && { plush: shelf }),
+    ...(Object.keys(cans).length > 0 && { cans }),
     ...(whole(raw.misses, 99) > 0 && { misses: whole(raw.misses, 99) }),
     ...(hockey && { hockey }),
     ...(ghost && { ghost: [...ghost] }),

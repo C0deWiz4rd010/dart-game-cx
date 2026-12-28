@@ -4,7 +4,7 @@
 export const PRINT_MOTIFS = {
   streifen: 'stripes', karo: 'checker', sterne: 'stars', wellen: 'waves',
   herzen: 'hearts', kleeblatt: 'clover', flammen: 'flames', blitz: 'lightning',
-  anker: 'anchor', zielscheibe: 'target', krone: 'crown', totenkopf: 'skull'
+  anker: 'anchor', zielscheibe: 'target', krone: 'crown', totenkopf: 'skull', pixel: 'pixels'
 } as const;
 export type PrintId = keyof typeof PRINT_MOTIFS;
 export const PRINT_IDS = Object.keys(PRINT_MOTIFS) as PrintId[];
@@ -12,9 +12,13 @@ export const FREE_PRINTS = 4;
 
 export const INKS = {
   schwarz: '#191a1f', weiss: '#f4efe2', rot: '#c4252d', orange: '#ef7d25', gelb: '#ffd034', gruen: '#23804a',
-  tuerkis: '#22b9b0', blau: '#2263c9', nacht: '#17274f', violett: '#6d40b8', rosa: '#f4629d', gold: '#d6a13a'
+  tuerkis: '#22b9b0', blau: '#2263c9', nacht: '#17274f', violett: '#6d40b8', rosa: '#f4629d', gold: '#d6a13a',
+  neonpink: '#ff1fa8', neongruen: '#39ff5a', neonblau: '#16e0ff'
 } as const;
 export type InkId = keyof typeof INKS;
+/** Diese drei leuchten und kommen aus Lottes Gewinntheke. */
+export const NEON_INKS: readonly InkId[] = ['neonpink', 'neongruen', 'neonblau'];
+export const NEON_KEY = 'farbe:neon';
 export const INK_IDS = Object.keys(INKS) as InkId[];
 
 export interface FlightPrint {
@@ -28,7 +32,8 @@ export interface FlightPrint {
 export const PRINT_COLOURS: Record<PrintId, readonly [ground: InkId, main: InkId]> = {
   streifen: ['nacht', 'weiss'], karo: ['schwarz', 'gelb'], sterne: ['violett', 'gelb'], wellen: ['blau', 'weiss'],
   herzen: ['rosa', 'rot'], kleeblatt: ['gruen', 'weiss'], flammen: ['schwarz', 'orange'], blitz: ['nacht', 'gelb'],
-  anker: ['weiss', 'nacht'], zielscheibe: ['weiss', 'rot'], krone: ['rot', 'gold'], totenkopf: ['schwarz', 'weiss']
+  anker: ['weiss', 'nacht'], zielscheibe: ['weiss', 'rot'], krone: ['rot', 'gold'], totenkopf: ['schwarz', 'weiss'],
+  pixel: ['nacht', 'tuerkis']
 };
 
 export const printOf = (motif: PrintId): FlightPrint => ({ motif, ground: PRINT_COLOURS[motif][0], main: PRINT_COLOURS[motif][1], text: '' });

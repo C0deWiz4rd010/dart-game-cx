@@ -251,6 +251,19 @@ def digits():
     yield [star(39, 9.4, 2.6)], "accent", 1
 
 
+def pixels():
+    """Acht-Bit-Gewimmel: Fledermaus, Herz, Pilz und Schatz, dazwischen fallende Klötzchen."""
+    bat = ("#.......#", "##.#.#.##", "#########", "##o###o##", ".#######.", "..#.#.#..")
+    heart = (".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#...")
+    gem = (".#####.", "#o###o#", ".#####.", "..#o#..", "...#...")
+    for art, x, y, size in ((bat, 12.4, 8.6, 1.45), (heart, 28.2, 9.4, 1.3), (gem, 38.6, 3.4, 1.05), (heart, 19.6, 1.2, 0.72), (gem, 7.0, 3.2, 0.72)):
+        for char, square in bitmap(art, x, y, size, 0.06):
+            yield [square], "main" if char == "#" else "accent", 1
+    for k, (x, y) in enumerate(((26.4, 5.0), (30.6, 3.2), (34.4, 6.0), (9.4, 13.4), (41.4, 12.0), (36.2, 17.0), (26.0, 17.8), (15.4, 4.6), (44.0, 7.4))):
+        s = 1.5 if k % 3 == 0 else 1.0
+        yield [[(x, y), (x + s, y), (x + s, y + s), (x, y + s)]], "accent" if k % 2 else ("ground", "main", 0.5), 0
+
+
 def puffs():
     yield [[(-1, -1), (17, -1), (21, 5.4), (18, 6.4), (6, 1)]], ("accent", "ground", 0.25), 0
     blobs = ((20, 6.5, 4.6), (26.5, 4.4, 4.8), (33, 5.6, 4.6), (23, 11.6, 4.9), (30, 12, 5.4), (36.6, 11, 4.4), (27, 16.2, 3.9), (39.6, 6.4, 3.0))
@@ -386,4 +399,4 @@ def jewels():
         yield [star(x, y, 1.5, 0.3)], "main", 0
 
 
-MOTIFS = {f.__name__: f for f in (checker, hearts, clover, target, anchor, skull, jewels, stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, puffs, bite, beams)}
+MOTIFS = {f.__name__: f for f in (checker, hearts, clover, target, anchor, skull, jewels, stripes, rays, waves, lightning, honeycomb, gears, scales, flames, stars, crown, leaves, circuit, feather, creature, fireflies, digits, pixels, puffs, bite, beams)}

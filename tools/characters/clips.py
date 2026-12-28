@@ -715,6 +715,43 @@ def march(frames, stride):
 
 CLIPS["march"] = march(30, STRIDE)
 
+
+def robot():
+    """Lottes Jubel: zackiger Robotertanz. Jede Haltung rastet ein, dazwischen geht es ruckartig."""
+    raised = dict(p=(-0.34, -0.2, 1.42), d=(0, -0.05, 1), n=(0, -1, 0), e=(-1, 0, -0.35), curl="open")
+    lowered = dict(p=(-0.34, -0.2, 0.9), d=(0, -0.05, -1), n=(0, 1, 0), e=(-1, 0, 0.35), curl="open")
+    ahead = dict(p=(-0.2, -0.42, 1.1), d=(0, -1, 0), n=(1, 0, 0), e=(-1, 0.2, -0.3), curl="open")
+    beats = [
+        merged(arm("R", **raised), arm("L", **lowered), {"chest": vec(0, 0, 16), "head": vec(0, 0, -22), "shift": vec(0.02, 0, -0.02)}),
+        merged(arm("R", **lowered), arm("L", **raised), {"chest": vec(0, 0, -16), "head": vec(0, 0, 22), "shift": vec(-0.02, 0, -0.02)}),
+        merged(arm("R", **raised), arm("L", **lowered), {"chest": vec(0, 8, 16), "head": vec(0, -14, 0), "shift": vec(0.02, 0, -0.04)}),
+        merged(both(**ahead), {"chest": vec(6, 0, 0), "head": vec(-4, 0, 0), "shift": vec(0, 0, -0.05)}),
+        merged(both(**raised), {"chest": vec(-4, 0, 0), "head": vec(-6, 12, 0), "shift": vec(0, 0, 0)}),
+    ]
+    keys = [(0, STAND)]
+    for i, pose in enumerate(beats):
+        # Drei Bilder Weg, dann steht alles still.
+        keys += [(5 + i * 11, pose), (12 + i * 11, pose)]
+    return clip(72, [*keys, (71, STAND)], spring=0.35)
+
+
+def playing():
+    """Am Spielautomaten: links rührt der Knüppel, rechts hämmert die Hand auf die Knöpfe."""
+    stick = dict(d=(0.15, -0.85, -0.45), n=(0.2, 0.2, -1), e=(-1, 0.4, -0.4), curl="hold")
+    knob = dict(d=(0.1, -0.95, -0.25), n=(0.1, 0.1, -1), e=(-1, 0.4, -0.4), curl=(0.15, 0.2, 0.25, 0.3))
+    way = [(0, 0), (0.03, 0), (0.03, 0.02), (-0.03, 0), (-0.02, -0.02), (0.02, 0.02), (-0.03, 0.01), (0, -0.02)]
+    keys = []
+    for i in range(24):
+        dx, dy = way[(i // 3) % len(way)]
+        keys.append((i * 4, merged(
+            arm("L", p=(-0.13 - dx, -0.37 - dy, 1.0), **stick), arm("R", p=(-0.13, -0.37, 0.985 + (0.022 if i % 2 else 0)), **knob),
+            {"shift": vec(dx * 0.7, -0.02, -0.02), "hips": vec(2, 0, 0), "spine": vec(6, 0, 0), "chest": vec(7, dx * 120, dx * 60), "neck": vec(2, 0, 0), "head": vec(9 + 2 * (i % 2), -dx * 160, dx * 100)})))
+    return clip(96, [*keys, (96, keys[0][1])], loop=True)
+
+
+CLIPS["robot"] = robot()
+CLIPS["zock"] = playing()
+
 CHANNELS = [k for k in merged(STAND, STANCE) if k != "space"]
 
 

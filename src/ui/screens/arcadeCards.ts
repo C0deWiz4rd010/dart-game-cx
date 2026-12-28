@@ -1,4 +1,6 @@
 import type { MachineId } from '../../game/arcade/core';
+import { buyRoll, ROLL } from '../../game/arcade/purse';
+import { localDay } from '../../game/systems/day';
 import { rivalById } from '../../game/ai/roster';
 import { countUpBest, highScores } from '../../game/bar/arcadeScores';
 import { nextStep } from '../../game/career/league';
@@ -12,10 +14,13 @@ import { coinChip, picture } from '../picture';
 import { arcadeDe } from '../texts/arcade.de';
 import { arcadeModesDe } from '../texts/arcadeModes.de';
 import { barDe } from '../texts/bar.de';
+import { hallDe } from '../texts/hall.de';
 import { cabinetDe } from '../texts/cabinet.de';
 import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
+import { prizeCounter } from './prizeCounter';
+import { vendor } from './vendor';
 import { errandOffer } from './errandCard';
 import { strikeCard } from './strikeCard';
 import { tip } from './tip';
@@ -75,12 +80,6 @@ export const lotteSays = (fresh: boolean): string => {
 /** Wie oft Lotte schon schimpfen musste. */
 let peeks = 0;
 
-/** Marken und Lose aus den Spielautomaten. */
-const purseLine = ({ save }: CardContext['app']): HTMLElement | null => {
-  const { tokens = 0, tickets = 0 } = save.arcade ?? {};
-  return tokens + tickets > 0 ? h('p', { class: 'bar__purse' }, picture('marke'), h('b', {}, cabinetDe.tokens(tokens)), h('b', {}, cabinetDe.held(tickets))) : null;
-};
-
 /** Bildschirmautomaten haben keine Karte, sondern gleich ihr eigenes Bild. */
 const machine = (id: MachineId & PlaceId) => (): BarCard => ({ title: barDe.places[id], machine: id, actions: [] });
 
@@ -99,6 +98,17 @@ export const ARCADE_CARDS = {
   hockey: machine('hockey'),
   rennen: machine('rennen'),
   ping: machine('ping'),
+  getraenke: ({ app }) => ({ title: barDe.places.getraenke, extra: [vendor(app)], actions: [] }),
+  wechsler: ({ app, again }) => ({
+    title: barDe.places.wechsler,
+    text: hallDe.changer.text,
+    extra: [h('p', { class: 'bar__purse' }, coinChip(app.save.wallet.coins), picture('marke'), h('b', {}, cabinetDe.tokens(app.save.arcade?.tokens ?? 0))), app.save.wallet.coins < ROLL.coins ? h('p', { class: 'prizes__short' }, cabinetDe.poor) : null],
+    actions: app.save.wallet.coins < ROLL.coins ? [] : [{ label: hallDe.changer.swap(ROLL.tokens, ROLL.coins), run: () => {
+      app.change((save) => void buyRoll(save, localDay()));
+      app.sound('coin');
+      again();
+    } }]
+  }),
   weltraum: machine('weltraum'),
   keksklau: machine('keksklau'),
   faust: machine('faust'),
@@ -106,8 +116,8 @@ export const ARCADE_CARDS = {
   strikeomat: ({ app, router, choice, again }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice)], actions: [] }),
   gewinne: (context) => ({
     title: barDe.places.gewinne,
-    text: arcadeDe.prizes,
-    extra: [coinChip(context.app.save.wallet.coins), purseLine(context.app)],
+    text: hallDe.prizes.text,
+    extra: [prizeCounter(context.app)],
     actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
   }),
   training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),

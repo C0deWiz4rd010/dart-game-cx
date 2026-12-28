@@ -39,6 +39,8 @@
     "toast": {"frames": 62, "loop": false},
     "sitToast": {"frames": 62, "loop": false},
     "towel": {"frames": 66, "loop": false},
-    "march": {"frames": 30, "loop": true, "stride": 1.1}
+    "march": {"frames": 30, "loop": true, "stride": 1.1},
+    "robot": {"frames": 72, "loop": false},
+    "zock": {"frames": 96, "loop": true}
   }
 }

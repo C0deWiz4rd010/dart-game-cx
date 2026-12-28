@@ -17,7 +17,9 @@ describe('Einrichtung', () => {
   it('steht mit Preis und Namen im Laden', () => {
     expect(UNLOCKS.filter(({ id }) => id.startsWith('deko:')).map(({ id }) => id).sort()).toEqual(DECOR.map(({ id }) => decorKey(id)).sort());
     for (const { id } of DECOR) {
-      expect(UNLOCKS.find((unlock) => unlock.id === decorKey(id))?.price).toBeGreaterThan(0);
+      // Der Plüsch kostet keine Münzen, sondern Lose
+      const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id));
+      expect(unlock?.price ? unlock.needs !== 'lose' : unlock?.needs === 'lose', id).toBe(true);
       expect(careerDe.unlockName(decorKey(id))).toBeTruthy();
     }
   });

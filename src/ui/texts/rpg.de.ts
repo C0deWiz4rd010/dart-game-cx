@@ -134,11 +134,11 @@ export const rpgDe = {
     onShop: 'Farben und Buchstaben wählst du an der Werkbank.',
     motifs: {
       streifen: 'Streifen', karo: 'Karo', sterne: 'Sterne', wellen: 'Wellen', herzen: 'Herzen', kleeblatt: 'Kleeblatt',
-      flammen: 'Flammen', blitz: 'Blitz', anker: 'Anker', zielscheibe: 'Zielscheibe', krone: 'Krone', totenkopf: 'Totenkopf'
+      flammen: 'Flammen', blitz: 'Blitz', anker: 'Anker', zielscheibe: 'Zielscheibe', krone: 'Krone', totenkopf: 'Totenkopf', pixel: '8-Bit'
     } as Record<PrintId, string>,
     inks: {
       schwarz: 'Schwarz', weiss: 'Weiß', rot: 'Rot', orange: 'Orange', gelb: 'Gelb', gruen: 'Grün',
-      tuerkis: 'Türkis', blau: 'Blau', nacht: 'Nachtblau', violett: 'Violett', rosa: 'Rosa', gold: 'Gold'
+      tuerkis: 'Türkis', blau: 'Blau', nacht: 'Nachtblau', violett: 'Violett', rosa: 'Rosa', gold: 'Gold', neonpink: 'Neonpink', neongruen: 'Neongrün', neonblau: 'Neonblau'
     } as Record<InkId, string>
   },
 

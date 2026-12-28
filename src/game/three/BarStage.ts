@@ -22,6 +22,7 @@ import type { PubDart } from '../bar/PubGame';
 import type { DartSet } from '../darts/catalogue';
 import type { Tier } from '../systems/QualityGovernor';
 import { ArcadeDecor } from './ArcadeDecor';
+import type { PlushId } from '../arcade/plush';
 import { BarDecor } from './BarDecor';
 import { BarFinds } from './BarFinds';
 import { BarGame, type PubLines } from './BarGame';
@@ -32,6 +33,7 @@ import type { DartModelCache } from './dartFactory';
 import { BarToast } from './BarToast';
 import { GAIT_CLIP, GuestWalk } from './GuestWalk';
 import { MedalCase } from './MedalCase';
+import { PlushGuests } from './PlushGuests';
 import { createFootShadow } from './room';
 import { ScoreBoard, type ScoreNotice } from './ScoreBoard';
 
@@ -127,6 +129,9 @@ export class BarStage {
   onJump: (run: () => void) => void = (run) => run();
   /** Steht auf dem Leuchtschild der Spielhalle. */
   ownName = '';
+  /** Plüschtiere, die in der Kneipe wohnen dürfen. */
+  toys: readonly PlushId[] = [];
+  private readonly plush = new PlushGuests();
   /** Wessen Karte gerade offen ist, oder die Liste. Solange bleiben alle Gäste da. */
   host: CardId | null = null;
   /** Neigung im Seegang, im Bogenmaß. */
@@ -209,7 +214,7 @@ export class BarStage {
     this.mark.rotation.x = -Math.PI / 2;
     this.mark.position.y = 0.012;
     // Das gebackene Licht der Räume erreicht Figuren nicht. Von oben hell, vom Boden dunkel, dazu eine Lampe hinter der Kamera.
-    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.decor.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
+    this.group.add(this.sky, this.lamp, this.lamp.target, this.shadow, this.mark, this.trophies.group, this.medals.group, this.finds.group, this.decor.group, this.plush.group, this.neon.group, this.cupBoard.object, this.scoreBoard.object);
     this.light();
     this.game = new BarGame(this.group, darts, () => this.lines ?? NO_LINES);
     this.toast.onClink = () => this.onToast();
@@ -321,6 +326,7 @@ export class BarStage {
     this.speech = null;
     this.shiftTo.set(0, 0);
     this.decor.clear();
+    this.plush.clear();
     this.neon.clear();
     this.finds.clear();
     this.cupBoard.clear();
@@ -416,7 +422,8 @@ export class BarStage {
 
   private showDecor(): Promise<void> {
     this.neon.show(this.owned.flatMap(({ id, site }) => (site === 'spielhalle' ? [id] : [])), this.ownName);
-    return this.decor.show(this.owned.filter(({ site }) => site === undefined));
+    void this.plush.show(this.owned.some(({ id }) => id === 'pluesch') ? this.toys : []);
+    return this.decor.show(this.owned.filter(({ site, parts }) => site === undefined && parts.length > 0));
   }
 
   /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
@@ -670,6 +677,7 @@ export class BarStage {
     this.gossip(dtMs);
     this.moveGuests(dtMs);
     this.decor.update(dtMs, this.calm);
+    this.plush.update(this.camera.position);
     this.neon.update(dtMs, this.calm);
     if (this.host === null && !this.duel) this.finds.update(dtMs, walker.at, this.calm);
     this.markMs = Math.max(this.markMs - dtMs, 0);

@@ -4,6 +4,7 @@ import type { CupKind } from '../../game/career/cup';
 import type { TierId } from '../../game/career/ladder';
 import { avatarDe } from './avatar.de';
 import { barDe } from './bar.de';
+import { hallDe } from './hall.de';
 import { rpgDe } from './rpg.de';
 
 const times = (n: number, single: string, many: string): string => (n === 1 ? single : `${n} ${many}`);
@@ -42,7 +43,7 @@ const rivalNames: Record<string, string> = { heinz: 'Heinz', mia: 'Mia', kalle: 
 
 const outfitNames: Record<string, string> = Object.fromEntries(avatarDe.outfits.map((name, i) => [String(i), name]));
 const gestureNames: Record<string, string> = {
-  heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung'
+  heinz: 'Mütze lüpfen', mia: 'Luftgitarre', kalle: 'Bauchklopfer', bruno: 'Muskeln zeigen', selma: 'Brille richten', rex: 'Große Verbeugung', lotte: 'Robotertanz'
 };
 
 const decorNames: Record<string, string> = Object.fromEntries(Object.entries(barDe.shop.decor).map(([id, [name]]) => [id, name]));
@@ -136,6 +137,8 @@ export const careerDe = {
           ? 'Gewinne die Kronenmeisterschaft'
         : needs === 'liga'
           ? 'Schlag den DART-O-MAT in der Arcade-Liga'
+        : needs === 'lose'
+          ? hallDe.prizes.only
         : needs in tiers
           ? `Ab Stufe ${tiers[needs as TierId].name}`
           : `Schlag zuerst ${rivalNames[needs]}`
@@ -143,7 +146,7 @@ export const careerDe = {
   /** Namen der Dart-Sets stehen bei den Sets selbst, hier ergibt ihre Kennung `null`. */
   unlockName: (id: string): string | null => {
     const [kind, key] = id.split(':');
-    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames, teil: rpgDe.bench.parts, druck: rpgDe.print.motifs } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
+    return ({ outfit: outfitNames, geste: gestureNames, deko: decorNames, teil: rpgDe.bench.parts, druck: rpgDe.print.motifs, farbe: { neon: hallDe.prizes.list['farbe:neon'][0] } } as Record<string, Record<string, string> | undefined>)[kind]?.[key] ?? null;
   },
   daily: {
     title: 'Tagesziel',

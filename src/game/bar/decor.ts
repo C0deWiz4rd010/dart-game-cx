@@ -1,6 +1,6 @@
 import type { Block, FloorPlan, Spot } from './floor';
 
-export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium' | 'schild' | 'leuchtboden' | 'discokugel';
+export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium' | 'pluesch' | 'schild' | 'leuchtboden' | 'discokugel';
 
 /** Ein Körper, in den die Kamera nicht fahren darf. */
 export interface Solid extends Block {
@@ -40,6 +40,8 @@ export const DECOR: readonly Decor[] = [
     id: 'aquarium', low: true, parts: ['aquarium'], at: { x: 4.17, z: 2.3 }, stand: { x: 3.1, z: 1.65 }, shadow: [0.34, 0.74],
     block: { minX: 3.94, maxX: 4.5, minZ: 1.72, maxZ: 2.88 }, solid: { minX: 3.84, maxX: 4.5, minY: 0, maxY: 1.36, minZ: 1.62, maxZ: 2.98 }
   },
+  // Zieht mit den Plüschtieren ein, `PlushGuests` verteilt sie im Raum.
+  { id: 'pluesch', low: true, parts: [], at: { x: 4.2, z: 2.3 }, stand: { x: 2.9, z: 2 } },
   { id: 'schild', site: 'spielhalle', parts: [], at: { x: 4.9, z: 3.05 }, stand: { x: 1.6, z: 2.2 } },
   { id: 'leuchtboden', site: 'spielhalle', low: true, parts: [], at: { x: 0, z: 1.3 }, stand: { x: 0.3, z: 2.9 } },
   {

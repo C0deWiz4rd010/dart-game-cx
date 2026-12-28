@@ -8,7 +8,8 @@ export const GESTURES = {
   kalle: 'bellyPat',
   bruno: 'flex',
   selma: 'glasses',
-  rex: 'bow'
+  rex: 'bow',
+  lotte: 'robot'
 } as const satisfies Record<string, ClipId>;
 
 /** Auftritt der eigenen Figur. Länger als der des Gegners darf er nie dauern. */

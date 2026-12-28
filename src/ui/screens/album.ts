@@ -24,7 +24,7 @@ import { rpgDe } from '../texts/rpg.de';
 import { extrasDe } from '../texts/extras.de';
 import { errandOffer } from './errandCard';
 import { face } from './face';
-import { coasterShelf, medalShelf, type Shelf } from './albumShelf';
+import { coasterShelf, findShelf, medalShelf, type Shelf } from './albumShelf';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
@@ -271,7 +271,8 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       page: rivalPage
     },
     medals: medalShelf(app, () => draw()),
-    coasters: coasterShelf(app)
+    coasters: coasterShelf(app),
+    finds: findShelf(app)
   };
 
   // --- Seite -------------------------------------------------------------------
@@ -315,7 +316,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       stage3d ??= new MedalStage(view, calm);
       return (stage3d as MedalStage).show(medal, !hasMedal(app.save, medal.id));
     }
-    if (tab === 'coasters') return app.preview(null);
+    if (tab === 'coasters' || tab === 'finds') return app.preview(null);
     if (!set) {
       const known = open !== null && isMet(open);
       const match = known ? cardMatch(app.save, open as string, stage) ?? undefined : undefined;
@@ -329,7 +330,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
   const draw = (): void => {
     screen.el.classList.toggle('album--page', open !== null);
     screen.el.classList.toggle('album--model', tab === 'sets' || tab === 'medals');
-    screen.el.classList.toggle('album--flat', tab === 'coasters');
+    screen.el.classList.toggle('album--flat', tab === 'coasters' || tab === 'finds');
     box.replaceChildren(...(open === null ? overview() : page(open)));
     void preview();
   };

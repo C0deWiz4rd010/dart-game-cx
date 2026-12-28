@@ -3934,8 +3934,11 @@
   font-size: 1.15rem;
 }
 
-.screen--album.album--flat.album--page {
-  grid-template-rows: 0 minmax(0, 1fr);
+/* Nur wo Bild und Seite untereinander liegen, sonst bliebe für die Seite keine Höhe. */
+@media (orientation: portrait) and (max-width: 899px) {
+  .screen--album.album--flat.album--page {
+    grid-template-rows: 0 minmax(0, 1fr);
+  }
 }
 
 .album__lead {

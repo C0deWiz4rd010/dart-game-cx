@@ -5,7 +5,6 @@ export const arcadeDe = {
   welcome: ['Neu hier? Münzen links, Spaß rechts.', 'Willkommen in der Strike Zone. Finger vom Greifarm.'],
   sets: 'Pfeile ansehen',
   setsText: 'Sets kaufen und einpacken',
-  prizes: 'Glitzert, blinkt und wartet auf deine Münzen.',
   training: 'Hier hat Lotte ihre Titel geübt. Dosen, Ballons und viel Geduld.',
   countUp: ['Count-Up', 'Acht Runden, jeder Punkt zählt'],
   warmUp: ['Einwerfen', 'Frei werfen, ohne Punkte'],

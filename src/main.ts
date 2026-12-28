@@ -20,6 +20,7 @@ import './styles/plaque.css';
 import './styles/player.css';
 import './styles/finale.css';
 import './styles/cabinet.css';
+import './styles/hall.css';
 import './styles/goals.css';
 import './styles/touch.css';
 import './styles/debug.css';

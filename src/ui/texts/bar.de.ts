@@ -30,6 +30,8 @@ const places: Record<PlaceId, string> = {
   hockey: 'Luftnummer',
   rennen: 'Turbo 3000',
   ping: 'Ping',
+  getraenke: 'Getränkeautomat',
+  wechsler: 'Wechsler',
   weltraum: 'Weltraum',
   keksklau: 'Keksklau',
   faust: 'Faustkönig',
@@ -44,6 +46,7 @@ const decor: Record<DecorId, readonly [string, string]> = {
   hund: ['Hund Bulli', 'Schläft fest. Wacht nur bei 180 auf, angeblich.'],
   automat: ['Spielautomat', 'Turbo 20. Den Rekord halte ich.'],
   aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.'],
+  pluesch: ['Plüsch zieht ein', 'Sitzen herum, trinken nichts. Beste Gäste.'],
   schild: ['Leuchtschild', 'Dein Name in Neon. Ich putze ihn sogar.'],
   leuchtboden: ['Leuchtboden', 'Tanzen erlaubt, solange der Pfeil trifft.'],
   discokugel: ['Discokugel', 'Aus dem Finale von 1994. Mehr sag ich nicht.']

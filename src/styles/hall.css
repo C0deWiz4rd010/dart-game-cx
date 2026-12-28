@@ -1,0 +1,140 @@
+/* In der Reihe mit Marken und Losen steht der Münzstand nicht oben in der Ecke, dort ist die Überschrift. */
+.bar__card .bar__purse .coins { position: static; margin: 0; }
+.bar__card .bar__purse { justify-content: center; flex-wrap: wrap; }
+.bar__card .prizes__swap h3 { color: var(--brass); font-size: 1.1rem; text-align: center; }
+
+/* Gewinntheke, Getränkeautomat und Fundstücke der Spielhalle */
+.can {
+  display: block;
+  aspect-ratio: 2 / 3;
+  background: url('/assets/arcade/dosen.webp') 0 0 / 400% 200% no-repeat;
+}
+
+.prizes { display: grid; gap: 0.7rem; }
+.prizes .shop__goods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bar__purse img + b { margin-left: -0.35rem; }
+
+.prizes__art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 72px;
+}
+
+.prizes .prizes__art img { width: auto; max-width: 100%; height: 72px; object-fit: contain; }
+.prizes__art .plush { width: 72px; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.6)); }
+
+.prizes__swap {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  padding: 0.6rem 0.7rem 0.7rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+.prizes__swap :is(h3, p) { margin: 0; }
+.prizes__swap .primary { width: 100%; }
+.bar__card .prizes__short { color: #ffd27a; }
+
+.prizes__toys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.prizes__toys button {
+  display: grid;
+  justify-items: center;
+  width: 3.5rem;
+  min-height: 0;
+  padding: 0.15rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  line-height: 1;
+}
+
+.prizes__toys button[aria-pressed='true'] { border-color: var(--brass); background: rgba(255, 210, 120, 0.22); }
+.prizes__toys .plush { width: 2.8rem; }
+
+.vend { display: grid; gap: 0.6rem; }
+.vend__line { min-height: 1.4em; margin: 0; text-align: center; font-weight: 700; }
+.bar__card .vend .bar__purse { justify-content: space-between; }
+
+.vend__box {
+  padding: 0.6rem;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #1c6fd0, #0d3f8f 60%, #0a2f6c);
+  box-shadow: inset 0 0 0 2px #7cc4ff66, 0 5px 12px rgba(0, 0, 0, 0.5);
+}
+
+.vend__glass {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.6rem 0.4rem 0.5rem;
+  border-radius: 8px;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.16) 41% 52%, transparent 53%), linear-gradient(#e6f6ff, #9fd2f2 82%, #44586e 82% 88%, #d8ecf8 88%);
+  box-shadow: inset 0 0 14px rgba(0, 40, 90, 0.7);
+}
+
+.vend__glass > .can { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
+.vend__glass > .can.is-open { filter: brightness(0) opacity(0.35); }
+
+.vend__stuck {
+  position: absolute;
+  inset: 12% auto auto 50%;
+  width: 21%;
+  min-height: 0;
+  margin-left: -10.5%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: rotate(38deg);
+  animation: vend-wobble 1.1s ease-in-out infinite;
+}
+
+.vend__tray {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 6.6rem;
+  margin-top: 0.5rem;
+  border-radius: 8px;
+  background: linear-gradient(#05070d, #1a2233);
+  box-shadow: inset 0 6px 12px #000;
+}
+
+.vend__tray .can { height: 6.2rem; animation: vend-drop 420ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+.vend__tray b { align-self: center; color: #ffe14d; font: 700 1.1rem/1 var(--font-display); }
+.vend__box.is-hit { animation: vend-hit 260ms ease-out; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .vend { gap: 0.35rem; }
+  .vend__box { padding: 0.45rem; }
+  .vend__glass { grid-template-columns: repeat(8, 1.7rem); justify-content: space-around; padding: 0.4rem 0.4rem 0.35rem; }
+  .vend__stuck { width: 3.2rem; margin-left: -1.6rem; }
+  .vend__tray { height: 4.5rem; margin-top: 0.35rem; }
+  .vend__tray .can { height: 4.2rem; }
+}
+
+@keyframes vend-drop { from { transform: translateY(-9rem) rotate(-50deg); } 80% { transform: translateY(0) rotate(6deg); } to { transform: none; } }
+@keyframes vend-wobble { 50% { transform: rotate(31deg) translateY(2px); } }
+@keyframes vend-hit { 25% { transform: translateX(-7px) rotate(-1.2deg); } 60% { transform: translateX(5px) rotate(0.8deg); } }
+[data-motion='reduced'] :is(.vend__stuck, .vend__tray .can, .vend__box.is-hit) { animation: none; }
+
+.sticker .plush { width: 74px; max-width: 100%; }
+.sticker .can { width: 46px; }
+.sticker--open :is(.plush, .can),
+:is(.plush, .can).find--big.is-open { filter: brightness(0) opacity(0.5); }
+.find--big + .seal { justify-self: center; }
+.album__lead + .note { text-align: center; }
+.plush.find--big { width: min(60vw, 15rem, 42vh); margin: 0 auto; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.5)); }
+.can.find--big { width: min(34vw, 9rem, 28vh); margin: 0 auto; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.5)); }

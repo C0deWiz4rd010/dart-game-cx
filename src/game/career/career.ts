@@ -5,6 +5,7 @@ import type { MatchConfig, MatchState, SeatConfig } from '../flow/matchFlow';
 import type { MatchFormat } from '../flow/modeEngine';
 import type { CareerState, SaveV2 } from '../save/schema';
 import { rivalById } from '../ai/roster';
+import { PRIZES } from '../arcade/prizes';
 import { FREE_PRINTS, PRINT_IDS, printKey } from '../darts/print';
 import { PARTS, partKey } from '../rpg/parts';
 import { FULL_PRACTICE, MAX_LEVEL, XP, playerLevel, rpgOf } from '../rpg/player';
@@ -186,7 +187,7 @@ export interface Unlock {
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
-  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft oder `liga` für die Arcade-Liga. */
+  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft, `liga` für die Arcade-Liga oder `lose` für Lottes Gewinntheke. */
   needs: string;
 }
 
@@ -232,13 +233,16 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
   { id: 'deko:discokugel', price: 320, needs: 'verein' },
   ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' })),
-  ...PRINT_IDS.slice(FREE_PRINTS).map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
+  ...PRIZES.map(({ id }): Unlock => ({ id, price: 0, needs: 'lose' })),
+  ...PRINT_IDS.slice(FREE_PRINTS).filter((id) => id !== 'pixel').map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
   if (needs === 'cup') return career.cupsWon > 0;
   if (needs === 'krone') return (career.crownsWon ?? 0) > 0;
   if (needs === 'liga') return leagueWins(career, LEAGUE_FINAL) > 0;
+  // Was Lotte gegen Lose tauscht, kommt nie von allein.
+  if (needs === 'lose') return false;
   const tier = TIER_IDS.find((id) => id === needs);
   return tier ? tierReached(career, tier) : (career.beaten[needs] ?? 0) > 0;
 };

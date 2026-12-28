@@ -1,12 +1,17 @@
 import type { Medal } from '../../game/album/medals';
 import { hasMedal, honourOf, MAX_PINS, medalById, MEDALS, medalShare, withPin } from '../../game/album/medals';
 import { COASTERS, COASTER_ROWS, coasterById, coasterShare, coastersOf, hasCoaster } from '../../game/album/coasters';
+import { PLUSH, plushById, type PlushId } from '../../game/arcade/plush';
+import { CANS, type CanId } from '../../game/arcade/vending';
 import { button, h } from '../dom';
+import { canPicture, plushPicture } from '../hallPicture';
 import { coasterPicture, medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
 import { coasterDe } from '../texts/coasters.de';
 import { careerDe } from '../texts/career.de';
 import { medalDe } from '../texts/medals.de';
+import { greiferDe } from '../texts/greifer.de';
+import { hallDe } from '../texts/hall.de';
 
 /** Ein Reiter des Albums. */
 export interface Shelf {
@@ -107,6 +112,37 @@ export const coasterShelf = (app: AppPort): Shelf => {
           })),
           h('p', { class: 'note' }, `${medalDe.count(row.coasters.filter((entry) => has(entry.id)).length, row.coasters.length)} · ${paid.includes(row.id) ? coasterDe.paid : coasterDe.prize(unlock ? coasterDe.prizes[unlock] : careerDe.coins(coins))}`)
         )
+      ];
+    }
+  };
+};
+
+const isCan = (id: string): id is CanId => (CANS as readonly string[]).includes(id);
+
+/** Fundstücke aus der Spielhalle: Plüschtiere und Dosen. */
+export const findShelf = (app: AppPort): Shelf => {
+  const ids: readonly string[] = [...PLUSH.map(({ id }) => id), ...CANS];
+  const t = hallDe.album;
+  const countOf = (id: string): number => (isCan(id) ? app.save.arcade?.cans?.[id] : app.save.arcade?.plush?.[id as PlushId]) ?? 0;
+  const imageOf = (id: string): HTMLElement => (isCan(id) ? canPicture(id) : plushPicture(id as PlushId));
+  const [nameOf, lineOf] = [0, 1].map((at) => (id: string): string => (isCan(id) ? hallDe.cans[id] : greiferDe.toys[id as PlushId])[at]);
+  const has = (id: string): boolean => countOf(id) > 0;
+  return {
+    ids,
+    has,
+    nameOf,
+    share: () => ids.filter(has).length / ids.length,
+    group: (id) => t.groups[isCan(id) ? 'cans' : 'plush'],
+    look: (id, got) => ({ mark: `sticker--find${isCan(id) ? '' : ` sticker--rim${plushById(id as PlushId).tier + 1}`}`, image: imageOf(id), note: got && countOf(id) > 1 ? `× ${countOf(id)}` : '' }),
+    page: (id) => {
+      const big = imageOf(id);
+      big.classList.add('find--big');
+      if (!has(id)) big.classList.add('is-open');
+      return [
+        big,
+        h('p', { class: 'seal' }, t.groups[isCan(id) ? 'cans' : 'plush']),
+        has(id) ? h('p', { class: 'album__lead' }, lineOf(id)) : null,
+        h('p', { class: 'note' }, has(id) ? t.count(countOf(id)) : isCan(id) ? t.canFrom : t.plushFrom)
       ];
     }
   };

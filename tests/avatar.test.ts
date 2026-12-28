@@ -220,7 +220,7 @@ describe('Bilder im Editor', () => {
 describe('Jubel', () => {
   it('hat für jeden Gegner eine Bewegung, die im Laden zu haben ist', () => {
     expect(UNLOCKS.filter(({ id }) => id.startsWith('geste:')).map(({ id }) => id.slice(6)).sort()).toEqual([...GESTURE_IDS].sort());
-    expect(new Set(GESTURE_IDS.map(winClip)).size).toBe(6);
+    expect(new Set(GESTURE_IDS.map(winClip)).size).toBe(7);
   });
 
   it('fällt bei unbekannter Kennung auf die Siegerfaust zurück', () => {

@@ -1063,6 +1063,68 @@ def ping():
     return (0, 0, 0), 2.3
 
 
+def neonfarben():
+    """Drei Farbdosen, die von innen leuchten, davor ein Klecks. Neonfarben aus Lottes Gewinntheke."""
+    MATS["dosenblech"] = principled("dosenblech", srgb("#c9d2e6"), 0.25, 0.9)
+    ring = lambda r, n=40: [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n)) for i in range(n)]
+    for k, (x, z, y, tone) in enumerate(((-0.62, 0.32, 0.25, "#ff1fa8"), (0.62, 0.32, 0.25, "#16e0ff"), (0.0, -0.28, -0.25, "#39ff5a"))):
+        name = f"neon{k}"
+        mat = principled(name, srgb(tone), 0.3)
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Emission Color"].default_value = (*srgb(tone), 1)
+        bsdf.inputs["Emission Strength"].default_value = 0.22
+        MATS[name] = mat
+        half, high = 0.44, 0.42
+        slab([(x - half, z - high), (x + half, z - high), (x + half, z + high), (x - half, z + high)], 0.5, "dosenblech", 0.05, at=(0, y, 0))
+        slab([(x - half * 0.98, z - high * 0.5), (x + half * 0.98, z - high * 0.5), (x + half * 0.98, z + high * 0.45), (x - half * 0.98, z + high * 0.45)], 0.1, name, 0.03, at=(0, y - 0.28, 0))
+        slab([(x + dx * 0.5, z + dz) for dx, dz in ((-0.86, high - 0.02), (0.86, high - 0.02), (0.86, high + 0.16), (0.55, high + 0.16), (0.5, high - 0.2), (0.3, high - 0.24), (0.24, high + 0.16), (-0.86, high + 0.16))], 0.46, name, 0.05, at=(0, y - 0.05, 0))
+    slab([(p * 0.62, q * 0.2 - 0.86) for p, q in ring(1.0)], 0.12, "neon2", 0.05, at=(0, -0.5, 0))
+    return (0, 0, -0.02), 2.95
+
+
+def los():
+    """Zwei Lose von der Rolle, mit gezacktem Rand und Stern."""
+    MATS["losrot"] = principled("losrot", srgb("#ff5a48"), 0.5)
+    MATS["losgelb"] = principled("losgelb", srgb("#ffd34a"), 0.5)
+    MATS["loshell"] = principled("loshell", srgb("#fff6df"), 0.5)
+    def ticket(cx, cz, turn, paper, y):
+        w, h, bite = 0.92, 0.5, 0.13
+        edge = [(-w, -h), (w, -h)]
+        edge += [(w - bite * math.sin(math.pi * i / 10), -h * 0.32 + h * 0.64 * i / 10) for i in range(11)] + [(w, h), (-w, h)]
+        edge += [(-w + bite * math.sin(math.pi * i / 10), h * 0.32 - h * 0.64 * i / 10) for i in range(11)]
+        star = [((0.3 if i % 2 == 0 else 0.13) * math.sin(math.pi * i / 5), (0.3 if i % 2 == 0 else 0.13) * math.cos(math.pi * i / 5)) for i in range(10)]
+        spin = lambda pts: [(cx + a * math.cos(turn) - b * math.sin(turn), cz + a * math.sin(turn) + b * math.cos(turn)) for a, b in pts]
+        slab(spin(edge), 0.09, paper, 0.03, at=(0, y, 0))
+        slab(spin(star), 0.06, "loshell", 0.015, at=(0, y - 0.07, 0))
+        for k in (-1, 1):
+            slab(spin([(k * 0.62 - 0.025, -h * 0.86), (k * 0.62 + 0.025, -h * 0.86), (k * 0.62 + 0.025, h * 0.86), (k * 0.62 - 0.025, h * 0.86)]), 0.04, "loshell", 0.0, at=(0, y - 0.05, 0))
+    ticket(-0.12, 0.36, 0.32, "losgelb", 0.15)
+    ticket(0.12, -0.32, -0.16, "losrot", -0.15)
+    return (0, 0, 0), 2.35
+
+
+def limo():
+    """Getränkedose mit Zitrone, Zeichen des Getränkeautomaten."""
+    MATS["dosegelb"] = principled("dosegelb", srgb("#ffc81f"), 0.25, 0.3)
+    MATS["doseblech"] = principled("doseblech", srgb("#dfe6f4"), 0.2, 0.9)
+    MATS["doseweiss"] = principled("doseweiss", srgb("#ffffff"), 0.4)
+    MATS["dosesaft"] = principled("dosesaft", srgb("#ff9d1f"), 0.4)
+    lathe([(0, -1.0), (0.44, -1.0), (0.5, -0.96), (0.6, -0.84)], "doseblech")
+    lathe([(0.6, -0.84), (0.62, -0.8), (0.62, 0.72), (0.6, 0.76)], "dosegelb")
+    lathe([(0.6, 0.76), (0.5, 0.92), (0.52, 0.97), (0.5, 1.0), (0.46, 0.96), (0, 0.95)], "doseblech")
+    for z in (-0.68, 0.6):
+        lathe([(0.626, z - 0.03), (0.626, z + 0.03)], "doseweiss")
+
+    ring = [(0.42 * math.cos(math.tau * i / 48), 0.42 * math.sin(math.tau * i / 48)) for i in range(48)]
+    # Ein Schild vor der Dose liest sich in 30 Pixeln besser als ein gewölbter Aufdruck.
+    slab(ring, 0.03, "doseweiss", 0.0, at=(0, -0.64, -0.04))
+    for i in range(6):
+        a, b = math.tau * (i + 0.12) / 6, math.tau * (i + 0.88) / 6
+        wedge = [(0.06 * math.cos((a + b) / 2), 0.06 * math.sin((a + b) / 2)), *[(0.35 * math.cos(a + (b - a) * k / 5), 0.35 * math.sin(a + (b - a) * k / 5)) for k in range(6)]]
+        slab(wedge, 0.03, "dosesaft", 0.0, at=(0, -0.68, -0.04))
+    return (0, 0, 0), 2.35
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1107,7 +1169,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

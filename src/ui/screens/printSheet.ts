@@ -1,6 +1,6 @@
-import { UNLOCKS, buy } from '../../game/career/career';
+import { UNLOCKS, buy, isUnlocked } from '../../game/career/career';
 import { goodOf, type Good } from '../../game/career/shop';
-import { INKS, INK_IDS, MAX_LETTERS, PRINT_IDS, isPrintId, lettersOf, printKey, printOf, type FlightPrint, type InkId, type PrintId } from '../../game/darts/print';
+import { INKS, INK_IDS, MAX_LETTERS, NEON_INKS, NEON_KEY, PRINT_IDS, isPrintId, lettersOf, printKey, printOf, type FlightPrint, type InkId, type PrintId } from '../../game/darts/print';
 import { gearFor } from '../../game/rpg/gear';
 import type { SaveV2 } from '../../game/save/schema';
 import { button, h } from '../dom';
@@ -65,7 +65,8 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
       'fieldset',
       { class: 'inks' },
       h('legend', {}, t[name]),
-      ...INK_IDS.map((id) =>
+      // Neonfarben erst, wenn Lotte sie herausgerückt hat
+      ...INK_IDS.filter((id) => !NEON_INKS.includes(id) || isUnlocked(save.wallet, NEON_KEY)).map((id) =>
         h('label', { title: t.inks[id] }, h('input', { type: 'radio', name: `farbe-${name}`, value: id, checked: shown[name] === id, 'aria-label': t.inks[id], onchange: () => pick(id) }), h('span', { style: `--farbe:${INKS[id]}` }))
       )
     );

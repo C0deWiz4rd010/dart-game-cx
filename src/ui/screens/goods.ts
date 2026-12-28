@@ -25,7 +25,7 @@ export const imageOf = ({ id, shelf, key }: Good): string =>
   ({
     set: () => setImage(key),
     teil: () => partImage(key),
-    flight: () => (id.startsWith('druck:') ? printImage(key) : partImage(key)),
+    flight: () => (id.startsWith('farbe:') ? pictureUrl('neonfarben') : id.startsWith('druck:') ? printImage(key) : partImage(key)),
     outfit: () => assetUrl(`portraits/teile/outfit-${key}.webp`),
     geste: () => assetUrl(`portraits/${key}.webp`),
     deko: () => pictureUrl(`deko-${key}`)

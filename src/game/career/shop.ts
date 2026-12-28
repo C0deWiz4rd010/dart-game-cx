@@ -31,7 +31,7 @@ type Shopper = Pick<SaveV2, 'career' | 'wallet' | 'rpg' | 'stats' | 'shopSeen'>;
 
 export const shelfOf = (id: string): ShelfId => {
   const [kind, key] = id.split(':');
-  return kind === 'druck' || (kind === 'teil' && partById(key)?.kind === 'flight') ? 'flight' : (kind as ShelfId);
+  return kind === 'druck' || kind === 'farbe' || (kind === 'teil' && partById(key)?.kind === 'flight') ? 'flight' : (kind as ShelfId);
 };
 
 export const goodOf = (save: Shopper, unlock: Unlock): Good => {

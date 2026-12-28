@@ -143,7 +143,9 @@ const SIMPLE: Record<ClipId, [Pose, Pose, Pose]> = {
   toast: [HOLD, { ...HOLD, upperArm_R: [-50, 0, 0] }, HOLD],
   sitToast: [{ ...HOLD, ...LEGS }, { ...HOLD, ...LEGS, upperArm_R: [-50, 0, 0] }, { ...HOLD, ...LEGS }],
   towel: [HANG, { ...HANG, foreArm_R: [-130, 0, 0], foreArm_L: [-130, 0, 0] }, HANG],
-  march: [HANG, { ...HANG, upperArm_L: [0, 0, 105] }, HANG]
+  march: [HANG, { ...HANG, upperArm_L: [0, 0, 105] }, HANG],
+  robot: [HANG, { ...HANG, upperArm_R: [-90, 0, 0], upperArm_L: [0, 0, 60] }, HANG],
+  zock: [HOLD, HOLD, HOLD]
 };
 
 /** Ganz einfache Bewegungen, falls auch die Clip-Datei fehlt. Dauer und Loslassen stimmen trotzdem. */

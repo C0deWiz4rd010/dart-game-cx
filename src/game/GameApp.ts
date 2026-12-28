@@ -92,6 +92,7 @@ import { cupPlan } from './career/hall';
 import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
+import { PLUSH } from './arcade/plush';
 import { decorKey, ownedDecor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
@@ -1113,6 +1114,7 @@ export class GameApp {
     // Die Gäste brauchen den Platz, den die Gegner des letzten Matches noch halten.
     this.show.keep([]);
     this.scene.bar.ownName = this.save.owner.name;
+    this.scene.bar.toys = PLUSH.map(({ id }) => id).filter((id) => this.save.arcade?.plush?.[id]);
     void this.scene.enterBar(this.site, this.figureOf('owner'), this.barCall()).then(() => {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;

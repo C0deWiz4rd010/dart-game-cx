@@ -66,6 +66,8 @@ export const ARCADE_PLACES: readonly BarPlace[] = [
   { id: 'flipper', at: { x: 0, y: 1.1, z: 4 }, r: 0.5, sign: 2.24, stand: { x: 0.02, z: 3.24 }, low: true },
   { id: 'faust', at: { x: 0.98, y: 1.3, z: 4.5 }, r: 0.34, sign: 2.2, stand: { x: 0.92, z: 3.68 }, low: true },
   { id: 'block', at: { x: 1.72, y: 1.24, z: 4.45 }, r: 0.34, sign: 2.34, stand: { x: 1.86, z: 3.7 }, low: true },
+  { id: 'getraenke', at: { x: 2.62, y: 1.25, z: 4.5 }, r: 0.36, sign: 2.24, stand: { x: 1.98, z: 3.9 }, low: true },
+  { id: 'wechsler', at: { x: 3.4, y: 1.2, z: 4.6 }, r: 0.32, sign: 1.9, stand: { x: 4.47, z: 3.88 }, low: true },
   { id: 'ausgang', at: { x: 4.95, y: 1.3, z: 0.95 }, r: 0.5, sign: 2.2, stand: { x: 4.12, z: 0.98 } }
 ];
 

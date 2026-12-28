@@ -15,7 +15,7 @@ export const CLIP_IDS = [
   'reload', 'good', 'c180', 'miss', 'bust', 'win', 'lose', 'intro',
   'capTip', 'airGuitar', 'bellyPat', 'flex', 'glasses', 'bow',
   'sit', 'sitSip', 'sitWave', 'hold', 'sip', 'wave', 'lean', 'leanNod', 'polish',
-  'shake', 'clap', 'rub', 'toast', 'sitToast', 'towel', 'march'
+  'shake', 'clap', 'rub', 'toast', 'sitToast', 'towel', 'march', 'robot', 'zock'
 ] as const;
 export type ClipId = (typeof CLIP_IDS)[number];
 export type ThrowClip = 'throwCalm' | 'throwHard' | 'throwLob';

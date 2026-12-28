@@ -18,7 +18,7 @@ describe('Eigener Druck auf dem Flight', () => {
     }
     expect(PRINT_IDS.filter((id) => isUnlocked(wallet, printKey(id)))).toEqual(PRINT_IDS.slice(0, FREE_PRINTS));
     expect(shelf(defaultSave(), 'flight').filter(({ id }) => id.startsWith('druck:'))).toHaveLength(PRINT_IDS.length - FREE_PRINTS);
-    expect(UNLOCKS.filter(({ id }) => id.startsWith('druck:')).every(({ price }) => price > 0)).toBe(true);
+    expect(UNLOCKS.filter(({ id }) => id.startsWith('druck:')).every(({ price, needs }) => price > 0 || needs === 'lose')).toBe(true);
   });
 
   it('nimmt höchstens drei Zeichen und verwirft, was nicht passt', () => {

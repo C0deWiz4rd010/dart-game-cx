@@ -12,6 +12,8 @@ export const PLUSH: readonly Plush[] = [
   { id: 'hai', r: 6.6, tier: 1 }, { id: 'kaktus', r: 6, tier: 1 }, { id: 'hund', r: 6.6, tier: 1 }, { id: 'zwanzig', r: 6.6, tier: 1 },
   { id: 'drache', r: 7, tier: 2 }, { id: 'fledermaus', r: 6, tier: 2 }
 ];
+/** Reihenfolge im Bilderbogen `pluesch.webp`, wie `TOYS` in tools/blender/pluesch.py. */
+export const PLUSH_SHEET: readonly PlushId[] = ['krake', 'hai', 'pommes', 'kaktus', 'donut', 'geist', 'hund', 'drache', 'pilz', 'ente', 'zwanzig', 'fledermaus'];
 export const PLUSH_POINTS = [1000, 2000, 5000] as const;
 
 /** Was man schon hat, mit Anzahl. */
