@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { SCENE_SITES } from '../src/game/bar/sites';
@@ -250,5 +251,14 @@ describe('Sondermatches', () => {
     save.career.tale = { chapter: 'runde', step: 5, flags: [], done: [] };
     const match = taleMatch(save.career);
     expect(match && careerConfig(match, humanSeat('Mara', 'owner'), 1).format.dim).toBe(true);
+  });
+});
+
+describe('Weitertippen', () => {
+  it('Die Szene nimmt Tippen selbst an, sonst landet es im Raum dahinter und der Erzähltext bleibt stehen', () => {
+    const css = readFileSync('src/styles/tale.css').toString();
+    const rule = /^\.tale \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+    expect(rule).toContain('inset: 0;');
+    expect(rule).toContain('pointer-events: auto;');
   });
 });

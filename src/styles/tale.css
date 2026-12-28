@@ -8,6 +8,9 @@
   inset: 0;
   outline: none;
   cursor: pointer;
+  /* Der Bildschirm lässt Zeiger durch. Ohne das hier landet jeder Tipp im Raum, und die Szene bleibt stehen. */
+  pointer-events: auto;
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
