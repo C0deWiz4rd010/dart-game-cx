@@ -88,13 +88,13 @@ import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { isStoryId, bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
 import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { PLUSH } from './arcade/plush';
-import { DECOR, TALE_GIFTS, decorKey, ownedDecor, withKeepsake, type Decor } from './bar/decor';
+import { DECOR, TALE_GIFTS, decorKey, ownedDecor, withKeepsake, withPins, type Decor } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId, VenueId } from './bar/sites';
@@ -126,8 +126,9 @@ import type { ClipId, FigureSpec, ThrowClip } from './characters/types';
 import { STYLE_CLIP } from './characters/armPose';
 import type { PlayerProfile, ProfileId, SaveV2 } from './save/schema';
 import type { SceneSet } from './tale/script';
-import { flagsOf, isTaleId } from './tale/tale';
-import { goTale } from '../ui/tale/go';
+import { flagsOf } from './tale/tale';
+import { sidesDone } from './tale/sides';
+import { goSide, goTale } from '../ui/tale/go';
 import { taleIntro } from '../ui/tale/stepCard';
 import { taleDe } from '../ui/texts/tale.de';
 import { localDay } from './systems/day';
@@ -383,7 +384,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
-        void this.unlessOpen(() => this.withRival(this.scenery || (match && venueOf(match) !== this.site) ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId) || isTaleId(matchId));
+        void this.unlessOpen(() => this.withRival(this.scenery || (match && venueOf(match) !== this.site) ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId) || isStoryId(matchId));
       },
       playLeague: (stepId) => {
         const step = LEAGUE.find(({ id }) => id === stepId);
@@ -1275,7 +1276,7 @@ export class GameApp {
   }
 
   private decorAt(site: string): Decor[] {
-    return withKeepsake(ownedDecor(this.save.wallet.unlocked, site), flagsOf(this.save.career));
+    return withPins(withKeepsake(ownedDecor(this.save.wallet.unlocked, site), flagsOf(this.save.career)), sidesDone(this.save.career));
   }
 
   private ownMedals(): string[] {
@@ -1350,7 +1351,7 @@ export class GameApp {
   /** Eine schon entschiedene Turnierrunde geht nicht mehr weiter, etwa wenn ein zweiter Tab sie beendet hat. */
   private openMatches(): MatchState[] {
     const { career } = this.save;
-    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !(isRankedId(matchId) || isTaleId(matchId)) || matchById(career, matchId) !== null));
+    return this.saved.list().filter(({ matchId }) => (isLeagueId(matchId) ? stepByMatch(career, matchId) !== null : isCardId(matchId) ? cardById(this.save, matchId) !== null : !(isRankedId(matchId) || isStoryId(matchId)) || matchById(career, matchId) !== null));
   }
 
   /** Nur hier kostet ein offenes Match in Turnier oder Liga den Sieg. Die Oberfläche fragt vorher nach. */
@@ -1480,7 +1481,7 @@ export class GameApp {
   private playCareer(match: CareerMatch | null): void {
     if (!match) return;
     // Sonst ließe sich ein fast verlorenes Match durch neues Antreten ungeschehen machen.
-    if ((isRankedId(match.id) || isTaleId(match.id)) && this.saved.find(match.id)) return this.resume(match.id);
+    if ((isRankedId(match.id) || isStoryId(match.id)) && this.saved.find(match.id)) return this.resume(match.id);
     const cfg = careerConfig(match, humanSeat(this.save.owner.name, 'owner'), newMatchSeed());
     this.open(cfg.format, cfg.seats, (runner) => runner.start(this.equipped(cfg)), match);
   }
@@ -2612,7 +2613,7 @@ export class GameApp {
   private taleActions(played: CareerMatch): CardAction[] {
     const next = nextMatch(this.save.career, played);
     const book: CardAction = { label: taleDe.toBook, art: goArt('buch'), run: () => this.ui.router.backTo('tale') };
-    if (this.booking?.won !== false || !next) return [{ label: taleDe.goOn, primary: true, art: goArt('buch'), run: () => void goTale(this.port, this.ui.router) }, book];
+    if (this.booking?.won !== false || !next) return [{ label: taleDe.goOn, primary: true, art: goArt('buch'), run: () => void (played.side ? goSide(this.port, this.ui.router, played.side) : goTale(this.port, this.ui.router)) }, book];
     return [{ label: taleDe.retry, primary: true, look: 'again', art: faceOf(next), run: () => this.playCareer(next) }, book];
   }
 

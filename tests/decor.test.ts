@@ -19,7 +19,7 @@ describe('Einrichtung', () => {
     for (const { id } of DECOR) {
       // Der Plüsch kostet keine Münzen, sondern Lose. Andenken gibt es nur für die Geschichte.
       const unlock = UNLOCKS.find((entry) => entry.id === decorKey(id));
-      expect(unlock?.price ? unlock.needs !== 'lose' : unlock?.needs === 'lose' || unlock?.needs === 'tale', id).toBe(true);
+      expect(unlock?.price ? unlock.needs !== 'lose' : ['lose', 'tale', 'gast'].includes(unlock?.needs ?? ''), id).toBe(true);
       expect(careerDe.unlockName(decorKey(id))).toBeTruthy();
     }
   });

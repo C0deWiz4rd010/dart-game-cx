@@ -16,16 +16,21 @@ import { goTale } from './go';
 
 /** Was an diesem Match anders ist, für Karte und Ansage. */
 export const rulesOf = ({ step, opponent }: Pick<CareerMatch, 'step' | 'opponent'>): string[] => {
-  const { only, borrowed, dim, rests, start = 501 } = step?.rules ?? {};
+  const { only, borrowed, dim, rests, board, start = 501 } = step?.rules ?? {};
   const [own, other] = rests ?? [start, start];
   return [
     ...(borrowed ? [t.rules.borrowedText(dartSetById(borrowed).name)] : []),
+    ...(board === 'soft' ? [t.rules.softText] : []),
     ...(only ? [t.rules.onlyText] : []),
     ...(dim ? [step?.site === 'zelt' ? t.rules.spotText : t.rules.dimText] : []),
     ...(step?.round ? [t.rules.roundText] : []),
     ...(other < own ? [t.rules.aheadText(opponent.name, own - other)] : own < other ? [t.rules.behindText(other - own)] : [])
   ];
 };
+
+/** Gegner, Startzahl und Besonderheiten als Liste. */
+export const ruleList = (match: CareerMatch): HTMLElement =>
+  h('ul', { class: 'tale__rules' }, ...[`${rivalById(match.opponent.baseId).name}, ${match.format.start}, ${de.hud.out[match.format.out ?? 'double']}`, ...rulesOf(match)].map((text) => h('li', {}, text)));
 
 /** Tafel vor dem Match, solange der Gegner hereinkommt. */
 export const taleIntro = (match: CareerMatch): HTMLElement =>
@@ -34,7 +39,7 @@ export const taleIntro = (match: CareerMatch): HTMLElement =>
 const PICTURE: Record<Step['kind'], PictureId> = { scene: 'buch', match: 'duell', jar: 'glas' };
 
 /** Dart-Sets und Einrichtung, die es zum Kapitel dazugibt. */
-const gift = (id: string): HTMLElement => {
+export const gift = (id: string): HTMLElement => {
   const [kind, key] = id.split(':');
   const isSet = kind === 'set';
   return h('span', { class: 'tale__gift' }, isSet ? h('img', { class: 'is-dart', src: setImage(key), alt: '' }) : h('img', { src: pictureUrl(`deko-${key}`), alt: '' }), h('b', {}, isSet ? dartSetById(key).name : careerDe.unlockName(id)), h('small', {}, isSet ? t.newSet : t.newDecor));
@@ -69,12 +74,11 @@ export const stepCard = (app: AppPort, router: Router, redraw: () => void, later
     give.disabled = short > 0;
     return h('div', { class: 'tale__next' }, head, h('p', {}, short > 0 ? t.jar.short(short) : t.jar.text), h('div', { class: 'tale__do' }, give, wait));
   }
-  const rules = match ? [`${rivalById(match.opponent.baseId).name}, ${match.format.start}, ${de.hud.out[match.format.out ?? 'double']}`, ...rulesOf(match)] : [];
   return h(
     'div',
     { class: 'tale__next' },
     head,
-    rules.length > 0 && h('ul', { class: 'tale__rules' }, ...rules.map((text) => h('li', {}, text))),
+    match && ruleList(match),
     h('div', { class: 'tale__do' }, button(match ? t.play(match.opponent.name) : isFirst && no === 0 ? t.start : t.scene, () => void goTale(app, router), 'primary'), wait)
   );
 };

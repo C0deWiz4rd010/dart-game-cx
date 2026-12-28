@@ -54,7 +54,15 @@ export const taleDe = {
     beichte: 'Heinz muss etwas erzählen',
     finale: 'Finale gegen Viktor Kron',
     neundarter: 'Neun Darts',
-    zuhause: 'Nach Hause in den Pfeil'
+    zuhause: 'Nach Hause in den Pfeil',
+    // Stammgäste
+    heinz1: 'Ein alter Fahrschein', heinz2: 'Die Generalprobe', heinzMatch: 'Spiel für Rosi gegen Heinz', heinz3: 'Konfetti am Sonntag',
+    mia1: 'Es ist so still', mia2: 'Tag fünf ohne Stimme', miaMatch: 'Schlag Mia trotz Lachstrafe', mia3: 'Mia räuspert sich',
+    kalle1: 'Die halbe Frikadelle', kalle2: 'Zwölf Teller', kalleMatch: 'Schlag Kalle, sonst musst du probieren', kalle3: 'Das fehlende Etwas',
+    bruno1: 'Ein Blatt unter dem Hocker', bruno2: 'Reimt sich das?', brunoMatch: 'Übe mit Bruno, nur Doppel', bruno3: 'Annis Geburtstag',
+    selma1: 'Glück im Reagenzglas', selma2: 'Neun genormte Kerzen', selmaMatch: 'Der Versuch: Schlag Dr. Frost', selma3: 'Das Ergebnis',
+    rex1: 'Rex im Mantel', rex2: 'Freitag ohne Glitzer', rexMatch: 'Schlag Reinhold in der Stadthalle', rex3: 'Die dritte Reihe',
+    lotte1: 'Fund im Münzwechsler', lotte2: 'Es stand eins zu eins', lotteMatch: 'Wirf für Lotte gegen Heinz', lotte3: 'Der vierte Titel'
   } as Record<string, string>,
   jar: {
     title: 'Gurkenglas',
@@ -110,6 +118,7 @@ export const taleDe = {
     only: 'Heute zählen nur Doppel',
     onlyText: 'Nur Doppel zählen. Alles andere bringt nichts, macht aber auch nichts kaputt.',
     borrowedText: (name: string) => `Du wirfst mit geliehenen Darts: ${name}.`,
+    softText: 'Gespielt wird am Automaten.',
     dimText: 'Es brennen nur Kerzen. Die Scheibe ist dunkler als sonst.',
     spotText: 'Nur ein Scheinwerfer brennt. Die Scheibe ist dunkler als sonst.',
     roundText: 'Es geht um viel. Dein Puls schlägt schneller als sonst.',

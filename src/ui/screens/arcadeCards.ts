@@ -19,6 +19,7 @@ import { cabinetDe } from '../texts/cabinet.de';
 import { trainingDe } from '../texts/training.de';
 import { quips } from '../texts/quips.de';
 import type { BarCard, CardContext } from './barCards';
+import { sideAction } from './sideAction';
 import { prizeCounter } from './prizeCounter';
 import { vendor } from './vendor';
 import { errandOffer } from './errandCard';
@@ -58,6 +59,7 @@ export const arcadeGuest = (id: FigureId, context: CardContext, note: string, ne
   if (errand.says && !news) card.says = errand.says;
   // Wer in der Liga als Nächstes dran ist, lässt sich gleich hier fordern.
   const step = nextStep(app.save.career);
+  const story = sideAction(app, context.router, id);
   const league = step?.rivalId === id ? [{ label: barDe.calls.league, text: arcadeModesDe.list[step.mode].name, run: () => app.playLeague(step.id) }] : [];
   if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeDe.guest, actions: [...league, against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge), ...errands] };
   return {
@@ -65,6 +67,7 @@ export const arcadeGuest = (id: FigureId, context: CardContext, note: string, ne
     text: errand.text,
     extra: [coinChip(app.save.wallet.coins)],
     actions: [
+      ...story,
       ...league,
       against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge),
       ...errands,

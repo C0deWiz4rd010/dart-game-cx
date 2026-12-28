@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { KEEPSAKES, decorAt } from '../src/game/bar/decor';
+import { KEEPSAKES, PINS, decorAt } from '../src/game/bar/decor';
 import { readGlb } from '../tools/glb.mjs';
 
 const at = (path) => fileURLToPath(new URL(`../public/assets/room/${path}`, import.meta.url));
@@ -86,9 +86,9 @@ describe('Gebaute Räume', () => {
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');
-    expect(meshes.map(({ name }) => name).sort()).toEqual([...decorAt('kneipe').flatMap(({ parts }) => parts), ...KEEPSAKES].sort());
+    expect(meshes.map(({ name }) => name).sort()).toEqual([...decorAt('kneipe').flatMap(({ parts }) => parts), ...KEEPSAKES, ...Object.values(PINS).map((id) => `pin-${id}`)].sort());
     // Krönchen und Siegel hängen nie zugleich.
-    expect(meshes.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(20000);
+    expect(meshes.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(21000);
     expect(statSync(at('einrichtung-extra.webp')).size).toBeLessThan(400 * 1024);
     for (const { id, parts, at: spot, block, counter } of decorAt('kneipe')) {
       const points = meshes.filter(({ name }) => parts.includes(name)).flatMap(({ index, point }) => index.map(point));
@@ -98,8 +98,8 @@ describe('Gebaute Räume', () => {
         continue;
       }
       if (!block) {
-        // Woran man nicht stößt, liegt flach am Boden oder hängt über den Köpfen.
-        expect(Math.max(...ys) < 0.05 || Math.min(...ys) > 1.95, id).toBe(true);
+        // Woran man nicht stößt, liegt flach am Boden, hängt über den Köpfen oder flach an der Wand.
+        expect(Math.max(...ys) < 0.05 || Math.min(...ys) > 1.95 || Math.max(...zs) < 0.06, id).toBe(true);
         continue;
       }
       expect(Math.min(...xs), id).toBeGreaterThan(block.minX - 0.02);

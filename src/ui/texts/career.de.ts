@@ -137,6 +137,8 @@ export const careerDe = {
           ? 'Gewinne die Kronenmeisterschaft'
         : needs === 'liga'
           ? 'Schlag den DART-O-MAT in der Arcade-Liga'
+        : needs === 'gast'
+        ? 'Hör dir die Geschichte eines Stammgasts bis zum Ende an'
         : needs === 'tale'
           ? 'Rette den Pfeil im Kneipenbuch'
         : needs === 'lose'

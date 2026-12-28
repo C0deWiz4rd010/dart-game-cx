@@ -1,6 +1,7 @@
 import { CHAPTERS } from '../../game/tale/chapters';
 import { isAsk, type Answer, type Beat, type Say } from '../../game/tale/script';
-import { bookScene, type SceneBooking } from '../../game/career/career';
+import { bookScene, bookSide, type SceneBooking, type SideBooking } from '../../game/career/career';
+import { sideNow } from '../../game/tale/sides';
 import { flagsOf, taleNow } from '../../game/tale/tale';
 import { rivalById } from '../../game/ai/roster';
 import type { FigureId } from '../../game/characters/figures';
@@ -9,6 +10,7 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { taleDe as t } from '../texts/tale.de';
 import { endScene, type Showing } from './go';
+import { sideCard, sideDone } from './sideCard';
 import { chapterDone, stepCard } from './stepCard';
 
 /** Buchstaben je Sekunde. */
@@ -30,11 +32,12 @@ export interface ScenePlayer {
 const nameOf = (app: AppPort, who: FigureId | 'self'): string => (who === 'self' ? app.save.owner.name || t.you : rivalById(who).name);
 
 /** Spielt eine Szene ab: ein Satz nach dem anderen, Antworten zur Wahl, danach die Karte mit dem nächsten Schritt. */
-export const createPlayer = (app: AppPort, router: Router, { id, scene }: Showing, calm: boolean): ScenePlayer => {
+export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: Showing, calm: boolean): ScenePlayer => {
   const { career } = app.save;
   const now = taleNow(career);
   /** Eine alte Szene sieht man sich nur noch einmal an. */
-  const isLive = now?.step.kind === 'scene' && now.step.id === id && !now.needs;
+  const own = side ? sideNow(app.save, side) : null;
+  const isLive = side ? own?.kind === 'scene' && own.id === id : now?.step.kind === 'scene' && now.step.id === id && !now.needs;
   const flags = new Set<string>();
   let corner: FigureId | undefined;
   const queue: Beat[] = [...scene.beats(flagsOf(career))];
@@ -112,22 +115,31 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene }: Showin
     answers.hidden = true;
     app.bar.cue({ who: null, text: '', shot: 'wide', ...(scene.dark && { dark: false }) }, 0);
     let result = null as SceneBooking | null;
+    let end = null as SideBooking['end'];
     if (isLive) {
       app.change((save) => {
+        if (side) {
+          const booked = bookSide(save, side, id);
+          if (booked) Object.assign(save, booked.save);
+          end = booked?.end ?? null;
+          return;
+        }
         result = bookScene(save, id, { flags: [...flags], corner });
         if (result) Object.assign(save, result.save);
       });
     }
     const { done: chapter = null, unlocked = [] } = (result as SceneBooking | null) ?? {};
     const card = h('section', { class: 'tale__card card' });
+    const later = { text: t.look[scene.site] ?? t.lookAny, run: () => endScene(app) };
     const draw = (): void => {
-      card.replaceChildren(...[chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter), unlocked), stepCard(app, router, draw, { text: t.look[scene.site] ?? t.lookAny, run: () => endScene(app) })].filter((node) => node !== null));
+      const cards = side ? [end && sideDone(side, end), sideCard(app, router, side, draw, later)] : [chapter && chapterDone(chapter, CHAPTERS.indexOf(chapter), unlocked), stepCard(app, router, draw, later)];
+      card.replaceChildren(...cards.filter((node) => node !== null));
       card.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
     };
     foot.replaceChildren(card);
     foot.hidden = false;
     draw();
-    if (chapter) app.sound('good');
+    if (chapter || end) app.sound('good');
     cover();
   };
 

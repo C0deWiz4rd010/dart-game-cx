@@ -21,6 +21,7 @@ import { ASSISTS } from '../throw/assist';
 import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, opponentOf, tierAfter, tierReached, wornFactor, type Opponent, type TierId } from './ladder';
 import type { Practice } from '../ai/practice';
 import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
+import { SIDE_COINS, isSideId, sideMatch, sideMatchById, sidesDone, withSideMatch, withSideScene, type SideId } from '../tale/sides';
 import { isTaleId, isTaleTold, taleMatch, withScene, withTaleMatch, type SceneResult } from '../tale/tale';
 import type { Chapter, MatchStep } from '../tale/chapters';
 import type { VenueId } from '../bar/sites';
@@ -84,6 +85,8 @@ export interface CareerMatch {
   practice?: Practice;
   /** Nur in der Geschichte: wo es stattfindet und wie viel davon abhängt. */
   step?: MatchStep;
+  /** Gehört zur Geschichte dieses Stammgasts. */
+  side?: SideId;
 }
 
 const cupMatch = (career: CareerState): CareerMatch | null => {
@@ -107,6 +110,8 @@ export const openMatches = (career: CareerState): CareerMatch[] => {
   return [cup, feudMatch(career), seasonMatch(career), ...ladder].filter((match) => match !== null);
 };
 
+/** Matches aus Geschichten, der großen und der kleinen. */
+export const isStoryId = (matchId: string): boolean => isTaleId(matchId) || isSideId(matchId);
 export const isCupId = (matchId: string): boolean => matchId.startsWith('cup:');
 
 /** Turnier, Liga und Duell: Ein begonnenes Match hat seinen eigenen Platz, und wer es verwirft, verliert es. */
@@ -114,6 +119,7 @@ export const isRankedId = (matchId: string): boolean => isCupId(matchId) || isSe
 
 /** Karriere-Match zu einer `matchId`. `null` für freie Spiele und für alles, was schon entschieden ist. */
 export const matchById = (career: CareerState, matchId: string): CareerMatch | null => {
+  if (isSideId(matchId)) return sideMatchById(career, matchId);
   if (!isTaleId(matchId)) return openMatches(career).find(({ id }) => id === matchId) ?? null;
   const tale = taleMatch(career);
   return tale?.id === matchId ? tale : null;
@@ -127,7 +133,7 @@ export const nextUp = (career: CareerState): CareerMatch | null => openMatches(c
 
 /** So geht es nach diesem Match weiter: Revanche, nächste Turnierrunde oder nächster Spieltag. `null`, wenn Turnier oder Saison vorbei sind. */
 export const nextMatch = (career: CareerState, played: CareerMatch): CareerMatch | null =>
-  played.kind === 'tale' ? taleMatch(career) : played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : played.kind === 'feud' ? nextUp(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
+  played.side ? sideMatch(career, played.side) : played.kind === 'tale' ? taleMatch(career) : played.kind === 'cup' ? cupMatch(career) : played.kind === 'season' ? seasonMatch(career) : played.kind === 'feud' ? nextUp(career) : openMatches(career).find(({ kind, opponent }) => kind === 'ladder' && opponent.id === played.opponent.id) ?? null;
 
 /** Jedes Turnier hat seine Bühne. Eine Revanche gegen den Stadtmeister gibt es in der Halle, gegen den Champion im Palast. In der Liga geht es auch auswärts an den Hafen oder ins Festzelt, alles andere in der Kneipe. */
 export const venueOf = (match: CareerMatch | null): VenueId => {
@@ -197,7 +203,7 @@ export interface Unlock {
   id: string;
   /** 0 = Belohnung, kommt von selbst dazu. */
   price: number;
-  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft, `liga` für die Arcade-Liga, `tale` für das Ende der Geschichte oder `lose` für Lottes Gewinntheke. */
+  /** Stufe, geschlagener Gegner, `cup` für die Stadtmeisterschaft, `krone` für die Kronenmeisterschaft, `liga` für die Arcade-Liga, `tale` für das Ende der Geschichte, `gast` für die erste Geschichte eines Stammgasts oder `lose` für Lottes Gewinntheke. */
   needs: string;
 }
 
@@ -245,6 +251,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'deko:discokugel', price: 320, needs: 'verein' },
   { id: 'deko:gurkenglas', price: 0, needs: 'tale' },
   { id: 'deko:urkunde', price: 0, needs: 'tale' },
+  { id: 'deko:pinnwand', price: 0, needs: 'gast' },
   ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' })),
   ...PRIZES.map(({ id }): Unlock => ({ id, price: 0, needs: 'lose' })),
   ...PRINT_IDS.slice(FREE_PRINTS).filter((id) => id !== 'pixel').map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
@@ -254,6 +261,7 @@ export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => 
   if (needs === 'cup') return career.cupsWon > 0;
   if (needs === 'krone') return (career.crownsWon ?? 0) > 0;
   if (needs === 'tale') return isTaleTold(career);
+  if (needs === 'gast') return sidesDone(career).length > 0;
   if (needs === 'liga') return leagueWins(career, LEAGUE_FINAL) > 0;
   // Was Lotte gegen Lose tauscht, kommt nie von allein.
   if (needs === 'lose') return false;
@@ -404,6 +412,23 @@ export interface SceneBooking {
   unlocked: string[];
 }
 
+export interface SideBooking {
+  save: SaveV2;
+  /** Gesetzt, wenn die Geschichte damit zu Ende ist. `gift` ist, was neu dazukam. */
+  end: { coins: number; gifts: string[] } | null;
+}
+/** Eine Szene eines Stammgasts ist zu Ende. Zum Schluss gibt es ein Andenken, den Jubel und beim ersten Mal die Pinnwand. */
+export const bookSide = (save: SaveV2, side: SideId, scene: string): SideBooking | null => {
+  const next = withSideScene(save, side, scene);
+  if (!next) return null;
+  const { career } = next;
+  if (!next.done) return { save: { ...save, career }, end: null };
+  const gifts = ['deko:pinnwand', `geste:${side}`].filter((id) => !save.wallet.unlocked.includes(id));
+  // Wer den Jubel schon hat, bekommt stattdessen Münzen.
+  const coins = SIDE_COINS.done + (save.wallet.unlocked.includes(`geste:${side}`) ? SIDE_COINS.instead : 0);
+  return { save: { ...save, career, wallet: { coins: save.wallet.coins + coins, unlocked: [...save.wallet.unlocked, ...gifts] } }, end: { coins, gifts } };
+};
+
 /** Nach einem Match der Arcade-Liga. `null`, wenn es schon entschieden ist. */
 const bookLeague = (save: SaveV2, matchId: string, won: boolean, day: string): CareerBooking | null => {
   const step = stepByMatch(save.career, matchId);
@@ -459,7 +484,7 @@ const bookFeud = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): Ca
 /** Ein Match der Geschichte. Die Leiter bleibt davon unberührt, eine Niederlage kostet nur Zeit. */
 const bookTale = (save: SaveV2, match: CareerMatch, legs: Legs, day: string): CareerBooking => {
   const won = legs[0] > legs[1];
-  const { career, done } = withTaleMatch(passed(save.career), won);
+  const { career, done } = match.side ? { career: withSideMatch(passed(save.career), match.side, won), done: null } : withTaleMatch(passed(save.career), won);
   const coins = (won ? matchCoins(save, match) : COINS.loss) + (done?.coins ?? 0);
   const booked: SaveV2 = { ...save, career, album: withMeeting(albumOf(save), match.opponent.id, won), wallet: { ...save.wallet, coins: save.wallet.coins + coins } };
   return { ...withAchievements(booked, day), won, inCup: false, coins, unlocked: [], tierUp: null, cupWon: null, tale: { done } };

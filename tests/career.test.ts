@@ -319,7 +319,7 @@ describe('Münzen und Freischaltungen', () => {
 
   it('jede Freischaltung ist erreichbar', () => {
     let save = winCrown(winCup(cityPlayer()));
-    save = { ...save, career: { ...save.career, league: { automat1: 1 }, tale: { chapter: null, step: 0, flags: [], done: CHAPTERS.map(({ id }) => id) } } };
+    save = { ...save, career: { ...save.career, league: { automat1: 1 }, sides: { heinz: { step: 5 } }, tale: { chapter: null, step: 0, flags: [], done: CHAPTERS.map(({ id }) => id) } } };
     // Oft geschlagene Gegner zahlen weniger, es dauert, aber es reicht.
     for (let i = 0; i < 560; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {

@@ -19,6 +19,7 @@ import { scenes as krone } from '../src/ui/texts/tale/krone';
 import { scenes as palast } from '../src/ui/texts/tale/palast';
 import { scenes as wasser } from '../src/ui/texts/tale/wasser';
 import { scenes as zelt } from '../src/ui/texts/tale/zelt';
+import { scenes as stammgaeste } from '../src/ui/texts/tale/stammgaeste';
 import { scenes as runde } from '../src/ui/texts/tale/runde';
 import { taleDe } from '../src/ui/texts/tale.de';
 
@@ -81,6 +82,7 @@ const offAxis = ({ eye, target }: View, { x, y, z }: Head): number => {
   return (Math.acos(a.reduce((sum, n, i) => sum + n * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180) / Math.PI;
 };
 
+const BOOKS_AND_GUESTS: SceneBook[] = [...Object.values(BOOKS), stammgaeste];
 describe('Kamera', () => {
   const inside = ({ eye }: View, scene: Scene): boolean => {
     const { box, solids } = SCENE_SITES[scene.site].view;
@@ -89,7 +91,7 @@ describe('Kamera', () => {
   };
   it('lässt niemanden am Bildrand verschwinden, der spricht', () => {
     const lost: string[] = [];
-    for (const scenes of Object.values(BOOKS)) {
+    for (const scenes of BOOKS_AND_GUESTS) {
       for (const [name, scene] of scenesOf(scenes)) {
         const { view } = SCENE_SITES[scene.site];
         const heads: Head[] = [{ ...scene.self, y: 1.5 }, ...scene.cast.map(({ x, z, up = 0, pose }) => ({ x, z, y: (pose === 'sit' ? 1.35 : 1.55) + up }))];
@@ -104,7 +106,7 @@ describe('Kamera', () => {
   });
 
   it('steht bei jedem Blick frei im Raum, in jedem Bildformat', () => {
-    for (const scenes of Object.values(BOOKS)) {
+    for (const scenes of BOOKS_AND_GUESTS) {
       for (const [name, scene] of scenesOf(scenes)) {
         const { view } = SCENE_SITES[scene.site];
         const heads: Head[] = [{ ...scene.self, y: 1.5 }, ...scene.cast.map(({ x, z, up = 0, pose }) => ({ x, z, y: (pose === 'sit' ? 1.35 : 1.55) + up }))];

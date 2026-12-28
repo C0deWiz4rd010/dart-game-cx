@@ -48,6 +48,7 @@ const decor: Record<DecorId, readonly [string, string]> = {
   aquarium: ['Aquarium', 'Fünf Fische. Triff keinen.'],
   gurkenglas: ['Das Gurkenglas', 'Leer war es nie so schön wie voll.'],
   urkunde: ['Die Urkunde', 'Gehört uns allen. Steht da. Mit Siegel.'],
+  pinnwand: ['Pinnwand der Stammgäste', 'Da hängt, was dir die Leute hier gegeben haben.'],
   pluesch: ['Plüsch zieht ein', 'Sitzen herum, trinken nichts. Beste Gäste.'],
   schild: ['Leuchtschild', 'Dein Name in Neon. Ich putze ihn sogar.'],
   leuchtboden: ['Leuchtboden', 'Tanzen erlaubt, solange der Pfeil trifft.'],

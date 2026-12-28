@@ -1,6 +1,7 @@
+import type { SideId } from '../tale/sides';
 import type { Block, FloorPlan, Spot } from './floor';
 
-export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium' | 'gurkenglas' | 'urkunde' | 'pluesch' | 'schild' | 'leuchtboden' | 'discokugel';
+export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium' | 'gurkenglas' | 'urkunde' | 'pinnwand' | 'pluesch' | 'schild' | 'leuchtboden' | 'discokugel';
 
 /** Ein Körper, in den die Kamera nicht fahren darf. */
 export interface Solid extends Block {
@@ -44,6 +45,7 @@ export const DECOR: readonly Decor[] = [
   },
   { id: 'gurkenglas', low: true, counter: true, parts: ['gurkenglas'], at: { x: 0.3, z: 5.04 }, stand: { x: 0.35, z: 3.9 } },
   { id: 'urkunde', parts: ['urkunde'], at: { x: 0, z: 6.4 }, stand: { x: 0.2, z: 3.6 } },
+  { id: 'pinnwand', parts: ['pinnwand'], at: { x: -2, z: 0 }, stand: { x: -1.1, z: 2 } },
   // Zieht mit den Plüschtieren ein, `PlushGuests` verteilt sie im Raum.
   { id: 'pluesch', low: true, parts: [], at: { x: 4.2, z: 2.3 }, stand: { x: 2.9, z: 2 } },
   { id: 'schild', site: 'spielhalle', parts: [], at: { x: 4.9, z: 3.05 }, stand: { x: 1.6, z: 2.2 } },
@@ -69,6 +71,13 @@ export const TALE_GIFTS: readonly DecorId[] = ['gurkenglas', 'urkunde'];
 export const KEEPSAKES = ['kroenchen', 'siegel'] as const;
 export const withKeepsake = (decor: readonly Decor[], flags: ReadonlySet<string>): Decor[] =>
   decor.map((entry) => (entry.id === 'urkunde' ? { ...entry, parts: [...entry.parts, KEEPSAKES[flags.has('versoehnt') ? 0 : 1]] } : entry));
+
+/** Was die Stammgäste nach ihrer Geschichte an die Pinnwand hängen. */
+export const PINS: Record<SideId, 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke'> = {
+  heinz: 'foto', mia: 'zettel', kalle: 'rezept', bruno: 'gedicht', selma: 'kleeglas', rex: 'jaeckchen', lotte: 'silbermarke'
+};
+export const withPins = (decor: readonly Decor[], done: readonly SideId[]): Decor[] =>
+  decor.map((entry) => (entry.id === 'pinnwand' ? { ...entry, parts: [...entry.parts, ...done.map((id) => `pin-${PINS[id]}`)] } : entry));
 
 /** Grundriss mit allem, was dazugekauft ist. */
 export const withDecor = (plan: FloorPlan, decor: readonly Decor[]): FloorPlan => ({ ...plan, blocks: [...plan.blocks, ...decor.flatMap(({ block }) => (block ? [block] : []))] });

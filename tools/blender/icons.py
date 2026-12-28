@@ -1291,6 +1291,216 @@ def glas():
     return (0, 0, 0.18), 2.4
 
 
+def tilted(x, y, z):
+    """Wie `turned`, nimmt aber auch Rohre und Handschrift mit."""
+    turn = Euler([math.radians(a) for a in (x, y, z)]).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    for ob in bpy.data.objects:
+        if ob.type in ("MESH", "CURVE") and ob.name in bpy.context.collection.objects:
+            ob.matrix_world = turn @ ob.matrix_world
+
+
+def sheet(w, h, material, at=(0, 0, 0), curl=0.1):
+    """Blatt Papier in der Bildebene, leicht gewölbt."""
+    n = 10
+    rows = [(i / n - 0.5, j / n - 0.5) for j in range(n + 1) for i in range(n + 1)]
+    lift = lambda u, v: -curl * (4 * u * u) - curl * 1.6 * max(0, u + v - 0.55) * 4
+    verts = [(w * u, lift(u, v) + d, h * v) for d in (0, 0.02) for u, v in rows]
+    m = (n + 1) ** 2
+    quads = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]
+    edge = [i for i in range(n + 1)] + [(j + 1) * (n + 1) - 1 + 0 for j in range(1, n + 1)] + [n * (n + 1) + i for i in range(n - 1, -1, -1)] + [j * (n + 1) for j in range(n - 1, 0, -1)]
+    faces = quads + [tuple(m + a for a in reversed(q)) for q in quads] + [(a, m + a, m + b, b) for a, b in zip(edge, edge[1:] + edge[:1])]
+    return put(mesh(verts, faces), material, at=at)
+
+
+def script(x0, x1, z, y, material="ink", wave=0.03, k=0):
+    """Handschrift, die niemand lesen muss."""
+    steps = max(8, round((x1 - x0) * 26))
+    tube([(x0 + (x1 - x0) * i / steps, y, z + wave * math.sin(i * 2.4 + k) * (0.6 + 0.4 * math.sin(i * 0.9 + k * 2))) for i in range(steps + 1)], 0.014, material)
+
+
+def egg(rx, ry, rz, material, at):
+    ob = lathe([(math.sin(t), -math.cos(t)) for t in np.linspace(0.001, math.pi - 0.001, 22)], material, 40, at=at)
+    ob.matrix_world = Matrix.Translation(at) @ Matrix.Diagonal((rx, ry, rz, 1))
+    return ob
+
+
+def foto():
+    """Goldene Hochzeit: Heinz und Rosi lachend vor der Scheibe."""
+    tint("haut", "#f0b78e")
+    tint("silberhaar", "#e9e6e0")
+    tint("wand", "#2c6a4c")
+    tint("kleid", "#c43d5e")
+    tint("mund", "#7c1f22")
+    box((1.72, 0.06, 1.9), "cream", 0.02, at=(0, 0.06, 0))
+    box((1.46, 0.02, 1.36), "wand", 0.004, at=(0, 0.02, 0.14))
+    board(0.36, at=(0, -0.02, 0.44), thick=0.02)
+    for s, coat in ((-1, "green"), (1, "kleid")):
+        x = 0.33 * s
+        egg(0.36, 0.09, 0.4, coat, (x, -0.05, -0.36))
+        egg(0.26, 0.13, 0.28, "haut", (x, -0.12, 0.08))
+        egg(0.055, 0.06, 0.045, "haut", (x, -0.26, 0.05))
+        for e in (-1, 1):
+            egg(0.052, 0.03, 0.06, "chalk", (x + 0.095 * e, -0.235, 0.14))
+            egg(0.026, 0.02, 0.032, "ink", (x + 0.09 * e, -0.262, 0.14))
+            egg(0.045, 0.05, 0.06, "haut", (x + 0.26 * e, -0.1, 0.08))
+        # Beide lachen
+        slab([(x + 0.12 * math.cos(t), -0.02 + 0.11 * math.sin(t)) for t in np.linspace(math.pi, 2 * math.pi, 14)], 0.03, "mund", 0.004, at=(0, -0.245, 0), smooth=False)
+        box((0.16, 0.02, 0.03), "chalk", 0.004, at=(x, -0.265, -0.035))
+    # Heinz mit Mütze und Brille, Rosi mit Locken
+    egg(0.29, 0.17, 0.12, "green", (-0.33, -0.12, 0.3))
+    egg(0.3, 0.12, 0.035, "green", (-0.33, -0.22, 0.235))
+    for e in (-1, 1):
+        ring = np.linspace(0, 2 * math.pi, 20, endpoint=False)
+        tube([(-0.33 + 0.095 * e + 0.075 * math.cos(t), -0.285, 0.14 + 0.075 * math.sin(t)) for t in ring], 0.012, "ink", True)
+    for k in range(9):
+        a = math.pi * (k / 8)
+        egg(0.095, 0.09, 0.095, "silberhaar", (0.33 + 0.27 * math.cos(a), -0.11, 0.14 + 0.22 * math.sin(a)))
+    # Der weiße Rand liegt vorn, sonst rutschen die beiden aus dem Bild.
+    box((1.72, 0.05, 0.42), "cream", 0.02, at=(0, -0.17, -0.74))
+    for s in (-1, 1):
+        box((0.13, 0.2, 1.4), "cream", 0.01, at=(0.795 * s, -0.05, 0.1))
+    text("50", 0.32, "gold", (0, -0.22, -0.74), 0.02, 0.008)
+    for s in (-1, 1):
+        slab([(0.42 * s + 0.1 * p[0], -0.74 + 0.1 * p[1]) for p in heart(1.0)], 0.03, "red", 0.006, at=(0, -0.21, 0), smooth=False)
+    tilted(-7, 5, -12)
+    return (0, 0, 0), 2.25
+
+
+def zettel():
+    """Mias letzter Zettel, ganz leise beschrieben, mit ihrem Bleistift."""
+    tint("haftnotiz", "#ffd84a")
+    tint("spitze", "#ecc79a")
+    sheet(1.6, 1.6, "haftnotiz", curl=0.12)
+    text("danke", 0.36, "ink", (-0.02, -0.03, 0.06), 0.008, 0.002)
+    slab([(0.42 + 0.075 * x, 0.06 + 0.075 * z) for x, z in heart(1.0)], 0.02, "red", 0.004, at=(0, -0.05, 0), smooth=False)
+    before = set(bpy.data.objects)
+    lathe([(0, 0), (0.022, 0.05)], "ink", 6)
+    lathe([(0.022, 0.05), (0.075, 0.2)], "spitze", 6)
+    lathe([(0.075, 0.2), (0.075, 1.2)], "red", 6)
+    lathe([(0.08, 1.2), (0.08, 1.3)], "steel", 24)
+    lathe([(0.074, 1.3), (0.074, 1.42), (0.05, 1.46), (0, 1.47)], "cream", 24)
+    move = Matrix.Translation((-0.35, -0.2, -0.55)) @ Vector((1, -0.12, 0.1)).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    for ob in set(bpy.data.objects) - before:
+        ob.matrix_world = move @ ob.matrix_world
+    tilted(-8, 6, 14)
+    return (0.02, 0, 0), 2.15
+
+
+def rezept():
+    """Omas Frikadellen: fleckige Karte, Frikadelle und die Zutat, die keiner wissen darf."""
+    tint("karte", "#f3dfb4")
+    tint("fleck", "#d8b67c")
+    tint("gurke", "#5c8f2e")
+    tint("gurkenwarze", "#86b548")
+    tint("frikadelle", "#7a4423")
+    box((1.5, 0.05, 1.8), "karte", 0.02)
+    for x, z, r in ((0.42, 0.1, 0.24), (-0.46, -0.52, 0.16)):
+        lathe([(0, 0), (r, 0), (r, 0.004), (0, 0.004)], "fleck", 32, turn=(90, 0, 0), at=(x, -0.026, z))
+    text("OMA", 0.4, "red", (0, -0.03, 0.62), 0.01, 0.003)
+    box((1.2, 0.01, 0.02), "red", 0.002, at=(0, -0.03, 0.38))
+    for k, (a, b) in enumerate(((-0.58, 0.5), (-0.58, 0.34), (-0.58, 0.56), (-0.58, 0.1))):
+        script(a, b, 0.2 - 0.2 * k, -0.035, k=k)
+    tint("kruste", "#54290f")
+    egg(0.44, 0.38, 0.22, "frikadelle", (-0.4, -0.3, -0.7))
+    # Krumm und knusprig, wie von Hand geformt
+    for k in range(34):
+        a, b = k * 2.4, 1 - 2 * (k + 0.5) / 34
+        r = math.sqrt(1 - b * b)
+        egg(0.075, 0.07, 0.05, "kruste" if k % 3 == 0 else "frikadelle", (-0.4 + 0.41 * r * math.cos(a), -0.3 + 0.35 * r * math.sin(a), -0.7 + 0.2 * b))
+    path = [(0.05 + 0.85 * t, -0.34, -0.72 + 0.22 * math.sin(t * math.pi) * 0.6 + 0.34 * t) for t in np.linspace(0, 1, 9)]
+    for i, p in enumerate(path):
+        r = 0.16 * math.sin(math.pi * (0.14 + 0.72 * i / 8)) + 0.03
+        egg(0.14, r, r, "gurke", p)
+        for q in range(3):
+            egg(0.022, 0.022, 0.022, "gurkenwarze", (p[0] + 0.03 * (q - 1), p[1] - r * 0.95, p[2] + r * 0.45 * (q - 1)))
+    lathe([(0, -0.08), (0.13, -0.08), (0.15, 0), (0.1, 0.05), (0, 0.06)], "blue", 32, turn=(90, 0, 0), at=(-0.52, -0.05, 0.72))
+    tilted(-6, 5, 9)
+    return (0.06, 0, -0.03), 2.4
+
+
+def gedicht():
+    """Brunos Reinschrift, beschwert mit einem geschmiedeten Herz."""
+    tint("bogen", "#fbf2dc")
+    tint("eisen", "#4a4f57", "steel")
+    sheet(1.45, 1.85, "bogen", curl=0.12)
+    script(-0.4, 0.4, 0.68, -0.05, "red", 0.045)
+    for k, wide in enumerate((0.52, 0.4, 0.55, 0.36, 0.5, 0.3)):
+        script(-0.55, -0.55 + 2 * wide, 0.42 - 0.17 * k - (0.1 if k > 2 else 0), -0.06, k=k)
+    slab([(0.34 * x, 0.34 * z) for x, z in heart(1.0)], 0.2, "eisen", 0.05, at=(0.36, -0.22, -0.6))
+    for a, b in ((-0.12, 0.05), (0.1, 0.02), (0.0, -0.14)):
+        egg(0.035, 0.03, 0.035, "steel", (0.36 + a, -0.33, -0.6 + b))
+    tilted(-7, 5, -9)
+    return (0.03, 0, -0.03), 2.3
+
+
+def kleeglas():
+    """Der Versuchsaufbau von Dr. Frost: Glück, steril verkorkt."""
+    tint("blatt", "#2f9e44")
+    tint("blatthell", "#7fd07a")
+    tint("korken", "#c99258")
+    tube([(0.0, 0, -0.62), (0.05, 0, -0.35), (-0.02, 0, -0.05), (0.0, 0, 0.12)], 0.026, "blatt")
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        cx, cz = 0.2 * math.cos(a), 0.12 + 0.2 * math.sin(a)
+        turn = a - math.pi / 2
+        pts = [(0.19 * p[0], 0.19 * p[1]) for p in heart(1.0)]
+        slab([(cx + x * math.cos(turn) - z * math.sin(turn), cz + x * math.sin(turn) + z * math.cos(turn)) for x, z in pts], 0.04, "blatt", 0.012, at=(0, -0.02, 0))
+        tube([(0.05 * math.cos(a), -0.05, 0.12 + 0.05 * math.sin(a)), (0.28 * math.cos(a), -0.05, 0.12 + 0.28 * math.sin(a))], 0.01, "blatthell")
+    pane = lathe([(0.0, -0.96), (0.2, -0.92), (0.36, -0.78), (0.44, -0.58), (0.45, 0.8), (0.52, 0.84), (0.52, 0.9), (0.41, 0.9), (0.41, -0.56), (0.33, -0.74), (0.18, -0.87), (0, -0.9)], "steel", 72)
+    glass = mat("steel").copy()
+    glass.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.12
+    pane.data.materials[0] = glass
+    lathe([(0, 0.62), (0.39, 0.62), (0.42, 0.95), (0.44, 1.1), (0.41, 1.14), (0, 1.14)], "korken", 48)
+    # Etikett mit Aktenzeichen
+    band = np.linspace(-0.75, 0.75, 17)
+    n = len(band)
+    put(mesh([(0.462 * math.sin(a), -0.462 * math.cos(a), z) for z in (-0.62, -0.3) for a in band], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]), "cream")
+    text("215", 0.24, "ink", (0, -0.475, -0.46), 0.004, 0.001)
+    tilted(-4, 0, 16)
+    return (0, 0, 0.08), 2.4
+
+
+def jaeckchen():
+    """Rex’ Glanzjacke nach neunzig Grad, auf einem Bügel für Teddys."""
+    tint("glanz", "#e0259a")
+    tint("glanzhell", "#ff8ad2")
+    tube([(0, 0, 0.72), (0, 0, 0.92), (0.12, 0, 1.0), (0.14, 0, 1.12), (0, 0, 1.18), (-0.12, 0, 1.1)], 0.028, "steel")
+    tube([(-0.62, 0.02, 0.42), (0, 0.02, 0.76), (0.62, 0.02, 0.42)], 0.05, "wood")
+    slab([(-0.5, -0.75), (0.5, -0.75), (0.55, 0.1), (0.62, 0.42), (0.2, 0.66), (0, 0.42), (-0.2, 0.66), (-0.62, 0.42), (-0.55, 0.1)], 0.3, "glanz", 0.09)
+    for s in (-1, 1):
+        slab([(0.5 * s, 0.5), (0.66 * s, 0.42), (1.06 * s, -0.32), (0.78 * s, -0.46), (0.48 * s, 0.05)], 0.26, "glanz", 0.08, at=(0, 0.02, 0))
+        slab([(1.09 * s, -0.31), (0.77 * s, -0.48), (0.8 * s, -0.56), (1.12 * s, -0.4)], 0.28, "gold", 0.03, at=(0, 0.02, 0))
+        slab([(0.04 * s, 0.2), (0.22 * s, 0.72), (0.4 * s, 0.6), (0.3 * s, 0.28)], 0.06, "gold", 0.02, at=(0, -0.18, 0))
+    box((1.04, 0.33, 0.14), "gold", 0.04, at=(0, 0, -0.72))
+    box((0.03, 0.02, 0.85), "gold", 0.005, at=(0, -0.165, -0.24))
+    # Pailletten
+    for k in range(70):
+        x, z = 0.47 * math.sin(k * 12.9), -0.12 + 0.48 * math.sin(k * 4.7 + 1.3)
+        if abs(x) > 0.06:
+            lathe([(0, 0), (0.034, 0), (0.034, 0.012), (0, 0.012)], "glanzhell" if k % 3 else "gold", 12, turn=(90 + 16 * math.sin(k), 16 * math.cos(k * 1.7), 0), at=(x, -0.165, z))
+    slab(star(0.17), 0.04, "gold", 0.01, at=(0.27, -0.19, 0.02), smooth=False)
+    tilted(-4, 0, 12)
+    return (0, 0, 0.12), 2.5
+
+
+def silbermarke():
+    """Die silberne Marke aus dem Finale von 1994."""
+    before = set(bpy.data.objects)
+    lathe([(0, -0.09), (0.94, -0.09), (1.0, -0.05), (1.0, 0.05), (0.94, 0.09), (0.86, 0.09), (0.84, 0.05), (0, 0.05)], "steel", 96, turn=(90, 0, 0))
+    for i in range(48):
+        a = i / 48 * math.tau
+        box((0.03, 0.12, 0.05), "steel", 0.008, at=(1.0 * math.cos(a), 0, 1.0 * math.sin(a)), turn=(0, -math.degrees(a), 0))
+    slab([(x, z + 0.18) for x, z in star(0.5)], 0.07, "steel", 0.02, at=(0, -0.08, 0), smooth=False)
+    lathe([(0, 0), (0.17, 0), (0.17, 0.03), (0, 0.04)], "red", 40, turn=(90, 0, 0), at=(0, -0.11, 0.18))
+    text("1994", 0.36, "ink", (0, -0.06, -0.5), 0.02, 0.004)
+    for i in range(24):
+        a = i / 24 * math.tau
+        egg(0.028, 0.028, 0.028, "steel", (0.76 * math.cos(a), -0.06, 0.76 * math.sin(a)))
+    tilted(-6, 4, 20)
+    return (0, 0, 0), 2.3
+
+
 def lorbeer():
     """Kranz für den Sieger, oben offen. In der Mitte ist Platz für das Bild."""
     ring = 1.0
@@ -1335,7 +1545,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

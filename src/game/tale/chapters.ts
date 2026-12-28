@@ -7,7 +7,7 @@ import type { TierId } from '../career/ladder';
 // Der Ablauf der Geschichte: Kapitel aus Szenen, Sondermatches und kleinen Aufgaben. Was gesagt wird, steht in `ui/texts/tale/`.
 
 /** Was an einem Match der Geschichte anders ist als sonst. */
-export interface TaleRules extends Pick<MatchFormat, 'start' | 'out' | 'legsToWin' | 'only' | 'rests' | 'borrowed' | 'dim'> {}
+export interface TaleRules extends Pick<MatchFormat, 'start' | 'out' | 'legsToWin' | 'only' | 'rests' | 'borrowed' | 'dim' | 'board'> {}
 
 export interface MatchStep {
   kind: 'match';

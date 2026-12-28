@@ -22,6 +22,8 @@ import { albumDe as t } from '../texts/album.de';
 import { careerDe } from '../texts/career.de';
 import { rpgDe } from '../texts/rpg.de';
 import { extrasDe } from '../texts/extras.de';
+import { isSide, isSideDone } from '../../game/tale/sides';
+import { keepsake } from '../tale/sideCard';
 import { errandOffer } from './errandCard';
 import { face } from './face';
 import { coasterShelf, findShelf, medalShelf, type Shelf } from './albumShelf';
@@ -245,6 +247,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
           );
         })
       ),
+      isSide(id) && isSideDone(app.save.career, id) ? keepsake(id) : null,
       errand.text || errand.action ? h('div', { class: 'album__errand' }, h('h3', {}, extrasDe.errands.title), errand.says ? h('p', {}, `„${errand.says}“`) : null, h('p', { class: 'note' }, errand.text ?? errand.action?.text ?? ''), errand.action ? button(errand.action.label, errand.action.run, 'ghost') : null) : null,
       go
     ];

@@ -7,6 +7,7 @@ import { parseHonour, type Honour } from '../album/medals';
 import { parseChronicle, type Chronicle } from '../career/chronicle';
 import { parseFeud, type FeudState } from '../career/feud';
 import { isOpponent } from '../career/ladder';
+import { parseSides, type SideBook } from '../tale/sides';
 import { parseTale, type TaleState } from '../tale/tale';
 import { parseSeason } from '../career/season';
 import { parseFieldBook, type FieldBook } from '../career/fieldStats';
@@ -159,6 +160,8 @@ export interface CareerState {
   feud?: FeudState;
   /** Die Geschichte „Rettet den Pfeil“, siehe `tale/tale.ts`. Fehlt, bis die erste Szene gespielt ist. */
   tale?: TaleState;
+  /** Die kleinen Geschichten der Stammgäste, siehe `tale/sides.ts`. */
+  sides?: SideBook;
 }
 
 export interface LegLog {
@@ -421,6 +424,7 @@ export const parseSave = (value: unknown): SaveV2 | null => {
   const season = parseSeason(career.season, asCount);
   const feud = parseFeud(career.feud, asCount);
   const tale = parseTale(career.tale, asCount, isOpponent);
+  const sides = parseSides(career.sides, asCount);
   const weekly = parseWeekly(raw.weekly);
   const bestThrow = parseBestThrow(raw.bestThrow);
   const arcade = parseArcade(raw.arcade);
@@ -502,7 +506,8 @@ export const parseSave = (value: unknown): SaveV2 | null => {
       ...(career.league === undefined ? {} : { league: asMap(career.league, asCount) }),
       ...(season && { season }),
       ...(feud && { feud }),
-      ...(tale && { tale })
+      ...(tale && { tale }),
+      ...(sides && { sides })
     },
     wallet: { coins: asCount(wallet.coins), unlocked: [...new Set(texts(wallet.unlocked))] },
     daily:

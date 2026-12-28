@@ -299,7 +299,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
 
   const boardOf = (id: TargetId): { el: HTMLElement; size: SignSize } => {
-    const key = nameOf(app, id) + JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league) + (calls.get(id)?.tale ?? ''));
+    const key = nameOf(app, id) + JSON.stringify(calls.get(id)?.errand ?? null) + String(Boolean(calls.get(id)?.match ?? calls.get(id)?.league) + (calls.get(id)?.tale ?? '') + (calls.get(id)?.side ?? ''));
     const old = boards.get(id);
     if (old?.key === key) return old;
     // Mit den Zeichen ändert sich auch die Größe.

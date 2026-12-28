@@ -44,6 +44,7 @@ import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
 import { errandOffer, noteBoard } from './errandCard';
 import { callAt } from './callMarks';
+import { sideAction } from './sideAction';
 import { goTale } from '../tale/go';
 import { taleDe } from '../texts/tale.de';
 import { latestGhost } from './ghostList';
@@ -154,6 +155,7 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
     : [{ label: t.friendly, text: level, kind: 'friendly' as const, picture: 'scheibe' as const, run: friendly }])
   ];
   const story = callAt(app, id)?.tale;
+  fights.unshift(...sideAction(app, router, id));
   // Die Geschichte steht immer zuoberst.
   if (story) fights.unshift({ label: taleDe.goals[story] ?? taleDe.title, text: taleDe.kind, kind: 'match', picture: 'buch', run: () => void goTale(app, router) });
   const errand = errandOffer(app, id, again);

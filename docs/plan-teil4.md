@@ -231,7 +231,7 @@ Für N bis Q: `RoomId`, `SiteId`, `ROOM_LIGHT`, `PULSE`, `SITES` und `venueOf` e
 
 Deine Wahl bestimmt, wer in deiner Ecke steht. Die Person darf dich im Match einmal beruhigen (senkt den Puls, kein Wurfbonus).
 
-### U. Geschichten der Stammgäste
+### ✅ U. Geschichten der Stammgäste
 Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschichte mit drei kurzen Szenen und einem Match. Lohn: Andenken im Album, Deko, Geste. Baut auf Aufträgen (`extras/errands.ts`) und Gesprächen in der Bar auf.
 
 ### V. Lebendigere Welt

@@ -23,14 +23,15 @@ export const callsAt = (app: AppPort, site: SiteId): Map<TargetId, Call> =>
   }));
 
 /** Marken fürs Schild: ein roter Dart für ein Match, ein Bierdeckel für einen Auftrag, mit Ausrufezeichen oder Stand. */
-export const marksOf = ({ match, league, errand, tale }: Call): Node[] => [
-  ...(tale ? [h('span', { class: 'call call--tale' }, picture('buch'))] : []),
+export const marksOf = ({ match, league, errand, tale, side }: Call): Node[] => [
+  ...(tale || side ? [h('span', { class: 'call call--tale' }, picture('buch'))] : []),
   ...(match || league ? [h('span', { class: 'call call--match' }, icon('dart'))] : []),
   ...(errand ? [h('span', { class: 'call call--errand' }, errand.n === null ? '!' : `${errand.n}/${errand.target}`)] : [])
 ];
 
 /** Dasselbe in Worten. */
-export const wishesOf = ({ match, league, errand, tale }: Call): string[] => [
+export const wishesOf = ({ match, league, errand, tale, side }: Call): string[] => [
+  ...(side ? [`${taleDe.kind}: ${taleDe.goals[side] ?? ''}`] : []),
   ...(tale ? [`${taleDe.kind}: ${taleDe.goals[tale] ?? taleDe.title}`] : []),
   ...(match ? [match.kind === 'cup' ? barDe.calls.cup : match.kind === 'season' ? seasonDe.title : match.kind === 'feud' ? feudDe.title : barDe.calls.career] : []),
   ...(league ? [barDe.calls.league] : []),

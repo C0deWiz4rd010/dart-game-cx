@@ -406,7 +406,55 @@ def siegel():
     box(x, y + 0.02, z - 0.185, 0.002, 0.056, 0.055, "cream", A, 2.0)
 
 
-ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund, gurkenglas, urkunde, kroenchen, siegel)}
+#: Mitte und Größe der Pinnwand über dem Spielautomaten, neben den Bildern der Stammgäste
+PIN_X, PIN_Y, PIN_W, PIN_H = -2.0, 2.21, 0.76, 0.62
+
+
+def pinnwand():
+    """Kork im Holzrahmen. Was daran hängt, bringen die Stammgäste."""
+    M.update({"cork": plaster("kork", "#9a6a3c", "#c79a63", 0.95), "note": paint("notizzettel", "#f7ecd0", 0.85), "note_ink": paint("notiz-tinte", "#a3221b", 0.7)})
+    border("front", PIN_X, PIN_Y, PIN_W, PIN_H, "rail", 0.034, A, 1.4)
+    rect("front", PIN_X, PIN_Y, PIN_W - 0.06, PIN_H - 0.06, "cork", 0.0352, A, 1.6)
+    tilt(rect("front", PIN_X, PIN_Y + 0.23, 0.3, 0.075, "note", 0.0366, A, 2.0), PIN_X, PIN_Y + 0.23, 2)
+    word("Danke!", "front", PIN_X, PIN_Y + 0.212, 0.062, "note_ink", 0.0376, A, 2.4)
+    for dx, mat in ((-0.13, "px_red"), (0.13, "px_mint")):
+        ball(PIN_X + dx, PIN_Y + 0.23, WALL_Z + 0.042, 0.009, 0.009, 0.008, mat, (6, 4), 1.5)
+
+
+def tilt(ob, u, v, degrees):
+    """Dreht einen Zettel auf der Wand um seine Mitte."""
+    a, (cx, _, cz) = math.radians(degrees), g(u, v, 0)
+    for p in ob.data.vertices:
+        x, z = p.co.x - cx, p.co.z - cz
+        p.co.x, p.co.z = cx + x * math.cos(a) - z * math.sin(a), cz + x * math.sin(a) + z * math.cos(a)
+    return ob
+
+
+#: Andenken der Stammgäste, in der Reihenfolge von SIDE_IDS in src/game/tale/sides.ts: Bild, Lage auf der Wand, Breite, Neigung, Grund, Nadel
+PINS = {
+    "foto": (-0.265, 0.07, 0.16, 3, "#23382c", "px_red"),
+    "zettel": (-0.09, 0.075, 0.15, -4, "#f3c9d6", "px_mint"),
+    "rezept": (0.09, 0.07, 0.155, 2, "#bcd6e8", "px_gold"),
+    "gedicht": (0.27, 0.075, 0.15, -3, "#c9b48a", "px_red"),
+    "kleeglas": (-0.215, -0.15, 0.185, -3, "#e6efe2", "px_gold"),
+    "jaeckchen": (0.0, -0.155, 0.195, 3, "#2b2440", "px_mint"),
+    "silbermarke": (0.215, -0.15, 0.185, -2, "#1f3f6a", "px_red"),
+}
+
+
+def pinned(name):
+    def build():
+        dx, dy, size, turn, ground, needle = PINS[name]
+        u, v = PIN_X + dx, PIN_Y + dy
+        tilt(rect("front", u, v, size + 0.014, size + 0.014, "note", 0.0366, A, 1.5), u, v, turn)
+        tilt(picture(f"ui/{name}.webp", "front", u, v, size, size, 0.0376, ground, A, 3.4), u, v, turn)
+        ball(u, v + size / 2 - 0.004, WALL_Z + 0.043, 0.01, 0.01, 0.009, needle, (6, 4), 1.5)
+
+    build.__name__ = f"pin-{name}"
+    return build
+
+
+ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund, gurkenglas, urkunde, kroenchen, siegel, pinnwand, *map(pinned, PINS))}
 VIEWS = {
     "lichterkette": ((0.6, 1.5, 0.7), (-0.3, 2.45, 3.4), 46),
     "teppich": ((0.7, 1.75, 1.75), (0, 0, 3.45), 46),
@@ -415,6 +463,7 @@ VIEWS = {
     "aquarium": ((2.95, 1.25, 1.95), (4.2, 0.82, 2.3), 42),
     "gurkenglas": ((0.16, 1.36, 4.4), (0.32, 1.235, 5.04), 26),
     "urkunde": ((0.12, 2.52, 4.9), (0.0, 2.62, 6.4), 32),
+    "pinnwand": ((-1.86, 2.16, 1.75), (-2.0, 2.2, 0.0), 30),
     "hund": ((1.12, 0.62, 1.0), (1.37, 0.12, 0.38), 34),
 }
 
@@ -452,8 +501,8 @@ def split(whole):
     return out
 
 
-#: Andenken an das Ende der Geschichte. Welches es wird, verrät der Laden nicht.
-SECRET = ("kroenchen", "siegel")
+#: Andenken an das Ende der Geschichte und an die Stammgäste. Welche es werden, verrät der Laden nicht.
+SECRET = ("kroenchen", "siegel", *(f"pin-{name}" for name in PINS))
 
 
 def finish_items(exposure, world_colour, eyes):

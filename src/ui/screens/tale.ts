@@ -6,6 +6,7 @@ import { coinChip, picture } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { showScene } from '../tale/go';
+import { sideList } from '../tale/sideCard';
 import { stepCard } from '../tale/stepCard';
 import { taleDe as t } from '../texts/tale.de';
 import { face } from './face';
@@ -47,7 +48,8 @@ export const createTale = (router: Router, app: AppPort): FramedScreen =>
               known.length > 0 && h('details', {}, h('summary', {}, t.again), h('div', { class: 'tale__replay' }, ...known.map(({ id }) => h('button', { type: 'button', class: 'ghost', onclick: () => void showScene(app, router, chapter.id, id) }, t.goals[id] ?? id))))
             );
           })
-        )
+        ),
+        sideList(app, router, refresh)
       ];
     },
     {
