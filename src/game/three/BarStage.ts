@@ -550,6 +550,7 @@ export class BarStage {
   /** Mit wem die Karte offen ist. Seine Begrüßung hat er damit gesagt. */
   attend(id: CardId | null): void {
     this.host = id;
+    this.look.peek(id === 'fenster');
     if (id === this.welcome) this.welcome = null;
   }
 

@@ -2,7 +2,7 @@ import { FIGURES, type FigureId } from '../characters/figures';
 import type { MachineId } from '../arcade/core';
 import type { Spot } from './floor';
 
-export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine' | 'laufsteg' | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'klabauter' | 'plane' | 'flipper' | 'greifer' | 'hockey' | 'rennen' | 'ping' | 'getraenke' | 'wechsler' | Extract<MachineId, 'weltraum' | 'keksklau' | 'faust' | 'block'>;
+export type PlaceId = 'scheibe' | 'pokale' | 'orden' | 'tafel' | 'koffer' | 'spiegel' | 'musikbox' | 'tuer' | 'turnierplan' | 'pokal' | 'publikum' | 'ausgang' | 'strikeomat' | 'gewinne' | 'training' | 'bestenliste' | 'vitrine' | 'fenster' | 'laufsteg' | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'klabauter' | 'plane' | 'flipper' | 'greifer' | 'hockey' | 'rennen' | 'ping' | 'getraenke' | 'wechsler' | Extract<MachineId, 'weltraum' | 'keksklau' | 'faust' | 'block'>;
 /** Alles, wohin man gehen kann. */
 export type TargetId = PlaceId | FigureId;
 /** Was gerade auf der Karte steht: ein Ziel, die Liste „Wohin?“ oder Kalles Einrichtung. */
@@ -30,7 +30,8 @@ export const BAR_PLACES: readonly BarPlace[] = [
   { id: 'vitrine', at: { x: -4.16, y: 0.75, z: 2.3 }, r: 0.42, sign: 1.24, stand: { x: -3.2, z: 2.3 }, low: true },
   { id: 'spiegel', at: { x: 3.42, y: 1.4, z: 0.05 }, r: 0.4, sign: 2.2, stand: { x: 3.42, z: 1.15 }, low: true },
   { id: 'musikbox', at: { x: 2.15, y: 0.95, z: 0.45 }, r: 0.45, sign: 1.62, stand: { x: 2.15, z: 1.4 }, low: true },
-  { id: 'tuer', at: { x: 4.4, y: 1.3, z: 0.92 }, r: 0.5, sign: 1.98, stand: { x: 3.5, z: 0.95 } }
+  { id: 'tuer', at: { x: 4.4, y: 1.3, z: 0.92 }, r: 0.5, sign: 1.98, stand: { x: 3.5, z: 0.95 } },
+  { id: 'fenster', at: { x: 4.36, y: 1.9, z: 2.3 }, r: 0.55, sign: 2.52, stand: { x: 3.3, z: 2.25 } }
 ];
 
 /** Lage wie in `halle.py` und `halle_teile.py`. */

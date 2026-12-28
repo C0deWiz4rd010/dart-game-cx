@@ -69,6 +69,11 @@ export class StageLight {
     return 1 - this.candleLevel * (0.42 - 0.05 * wobble(this.flicker));
   }
 
+  /** Wie viel Strom noch fließt: 1 wie immer, 0 bei Kerzenschein. */
+  get mains(): number {
+    return 1 - this.candleLevel;
+  }
+
   /** Strom weg oder wieder da. Mit `now` ohne Übergang. */
   setCandle(on: boolean, now = false): void {
     this.candle = on;

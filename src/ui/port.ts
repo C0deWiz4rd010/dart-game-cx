@@ -3,6 +3,7 @@ import type { FullView } from '../fullscreen';
 import type { SoundId } from '../game/audio/synth';
 import type { CareerMatch } from '../game/career/career';
 import type { Guise } from '../game/characters/figures';
+import type { Outside } from '../game/bar/outside';
 import type { MatchState } from '../game/flow/matchFlow';
 import type { MatchFormat } from '../game/flow/modeEngine';
 import type { ProfileId, SaveV2 } from '../game/save/schema';
@@ -128,6 +129,10 @@ export interface BarPort {
   heave(): void;
   /** In der Halle: die Plane über dem zweiten Automaten wegziehen. */
   unveil(): void;
+  /** Was draußen vor dem Fenster los ist. */
+  readonly outside: Outside;
+  /** Haucht die Scheibe an und malt etwas hinein: Herz, Gesicht oder Dartscheibe. */
+  breathe(motif: number): void;
   /** Am Hafen: das Nebelhorn. */
   toot(): void;
   /** Dem Publikum zuwinken. */

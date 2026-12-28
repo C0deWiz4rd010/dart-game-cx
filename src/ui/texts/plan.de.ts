@@ -9,6 +9,7 @@ const places: Record<PlaceId, string> = {
   tafel: 'Deine Zahlen, mit Kreide geschrieben.',
   koffer: 'Pfeile auswählen, umbauen und bemalen.',
   vitrine: 'Darts, Teile, Kleidung und Krimskrams für Münzen.',
+  fenster: 'Mal schauen, was draußen los ist.',
   spiegel: 'Frisur, Kleidung und dein Spielerbogen.',
   musikbox: 'Musik an, Musik aus.',
   tuer: 'Raus auf die Straße, rüber in die Stadt.',

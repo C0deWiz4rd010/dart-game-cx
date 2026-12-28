@@ -8,6 +8,7 @@ const places: Record<PlaceId, string> = {
   tafel: 'Statistik',
   koffer: 'Dartkoffer',
   vitrine: 'Laden',
+  fenster: 'Fenster',
   spiegel: 'Spiegel',
   musikbox: 'Musikbox',
   tuer: 'Ausgang',

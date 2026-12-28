@@ -6,6 +6,7 @@ import { FanMaterial, fanGeometry } from './fans/FanCrowd';
 import { fieldLightMaterial } from './FieldLight';
 import { seaMaterial } from './HarbourSea';
 import { haloMaterial } from './RoomGlow';
+import { streetMaterial } from './StreetView';
 import { dartMaterials } from './dartFactory';
 
 /** Zahl und Art der Lampen stecken im Shader. An der Wurflinie, in der Bar und beim eigenen Arm sind es verschiedene. */
@@ -68,7 +69,8 @@ export class Programs {
       new THREE.Mesh(fanGeometry(1), new FanMaterial(dot(), dot())),
       new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2, color: 3 }), haloMaterial(dot())),
       new THREE.Mesh(triangle({ position: 3, at: 4, look: 2, tint: 3 }), fieldLightMaterial()),
-      new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2 }), seaMaterial())
+      new THREE.Mesh(triangle({ position: 3, normal: 3, uv: 2 }), seaMaterial()),
+      new THREE.Mesh(triangle({ position: 3 }), streetMaterial())
     );
   }
 
@@ -91,7 +93,8 @@ const mapsOf = (object: THREE.Object3D): Set<THREE.Texture> => {
   object.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     for (const material of [child.material].flat() as THREE.Material[]) {
-      for (const value of Object.values(material)) if (value instanceof THREE.Texture) maps.add(value);
+      const values = material instanceof THREE.ShaderMaterial ? Object.values(material.uniforms).map(({ value }) => value as unknown) : Object.values(material);
+      for (const value of values) if (value instanceof THREE.Texture) maps.add(value);
     }
   });
   return maps;

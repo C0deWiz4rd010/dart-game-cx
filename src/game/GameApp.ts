@@ -88,8 +88,11 @@ import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
-import { isStoryId, bookById, bookRecord, buy, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
+import { isStoryId, bookById, bookRecord, buy, canStartCrown, canStartCup, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
+import { kindOf } from './career/cup';
+import { seasonMatch } from './career/season';
+import { noseAtDoor, outsideAt, type Outside } from './bar/outside';
 import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
@@ -452,6 +455,13 @@ export class GameApp {
           this.audio.play('creak', { gain: 0.9 });
           this.clock.after(1700, () => this.audio.play('creak', { gain: 0.6, rate: 0.85, pan: 0.5 }));
         },
+        get outside() {
+          return app.outside;
+        },
+        breathe: (motif) => {
+          this.scene.street?.breathe(1, motif);
+          this.audio.play('exhale', { gain: 0.6 });
+        },
         unveil: () => {
           this.change((save) => void (save.arcade = { ...arcadeOf(save, localDay()), night: true }));
           this.audio.play('whoosh');
@@ -582,6 +592,7 @@ export class GameApp {
     this.scene.bar.onToast = () => this.ambience.shot('glas', 0.5, 1.05);
     this.onBarDuel = () => port.bar.onDuel();
     this.onBarFrame = () => port.bar.onSigns(this.scene.bar.signs(), this.scene.bar.near);
+    this.scene.sight = () => this.outside;
     this.scene.onGraphics = (there) => {
       this.input.cancel();
       if (there) this.clock.resume('graphics');
@@ -1187,6 +1198,7 @@ export class GameApp {
     // Beim Wechsel in den anderen Raum gilt weiter, was in diesem Besuch gemessen wurde.
     this.barGovernor ??= new QualityGovernor(this.governor.tier);
     const visit = (this.barVisit += 1);
+    this.scene.lookOut();
     // Die Gäste brauchen den Platz, den die Gegner des letzten Matches noch halten.
     this.show.keep([]);
     this.scene.bar.ownName = this.save.owner.name;
@@ -1195,9 +1207,28 @@ export class GameApp {
       // Wer inzwischen gegangen ist, wartet auf den Raum eines späteren Besuchs.
       if (visit !== this.barVisit) return;
       this.freshRival = null;
+      this.rockets = Math.max(this.rockets - 1, 0);
+      this.someoneLooksIn();
       this.onBarReady();
       if (isWelcome) this.crowd(0.5);
     });
+  }
+
+  /** Nach einem Turniersieg steigen draußen Raketen auf, bis zum übernächsten Besuch. */
+  private rockets = 0;
+
+  /** Uhrzeit, Wetter und das Plakat zum nächsten Turnier. */
+  private get outside(): Outside {
+    const { career } = this.save;
+    const poster = career.cup ? (kindOf(career.cup) === 'krone' ? 3 : 2) : canStartCrown(career) ? 3 : seasonMatch(career) ? 1 : canStartCup(career) ? 2 : 0;
+    return outsideAt(new Date(), { poster, won: this.rockets > 0 });
+  }
+
+  /** Ab und zu will der nächste Gegner wissen, wer da übt. */
+  private someoneLooksIn(): void {
+    if (this.scenery || this.site !== 'kneipe' || !noseAtDoor(this.barVisit)) return;
+    const rival = openMatches(this.save.career)[0]?.opponent;
+    if (rival && !this.scene.bar.present.includes((rival.baseId ?? rival.id) as FigureId)) void this.scene.street?.peep(rival.portrait ?? rival.id);
   }
 
   private barCall(): BarCall {
@@ -1787,6 +1818,7 @@ export class GameApp {
       if (!this.booking) return;
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
+      if (this.booking.cupWon) this.rockets = 2;
       if (this.booking.season?.end) this.honours.push({ kind: 'season', end: this.booking.season.end });
       this.noteSeries(save, matchId, this.booking.feud);
       this.noteVisit(save);

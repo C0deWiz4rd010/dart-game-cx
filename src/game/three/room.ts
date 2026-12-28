@@ -5,6 +5,8 @@ import { Crowd } from './Crowd';
 import { FanMaterial, isFanSite, loadFans } from './fans/FanCrowd';
 import { HarbourSea } from './HarbourSea';
 import { mapScale } from '../systems/responsive';
+import type { Outside } from '../bar/outside';
+import { StreetView } from './StreetView';
 import { loadGltf, loadTexture, shrink } from './assets';
 import type { Rgb } from './stageLight';
 import { OCHE_Z } from './units';
@@ -57,6 +59,8 @@ export interface Room {
   readonly crowds: readonly Audience[];
   /** Nur in der Hafenkneipe: Wetter und Seegang. */
   readonly sea: HarbourSea | null;
+  /** Nur in der Kneipe: die Straße hinter den Fenstern. */
+  readonly street: StreetView | null;
   /** In der Spielhalle flimmern die Bildschirme, `cheer` 0..1. */
   animate(dtMs: number, cheer: number): void;
   /** Nimmt die gebackenen Bilder mit dieser Farbe mal. */
@@ -86,7 +90,7 @@ const createFallbackRoom = (): Room => {
   const floor = panel(9, 6.6, '#1c120b', '#120c08');
   floor.position.set(0, 0, 3.2);
   floor.rotation.x = -Math.PI / 2;
-  return { group, isFallback: true, crowds: [], sea: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
+  return { group, isFallback: true, crowds: [], sea: null, street: null, animate: () => undefined, paint: painter(group), dispose: () => disposeGroup(group) };
 };
 
 /** Färbt alle Bilder einer Gruppe. Leuchtende Bildschirme und das Wetter bleiben, wie sie sind. */
@@ -130,8 +134,9 @@ export const createFootShadow = (): THREE.Mesh => {
 };
 
 /** Lädt einen Raum. Das Licht steckt schon in den Bildern, deshalb kostet er nur zwei oder drei Zeichenaufrufe, dazu einen fürs Publikum. */
-export const loadRoom = async (id: RoomId): Promise<Room> => {
+export const loadRoom = async (id: RoomId, outside: Outside): Promise<Room> => {
   const site = id.replace('-bar', '');
+  const view = site === 'kneipe' ? StreetView.load(outside, TIMEOUT_MS) : null;
   const coming = isFanSite(site) ? loadFans(site, TIMEOUT_MS) : null;
   const [gltf, ...maps] = await Promise.all([
     loadGltf(`room/${id}.glb`, TIMEOUT_MS),
@@ -141,6 +146,7 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
     maps.forEach((map) => map?.dispose());
     if (gltf) gltf.scene.traverse((node) => node instanceof THREE.Mesh && node.geometry.dispose());
     void coming?.then((fans) => fans?.dispose());
+    void view?.then((street) => street?.dispose());
     return createFallbackRoom();
   }
   const group = new THREE.Group();
@@ -179,9 +185,15 @@ export const loadRoom = async (id: RoomId): Promise<Room> => {
     sea = new HarbourSea(swinging ?? null);
     group.add(sea.window);
   }
+  const street = await view;
+  const paint = painter(group, sea?.window);
+  if (street) group.add(street.group);
   const arcade = id.startsWith('spielhalle');
   const face = arcade ? gltf.scene.getObjectByName('schirme') : undefined;
   if (face) group.add(face);
   const screens = await ArcadeScreens.load(face, TIMEOUT_MS);
-  return { group, isFallback: false, crowds, sea, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint: painter(group, face ?? sea?.window), dispose: () => disposeGroup(group) };
+  return { group, isFallback: false, crowds, sea, street, animate: (dtMs, cheer) => screens?.update(dtMs, cheer), paint, dispose: () => {
+    street?.dispose();
+    disposeGroup(group);
+  } };
 };

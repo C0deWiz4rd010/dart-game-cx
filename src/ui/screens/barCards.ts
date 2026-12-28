@@ -48,6 +48,7 @@ import { sideAction } from './sideAction';
 import { goTale } from '../tale/go';
 import { taleDe } from '../texts/tale.de';
 import { latestGhost } from './ghostList';
+import { windowCard } from './windowCard';
 import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
 import { bestLeg } from './statsView';
@@ -307,6 +308,7 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     return { title: shopDe.title, text: [n > 0 && `${shopDe.news(n)}.`, shopDe.look].filter(Boolean).join(' '), extra: [coinChip(app.save.wallet.coins)], actions: [{ label: shopDe.open, run: () => router.go('shop') }] };
   },
   koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
+  fenster: windowCard,
   spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
   musikbox: ({ app, again }) => {
     const { music, sound } = app.save.settings;

@@ -36,6 +36,8 @@ import { roomLight, studioLight } from './reflections';
 import { PalaceShow } from './PalaceShow';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
+import { outsideAt, type Outside } from '../bar/outside';
+import type { StreetView } from './StreetView';
 import { ROOM_LIGHT, createFootShadow, loadRoom, type Room, type RoomId } from './room';
 import type { Expression } from '../characters/types';
 import { DUEL_X, RIVAL_Z, isPair, marchZ, viewOf, type Shot, type Subject, type Who } from './shots';
@@ -284,6 +286,19 @@ export class BoardScene {
     if (!this.bar.isOpen) this.renderer.compile(this.scene, this.camera);
   }
 
+  /** Was draußen vor der Kneipe los ist. */
+  sight: () => Outside = () => outsideAt(new Date(), { poster: 0, won: false });
+
+  /** Uhrzeit und Wetter von jetzt, ohne den Raum neu zu laden. */
+  lookOut(): void {
+    this.room?.street?.show(this.sight());
+  }
+
+  /** Die Straße hinter den Fenstern, sofern man gerade in der Kneipe ist. */
+  get street(): StreetView | null {
+    return this.room?.street ?? null;
+  }
+
   /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
   setRoom(id: RoomId): Promise<void> {
     if (id !== this.roomId) {
@@ -294,7 +309,7 @@ export class BoardScene {
   }
 
   private async swapRoom(id: RoomId): Promise<void> {
-    const loaded = await loadRoom(id);
+    const loaded = await loadRoom(id, this.sight());
     await this.upload(loaded.group);
     if (this.roomId !== id) return loaded.dispose();
     if (!loaded.isFallback) return this.showRoom(id, loaded);
@@ -423,6 +438,10 @@ export class BoardScene {
     this.room?.animate(reducedMotion ? 0 : dtMs, cheer);
     this.room?.sea?.update(dtMs, this.swell || this.heaveMs > 0, reducedMotion);
     this.heaveMs = Math.max(this.heaveMs - dtMs, 0);
+    if (this.room?.street) {
+      this.room.street.power = this.stage.mains;
+      this.room.street.update(dtMs, reducedMotion);
+    }
     this.stage.update(dtMs, cheer, this.zoomAnchor !== null);
     this.keyLight.intensity = KEY_POWER * (this.bar.isOpen ? BAR_KEY : 1) * this.stage.lamps;
     this.bar.lamps = this.stage.lamps;
