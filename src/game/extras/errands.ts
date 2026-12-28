@@ -51,39 +51,39 @@ const full = ({ darts }: SeenVisit): boolean => darts.length === 3 && darts.ever
 const segments = ({ darts }: SeenVisit): (number | null)[] => darts.map(({ fieldId }) => fieldById(fieldId).segment);
 
 export const ERRANDS: readonly Errand[] = [
-  { id: 'fuenfzigsieben', from: 'heinz', target: 1, coins: 70, visit: exactly(57) },
-  { id: 'fruehstueck', from: 'heinz', target: 1, coins: 60, visit: exactly(26) },
-  { id: 'jahrgang', from: 'heinz', target: 6, coins: 70, dart: number(19) },
-  { id: 'dreierlei', from: 'mia', target: 3, coins: 60, visit: (visit) => full(visit) && new Set(segments(visit)).size === 3 },
-  { id: 'vollekraft', from: 'mia', target: 4, coins: 80, dart: ring('triple') },
-  { id: 'nachbarn', from: 'mia', target: 1, coins: 80, visit: (visit) => full(visit) && [20, 1, 5].every((n) => segments(visit).includes(n)) },
-  { id: 'stammplatz', from: 'kalle', target: 12, coins: 60, dart: number(20) },
-  { id: 'zapfhahn', from: 'kalle', target: 3, coins: 80, dart: ring('bull', 'outerBull') },
-  { id: 'feierabend', from: 'kalle', target: 2, coins: 90, win: () => true },
-  { id: 'feuchte', from: 'bruno', target: 5, coins: 90, dart: ring('double') },
-  { id: 'hammer', from: 'bruno', target: 2, coins: 90, visit: ({ score, bust }) => !bust && score >= 80 },
-  { id: 'amboss', from: 'bruno', target: 1, coins: 100, visit: (visit) => full(visit) && new Set(segments(visit)).size === 1 },
-  { id: 'primzahl', from: 'selma', target: 1, coins: 90, visit: ({ score, bust }) => !bust && [41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 167].includes(score) },
-  { id: 'gerade', from: 'selma', target: 2, coins: 80, visit: (visit) => full(visit) && segments(visit).every((n) => n !== null && n !== 25 && n % 2 === 0) },
-  { id: 'sauber', from: 'selma', target: 2, coins: 110, dart: (dart, isFinish) => isFinish && fieldById(dart.fieldId).isDouble },
-  { id: 'dreistellig', from: 'rex', target: 1, coins: 120, visit: ({ score, bust }) => !bust && score >= 100 },
-  { id: 'buehnenreif', from: 'rex', target: 1, coins: 120, dart: ring('bull') },
-  { id: 'glitzer', from: 'rex', target: 3, coins: 120, dart: on((field) => field.ring === 'triple' && field.segment === 20) },
-  { id: 'blinken', from: 'lotte', target: 5, coins: 90, dart: ring('triple', 'bull') },
-  { id: 'kassensturz', from: 'lotte', target: 1, coins: 90, visit: exactly(60) },
-  { id: 'hausrekord', from: 'lotte', target: 2, coins: 100, win: ({ format }) => format.board === 'soft' },
-  { id: 'muenzklang', from: 'lotte', target: 3, coins: 90, arcade: () => true },
-  { id: 'krachmacher', from: 'mia', target: 1, coins: 80, arcade: (id, points) => id === 'keksklau' && points >= 5000 },
-  { id: 'bauplan', from: 'selma', target: 1, coins: 100, arcade: (id, points) => id === 'block' && points >= 5000 },
-  { id: 'vollgas', from: 'rex', target: 1, coins: 110, arcade: (id, points) => id === 'rennen' && points >= 8000 },
-  { id: 'nahkampf', from: 'bruno', target: 1, coins: 90, arcade: (id, points) => id === 'faust' && points >= 6000 }
+  { id: 'fuenfzigsieben', from: 'heinz', target: 1, coins: 40, visit: exactly(57) },
+  { id: 'fruehstueck', from: 'heinz', target: 1, coins: 35, visit: exactly(26) },
+  { id: 'jahrgang', from: 'heinz', target: 6, coins: 40, dart: number(19) },
+  { id: 'dreierlei', from: 'mia', target: 3, coins: 35, visit: (visit) => full(visit) && new Set(segments(visit)).size === 3 },
+  { id: 'vollekraft', from: 'mia', target: 4, coins: 50, dart: ring('triple') },
+  { id: 'nachbarn', from: 'mia', target: 1, coins: 50, visit: (visit) => full(visit) && [20, 1, 5].every((n) => segments(visit).includes(n)) },
+  { id: 'stammplatz', from: 'kalle', target: 12, coins: 35, dart: number(20) },
+  { id: 'zapfhahn', from: 'kalle', target: 3, coins: 50, dart: ring('bull', 'outerBull') },
+  { id: 'feierabend', from: 'kalle', target: 2, coins: 55, win: () => true },
+  { id: 'feuchte', from: 'bruno', target: 5, coins: 55, dart: ring('double') },
+  { id: 'hammer', from: 'bruno', target: 2, coins: 55, visit: ({ score, bust }) => !bust && score >= 80 },
+  { id: 'amboss', from: 'bruno', target: 1, coins: 60, visit: (visit) => full(visit) && new Set(segments(visit)).size === 1 },
+  { id: 'primzahl', from: 'selma', target: 1, coins: 55, visit: ({ score, bust }) => !bust && [41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 167].includes(score) },
+  { id: 'gerade', from: 'selma', target: 2, coins: 50, visit: (visit) => full(visit) && segments(visit).every((n) => n !== null && n !== 25 && n % 2 === 0) },
+  { id: 'sauber', from: 'selma', target: 2, coins: 65, dart: (dart, isFinish) => isFinish && fieldById(dart.fieldId).isDouble },
+  { id: 'dreistellig', from: 'rex', target: 1, coins: 70, visit: ({ score, bust }) => !bust && score >= 100 },
+  { id: 'buehnenreif', from: 'rex', target: 1, coins: 70, dart: ring('bull') },
+  { id: 'glitzer', from: 'rex', target: 3, coins: 70, dart: on((field) => field.ring === 'triple' && field.segment === 20) },
+  { id: 'blinken', from: 'lotte', target: 5, coins: 55, dart: ring('triple', 'bull') },
+  { id: 'kassensturz', from: 'lotte', target: 1, coins: 55, visit: exactly(60) },
+  { id: 'hausrekord', from: 'lotte', target: 2, coins: 60, win: ({ format }) => format.board === 'soft' },
+  { id: 'muenzklang', from: 'lotte', target: 3, coins: 55, arcade: () => true },
+  { id: 'krachmacher', from: 'mia', target: 1, coins: 50, arcade: (id, points) => id === 'keksklau' && points >= 5000 },
+  { id: 'bauplan', from: 'selma', target: 1, coins: 60, arcade: (id, points) => id === 'block' && points >= 5000 },
+  { id: 'vollgas', from: 'rex', target: 1, coins: 65, arcade: (id, points) => id === 'rennen' && points >= 8000 },
+  { id: 'nahkampf', from: 'bruno', target: 1, coins: 55, arcade: (id, points) => id === 'faust' && points >= 6000 }
 ];
 
 export const errandById = (id: string): Errand | undefined => ERRANDS.find((errand) => errand.id === id);
 export const errandsOf = (save: Pick<SaveV2, 'errands'>): ErrandState => save.errands ?? { open: [], done: {} };
 
 /** In der ersten Runde gibt es alles, danach die Hälfte. */
-const payOf = (errand: Errand, done: number): number => (done < ERRANDS.filter(({ from }) => from === errand.from).length ? errand.coins : Math.round(errand.coins / 20) * 10);
+const payOf = (errand: Errand, done: number): number => (done < ERRANDS.filter(({ from }) => from === errand.from).length ? errand.coins : Math.round(errand.coins / 10) * 5);
 
 export interface Offer {
   errand: Errand;

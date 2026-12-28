@@ -17,7 +17,7 @@ import { arcadeModeFormat, engineFor, humanSeat, matchConfig, x01Format } from '
 import { aimPoint, fieldById } from '../src/game/rules/board';
 import { isMissed } from '../src/game/rules/x01';
 import { planBotDart } from '../src/game/ai/botPlanner';
-import { venueOf } from '../src/game/career/career';
+import { COINS, cupCoins, venueOf } from '../src/game/career/career';
 import { defaultSave, parseSave, type CareerState, type SaveV2 } from '../src/game/save/schema';
 import { careerDe } from '../src/ui/texts/career.de';
 import { mulberry } from './helpers';
@@ -321,7 +321,7 @@ describe('Münzen und Freischaltungen', () => {
     let save = winCrown(winCup(cityPlayer()));
     save = { ...save, career: { ...save.career, league: { automat1: 1 }, sides: { heinz: { step: 5 } }, tale: { chapter: null, step: 0, flags: [], done: CHAPTERS.map(({ id }) => id) } } };
     // Oft geschlagene Gegner zahlen weniger, es dauert, aber es reicht.
-    for (let i = 0; i < 560; i += 1) save = win(save, 'heinz');
+    for (let i = 0; i < 1200; i += 1) save = win(save, 'heinz');
     for (const { id, price } of UNLOCKS) {
       if (price > 0) save = { ...save, wallet: buy(save, id) ?? save.wallet };
     }
@@ -334,10 +334,29 @@ describe('Münzen und Freischaltungen', () => {
     expect(UNLOCKS.every(({ id }) => isUnlocked(save.wallet, id))).toBe(true);
   });
 
+  it('der erste Pokal zahlt voll, jeder weitere derselben Art weniger', () => {
+    const save = defaultSave();
+    const won = { ...save, career: { ...save.career, cupsWon: 2, crownsWon: 1 } };
+    expect([cupCoins(save), cupCoins(save, 'krone')]).toEqual([COINS.cupWin, COINS.crownWin]);
+    expect([cupCoins(won), cupCoins(won, 'krone')]).toEqual([COINS.cupWin * 0.4, COINS.crownWin * 0.4]);
+    // Beim Buchen gilt der Stand davor.
+    expect(winCup(cityPlayer()).wallet.coins).toBeGreaterThan(COINS.cupWin);
+  });
+
+  it('staffelt die Preise: Kleines gleich, Gutes nach ein paar Abenden, Traumstücke viel später', () => {
+    const goods = UNLOCKS.filter(({ price }) => price > 0);
+    const between = (from: number, to: number): number => goods.filter(({ price }) => price >= from && price <= to).length;
+    // Ein mittlerer Spieler verdient rund 250 Münzen je Abend, siehe docs/messwerte.md.
+    expect(goods.filter(({ price, needs }) => price <= 130 && needs === 'kneipe').length).toBeGreaterThanOrEqual(8);
+    expect(between(250, 650)).toBeGreaterThanOrEqual(10);
+    expect(between(900, 1500)).toBeGreaterThanOrEqual(4);
+    expect(goods.reduce((sum, { price }) => sum + price, 0)).toBeGreaterThan(15_000);
+  });
+
   it('verkauft nur, was offen, bezahlbar und noch nicht da ist', () => {
     const rich: SaveV2 = { ...defaultSave(), wallet: { coins: 1000, unlocked: [] } };
-    expect(buy(rich, 'set:waldlaeufer')).toEqual({ coins: 880, unlocked: ['set:waldlaeufer'] });
-    expect(buy({ ...rich, wallet: { coins: 119, unlocked: [] } }, 'set:waldlaeufer')).toBeNull();
+    expect(buy(rich, 'set:waldlaeufer')).toEqual({ coins: 850, unlocked: ['set:waldlaeufer'] });
+    expect(buy({ ...rich, wallet: { coins: 149, unlocked: [] } }, 'set:waldlaeufer')).toBeNull();
     expect(buy({ ...rich, wallet: { coins: 880, unlocked: ['set:waldlaeufer'] } }, 'set:waldlaeufer')).toBeNull();
     for (const id of ['set:dampfhammer', 'geste:heinz', 'set:mitternacht', 'set:thronfolger', 'set:stammgast', 'quatsch']) expect(buy(rich, id)).toBeNull();
     expect(buy(win(rich, 'heinz'), 'geste:heinz')).not.toBeNull();
@@ -407,7 +426,7 @@ describe('Tagesziel', () => {
     if (!fresh) throw new Error('Kein Protokoll');
     const rec = { ...fresh, tally: { ...fresh.tally, goalSteps: target + 3 } };
     const booked = bookRecord(save, rec);
-    expect(booked).toMatchObject({ dailyDone: true, coins: 40, save: { daily: { progress: target, done: true } } });
+    expect(booked).toMatchObject({ dailyDone: true, coins: COINS.daily, save: { daily: { progress: target, done: true } } });
     expect(bookRecord(booked.save, rec)).toMatchObject({ dailyDone: false, coins: 0 });
     const tomorrow = withDaily(save, '2026-12-25');
     expect(bookRecord(tomorrow, rec).save.daily).toEqual(tomorrow.daily);

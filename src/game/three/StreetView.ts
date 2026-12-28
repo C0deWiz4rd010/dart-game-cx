@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NOSE, PASSERS, isFullMoon, passerAt, type Outside, type Passer } from '../bar/outside';
-import { loadTexture } from './assets';
+import { loadTexture, shrink } from './assets';
+import { farScale } from '../systems/responsive';
 import { haloMaterial, soft } from './RoomGlow';
 
 /** Die beiden Fenster der Kneipe, Maße wie in `room.py`: je vier Scheiben, knapp vor den gemalten von früher. */
@@ -400,7 +401,8 @@ export class StreetView {
   /** `null`, wenn die Bilder fehlen. Dann bleibt das gemalte Fenster aus dem Raumbild. */
   static async load(outside: Outside, timeoutMs: number): Promise<StreetView | null> {
     const { winter } = outside;
-    const [day, light] = await Promise.all([loadTexture(`room/strasse${winter ? '-schnee' : ''}.webp`, { srgb: true, timeoutMs }), loadTexture('room/strasse-licht.webp', { srgb: true, timeoutMs })]);
+    const maps = await Promise.all([`strasse${winter ? '-schnee' : ''}`, 'strasse-licht'].map((name) => loadTexture(`room/${name}.webp`, { srgb: true, timeoutMs })));
+    const [day, light] = maps.map((map) => shrink(map, farScale()));
     if (!day || !light) {
       day?.dispose();
       light?.dispose();

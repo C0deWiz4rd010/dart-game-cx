@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { COASTERS } from '../album/coasters';
 import { FINDS, GLINT_M, PICK_M, type Find } from '../bar/finds';
 import type { Spot } from '../bar/floor';
-import { loadTexture } from './assets';
+import { loadTexture, shrink } from './assets';
 
 /** Etwas größer als in echt, sonst fände sie auf dem Handy niemand. */
 const SIZE_M = 0.14;
@@ -34,7 +34,9 @@ export class BarFinds {
     this.clear();
     if (ids.length === 0) return;
     if (!this.material.map) {
-      void loadTexture('deckel/deckel.webp', { srgb: true }).then((map) => {
+      // Sie liegen klein auf den Tischen, da reicht das halbe Bild.
+      void loadTexture('deckel/deckel.webp', { srgb: true }).then((sheet) => {
+        const map = shrink(sheet, 0.5);
         if (!map) return;
         this.material.map = map;
         this.material.needsUpdate = true;

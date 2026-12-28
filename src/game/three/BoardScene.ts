@@ -315,6 +315,8 @@ export class BoardScene {
 
   private async swapRoom(id: RoomId): Promise<void> {
     const loaded = await loadRoom(id, this.sight());
+    // Auf dem Weg durch die Tür ist es dunkel. Dann geht der alte Raum zuerst, sonst lägen beide zugleich auf der Grafikkarte.
+    if (!loaded.isFallback && this.roomId === id && this.bar.isOpen) this.dropRoom();
     await this.upload(loaded.group);
     if (this.roomId !== id) return loaded.dispose();
     if (!loaded.isFallback) return this.showRoom(id, loaded);
@@ -334,8 +336,13 @@ export class BoardScene {
     this.roomId = null;
   }
 
-  private showRoom(id: RoomId | null, room: Room): void {
+  private dropRoom(): void {
     this.room?.dispose();
+    this.room = this.shownRoom = this.tarp = null;
+  }
+
+  private showRoom(id: RoomId | null, room: Room): void {
+    this.dropRoom();
     this.room = room;
     this.shownRoom = id;
     this.scene.add(room.group);

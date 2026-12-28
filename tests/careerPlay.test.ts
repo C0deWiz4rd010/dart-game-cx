@@ -4,7 +4,7 @@ import { RIVALS } from '../src/game/ai/roster';
 import { bookById, bookRecord, buy, careerConfig, forfeit, matchById, nextMatch, openMatches, seatsToday, startCup, UNLOCKS, isAvailable, venueOf, type CareerMatch } from '../src/game/career/career';
 import { LEAGUE, leagueConfig, stepOf } from '../src/game/career/league';
 import { CUP_GUESTS, opponentAt, opponentOf, tierProgress } from '../src/game/career/ladder';
-import { emptied, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
+import { FEAT_COINS, emptied, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
 import { FIGURES, dressed } from '../src/game/characters/figures';
 import { DART_SETS } from '../src/game/darts/catalogue';
 import { GameClock } from '../src/game/flow/GameClock';
@@ -89,7 +89,7 @@ describe('Karriere-Match im Ablauf', () => {
     expect(won.save.career.beaten).toEqual({ heinz: 1 });
     expect(won.save.stats.legsWon).toBe(1);
     // 10 + Stärke 28, dazu die besonderen Würfe des Durchlaufs
-    expect(won.save.wallet.coins).toBe(38 + 50 * won.save.stats.count180 + (won.save.stats.highestCheckout >= 100 ? 40 : 0));
+    expect(won.save.wallet.coins).toBe(38 + FEAT_COINS.oneEighty * won.save.stats.count180 + (won.save.stats.highestCheckout >= 100 ? FEAT_COINS.highFinish : 0));
     const lost = play(save, 'ladder:heinz:0', 1);
     expect(lost).toMatchObject({ bookings: 1, state: { winner: 1 } });
     expect(lost.save.career).toMatchObject({ beaten: {}, met: { heinz: 1 }, tier: 'kneipe' });
@@ -218,7 +218,7 @@ describe('Laden', () => {
     let save = city();
     while (openMatches(save.career)[0].kind === 'cup') save = book(save, openMatches(save.career)[0].id, [2, 0]).save;
     save = book({ ...save, career: { ...save.career, league: { automat1: 1 } } }, openMatches(save.career)[0].id, [2, 0]).save;
-    save = { ...save, wallet: { ...save.wallet, coins: 3150 } };
+    save = { ...save, wallet: { ...save.wallet, coins: UNLOCKS.reduce((sum, { id, price }) => sum + (id.startsWith('set:') ? price : 0), 0) } };
     // Das Kronjuwel gibt es nur für die Krone, „Letzte Runde“ nur für die Geschichte.
     for (const unlock of UNLOCKS.filter((u) => u.id.startsWith('set:') && u.id !== 'set:kronjuwel' && u.id !== 'set:letzterunde')) {
       expect(isAvailable(save.career, unlock), unlock.id).toBe(true);

@@ -31,12 +31,17 @@ import { chronicleOf, withTally } from './chronicle';
 import { allFields, isEmptyFields, mergeFields, rankCoins, rankUps, rankXp, type FieldBook, type RankUp } from './fieldStats';
 import { addStats, type Recorder } from './stats';
 
-export const COINS = { winBase: 10, loss: 5, cupWin: 250, crownWin: 800, daily: 40 } as const;
+export const COINS = { winBase: 10, loss: 5, cupWin: 250, crownWin: 800, daily: 25 } as const;
 
 /** Lohn mit den Talenten des Spielers. */
-export const dailyCoins = (rpg: RpgState): number => COINS.daily + (hasTalent(rpg, 'tagwerk') ? 15 : 0);
-/** Der Pokal selbst, `kind` sagt welcher. */
-export const cupCoins = (rpg: RpgState, kind: CupKind = 'stadt'): number => (kind === 'krone' ? COINS.crownWin : COINS.cupWin) + (hasTalent(rpg, 'turnierkasse') ? 100 : 0);
+export const dailyCoins = (rpg: RpgState): number => COINS.daily + (hasTalent(rpg, 'tagwerk') ? 10 : 0);
+/** So viel vom Preisgeld gibt es für jeden weiteren Pokal derselben Art. */
+const CUP_AGAIN = 0.4;
+/** Der Pokal selbst, `kind` sagt welcher. Der erste zahlt voll. */
+export const cupCoins = ({ career, ...save }: Pick<SaveV2, 'career' | 'rpg' | 'stats'>, kind: CupKind = 'stadt'): number => {
+  const [prize, won] = kind === 'krone' ? [COINS.crownWin, career.crownsWon ?? 0] : [COINS.cupWin, career.cupsWon];
+  return prize * (won > 0 ? CUP_AGAIN : 1) + (hasTalent(rpgOf(save), 'turnierkasse') ? 100 : 0);
+};
 type Earner = Pick<SaveV2, 'rpg' | 'stats' | 'owner' | 'chronicle'>;
 
 /** Lohn je weiterem Sieg in Folge, ab dem dritten. */
@@ -210,52 +215,52 @@ export interface Unlock {
 
 /** Was hier fehlt, ist von Anfang an frei. */
 export const UNLOCKS: readonly Unlock[] = [
-  { id: 'set:waldlaeufer', price: 120, needs: 'kneipe' },
+  { id: 'set:waldlaeufer', price: 150, needs: 'kneipe' },
   { id: 'set:mitternacht', price: 0, needs: 'verein' },
-  { id: 'set:drachenglut', price: 180, needs: 'verein' },
-  { id: 'set:neonregen', price: 220, needs: 'verein' },
-  { id: 'set:haifischbecken', price: 260, needs: 'verein' },
+  { id: 'set:drachenglut', price: 340, needs: 'verein' },
+  { id: 'set:neonregen', price: 420, needs: 'verein' },
+  { id: 'set:haifischbecken', price: 520, needs: 'verein' },
   { id: 'set:nordlicht', price: 0, needs: 'stadt' },
-  { id: 'set:bergkristall', price: 320, needs: 'stadt' },
-  { id: 'set:federleicht', price: 360, needs: 'stadt' },
-  { id: 'set:dampfhammer', price: 400, needs: 'stadt' },
+  { id: 'set:bergkristall', price: 750, needs: 'stadt' },
+  { id: 'set:federleicht', price: 850, needs: 'stadt' },
+  { id: 'set:dampfhammer', price: 1200, needs: 'stadt' },
   { id: 'set:thronfolger', price: 0, needs: 'cup' },
-  { id: 'set:pixelpfeil', price: 80, needs: 'kneipe' },
-  { id: 'set:zuckerwatte', price: 140, needs: 'kneipe' },
-  { id: 'set:gluehwurm', price: 170, needs: 'verein' },
-  { id: 'set:muenzfresser', price: 210, needs: 'verein' },
-  { id: 'set:highscore', price: 260, needs: 'stadt' },
+  { id: 'set:pixelpfeil', price: 90, needs: 'kneipe' },
+  { id: 'set:zuckerwatte', price: 180, needs: 'kneipe' },
+  { id: 'set:gluehwurm', price: 260, needs: 'verein' },
+  { id: 'set:muenzfresser', price: 380, needs: 'verein' },
+  { id: 'set:highscore', price: 560, needs: 'stadt' },
   { id: 'set:laserlicht', price: 0, needs: 'liga' },
-  { id: 'set:klabauter', price: 190, needs: 'kneipe' },
-  { id: 'set:lebkuchenherz', price: 240, needs: 'verein' },
+  { id: 'set:klabauter', price: 320, needs: 'kneipe' },
+  { id: 'set:lebkuchenherz', price: 460, needs: 'verein' },
   { id: 'set:kronjuwel', price: 0, needs: 'krone' },
   { id: 'set:letzterunde', price: 0, needs: 'tale' },
-  { id: 'outfit:1', price: 100, needs: 'kneipe' },
-  { id: 'outfit:2', price: 200, needs: 'verein' },
-  { id: 'outfit:3', price: 140, needs: 'kneipe' },
-  { id: 'outfit:4', price: 280, needs: 'verein' },
-  { id: 'outfit:5', price: 170, needs: 'kneipe' },
-  { id: 'geste:heinz', price: 50, needs: 'heinz' },
-  { id: 'geste:mia', price: 60, needs: 'mia' },
-  { id: 'geste:kalle', price: 70, needs: 'kalle' },
-  { id: 'geste:bruno', price: 100, needs: 'bruno' },
-  { id: 'geste:selma', price: 120, needs: 'selma' },
-  { id: 'geste:rex', price: 200, needs: 'cup' },
-  { id: 'deko:teppich', price: 80, needs: 'kneipe' },
-  { id: 'deko:lichterkette', price: 120, needs: 'kneipe' },
-  { id: 'deko:hirsch', price: 160, needs: 'verein' },
-  { id: 'deko:hund', price: 250, needs: 'kalle' },
-  { id: 'deko:automat', price: 300, needs: 'verein' },
-  { id: 'deko:aquarium', price: 400, needs: 'stadt' },
-  { id: 'deko:schild', price: 150, needs: 'kneipe' },
-  { id: 'deko:leuchtboden', price: 240, needs: 'verein' },
-  { id: 'deko:discokugel', price: 320, needs: 'verein' },
+  { id: 'outfit:1', price: 120, needs: 'kneipe' },
+  { id: 'outfit:2', price: 380, needs: 'verein' },
+  { id: 'outfit:3', price: 200, needs: 'kneipe' },
+  { id: 'outfit:4', price: 650, needs: 'verein' },
+  { id: 'outfit:5', price: 280, needs: 'kneipe' },
+  { id: 'geste:heinz', price: 60, needs: 'heinz' },
+  { id: 'geste:mia', price: 80, needs: 'mia' },
+  { id: 'geste:kalle', price: 100, needs: 'kalle' },
+  { id: 'geste:bruno', price: 160, needs: 'bruno' },
+  { id: 'geste:selma', price: 220, needs: 'selma' },
+  { id: 'geste:rex', price: 450, needs: 'cup' },
+  { id: 'deko:teppich', price: 120, needs: 'kneipe' },
+  { id: 'deko:lichterkette', price: 200, needs: 'kneipe' },
+  { id: 'deko:hirsch', price: 320, needs: 'verein' },
+  { id: 'deko:hund', price: 600, needs: 'kalle' },
+  { id: 'deko:automat', price: 900, needs: 'verein' },
+  { id: 'deko:aquarium', price: 1500, needs: 'stadt' },
+  { id: 'deko:schild', price: 260, needs: 'kneipe' },
+  { id: 'deko:leuchtboden', price: 480, needs: 'verein' },
+  { id: 'deko:discokugel', price: 1000, needs: 'verein' },
   { id: 'deko:gurkenglas', price: 0, needs: 'tale' },
   { id: 'deko:urkunde', price: 0, needs: 'tale' },
   { id: 'deko:pinnwand', price: 0, needs: 'gast' },
-  ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 60, shaft: 80, flight: 100 }[kind], needs: 'kneipe' })),
+  ...PARTS.map(({ id, kind }): Unlock => ({ id: partKey(id), price: { tip: 70, shaft: 100, flight: 130 }[kind], needs: 'kneipe' })),
   ...PRIZES.map(({ id }): Unlock => ({ id, price: 0, needs: 'lose' })),
-  ...PRINT_IDS.slice(FREE_PRINTS).filter((id) => id !== 'pixel').map((id): Unlock => ({ id: printKey(id), price: 50, needs: 'kneipe' }))
+  ...PRINT_IDS.slice(FREE_PRINTS).filter((id) => id !== 'pixel').map((id): Unlock => ({ id: printKey(id), price: 60, needs: 'kneipe' }))
 ];
 
 export const isAvailable = (career: CareerState, { needs }: Unlock): boolean => {
@@ -449,8 +454,7 @@ export const bookMatch = (save: SaveV2, match: CareerMatch, legs: Legs, day: str
   const career = passed(withResult(save.career, match, legs));
   const won = legs[0] > legs[1];
   const cupWon = career.cupsWon > save.career.cupsWon ? 'stadt' : (career.crownsWon ?? 0) > (save.career.crownsWon ?? 0) ? 'krone' : null;
-  const rpg = rpgOf(save);
-  const coins = (won ? matchCoins(save, match) : COINS.loss) + (cupWon ? cupCoins(rpg, cupWon) : 0);
+  const coins = (won ? matchCoins(save, match) : COINS.loss) + (cupWon ? cupCoins(save, cupWon) : 0);
   const unlocked = prizes(career, save.wallet);
   const met = withMeeting(albumOf(save), match.opponent.id, won);
   const booked: SaveV2 = {

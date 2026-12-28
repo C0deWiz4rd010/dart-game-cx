@@ -220,7 +220,7 @@ const cupActions = ({ app, startCup }: CardContext): BarCard['actions'] => {
   const { rounds, start, again } = careerDe.cups[kind];
   if (next) return [{ label: `${rounds[app.save.career.cup?.round ?? 0]}: ${next.opponent.name}`, text: barDe.guest.level(next.opponent.strength), run: () => app.playCareer(next.id) }];
   const { cup } = app.save.career;
-  return canStart(app) ? [{ label: cup && kindOf(cup) === kind ? again : start, text: careerDe.cup.pot(cupCoins(rpgOf(app.save), kind)), run: startCup }] : [];
+  return canStart(app) ? [{ label: cup && kindOf(cup) === kind ? again : start, text: careerDe.cup.pot(cupCoins(app.save, kind)), run: startCup }] : [];
 };
 
 const stageCard = (context: CardContext): BarCard => ({

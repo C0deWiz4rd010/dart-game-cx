@@ -33,3 +33,5 @@ export const getPixelRatio = (setting: QualitySetting = chosen): number => {
 
 /** So groß werden Bilder für Räume und Figuren geladen. Halbe Kanten sind ein Viertel des Speichers. */
 export const mapScale = (): number => (resolveQuality(chosen) === 'low' ? 0.5 : 1);
+/** Für alles hinter den Fensterscheiben genügt auf dem Handy etwas weniger. */
+export const farScale = (): number => ({ low: 0.5, medium: 0.75, high: 1 })[resolveQuality(chosen)];

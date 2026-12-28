@@ -361,3 +361,46 @@ Finale 2 (65)                  0 / 0 / 0        11 / 12 / 13        79 / 78 / 82
 Finale 3 (71)                  0 / 0 / 0           6 / 6 / 7        66 / 63 / 68
 Finale 5 (83)                  0 / 0 / 0           0 / 1 / 1        33 / 32 / 35
 ```
+
+## Münzen, Druck und Leistung (Teil 4, Phase X, 28.12.2026)
+
+### Münzen
+
+`node tools/balance/career.mjs 4 60` schreibt jetzt mit, woher jede Münze kommt. Eine Sitzung sind vier Partien und zwei Übungen, der Spieler kauft immer das Billigste und nimmt jeden Lohn mit. Vorher kostete der ganze Laden 8.260 Münzen, jetzt 16.540.
+
+| Verdient bis dahin, schwach / mittel / stark | vorher | jetzt |
+|---|---|---|
+| 3 Sitzungen, rund 12 Partien | 1.003 / 1.084 / 1.338 | 725 / 805 / 1.002 |
+| 10 Sitzungen, rund 40 Partien | 2.708 / 3.420 / 4.539 | 2.067 / 2.655 / 3.418 |
+| 60 Sitzungen, rund 240 Partien | 12.844 / 16.569 / 25.127 | 9.501 / 12.995 / 20.142 |
+| gekaufte und verdiente Stücke nach 10 Sitzungen, von 65 | 37 / 42 / 50 | 29 / 34 / 38 |
+
+Am ergiebigsten waren nicht die Siege, sondern alles nebenbei. Nach zehn Sitzungen brachten einem mittleren Spieler Aufträge 790, Tagesaufgabe, Zahlen und 180 zusammen 561, Tages- und Wochenziele 495 und Siege 701 Münzen. Jetzt sind es 481, 380 und 270, die Siege zahlen unverändert und liegen damit klar vorn.
+
+- Gekürzt: Aufträge auf 60 Prozent (weiter halber Lohn ab der zweiten Runde), Tagesaufgabe 40 auf 25, Tagesziel 20 auf 10, Wochenziel 30 auf 20, 180 von 50 und hohes Finish von 40 auf 25, Silber und Gold auf der Scheibe 15 und 40 auf 10 und 25, Saisonpreise auf 60 Prozent, Automat der Woche 200 auf 130.
+- Der erste Pokal zahlt voll (250 und 800), jeder weitere derselben Art 40 Prozent.
+- Preise in Stufen: Flights, Teile und Teppich 60 bis 130, Gutes 250 bis 650, Traumstücke 750 bis 1.500 (Dampfhammer, Aquarium, Discokugel, Spielautomat). Nur gegen einen Titel gibt es weiterhin Nordlicht, Thronfolger, Laserlicht, Kronjuwel und Letzte Runde.
+- Gespartes und Gekauftes bleibt, wie es war.
+
+### Siegchancen
+
+`node tools/balance/ladder.mjs <hilfe> 400 druck`. Mittlere Spieler weichen mit Druck auf „Normal“ um höchstens 4 Punkte vom Match ohne Druck ab, auf „Locker“ um höchstens 6 (zugunsten des Spielers im Palast-Halbfinale, weil auch der Gegner nervös wird), auf „Profi“ um höchstens 6. Starke Nerven bringen einem mittleren Spieler im Finale der Stadt 4 bis 5 und im Palast 3 bis 10 Punkte.
+
+Neu: `node tools/balance/ladder.mjs normal 400 orte` misst Seegang und Festzelt. Mittlere Spieler gewinnen höchstens 4 Punkte dazu, gute verlieren höchstens einen.
+
+### Bildspeicher, Aufrufe und Dreiecke
+
+Stufe „Mittel“, 390×844, Kneipe mit voller Einrichtung, je Ort nach dem Laden. In Klammern die höchste Spitze beim Wechsel.
+
+| Ort | Bildspeicher vorher | jetzt | Aufrufe | Dreiecke |
+|---|---|---|---|---|
+| Startseite | 59 MB | 53 MB | 9 | 37.000 |
+| Kneipe, begehbar | 101 MB (132) | 90 MB (92) | 22 bis 29 | 99.000 |
+| Halle / Spielhalle / Hafen / Palast, begehbar | 83 / 93 / 74 / 87 MB (127) | 77 / 87 / 68 / 81 MB (87) | 13 / 30 / 22 / 17 | 36.000 / 102.000 / 86.000 / 50.000 |
+| Match Kneipe / Halle / Palast / Hafen / Festzelt / Automat | nicht gemessen | 94 / 98 / 98 / 86 / 98 / 93 MB (132) | höchstens 28 | höchstens 91.000 |
+
+Beim Gehen durch eine Tür liegt nur noch ein Raum auf der Grafikkarte. Beim Öffnen eines Matches bleibt der alte Raum sichtbar, bis der neue steht, dort bleibt die kurze Spitze. Im Match in Halle, Palast und Zelt sind es 98 statt der angepeilten 96 MB, das nehme ich für die neue Fankurve in Kauf.
+
+### Größe der Seite
+
+Auf der Platte sind es 45 MB. GitHub liefert die Modelle gepackt aus, übertragen werden für wirklich alles rund 37 MB (Grenze 38). Nötig ist davon wenig: Die Startseite lädt 0,9 MB Bilder und Modelle, die Kneipe 4,2 MB, jeder weitere Ort 1,4 bis 3,7 MB.

@@ -82,7 +82,9 @@ describe('Bierdeckel', () => {
       expect(coasterDe.rows[id]).toBeTruthy();
       if (!prize.unlock) continue;
       expect(coasterDe.prizes[prize.unlock]).toBeTruthy();
-      expect(UNLOCKS.find((entry) => entry.id === prize.unlock)?.price).toBe(prize.coins);
+      // Wer die Ware schon hat, bekommt Münzen, aber nie mehr als ihren Preis.
+      expect(prize.coins).toBeGreaterThan(0);
+      expect(UNLOCKS.find((entry) => entry.id === prize.unlock)?.price).toBeGreaterThanOrEqual(prize.coins);
     }
   });
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { RIVALS } from '../src/game/ai/roster';
 import { bookRecord } from '../src/game/career/career';
-import { emptied, finishRate, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
+import { FEAT_COINS, emptied, finishRate, isDue, record, startRecorder, type Recorder } from '../src/game/career/stats';
 import { addDart, addLeg, addVisit, emptySetStats, type SetStats } from '../src/game/darts/setStats';
 import { createMatch, dartKey, reduce, skipToHuman, type FlowDeps, type FlowEffect, type MatchConfig, type MatchState } from '../src/game/flow/matchFlow';
 import { CHALLENGE_FORMAT, CLOCK_FORMAT, CRICKET_FORMAT, FINISH_FORMAT, PRACTICE_FORMAT, bestKey, botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
@@ -205,10 +205,10 @@ describe('Besondere Würfe', () => {
   it('180 und hohes Finish bringen Münzen und zählen einmal', () => {
     const { tally } = throwAll(matchConfig(x01Format(301, 'double'), [LENA], 1), ['T20', 'T20', 'T20', 'T20', 'S11', 'D25']);
     expect(tally.stats).toMatchObject({ darts: 6, points: 301, count180: 1, highestVisit: 180, highestCheckout: 121, checkouts: 1, checkoutDarts: 1 });
-    expect(tally.coins).toBe(90);
+    expect(tally.coins).toBe(FEAT_COINS.oneEighty + FEAT_COINS.highFinish);
     expect(tally.goalSteps).toBe(4);
     const booked = bookRecord(defaultSave(), throwAll(matchConfig(x01Format(170, 'double'), [LENA], 1), ['T20', 'T20', 'D25']));
-    expect(booked).toMatchObject({ coins: 40, achievements: ['hunderter', 'hohesFinish', 'meisterfinish'], save: { wallet: { coins: 40 } } });
+    expect(booked).toMatchObject({ coins: FEAT_COINS.highFinish, achievements: ['hunderter', 'hohesFinish', 'meisterfinish'], save: { wallet: { coins: FEAT_COINS.highFinish } } });
   });
 
   it('überworfene Aufnahmen bringen Darts, aber keine Punkte', () => {

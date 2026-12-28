@@ -2,7 +2,6 @@ import { COINS, canStartCrown, canStartCup, cupCoins, matchCoins, nextUp, openMa
 import { PLAYER, cupPairs, kindOf, roundsLeft, roundsOf, type CupKind } from '../../game/career/cup';
 import { TIER_IDS, isOpponent, opponentOf, tierProgress, tierReached, type TierId } from '../../game/career/ladder';
 import type { CareerState, CupState } from '../../game/save/schema';
-import { rpgOf } from '../../game/rpg/player';
 import { button, centreChecked, h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
@@ -146,7 +145,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
       kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonDe.finalDay : '',
       t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
       match.practice ? feudDe.practised[match.practice] : '',
-      match.cup && career.cup && roundsLeft(career.cup) === 0 ? t.cup.prize(cupCoins(rpgOf(app.save), match.cup)) : ''
+      match.cup && career.cup && roundsLeft(career.cup) === 0 ? t.cup.prize(cupCoins(app.save, match.cup)) : ''
     ];
     return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line)), nerveBadge(opponent.baseId)];
   };
@@ -171,7 +170,7 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
         app.change((save) => void (save.career = startCup(save.career, kind)));
         begun(refresh);
       }
-    }, picture(kind === 'krone' ? 'krone' : 'pokal'), h('strong', {}, cup && kindOf(cup) === kind ? t.cups[kind].again : t.cups[kind].start), h('small', {}, t.cups[kind].about), h('span', { class: 'ticket__pot' }, t.cup.pot(cupCoins(rpgOf(app.save), kind))));
+    }, picture(kind === 'krone' ? 'krone' : 'pokal'), h('strong', {}, cup && kindOf(cup) === kind ? t.cups[kind].again : t.cups[kind].start), h('small', {}, t.cups[kind].about), h('span', { class: 'ticket__pot' }, t.cup.pot(cupCoins(app.save, kind))));
     return h(
       'section',
       { class: 'cup' },

@@ -1,7 +1,7 @@
 import { TraitWatch } from '../src/game/rpg/traitWatch';
 import { RANK_XP } from '../src/game/career/fieldStats';
 import { describe, expect, it } from 'vitest';
-import { bookRecord, buy, dailyCoins, priceOf, UNLOCKS } from '../src/game/career/career';
+import { COINS, bookRecord, buy, dailyCoins, priceOf, UNLOCKS } from '../src/game/career/career';
 import { emptied, record, startRecorder } from '../src/game/career/stats';
 import { DART_SETS, dartSetById } from '../src/game/darts/catalogue';
 import { emptySetStats } from '../src/game/darts/setStats';
@@ -257,7 +257,7 @@ describe('Stufen, Übungen und Talente', () => {
     save.rpg = { ...emptyRpg(), talents: ['rabatt'] };
     expect(priceOf(save, unlock)).toBe(Math.round(unlock.price * 0.9));
     expect(buy(save, unlock.id)?.coins).toBe(unlock.price - Math.round(unlock.price * 0.9));
-    expect(dailyCoins(emptyRpg())).toBe(40);
+    expect(dailyCoins(emptyRpg())).toBe(COINS.daily);
   });
 });
 

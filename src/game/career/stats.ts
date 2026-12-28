@@ -13,7 +13,7 @@ import type { SettledThrow } from '../throw/settleLanding';
 import { goalById } from './dailyGoal';
 
 export const HIGH_FINISH = 100;
-export const FEAT_COINS = { oneEighty: 50, highFinish: 40 } as const;
+export const FEAT_COINS = { oneEighty: 25, highFinish: 25 } as const;
 
 /** Seit dem letzten Buchen gesammelt. */
 export interface Tally {

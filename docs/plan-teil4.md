@@ -254,7 +254,7 @@ Heinz, Mia, Kalle, Bruno, Dr. Frost, Rex und Lotte bekommen je eine Nebengeschic
 
 ## Block 7: Abschluss
 
-### X. Balance und Leistung
+### ✅ X. Balance und Leistung
 1. Siegchancen mit `tools/balance` neu messen, mit und ohne Druck. Ziel: Für mittlere Spieler ändern sich die Werte aus `docs/messwerte.md` um höchstens fünf Punkte, starke Nerven zeigen einen klaren Vorteil.
 2. Münzen: Der neue Laden soll über etwa 60 Partien etwas zu wünschen übrig lassen.
    - **Anmerkung von John (27.12.2026):** Man hat sehr schnell sehr viel Geld (bei ihm schon 3.000 Münzen) und kann sich alles kaufen. Man soll ein Gefühl haben, etwas zu erreichen.

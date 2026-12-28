@@ -43,10 +43,10 @@ export interface GoalState {
   full: number;
 }
 
-export const GOAL_PAY = { day: { coins: 20, xp: 20 }, week: { coins: 30, xp: 40 }, card: 120 } as const;
+export const GOAL_PAY = { day: { coins: 10, xp: 20 }, week: { coins: 20, xp: 40 }, card: 80 } as const;
 /** Auf der vollen Karte liegt Ware bis zu diesem Preis, auf jeder vierten etwas Größeres. */
-const GIFT = 160;
-const BIG_GIFT = 320;
+const GIFT = 200;
+const BIG_GIFT = 420;
 export const BIG_EVERY = 4;
 
 const dart = (test: (field: ReturnType<typeof fieldById>) => boolean) => ({ effect, own }: Seen): number =>

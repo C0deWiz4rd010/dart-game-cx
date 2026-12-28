@@ -175,7 +175,7 @@ export const startSeason = (career: CareerState): CareerState => {
   };
 };
 
-const PRIZE = [200, 100, 50] as const;
+const PRIZE = [120, 60, 30] as const;
 const FAME = [6, 4, 3, 2, 1, 1, 1, 1] as const;
 
 export interface SeasonEnd {

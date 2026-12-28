@@ -3,6 +3,7 @@ import { chooseTarget } from '../../src/game/ai/target';
 import { CUP_ROUNDS } from '../../src/game/career/cup';
 import { cupOpponentAt, crownOpponentAt, opponentAt, TIERS } from '../../src/game/career/ladder';
 import { rivalById } from '../../src/game/ai/roster';
+import { onSwell } from '../../src/game/flow/swell';
 import { STAGE, feltBy, underPressure } from '../../src/game/flow/pressure';
 import { NO_TWEAK, plainGear, type Gear } from '../../src/game/rpg/gear';
 import { createMatch, skipToHuman, type FlowDeps } from '../../src/game/flow/matchFlow';
@@ -37,7 +38,7 @@ const humanDeps = (player: Player, assist: AssistId, strategy: Strategy, mode: M
       if (state.seat !== HUMAN) return planBotDart(state, key);
       const { rests, cfg } = state.mode as X01State;
       const { aim } = chooseTarget({ rest: rests[HUMAN], dartsLeft: (DARTS_PER_VISIT - key.dart) as 1 | 2 | 3, out: cfg.out }, sigma, 'best');
-      const raw = throwAt({ x: aim.x, y: aim.y + lift }, DART, player, assist, key, strategy, underPressure(NO_TWEAK, feltBy(state, HUMAN, assist)));
+      const raw = throwAt({ x: aim.x, y: aim.y + lift }, DART, player, assist, key, strategy, onSwell(underPressure(NO_TWEAK, feltBy(state, HUMAN, assist)), state, assist));
       const settled = settleLanding(raw.point, state.stuck, { bounce: ASSISTS[assist].bounce }, streamFor(key, 'settle'));
       return { aim, settled, flightMs: raw.flightMs, breakdown: raw.breakdown };
     }
@@ -89,6 +90,19 @@ export const runPressure = (assist: AssistId, count: number): void => {
     const hot = { ...format, pressure: pressureAt(label) };
     const cells = HUMANS.map((player) => [versus(player, assist, rival, format, count), versus(player, assist, rival, hot, count), versus(player, assist, rival, hot, count, 'ring', strong)].map(({ won }) => (100 * won).toFixed(0)).join(' / '));
     console.log(`${label} (${rival.strength})`.padEnd(20) + cells.map((cell) => cell.padStart(20)).join(''));
+  }
+};
+
+/** Wellengang am Hafen und die Stimmung im Festzelt, jeweils gegen dasselbe Match ohne. */
+export const runPlaces = (assist: AssistId, count: number): void => {
+  const places: [string, Partial<MatchFormat>][] = [['Hafen', { swell: true, pressure: { stage: STAGE.hafen } }], ['Festzelt', { tent: true, pressure: { stage: STAGE.zelt } }]];
+  console.log(assist.padEnd(24) + HUMANS.map(({ id }) => id.padStart(12)).join('') + '   (ohne / mit)');
+  for (const [name, extra] of places) {
+    for (const [id, strength] of [['kalle', 36], ['bruno', 45], ['selma', 57], ['rex', 65]] as const) {
+      const format = x01Format(501, 'double', 2);
+      const cells = HUMANS.map((player) => [format, { ...format, ...extra }].map((entry) => (100 * versus(player, assist, { baseId: id, strength }, entry, count).won).toFixed(0)).join(' / '));
+      console.log(`${name} ${id} (${strength})`.padEnd(24) + cells.map((cell) => cell.padStart(12)).join(''));
+    }
   }
 };
 

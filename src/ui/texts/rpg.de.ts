@@ -219,7 +219,7 @@ export const rpgDe = {
       umtausch: ['Umtausch', 'Einmal am Tag einen Auftrag tauschen'],
       rabatt: ['Stammgast-Rabatt', 'Alles kostet 10 % weniger'],
       spendierhosen: ['Spendierhosen', 'Die erste Lokalrunde am Tag kostet die Hälfte'],
-      tagwerk: ['Tagwerk', '15 Münzen mehr fürs Tagesziel'],
+      tagwerk: ['Tagwerk', '10 Münzen mehr fürs Tagesziel'],
       nachschlag: ['Neu gewürfelt', 'Einmal am Tag ein anderes Tagesziel'],
       anschreiben: ['Anschreiben lassen', 'Alles kostet 10 % weniger'],
       lauf: ['Einen Lauf haben', 'Ab dem dritten Sieg in Folge je 15 Münzen extra'],

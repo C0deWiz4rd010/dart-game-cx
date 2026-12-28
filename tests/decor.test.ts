@@ -28,7 +28,7 @@ describe('Einrichtung', () => {
     const save = defaultSave();
     expect(ownedDecor(save.wallet.unlocked)).toEqual([]);
     expect(buy(save, decorKey('teppich'))).toBeNull();
-    save.wallet.coins = 100;
+    save.wallet.coins = 140;
     const wallet = buy(save, decorKey('teppich'));
     expect(wallet?.coins).toBe(20);
     expect(ownedDecor(wallet?.unlocked ?? []).map(({ id }) => id)).toEqual(['teppich']);

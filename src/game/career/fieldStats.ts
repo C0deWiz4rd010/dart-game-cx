@@ -125,7 +125,7 @@ export const masteryOf = (stats: FieldStats, number: number): Mastery => {
 export const ranksOf = (stats: FieldStats): number[] => NUMBERS.map((number) => masteryOf(stats, number).rank);
 
 /** Lohn beim Erreichen von Bronze, Silber und Gold. */
-export const RANK_COINS = [5, 15, 40] as const;
+export const RANK_COINS = [5, 10, 25] as const;
 export const RANK_XP = [10, 25, 60] as const;
 
 export interface RankUp {

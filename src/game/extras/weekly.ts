@@ -35,7 +35,7 @@ export const WEEKLY: readonly WeeklyTask[] = [
   { id: 'lucky', format: soft(arcadeModeFormat('lucky')), goals: [550, 920, 1250] }
 ];
 /** Münzen je Stufe. Wer gleich Gold holt, bekommt alle drei. */
-export const WEEKLY_COINS = [40, 60, 100] as const;
+export const WEEKLY_COINS = [30, 40, 60] as const;
 
 const DAY_MS = 86_400_000;
 
