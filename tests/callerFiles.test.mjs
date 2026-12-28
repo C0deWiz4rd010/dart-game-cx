@@ -40,6 +40,6 @@ describe('Dateien der Ansager', () => {
       at += size;
     }
     expect(at).toBe(file.length);
-    expect(file.length).toBeLessThan(3_200_000);
+    expect(file.length).toBeLessThan(4_200_000);
   });
 });

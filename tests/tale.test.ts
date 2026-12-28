@@ -33,7 +33,7 @@ const LONGEST = 150;
 /** Alle Kombinationen von Entscheidungen, die in den Drehbüchern vorkommen, je eine auf einmal. */
 const flagSets = (): ReadonlySet<string>[] => {
   const flags = Object.values(BOOKS).flatMap((book) => scenesOf(book).flatMap(([, scene]) => scene.beats(new Set()).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ flag }) => flag ?? []) : []))));
-  return [new Set<string>(), ...flags.map((flag) => new Set([flag]))];
+  return [new Set<string>(), ...[...new Set(flags)].map((flag) => new Set([flag]))];
 };
 const stepsOf = (id: ChapterId): Step[] => {
   const chapter = CHAPTERS.find((entry) => entry.id === id);

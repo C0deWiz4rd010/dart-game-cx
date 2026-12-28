@@ -21,7 +21,7 @@ export const callerDe = {
   failed: 'Die Stimme ließ sich nicht laden. Versuch es mit Internet noch einmal.',
   ask: {
     title: 'Mit Ansager auf die große Bühne?',
-    text: 'Er ruft jeden Wurf auf Englisch aus. Die Stimmen sind künstlich erzeugt. Ändern kannst du das in den Optionen.',
+    text: 'Er ruft die Punkte auf Englisch aus. Die Stimmen sind künstlich erzeugt. Ändern kannst du das in den Optionen.',
     yes: 'Mit Ansager',
     no: 'Ohne'
   },

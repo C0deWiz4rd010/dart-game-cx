@@ -38,7 +38,7 @@ describe('Was der Ansager ruft', () => {
     expect(callFor(aims, at({ phase: 'aiming', visitNo: 0 }), 'all', log)).toBeNull();
     expect(callFor(aims, at({ phase: 'aiming', visitNo: 5, rests: [169, 300] }), 'all', log)).toBeNull();
     expect(callFor(aims, at({ phase: 'aiming', visitNo: 6, rests: [40, 300] }), 'all', log)?.id).toBe('r40');
-    const point = { phase: 'aiming', unitsWon: [2, 0], rests: [40, 300] } as const;
+    const point = { phase: 'aiming' as const, rests: [40, 300] };
     expect(callFor(aims, at({ ...point, unitsWon: [2, 0], visitNo: 7 }), 'all', log)?.id).toBe('ruhe');
     expect(callFor(aims, at({ ...point, unitsWon: [2, 0], visitNo: 9 }), 'all', log)?.id).toBe('r40');
   });
@@ -211,7 +211,7 @@ describe('Ansager im Spielstand', () => {
     expect(defaultSave().settings.caller).toBeUndefined();
     const save = defaultSave();
     save.settings.caller = { on: true, voice: 'schotte', when: 'big', gain: 0.8 };
-    expect(parseSave(JSON.parse(JSON.stringify(save))).settings.caller).toEqual(save.settings.caller);
-    expect(parseSave({ ...save, settings: { ...save.settings, caller: { on: 1, voice: 'x', gain: 99 } } }).settings.caller).toEqual({ on: false, voice: 'arena', when: 'all', gain: 1.3 });
+    expect(parseSave(JSON.parse(JSON.stringify(save)))?.settings.caller).toEqual(save.settings.caller);
+    expect(parseSave({ ...save, settings: { ...save.settings, caller: { on: 1, voice: 'x', gain: 99 } } })?.settings.caller).toEqual({ on: false, voice: 'arena', when: 'all', gain: 1.3 });
   });
 });
