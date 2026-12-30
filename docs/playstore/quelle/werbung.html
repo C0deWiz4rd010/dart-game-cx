@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werbung in Dart Strike</title>
+<!--stil-->
+<style>
+.ad { position: absolute; display: grid; place-content: center; border: 2px solid #ffd27a; border-radius: 3px; background: #7c1a18; color: #fff3d6; font: 700 clamp(7px, 1.35vw, 13px)/1.1 Bahnschrift, 'Arial Narrow', sans-serif; text-align: center; box-shadow: 0 3px 10px #0008; }
+.ad.b { background: #14496b; } .ad.g { background: #1f5b3c; }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; margin: 1rem 0; font-size: .8rem; text-align: center; }
+.strip div { padding: .7rem .2rem; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+.strip .show { background: #f3d58e; border-color: #c08a22; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Werbung in Dart Strike</h1>
+<p>Was erlaubt ist, wo sie gut aussieht, was sie bringt und was du dafür tun musst. Stand: 30. Dezember 2026.</p>
+</header>
+
+<div class="answer">
+<p><strong>Kurz gesagt:</strong> Starte ohne Werbung, wie geplant. Wenn später genug Leute spielen, passen drei Stellen: eine Anzeige nach jedem dritten Match, ein freiwilliges Video gegen Münzen und Sponsoren als Poster in der Spielwelt. Die Poster sind der schönste Teil und stören niemanden.</p>
+</div>
+
+<h2>Deine drei Ideen im Check</h2>
+<table>
+<tr><th>Idee</th><th>Geht das?</th><th>So wird es gut</th></tr>
+<tr><td>Nach drei Spielen</td><td class="yes">Ja</td><td>Die Anzeige kommt nach der Siegerkarte. Google nennt die Pause nach dem Punktestand ausdrücklich als passende Stelle. Nie nach dem allerersten Match.</td></tr>
+<tr><td>Kurz vor dem Finale</td><td class="no">So nicht</td><td>Vollbildwerbung direkt vor einem Match ist verboten, also zwischen „Los“ und dem ersten Wurf. Erlaubt ist sie nach dem Halbfinale, oder als freiwilliges Video auf der Turniertafel.</td></tr>
+<tr><td>Poster und Sponsoren</td><td class="yes">Ja</td><td>Poster in der Kneipe, Bande in der Stadthalle, „Präsentiert von“ beim Einmarsch. Zuerst mit erfundenen Marken, später mit echten Sponsoren.</td></tr>
+</table>
+
+<h3>So sähe ein Turnierabend aus</h3>
+<div class="strip"><div>Match 1</div><div>Match 2</div><div>Match 3</div><div class="show">Anzeige</div><div>Halbfinale</div><div class="show">Freiwilliges Video</div><div>Finale</div></div>
+<p>Vor dem Finale bietet Kalle an: „Sponsor ansehen, 40 Münzen bekommen“. Wer nicht will, tippt einfach auf „Zum Finale“. Beide Knöpfe sind gleich gut zu sehen.</p>
+
+<h2 class="page">So könnten Sponsoren aussehen</h2>
+<figure>
+<div class="shot"><img src="../../bilder/kneipe.webp" alt="Die Kneipe Zum Pfeil mit Theke und Gästen">
+<span class="ad" style="left:1.5%;top:36%;width:8.5%;height:26%">OMAS<br>GURKEN<br>seit immer</span>
+<span class="ad b" style="left:47%;top:3%;width:13%;height:11%">FEDERLEICHT<br>FLIGHTS</span></div>
+<figcaption>Skizze: ein Poster an der Wand und ein Leuchtschild über dem Regal. Die Marken sind erfunden.</figcaption>
+</figure>
+<figure>
+<div class="shot"><img src="../../bilder/halle.webp" alt="Die Stadthalle mit Fans hinter der Bande">
+<span class="ad g" style="left:66%;top:69%;width:21%;height:8.5%;transform:rotate(16deg)">KNABBERGLÜCK ERDNÜSSE</span></div>
+<figcaption>Skizze: die Bande vor den Fans in der Stadthalle.</figcaption>
+</figure>
+<p>Im Match bleibt die Scheibe immer frei. Werbung liegt nie auf Zahlen, Knöpfen oder dem Wurfbereich.</p>
+
+<h3>Woher kommen echte Sponsoren?</h3>
+<ul>
+<li><strong>Selbst verkauft:</strong> Dartladen, Brauerei oder Verein aus der Nähe. Du bekommst ein Bild und vereinbarst einen Festpreis pro Monat. Technisch ist das ein neues Bild und ein Eintrag in einer Liste.</li>
+<li><strong>Über ein Netz:</strong> Anbieter wie Anzu, Gadsme oder AdInMo füllen solche Flächen automatisch. Ihre Technik ist vor allem für Unity und Unreal gemacht. Für Webspiele habe ich nur einen Zugang im Teststadium gefunden. Damit solltest du nicht rechnen.</li>
+</ul>
+
+<h2>Was bringt das?</h2>
+<p>Bezahlt wird je 1.000 gezeigte Anzeigen. Die letzten Zahlen, die ich für Android in Deutschland gefunden habe, stammen vom Juni 2023: etwa 5 Dollar für Vollbild und 6,50 Dollar für freiwillige Videos. Andere Quellen nennen für Europa 2026 ähnliche oder leicht höhere Werte.</p>
+<table>
+<tr><th>Spieler am Tag</th><th class="n">Vollbild im Monat</th><th class="n">Videos im Monat</th><th class="n">Zusammen etwa</th></tr>
+<tr><td>50</td><td class="n">1.500 Stück, 7 $</td><td class="n">450 Stück, 3 $</td><td class="n">10 $</td></tr>
+<tr><td>500</td><td class="n">15.000 Stück, 75 $</td><td class="n">4.500 Stück, 29 $</td><td class="n">104 $</td></tr>
+<tr><td>5.000</td><td class="n">150.000 Stück, 746 $</td><td class="n">45.000 Stück, 291 $</td><td class="n">1.037 $</td></tr>
+</table>
+<p class="small">Gerechnet mit einer Vollbildanzeige je Spieler und Tag und einem Video bei drei von zehn Spielern. Das sind meine Annahmen, keine Vorhersage. Steuern gehen noch ab.</p>
+<p>Unter einigen Hundert Spielern am Tag lohnt sich der Aufwand kaum. Ein einziger Sponsor aus der Region kann dann mehr bringen als das ganze Werbenetz.</p>
+
+<h2>Was sich für dich ändert</h2>
+<table>
+<tr><th></th><th>Ohne Werbung</th><th>Mit Werbung</th></tr>
+<tr><td>Im Store sichtbar</td><td>Name, Land, E-Mail</td><td>zusätzlich deine <strong>volle Adresse</strong></td></tr>
+<tr><td>Daten der Spieler</td><td>Die App sammelt nichts</td><td>Google verarbeitet unter anderem eine Werbe-Kennung. Datenschutzerklärung und Formular ändern sich</td></tr>
+<tr><td>Einwilligung</td><td>nicht nötig</td><td>Fenster beim ersten Start, Pflicht in der EU</td></tr>
+<tr><td>Internet</td><td>nie nötig</td><td>nur für Anzeigen. Offline läuft das Spiel ohne sie weiter</td></tr>
+<tr><td>Kennzeichen</td><td>keins</td><td>„Enthält Werbung“ im Store</td></tr>
+<tr><td>Behörden</td><td>meist nichts</td><td>Vermutlich Gewerbeanmeldung und Steuererklärung. Das klärst du am besten mit Gewerbeamt oder Steuerberatung, bevor Geld fließt</td></tr>
+</table>
+
+<h2>Ist es später viel Arbeit?</h2>
+<p>Für mich ist es eine Phase wie die anderen im Plan. Der größere Teil liegt bei dir, weil Konten und Verträge auf deinen Namen laufen.</p>
+<div class="two">
+<div><h3>Du</h3>
+<ol><li>AdMob-Konto bei Google anlegen und mit der App verbinden.</li><li>Zahlungsprofil, Adresse und Steuerdaten eintragen.</li><li>Zwei Werbeplätze anlegen: Vollbild und Belohnung. Die Kennungen gibst du mir.</li><li>In der Play Console „Enthält Werbung“ ankreuzen und das Datenformular ändern.</li></ol></div>
+<div><h3>Ich</h3>
+<ol><li>Werbe-Baustein für Capacitor einbauen.</li><li>Einwilligungsfenster und den Punkt „Werbung“ in den Optionen.</li><li>Regeln: jedes dritte Match, nie vor einem Match, nie in Einführung und Geschichte.</li><li>Datenschutztext anpassen und alles mit Testanzeigen prüfen.</li></ol></div>
+</div>
+<div class="warn"><p><strong>Wichtig:</strong> Klick nie auf die eigenen echten Anzeigen, auch nicht zum Testen. Google kann dafür das Konto sperren. Dafür gibt es Testanzeigen.</p></div>
+
+<h2>Mein Vorschlag</h2>
+<ol>
+<li><strong>Jetzt:</strong> kostenlos und ohne Werbung starten. Die Posterflächen kommen mit fünf erfundenen, witzigen Marken ins Spiel.</li>
+<li><strong>Ab etwa 300 Spielern am Tag:</strong> zuerst das freiwillige Video gegen Münzen. Es stört niemanden.</li>
+<li><strong>Danach:</strong> die Anzeige nach jedem dritten Match, dazu „Werbefrei“ als einmaliger Kauf.</li>
+<li><strong>Jederzeit:</strong> ein echter Sponsor für Bande und Poster, wenn sich jemand findet.</li>
+</ol>
+
+<h2>Quellen</h2>
+<ul class="small">
+<li>Google Play, störende Werbung: <a href="https://support.google.com/googleplay/android-developer/answer/12271244">support.google.com/googleplay/android-developer/answer/12271244</a></li>
+<li>AdMob, empfohlene und verbotene Stellen: <a href="https://support.google.com/admob/answer/6201350">answer/6201350</a>, <a href="https://support.google.com/admob/answer/6201362">answer/6201362</a></li>
+<li>AdMob, Regeln für Belohnungen: <a href="https://support.google.com/admob/answer/7313578">answer/7313578</a></li>
+<li>AdMob, Einwilligung in der EU: <a href="https://support.google.com/admob/answer/10113207">answer/10113207</a></li>
+<li>Was Google über Entwickler zeigt: <a href="https://support.google.com/googleplay/android-developer/answer/10841920">answer/10841920</a></li>
+<li>„Enthält Werbung“ und bezahlte Platzierung: <a href="https://support.google.com/googleplay/android-developer/answer/9859455">answer/9859455</a></li>
+<li>Preise Deutschland, Juni 2023: <a href="https://www.statista.com/statistics/1400835/ecpm-ad-type-ios-android-germany">statista.com</a>. Europa 2026: <a href="https://blog.playio.co/mobile-game-ecpm-benchmarks-2026">blog.playio.co</a> (Schätzwerte)</li>
+</ul>
+</body>
+</html>
