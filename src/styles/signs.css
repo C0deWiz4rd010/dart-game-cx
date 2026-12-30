@@ -358,6 +358,20 @@ input[type='checkbox']:focus-visible {
     min-width: 4.4rem;
     padding-inline: 0.5rem;
   }
+
+  .bar__actions .deal {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+
+  .bar__actions .deal > strong {
+    font-size: 1rem;
+  }
+
+  .bar__actions .offer {
+    column-gap: 0.35rem;
+    padding-inline: 0.55rem 0.5rem;
+  }
 }
 
 /* Zahl und Tätigkeit eines Auftrags, auf einen Blick */
@@ -408,5 +422,49 @@ input[type='checkbox']:focus-visible {
 
   .meet__score b {
     font-size: 1.3rem;
+  }
+}
+
+/* Zwei Zeilen genau mittig: Gerechnet wird mit den Buchstaben selbst, nicht mit der Luft, die jede Schriftart anders mitbringt.
+   Auf dem Handy springt eine andere Schmalschrift ein als am PC, und so sitzt es mit beiden. */
+@supports (text-box: trim-both cap alphabetic) {
+  .bar__actions .deal > :is(strong, .deal__text),
+  .bar__actions .offer > :is(strong, .offer__text),
+  .slatebar > :is(strong, small),
+  .favourite > span > *,
+  .bar__card .meet__plate > :is(h2, small),
+  .bar__card .meet__says > span,
+  .meet__score > :is(b, small) {
+    text-box: trim-both cap alphabetic;
+  }
+
+  .bar__actions .deal,
+  .bar__actions:has(.deal:nth-child(5)) .deal {
+    row-gap: 0.55rem;
+    padding-block: 0.6rem;
+  }
+
+  .bar__actions .offer {
+    row-gap: 0.5rem;
+    padding-block: 0.55rem;
+  }
+
+  .bar__card .meet__score {
+    gap: 0.6rem;
+  }
+
+  .bar__card .meet__talk--wide .meet__score {
+    gap: 0.4rem;
+    padding-block: 0.7rem;
+  }
+
+  .slatebar.slatebar {
+    row-gap: 0.55rem;
+    padding-block: 0.7rem;
+  }
+
+  .bar__card .meet__plate {
+    row-gap: 0.55rem;
+    padding-block: 0.75rem;
   }
 }

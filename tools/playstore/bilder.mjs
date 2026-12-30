@@ -71,8 +71,8 @@ const HOLD_MS = 1000;
 const play = (format, rival, darts) => async (page) => {
   await page.eval(`(async () => {
     const { humanSeat, botSeat } = await import('/src/game/flow/matchSetup.ts');
-    const { namesText } = await import('/src/ui/texts/names.ts').catch(() => ({ namesText: null }));
-    dartStrike.play({ format: ${format}, seats: [humanSeat('Mara', 'owner'), botSeat(dartStrike.nameOf?.('${rival}') ?? '${rival[0].toUpperCase() + rival.slice(1)}', '${rival}')] });
+    const { namesText } = await import('/src/ui/texts/names.ts');
+    dartStrike.play({ format: ${format}, seats: [humanSeat('Mara', 'owner'), botSeat(namesText.${rival}, '${rival}')] });
   })()`);
   const aiming = async () => {
     for (let i = 0; i < 80; i += 1) {

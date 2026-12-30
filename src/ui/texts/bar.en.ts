@@ -104,11 +104,11 @@ export const barEn: Text<typeof barDe> = {
     learn: 'Show me',
     round: 'My round',
     roundText: (xp: number, drills: number) => (xp > 0 ? `+${xp} XP` : `${drills} more ${drills === 1 ? 'drill counts' : 'drills count'} in full`),
-    shop: 'Furnishings',
-    shopText: (n: number, all: number) => (n === all ? 'Got the lot' : `${n} of ${all} pieces`)
+    shop: 'Decor',
+    shopText: (n: number, all: number) => (n === all ? 'Got the lot' : `${n} of ${all}`)
   },
   shop: {
-    title: 'Furnishings',
+    title: 'Decor',
     text: 'Stays here for good',
     decor,
     buy: (price: string) => `Buy: ${price}`,

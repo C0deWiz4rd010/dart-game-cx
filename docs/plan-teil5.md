@@ -124,7 +124,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 | Bausteine, die Gradle nachlädt | Google und Maven | vermutlich einige hundert MB |
 | Capacitor | npmjs.com | wenige MB |
 
-## J. Das Play-Store-Paket
+## J. Das Play-Store-Paket ✅
 
 Ordner `docs/playstore/`, die Anleitung als **HTML und PDF**, Schritt für Schritt zum Abhaken:
 
