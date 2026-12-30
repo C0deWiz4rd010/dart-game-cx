@@ -1083,7 +1083,7 @@ export class GameApp {
     const { current } = this.ui.router;
     if (this.isHonouring || this.isAtCabinet) return 'none';
     if (STILL_SCREENS.includes(current) || this.clock.paused) return 'still';
-    if (current === 'bar') return 'smooth';
+    if (current === 'bar') return this.scene.bar.isMoving ? 'lively' : 'smooth';
     if (!this.match || current !== 'match') return 'menu';
     return this.canHold || this.flights.active.length > 0 || this.replay.isOn ? 'full' : 'smooth';
   }

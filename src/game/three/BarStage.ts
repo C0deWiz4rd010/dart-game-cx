@@ -268,6 +268,11 @@ export class BarStage {
     return this.group.parent !== null;
   }
 
+  /** Es geht jemand, oder der Blick dreht sich noch. */
+  get isMoving(): boolean {
+    return this.stroll.idleMs < 700 || this.duel !== null;
+  }
+
   /** Niemand geht, dreht den Blick oder redet gerade mit einem Gast. Nur dann dürfen sich Bildschärfe und Gästezahl ändern. */
   get isResting(): boolean {
     return this.stroll.idleMs > 500 && this.host === null && !this.duel;
@@ -976,8 +981,9 @@ export class BarStage {
     if (this.crowd === this.crowdKey) return;
     this.replan();
     // War das Ziel eben noch verstellt, geht es jetzt vielleicht bis ganz hin.
-    const goal = this.wanted && this.walker.goal && this.goalOf(this.wanted);
-    if (goal) this.walker.redirect(goal.stand, goal.at);
+    const { goal: heading } = this.walker;
+    const goal = this.wanted && heading && this.goalOf(this.wanted);
+    if (goal && Math.hypot(goal.stand.x - heading.x, goal.stand.z - heading.z) > 0.05) this.walker.redirect(goal.stand, goal.at);
   }
 
   /** Wie laut und von welcher Seite man etwas hört. */

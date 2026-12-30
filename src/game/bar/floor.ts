@@ -96,12 +96,16 @@ const crosses = (from: Spot, to: Spot, { minX, maxX, minZ, maxZ }: Block): boole
 };
 
 /** Abstand vom Umfang einer Figur zum nächsten Hindernis. Negativ heißt, sie steckt darin. */
-export const clearance = ({ area, pillars, blocks }: FloorPlan, at: Spot, body = BODY_R): number =>
-  Math.min(at.x - area.minX, area.maxX - at.x, at.z - area.minZ, area.maxZ - at.z, ...pillars.map((pillar) => distance(pillar, at) - pillar.r), ...blocks.map((block) => toBlock(block, at))) - body;
+export const clearance = ({ area, pillars, blocks }: FloorPlan, at: Spot, body = BODY_R): number => {
+  // Läuft bei der Wegsuche tausendfach, darum ohne Zwischenlisten.
+  let near = Math.min(at.x - area.minX, area.maxX - at.x, at.z - area.minZ, area.maxZ - at.z);
+  for (const pillar of pillars) near = Math.min(near, distance(pillar, at) - pillar.r);
+  for (const block of blocks) near = Math.min(near, toBlock(block, at));
+  return near - body;
+};
 
-/** Schiebt eine Figur aus Wänden und Hindernissen heraus. So gleitet sie an ihnen entlang, statt hängen zu bleiben. */
-export const pushOut = (plan: FloorPlan, at: Spot, body = BODY_R): Spot => {
-  const { area, pillars, blocks } = plan;
+/** Schiebt eine Figur aus Wänden und Hindernissen heraus. So gleitet sie an ihnen entlang, statt hängen zu bleiben. `null`, wenn sie eingeklemmt ist. */
+export const slideOut = ({ area, pillars, blocks }: FloorPlan, at: Spot, body = BODY_R): Spot | null => {
   let { x, z } = at;
   // In Ecken schiebt ein Hindernis ins nächste, nach wenigen Runden ist Ruhe.
   for (let round = 0; round < 6; round += 1) {
@@ -133,7 +137,14 @@ export const pushOut = (plan: FloorPlan, at: Spot, body = BODY_R): Spot => {
     ({ x, z } = inside);
     if (!moved) return { x, z };
   }
-  // Eingeklemmt, etwa zwischen Hocker und Theke: der nächste Platz, auf den man passt.
+  return null;
+};
+
+/** Wie `slideOut`. Eingeklemmt, etwa zwischen Hocker und Theke, nimmt sie den nächsten Platz, auf den man passt. */
+export const pushOut = (plan: FloorPlan, at: Spot, body = BODY_R): Spot => {
+  const slid = slideOut(plan, at, body);
+  if (slid) return slid;
+  const { x, z } = at;
   for (let far = 0.05; far < 9; far += 0.05) {
     const steps = Math.ceil(far * 40);
     for (let i = 0; i < steps; i += 1) {
@@ -143,6 +154,46 @@ export const pushOut = (plan: FloorPlan, at: Spot, body = BODY_R): Spot => {
     }
   }
   return { x, z };
+};
+
+/**
+ * Bremst nur den Teil der Bewegung, der auf ein Hindernis zuläuft, und zwar umso mehr, je näher es ist.
+ * So biegt eine Figur weich ab, statt anzustoßen und dann zur Seite zu rutschen. `rate` ist das erlaubte Tempo je Meter Abstand.
+ */
+export const ease = ({ area, pillars, blocks }: FloorPlan, { x, z }: Spot, by: Spot, rate: number, body = BODY_R): Spot => {
+  let { x: vx, z: vz } = by;
+  let share = 1;
+  let isLast = false;
+  const against = (nx: number, nz: number, gap: number): void => {
+    const into = -(vx * nx + vz * nz);
+    const most = Math.max(gap, 0) * rate;
+    if (into <= most + 1e-9) return;
+    if (isLast) {
+      share = Math.min(share, most / into);
+      return;
+    }
+    vx += nx * (into - most);
+    vz += nz * (into - most);
+  };
+  // Zwischen zwei Hindernissen gilt nach drei Runden beides. In einer Klemme hilft das nicht, dann wird sie insgesamt langsamer.
+  for (let round = 0; round < 4; round += 1) {
+    isLast = round === 3;
+    for (const pillar of pillars) {
+      const [dx, dz] = [x - pillar.x, z - pillar.z];
+      const far = Math.hypot(dx, dz);
+      if (far > 1e-6 && far < pillar.r + body + 0.6) against(dx / far, dz / far, far - pillar.r - body);
+    }
+    for (const block of blocks) {
+      const [dx, dz] = [x - clamp(x, block.minX, block.maxX), z - clamp(z, block.minZ, block.maxZ)];
+      const far = Math.hypot(dx, dz);
+      if (far > 1e-6 && far < body + 0.6) against(dx / far, dz / far, far - body);
+    }
+    against(1, 0, x - area.minX - body);
+    against(-1, 0, area.maxX - body - x);
+    against(0, 1, z - area.minZ - body);
+    against(0, -1, area.maxZ - body - z);
+  }
+  return { x: vx * share, z: vz * share };
 };
 
 /** Lässt sich die Strecke gerade gehen? */
@@ -161,6 +212,44 @@ export const isStraight = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R)
     })
   );
 };
+
+/** Halde: gibt immer die Masche mit dem kürzesten Weg zuerst heraus. */
+class Heap {
+  private readonly items: { i: number; cost: number }[] = [];
+
+  constructor(private readonly cost: Float64Array) {}
+
+  push(i: number): void {
+    const { items } = this;
+    const item = { i, cost: this.cost[i] };
+    let k = items.length;
+    while (k > 0) {
+      const up = (k - 1) >> 1;
+      if (items[up].cost <= item.cost) break;
+      items[k] = items[up];
+      k = up;
+    }
+    items[k] = item;
+  }
+
+  /** −1, wenn nichts mehr da ist. */
+  pop(): number {
+    const { items } = this;
+    const top = items[0];
+    const last = items.pop();
+    if (!top || !last) return -1;
+    if (items.length === 0) return top.i;
+    let k = 0;
+    for (let down = 1; down < items.length; down = 2 * k + 1) {
+      if (down + 1 < items.length && items[down + 1].cost < items[down].cost) down += 1;
+      if (items[down].cost >= last.cost) break;
+      items[k] = items[down];
+      k = down;
+    }
+    items[k] = last;
+    return top.i;
+  }
+}
 
 /** Maschenweite für die Wegsuche. */
 const CELL = 0.1;
@@ -184,7 +273,7 @@ export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): 
   const cost = new Float64Array(cols * rows).fill(Infinity);
   const came = new Int32Array(cols * rows).fill(-1);
   const done = new Uint8Array(cols * rows);
-  const open: number[] = [];
+  const open = new Heap(cost);
   // Der Start liegt selten genau auf einer Masche. Alle nahen, die man gerade erreicht, sind Anfänge.
   for (let i = 0; i < free.length; i += 1) {
     if (!free[i] || distance(spot(i), start) > 0.45 || !isStraight(plan, start, spot(i), body)) continue;
@@ -193,10 +282,7 @@ export const findPath = (plan: FloorPlan, from: Spot, to: Spot, body = BODY_R): 
   }
   let best = -1;
   let bestFar = distance(start, to);
-  while (open.length > 0) {
-    let pick = 0;
-    for (let k = 1; k < open.length; k += 1) if (cost[open[k]] < cost[open[pick]]) pick = k;
-    const [i] = open.splice(pick, 1);
+  for (let i = open.pop(); i >= 0; i = open.pop()) {
     if (done[i]) continue;
     done[i] = 1;
     const far = distance(spot(i), to);

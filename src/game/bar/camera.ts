@@ -1,5 +1,6 @@
 import type { Vec3 } from '../throw/flightPath';
 import type { Solid } from './decor';
+import { follow as chase, smooth, type Spring } from '../systems/spring';
 import type { Spot } from './floor';
 import { angleTo } from './Walker';
 
@@ -37,9 +38,22 @@ const SHOULDER_WORTH = 0.6;
 const HIDE_AT = 0.95;
 /** Nach dem Ziehen gehört der Blick so lange dem Spieler. */
 const HANDS_OFF_MS = 1400;
-/** Rückt die Wand heran, muss die Kamera sofort weichen. Zurück darf sie sich Zeit lassen. */
-const EASE_OUT = 3;
-const EASE_SIDE = 5;
+/** Rückt etwas heran, weicht die Kamera zügig. Zurück darf sie sich Zeit lassen. */
+const EASE_IN = 12;
+const EASE_OUT = 5;
+const EASE_SIDE = 7;
+/** Die Kamera läuft der Figur kaum merklich nach. Das schluckt jeden kleinen Stoß an Hockern und Kanten. */
+const EASE_ANCHOR = 22;
+/** So weit schaut sie nach links und rechts voraus, ob gleich ein Möbel in den Weg kommt, und so früh weicht sie aus: Bogenmaß und Meter je Bogenmaß. */
+const WATCH = { steps: 12, step: 0.03, slope: 5.2 };
+/** Vor einer Wand wird sie schon auf diesem Stück langsamer, in Metern. */
+const WALL_SOFT = 0.5;
+/** Streift der Blick eine Seitenwand, rutscht die Kamera so weit daran entlang, bevor sie näher heranrückt. */
+const WALL_SLIDE = 0.4;
+/** Wer weiter als das auf einmal versetzt wurde, bekommt einen Schnitt statt einer Fahrt. */
+const CUT = { m: 0.6, yaw: 0.6 };
+/** Drehung hinter die gehende Figur: Tempo je Bogenmaß Abstand, höchstes Tempo und wie weich sie anläuft. */
+const FOLLOW = { pull: 2.4, most: 2.2, ease: 7 };
 /** Der Blick läuft dem Finger um Hundertstel nach. Das glättet Ruckler und lässt ihn weich ausrollen. */
 const EASE_LOOK = 24;
 const EASE_CENTER = 7;
@@ -76,6 +90,58 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 /** Senkrechter Bildwinkel in Grad. Im Hochformat größer, sonst sähe man seitlich fast nichts. */
 export const fovOf = (aspect: number): number => clamp(50 + (1.2 - aspect) * 22, 46, 68);
 
+/** Das Kleinere von beiden, aber ohne Knick. */
+const softMin = (a: number, b: number, soft: number): number => {
+  const h = Math.max(soft - Math.abs(a - b), 0) / soft;
+  return Math.min(a, b) - (h * h * soft) / 4;
+};
+
+/** In den Grenzen, zum Rand hin immer langsamer statt mit einem Anschlag. */
+const within = (value: number, min: number, max: number, soft: number): number => Math.max(-softMin(-softMin(value, max, soft), -min, soft), min);
+
+/** Möbel an der Wand reichen für die Kamera in die Wand hinein. Sonst käme sie beim Entlangrutschen dahinter heraus. */
+const toTheWall = (box: Solid, solids: readonly Solid[]): Solid[] =>
+  solids.map((solid) => ({
+    ...solid,
+    minX: solid.minX < box.minX + 0.3 ? box.minX - 2 : solid.minX,
+    maxX: solid.maxX > box.maxX - 0.3 ? box.maxX + 2 : solid.maxX,
+    minZ: solid.minZ < box.minZ + 0.3 ? box.minZ - 2 : solid.minZ,
+    maxZ: solid.maxZ > box.maxZ - 0.3 ? box.maxZ + 2 : solid.maxZ
+  }));
+
+const isInside = ({ x, y, z }: Vec3, { solids }: ViewSpace): boolean => solids.some((box) => x > box.minX && x < box.maxX && y > box.minY && y < box.maxY && z > box.minZ && z < box.maxZ);
+
+/** Wie weit es bis zur Wand ist. Dreht man sich, ändert sich das nur stetig. */
+const toWall = (from: Vec3, dir: Vec3, { box }: ViewSpace, slide = 0): number => {
+  const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
+  return Math.max(Math.min(along(from.x, dir.x, box.minX - slide, box.maxX + slide), along(from.y, dir.y, box.minY, box.maxY), along(from.z, dir.z, box.minZ - slide, box.maxZ + slide)), 0);
+};
+
+/** Wie weit es bis zum nächsten Möbel ist. Steckt der Anfang in einem, zählt es nicht. */
+const toSolid = (from: Vec3, dir: Vec3, { solids }: ViewSpace): number => {
+  let near = Infinity;
+  for (const box of solids) {
+    let enter = -Infinity;
+    let leave = Infinity;
+    for (let axis = 0; axis < 3; axis += 1) {
+      const at = axis === 0 ? from.x : axis === 1 ? from.y : from.z;
+      const step = axis === 0 ? dir.x : axis === 1 ? dir.y : dir.z;
+      const min = axis === 0 ? box.minX : axis === 1 ? box.minY : box.minZ;
+      const max = axis === 0 ? box.maxX : axis === 1 ? box.maxY : box.maxZ;
+      if (Math.abs(step) < 1e-6) {
+        if (at < min || at > max) enter = Infinity;
+        continue;
+      }
+      const a = (min - at) / step;
+      const b = (max - at) / step;
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    }
+    if (enter < leave && enter > 0 && enter < near) near = enter;
+  }
+  return near;
+};
+
 /** Wie weit es von `from` in Richtung `dir` bis zur nächsten Wand ist. `from` liegt im Raum. */
 export const reach = (from: Vec3, dir: Vec3, { box: room, solids }: ViewSpace): number => {
   const along = (at: number, step: number, min: number, max: number): number => (step > 1e-6 ? (max - at) / step : step < -1e-6 ? (min - at) / step : Infinity);
@@ -100,7 +166,7 @@ export class FollowCamera {
   /** Im Gespräch steht die Kamera weiter seitlich, sonst verdeckt der eigene Kopf das Gesicht gegenüber. */
   talking = false;
   pitch = PITCH.start;
-  private space = PUB_VIEW;
+  private space: ViewSpace = { box: PUB_VIEW.box, solids: toTheWall(PUB_VIEW.box, PUB_VIEW.solids) };
   private farSpace: ViewSpace = { ...PUB_VIEW, box: { ...PUB_VIEW.box, minY: FAR_MIN_Y } };
   /** So weit weg möchte der Spieler die Kamera haben. */
   private wish = DISTANCE;
@@ -108,15 +174,20 @@ export class FollowCamera {
   private range = DISTANCE;
   /** Drehung, die noch aussteht. */
   private rest = { yaw: 0, pitch: 0, ease: EASE_LOOK };
-  private distance = DISTANCE;
-  private shoulder: number | null = null;
+  private distance: Spring = { at: DISTANCE, speed: 0 };
+  private shoulder: Spring = { at: 0, speed: 0 };
+  /** Dem folgt die Kamera, dicht hinter der Figur. `null` heißt: beim nächsten Bild sofort an ihren Platz. */
+  private anchor: Spot | null = null;
+  private lastYaw = 0;
+  /** Drehung hinter die Figur in Bogenmaß/s. */
+  private swing = 0;
   private quietMs = HANDS_OFF_MS;
 
   constructor(public yaw: number) {}
 
   /** In welchem Raum man ist und was außer den festen Möbeln noch darin steht. */
   furnish({ box, solids }: ViewSpace, extra: readonly Solid[]): void {
-    this.space = { box, solids: [...solids, ...extra] };
+    this.space = { box, solids: toTheWall(box, [...solids, ...extra]) };
     this.farSpace = { ...this.space, box: { ...box, minY: Math.max(box.minY, FAR_MIN_Y) } };
   }
 
@@ -184,54 +255,85 @@ export class FollowCamera {
   snap(heading: number): void {
     this.yaw = heading + this.aside;
     this.pitch = PITCH.start;
-    this.distance = this.range = this.wish;
+    this.range = this.wish;
     this.rest = { yaw: 0, pitch: 0, ease: EASE_LOOK };
-    this.shoulder = null;
+    this.anchor = null;
+    this.swing = 0;
   }
 
-  /** Dreht sich langsam hinter die gehende Figur. Kommt sie auf die Kamera zu, bleibt der Blick stehen. */
+  /** Dreht sich langsam hinter die gehende Figur, mit weichem Anlauf und Auslauf. Kommt sie auf die Kamera zu, bleibt der Blick stehen. */
   follow(dtMs: number, heading: number, going: boolean): void {
     this.quietMs += dtMs;
-    if (!going || this.quietMs < HANDS_OFF_MS) return;
+    const free = this.quietMs >= HANDS_OFF_MS;
     const off = angleTo(this.yaw, heading + this.aside);
-    if (Math.abs(off) > 2.7) return;
-    this.yaw = angleTo(0, this.yaw + off * (1 - Math.exp((-2.4 * dtMs) / 1000)));
-    this.pitch += (PITCH.start - this.pitch) * (1 - Math.exp((-0.8 * dtMs) / 1000));
+    const pull = going && free ? clamp(off * FOLLOW.pull, -FOLLOW.most, FOLLOW.most) * (1 - smooth(Math.abs(off), 2.4, 2.9)) : 0;
+    if (!free) this.swing = 0;
+    const share = 1 - Math.exp((-FOLLOW.ease * dtMs) / 1000);
+    this.swing += (pull - this.swing) * share;
+    if (Math.abs(this.swing) < 1e-5) this.swing = 0;
+    this.yaw = angleTo(0, this.yaw + (this.swing * dtMs) / 1000);
+    if (going && free) this.pitch += (PITCH.start - this.pitch) * (1 - Math.exp((-0.8 * dtMs) / 1000));
   }
 
   place(at: Spot, headY: number, aspect: number, dtMs: number): Eye {
-    const dir = { x: Math.sin(this.yaw) * Math.cos(this.pitch), y: Math.sin(this.pitch), z: Math.cos(this.yaw) * Math.cos(this.pitch) };
-    const ahead = (from: Vec3): Vec3 => ({ x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z });
-    const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
-    const y = headY + 0.06;
+    const last = this.anchor;
+    const isCut = last === null || Math.hypot(at.x - last.x, at.z - last.z) > CUT.m || Math.abs(angleTo(this.lastYaw, this.yaw)) > CUT.yaw;
+    this.lastYaw = this.yaw;
+    const lag = isCut || !last ? 0 : Math.exp((-EASE_ANCHOR * dtMs) / 1000);
+    const foot = { x: at.x + ((last?.x ?? at.x) - at.x) * lag, z: at.z + ((last?.z ?? at.z) - at.z) * lag };
+    this.anchor = foot;
     this.range += (this.wish - this.range) * (1 - Math.exp((-EASE_ZOOM * dtMs) / 1000));
     if (Math.abs(this.wish - this.range) < 0.002) this.range = this.wish;
     const { range } = this;
-    const back = { x: -dir.x, y: -dir.y, z: -dir.z };
-    const side = reach({ x: at.x, y, z: at.z }, { x: right.x, y: 0, z: right.z }, this.space);
-    const pivotAt = (shoulder: number): Vec3 => ({ x: at.x + right.x * shoulder, y, z: at.z + right.z * shoulder });
-    const freeAt = (shoulder: number): number => {
-      const from = pivotAt(shoulder);
-      const near = Math.min(reach(from, back, this.space), range, DISTANCE);
+    const y = headY + 0.06;
+    const [flat, up] = [Math.cos(this.pitch), Math.sin(this.pitch)];
+    const right = { x: -Math.cos(this.yaw), z: Math.sin(this.yaw) };
+    const pivotAt = (shoulder: number): Vec3 => ({ x: foot.x + right.x * shoulder, y, z: foot.z + right.z * shoulder });
+    const backAt = (yaw: number): Vec3 => ({ x: -Math.sin(yaw) * flat, y: -up, z: -Math.cos(yaw) * flat });
+    const back = backAt(this.yaw);
+    const wallAt = (from: Vec3): number => {
+      const cut = (space: ViewSpace, most: number): number => softMin(toWall(from, back, space, WALL_SLIDE), most, Math.min(WALL_SOFT, most));
+      const near = cut(this.space, Math.min(range, DISTANCE));
       // Erst jenseits des üblichen Abstands zählt die höhere Grenze, sonst spränge die Kamera beim Herauszoomen heran.
-      return range > DISTANCE ? Math.max(near, Math.min(reach(from, back, this.farSpace), range)) : near;
+      return range > DISTANCE ? Math.max(near, cut(this.farSpace, range)) : near;
+    };
+    /** Bis zum nächsten Möbel hinter der Kamera. Was erst seitlich steht, zählt schon ein wenig mit, darum springt nichts. */
+    const clearAt = (from: Vec3): number => {
+      let near = toSolid(from, back, this.space);
+      for (let i = 1; i <= WATCH.steps; i += 1) {
+        const turn = i * WATCH.step;
+        const more = turn * WATCH.slope;
+        if (more >= Math.min(near, range)) break;
+        near = Math.min(near, toSolid(from, backAt(this.yaw + turn), this.space) + more, toSolid(from, backAt(this.yaw - turn), this.space) + more);
+      }
+      return near;
     };
     // Dicht an einer Wand rückt die Kamera näher hinter die Figur, sonst hätte sie dort gar keinen Platz.
+    const side = toWall({ x: foot.x, y, z: foot.z }, { x: right.x, y: 0, z: right.z }, this.space);
     const most = Math.min((aspect < 1 ? SHOULDER.tall : SHOULDER.wide) * Math.min(range, 1), side);
     let best = 0;
-    for (let i = 1, top = freeAt(0); i <= SHOULDER_STEPS; i += 1) {
+    let goal = 0;
+    for (let i = 0, top = -Infinity; i <= SHOULDER_STEPS; i += 1) {
       const shoulder = (most * i) / SHOULDER_STEPS;
-      const worth = freeAt(shoulder) + shoulder * SHOULDER_WORTH;
-      if (worth > top) [best, top] = [shoulder, worth];
+      const from = pivotAt(shoulder);
+      if (i > 0 && isInside(from, this.space)) break;
+      const free = Math.min(wallAt(from), clearAt(from));
+      const worth = free + shoulder * SHOULDER_WORTH;
+      if (worth > top + 1e-9) [best, top, goal] = [shoulder, worth, free];
     }
-    const now = this.shoulder ?? best;
-    this.shoulder = Math.min(now + (best - now) * (1 - Math.exp((-EASE_SIDE * dtMs) / 1000)), most);
-    // Während die Schulter nachrückt, darf der Weg nach hinten nicht kurz zuschnappen.
-    if (freeAt(this.shoulder) < freeAt(best) - 0.05) this.shoulder = best;
-    const pivot = pivotAt(this.shoulder);
-    const free = freeAt(this.shoulder);
-    this.distance = free < this.distance ? free : this.distance + (free - this.distance) * (1 - Math.exp((-EASE_OUT * dtMs) / 1000));
-    const eye = { x: pivot.x - dir.x * this.distance, y: pivot.y - dir.y * this.distance, z: pivot.z - dir.z * this.distance };
-    return { eye, target: ahead(eye), showsSelf: Math.hypot(eye.x - at.x, eye.z - at.z) > HIDE_AT };
+    if (isCut) this.shoulder = { at: best, speed: 0 };
+    const shoulder = clamp(chase(this.shoulder, best, EASE_SIDE, dtMs), 0, most);
+    const pivot = pivotAt(shoulder);
+    if (isCut) this.distance = { at: goal, speed: 0 };
+    const distance = Math.max(chase(this.distance, goal, goal < this.distance.at ? EASE_IN : EASE_OUT, dtMs), 0);
+    // Durch die Wand geht es nie, auch wenn die Kamera noch unterwegs ist.
+    const { box } = this.space;
+    const low = distance > DISTANCE ? this.farSpace.box.minY : box.minY;
+    const eye = {
+      x: within(pivot.x + back.x * distance, box.minX, box.maxX, WALL_SOFT),
+      y: within(pivot.y + back.y * distance, Math.min(low, y), box.maxY, 0.2),
+      z: within(pivot.z + back.z * distance, box.minZ, box.maxZ, WALL_SOFT)
+    };
+    return { eye, target: { x: eye.x - back.x, y: eye.y - back.y, z: eye.z - back.z }, showsSelf: Math.hypot(eye.x - at.x, eye.z - at.z) > HIDE_AT };
   }
 }

@@ -269,6 +269,63 @@ describe('Kamera in der Bar', () => {
   });
 });
 
+describe('Laufruhe', () => {
+  const DT = 1000 / 60;
+  /** Geht mit wechselnder Richtung durch einen Raum und liefert je Bild, wie stark sich das Tempo ändert, in Millimetern. */
+  const jolts = (id: keyof typeof SITES, seed: number): { eye: number[]; body: number[] } => {
+    const site = SITES[id];
+    const stroll = new Stroll({ ...site.plan, pillars: [...site.plan.pillars, ...site.seats.slice(0, 5).map(footprint)] }, site.door.at, site.door.heading);
+    stroll.look.furnish(site.view, []);
+    stroll.place(site.door.at, site.door.heading);
+    const random = mulberry(seed);
+    const [eyes, bodies]: { x: number; y: number; z: number }[][] = [[], []];
+    for (let i = 0; i < 1500; i += 1) {
+      if (i % 40 === 0) stroll.keys = { ahead: random() * 2 - 0.7, side: random() * 2 - 1, turn: Math.round(random() * 2 - 1) * 0.6, run: random() > 0.5 };
+      stroll.step(DT, false);
+      eyes.push(stroll.look.place(stroll.walker.at, 1.5, 0.55, DT).eye);
+      bodies.push({ ...stroll.walker.at, y: 0 });
+    }
+    const jerk = (list: typeof eyes): number[] => list.slice(2).map((p, i) => Math.hypot(p.x - 2 * list[i + 1].x + list[i].x, p.y - 2 * list[i + 1].y + list[i].y, p.z - 2 * list[i + 1].z + list[i].z) * 1000);
+    return { eye: jerk(eyes), body: jerk(bodies) };
+  };
+
+  it('weder Kamera noch Figur springen, egal wie man durch die Räume läuft', () => {
+    for (const id of Object.keys(SITES) as (keyof typeof SITES)[]) {
+      const [eye, body] = [1, 2, 3].map((seed) => jolts(id, seed)).reduce<[number[], number[]]>(([a, b], next) => [[...a, ...next.eye], [...b, ...next.body]], [[], []]);
+      // Vorher sprang die Kamera um bis zu zwei Meter.
+      expect(Math.max(...eye), id).toBeLessThan(60);
+      expect(eye.filter((mm) => mm > 12).length / eye.length, id).toBeLessThan(0.02);
+      expect(Math.max(...body), id).toBeLessThan(12);
+    }
+  });
+
+  it('dreht sich mit Anlauf und läuft weich aus', () => {
+    const walker = new Walker(PUB, { x: 0, z: 2 }, 0);
+    walker.steer(2.4);
+    let [last, spin, most] = [0, 0, 0];
+    for (let i = 0; i < 60; i += 1) {
+      walker.step(DT);
+      const now = angleTo(last, walker.heading);
+      most = Math.max(most, Math.abs(now - spin));
+      [last, spin] = [walker.heading, now];
+    }
+    expect(walker.heading).toBeCloseTo(2.4, 1);
+    // Früher ging sie von null auf 7 Grad je Bild.
+    expect((most * 180) / Math.PI).toBeLessThan(2.5);
+  });
+
+  it('sucht nur dann einen neuen Weg, wenn der alte verstellt ist', () => {
+    const walker = new Walker(PUB, { x: 0, z: 0.5 }, 0);
+    walker.goTo({ x: 0, z: 3.8 });
+    const way = (): unknown => (walker as unknown as { path: unknown }).path;
+    const first = way();
+    walker.setPlan({ ...PUB, pillars: [...PUB.pillars, { x: -3, z: 2.2, r: 0.28 }] });
+    expect(way()).toBe(first);
+    walker.setPlan({ ...PUB, pillars: [...PUB.pillars, { x: 0, z: 2.4, r: 0.28 }] });
+    expect(way()).not.toBe(first);
+  });
+});
+
 describe('Gehen mit Tasten', () => {
   const hold = (stroll: Stroll, ahead: number, side: number, ms: number): void => {
     stroll.keys = { ahead, side, turn: 0 };
@@ -371,7 +428,8 @@ describe('Gehen mit Tasten', () => {
     let arrived = 0;
     for (let t = 0; t < 1000; t += 16) if (stroll.step(16, false)) arrived += 1;
     expect(arrived).toBe(1);
-    expect(stroll.walker.heading).toBeCloseTo(Math.PI / 2, 1);
+    // Sie rollt noch ein Stück aus und schaut von dort hin.
+    expect(Math.abs(angleTo(stroll.walker.heading, headingTo(stroll.walker.at, { x: 2, z })))).toBeLessThan(0.05);
     expect(Math.hypot(stroll.walker.at.x, stroll.walker.at.z - z)).toBeLessThan(0.25);
   });
 

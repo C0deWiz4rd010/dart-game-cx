@@ -68,10 +68,10 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 4. Nie über Scheibe, Zahlen oder Knöpfen, Bildspeicher bleibt im Rahmen (höchstens 98 MB).
 5. **Nur im Browser** feste Werbetafeln, wo am großen Bildschirm Platz ist: neben Statistik, Hilfe und Album, neben der Ergebniskarte, unten auf der Startseite.
 
-## E2. Flüssiges Laufen (Johns Wunsch vom 30.12.2026)
+## E2. Flüssiges Laufen (Johns Wunsch vom 30.12.2026) ✅
 
 1. Laufen, Drehen und Kamera in allen begehbaren Räumen sauber und weich, ohne Ruckeln und Haken, mit Finger, Maus und Tastatur.
-2. Erst messen, dann ändern: gleichmäßige Bilder, gleichmäßiger Weg je Bild, Hängenbleiben an Möbeln.
+2. Erst messen, dann ändern: gleichmäßige Bilder, gleichmäßiger Weg je Bild, Hängenbleiben an Möbeln. Der Prüfstand dafür ist `node tools/laufruhe.mjs`.
 
 ---
 
