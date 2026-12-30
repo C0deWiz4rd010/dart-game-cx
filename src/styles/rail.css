@@ -246,11 +246,66 @@
   .me__level b { font-size: 1.15rem; }
   .me__plate { grid-template-columns: minmax(0, 50px) auto 40px; width: 98px; font-size: 0.74rem; }
   .me__plate small { font-size: 0.74rem; }
-  .topbar .coins { min-height: 38px; padding-right: 0.45rem; font-size: 1.05rem; }
-  .topbar .coins .picture { width: 34px; height: 34px; }
   .hang.hang { width: 46px; height: 52px; }
   .hang > .picture { width: 46px; height: 46px; }
   .hang > .picture + .picture { width: 27px; height: 27px; margin-bottom: 11px; }
+}
+
+/* Rechts oben zwei Schilder, darunter die Münzen */
+.topbar__right {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 0.2rem;
+  justify-content: end;
+  margin-left: auto;
+}
+
+.topbar__right .coins {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  justify-content: center;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 0.4rem 0 0;
+  font-size: 1.1rem;
+}
+
+.topbar__right .coins .picture { width: 36px; height: 36px; margin-block: -4px; }
+
+/* Das Kneipenschild hängt in der Mitte an derselben Stange. Quer steht es über der Tafel. */
+@media (orientation: portrait) {
+  .marquee.marquee {
+    position: relative;
+    grid-area: over;
+    align-self: start;
+    z-index: 2;
+    padding-top: 1.75rem;
+  }
+
+  /* Schatten an der Wand, sonst schimmert die Leuchtschrift der Kneipe durch die Kettchen. */
+  .marquee::after {
+    content: '';
+    position: absolute;
+    inset: 48% -14% -9%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(24, 14, 8, 0.96) 55%, rgba(24, 14, 8, 0));
+  }
+
+  .marquee img {
+    width: min(calc(100vw - 252px), 190px);
+    height: auto;
+    min-width: 104px;
+  }
+
+  .marquee::before {
+    content: '';
+    position: absolute;
+    top: 1.15rem;
+    right: 34%;
+    left: 34%;
+    height: 1.1rem;
+    background: repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 0 0 / 3px 100% no-repeat, repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 100% 0 / 3px 100% no-repeat;
+  }
 }
 
 /* Offenes Spiel: Bierdeckel mit Kreidestand, daneben der Schwamm */

@@ -1824,7 +1824,20 @@ def logo():
         text(line, size, rim, (0, 0.0, z), 0.08, 0.05)
         text(line, size, colour, (0, -0.12, z), 0.05, 0.012)
     dart((0.62, 0.4, 1.0), (0.7, -0.6, 0.12), 1.15, "green")
-    return (0.04, 0, 0.1), 4.2
+    # Darunter eine Holzplanke mit dem zweiten Namen, sie hängt an zwei kurzen Kettchen.
+    for side in (-1, 1):
+        for i in range(3):
+            z, flat = -1.0 - 0.09 * i, i % 2
+            tube([(side * 0.95 + (0.05 * math.cos(t) if flat else 0.0), 0.0 + (0.0 if flat else 0.05 * math.cos(t)), z + 0.075 * math.sin(t)) for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)], 0.018, "brass", True)
+    box((2.72, 0.16, 0.56), "brass", 0.09, at=(0, 0.04, -1.42))
+    box((2.62, 0.2, 0.46), "darkwood", 0.07, at=(0, 0.0, -1.42))
+    # Einzeln gesetzt, sonst kleben die dicken Buchstaben klein aneinander.
+    for i, letter in enumerate("PUB LEGENDS"):
+        if letter != " ":
+            text(letter, 0.46, "cream", ((i - 5) * 0.216, -0.13, -1.42), 0.03, 0.004)
+    for x in (-1.22, 1.22):
+        lathe([(0, 0.05), (0.03, 0.04), (0.045, 0)], "gold", 16, at=(x, -0.1, -1.42), turn=(90, 0, 0))
+    return (0.1, 0, -0.17), 3.15
 
 
 def app():
@@ -1877,7 +1890,7 @@ def main():
         elif name in DECOR:
             shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (480, 330), 1.0, "#2a1642")
         else:
-            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (360, 360) if name == "lorbeer" else (288, 288) if name == "bierfilz" else (224, 224), 1.0, False)
+            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (640, 660) if name == "logo" else (360, 360) if name == "lorbeer" else (288, 288) if name == "bierfilz" else (224, 224), 1.0, False)
 
 
 if __name__ == "__main__":

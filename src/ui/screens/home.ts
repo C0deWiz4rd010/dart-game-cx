@@ -147,9 +147,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           h('span', { class: 'me__plate', 'aria-hidden': 'true' }, h('span', {}, app.save.owner.name), stars > 0 && h('i', { class: 'me__stars' }, stars > 3 ? `★${stars}` : '★'.repeat(stars)), h('small', {}, t.rank)),
           talents > 0 && seal(rpgDe.points.talent(talents))
         ),
-        coinChip(app.save.wallet.coins, 'muenzstapel'),
-        sign('zahnrad', de.nav.settings, go('settings')),
-        sign('frage', de.nav.help, go('help'))
+        h('div', { class: 'topbar__right' }, sign('zahnrad', de.nav.settings, go('settings')), sign('frage', de.nav.help, go('help')), coinChip(app.save.wallet.coins, 'muenzstapel'))
       ),
       h('div', { class: 'plate' }, round('left', t.previous, step(-1)), h('p', { 'aria-live': 'polite' }, name, level, motto), round('right', t.next, step(1)))
     ];

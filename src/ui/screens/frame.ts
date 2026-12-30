@@ -26,7 +26,7 @@ export const createFrame = (router: Router, name: string, title: string, build: 
   const view = h('div', { class: 'screen__view', 'aria-hidden': 'true' });
   // Die Startseite trägt ihr Schild über der Bühne statt einer Kopfzeile.
   const head = options.root
-    ? h('header', { class: 'marquee' }, h('h1', {}, h('img', { src: pictureUrl('logo'), alt: title, width: 840, height: 504, draggable: false })))
+    ? h('header', { class: 'marquee' }, h('h1', {}, h('img', { src: pictureUrl('logo'), alt: title, width: 640, height: 660, draggable: false })))
     : h('header', { class: 'screen__head' }, h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => backOnce(router) }, icon('left')), h('h1', {}, title));
   const over = h('div', { class: 'screen__over' });
   const panel = h('div', { class: 'screen__panel' }, !options.root && head, body);

@@ -69,7 +69,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   // Schon beim Öffnen dunkel, sonst sähe man kurz den Match-Raum.
   const fade = h('div', { class: 'bar__fade is-on', 'aria-hidden': 'true' });
   const signs = h('div', { class: 'bar__signs', 'aria-hidden': 'true' });
-  const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true });
+  const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true, tabIndex: -1 });
   const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => useIt() });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
   const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
@@ -186,7 +186,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     app.bar.attend(what);
     quiet();
     panel.replaceChildren(
-      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, '×'),
+      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, icon('close')),
       h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)),
       ...content.filter((node) => node !== null)
     );
@@ -194,7 +194,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     panel.scrollTop = 0;
     measure();
     router.cover(hide);
-    (panel.querySelector<HTMLElement>('.primary, .plan__pin, .bar__shop button') ?? panel.querySelector<HTMLElement>('.bar__close'))?.focus({ preventScroll: true });
+    (panel.querySelector<HTMLElement>('.primary, .plan__pin, .bar__shop button') ?? panel).focus({ preventScroll: true });
   };
   /** Wie ein Tipp darauf, nur ohne Weg: Die Figur wendet sich hin, dann geht die Karte auf. */
   const address = (id: TargetId): void => {
