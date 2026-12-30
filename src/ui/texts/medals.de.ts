@@ -91,5 +91,5 @@ export const medalDe = {
   pinNote: (n: number, most: number) => `${n} von ${most} angesteckt. Sie hängen an deiner Brust und stehen im Match neben deinem Namen.`,
   wear: (title: string) => `Als „${title}“ antreten`,
   unwear: 'Titel ablegen',
-  award: { medal: 'Orden verliehen', many: (n: number) => `${n} Orden auf einmal`, manyText: 'Das hast du alles schon geschafft.', grants: (title: string) => `Neuer Titel: „${title}“`, next: 'Weiter', done: 'Danke!', skip: 'Alle überspringen' }
+  award: { medal: 'Orden verliehen', many: (n: number) => `${n} Orden auf einmal`, mixed: (n: number) => `${n} neue Stücke fürs Album`, manyText: 'Alles schön aufgeräumt im Album.', grants: (title: string) => `Neuer Titel: „${title}“`, next: 'Weiter', done: 'Danke!', skip: 'Alle überspringen' }
 };

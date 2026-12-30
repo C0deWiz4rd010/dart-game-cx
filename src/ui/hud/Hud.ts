@@ -11,6 +11,7 @@ import { PulseRing } from './pulseRing';
 import { SparkButton } from './sparkButton';
 import { Strip } from './strip';
 import { de } from '../strings.de';
+import { newsList, scoreLine, type News } from './resultCard';
 import { medalPicture } from '../medalPicture';
 import { medalDe } from '../texts/medals.de';
 import { playerCardDe } from '../texts/playerCard.de';
@@ -28,26 +29,29 @@ export interface CardAction {
   primary?: boolean;
   /** Bild auf dem Knopf. */
   art?: HTMLElement;
-  /** `way`: Wegweiser zurück. `again`: Revanche. `film`: der Wurf des Tages. `wide`: ein Angebot über die ganze Breite. `news`: die Zeitung zum Turnier. */
+  /** `way`: Wegweiser zurück. `again`: Revanche. `film`: der Wurf des Tages. `wide`: ein Angebot. `news`: die Zeitung zum Turnier. */
   look?: 'way' | 'again' | 'film' | 'wide' | 'news';
 }
 
 const KNACK_MS = 1600;
-
-/** So viele Neuigkeiten stehen offen auf dem Zettel. */
-const LINES_OPEN = 3;
+/** Breite des Fotos in der Ecke samt Abstand. */
+const PHOTO_REACH = 126;
 
 export interface CardContent {
   title: string;
   /** Bühne über der Überschrift, siehe `finale.ts`. */
   crest?: HTMLElement;
   lines?: string[];
+  /** Was es Neues gibt, das Wichtigste zuerst. */
+  news?: News[];
   /** Zeilen mit Bezeichnung und je einem Wert pro Platz. */
   table?: { head: string[]; rows: string[][] };
   /** Bild unter den Zeilen, etwa die Treffer. */
   picture?: HTMLElement;
-  /** Der Lohn. Damit sieht die Karte aus wie ein Kneipenzettel, und von der Tabelle bleibt nur die erste Zeile offen. */
+  /** Der Lohn. Damit sieht die Karte aus wie ein Kneipenzettel. */
   slip?: HTMLElement;
+  /** Verlauf des Matches, steht mit den übrigen Zahlen hinter „Mehr Zahlen“. */
+  story?: HTMLElement;
   actions: CardAction[];
   /** Unten statt in der Mitte, damit die Figur dahinter zu sehen ist. */
   low?: boolean;
@@ -403,7 +407,7 @@ export class Hud {
     if (message === this.message) return;
     this.message = message;
     this.toast.hidden = message === null;
-    if (!message) return;
+    if (!message) return this.makeRoom();
     this.toast.dataset.kind = message.kind;
     this.toastText.textContent = message.text;
     this.toastSub.textContent = message.sub ?? '';
@@ -413,6 +417,19 @@ export class Hud {
     this.toast.classList.remove('toast-pop');
     void this.toast.offsetWidth;
     this.toast.classList.add('toast-pop');
+    this.makeRoom();
+  }
+
+  /** Sprechblase und Foto rutschen unter eine Meldung, die ihnen im Weg stünde. So liest man immer beides. */
+  private makeRoom(): void {
+    const { toast, root } = this;
+    const top = toast.hidden ? 0 : toast.offsetTop;
+    // Am Automaten steht die Meldung hochkant unten, da ist oben alles frei.
+    const isAbove = !toast.hidden && top < this.stage.clientHeight / 2;
+    const below = isAbove ? top + toast.offsetHeight : 0;
+    const photoLeft = this.stage.clientWidth - PHOTO_REACH;
+    root.style.setProperty('--told', `${below}px`);
+    root.style.setProperty('--told-wide', `${this.stage.clientWidth / 2 + toast.offsetWidth / 2 > photoLeft ? below : 0}px`);
   }
 
   /** Mit welchem Set gerade geworfen wird. Die Leiste zeigt genau diese Darts. */
@@ -529,54 +546,55 @@ export class Hud {
       else parts.push(el);
       return el;
     };
-    if (content.crest) {
-      content.crest.querySelector('h2')?.remove();
-      parts.push(content.crest);
+    const { crest, slip, table } = content;
+    if (crest) {
+      crest.querySelectorAll('h2, .score').forEach((el) => el.remove());
+      parts.push(crest);
     }
-    add('h2', content.title, content.crest).id = 'card-title';
-    const lines = content.lines ?? [];
-    // Nach dem ersten Match kommt viel auf einmal. Der Zettel soll trotzdem mit Ergebnis und Lohn anfangen.
-    const shown = content.slip && lines.length > LINES_OPEN + 1 ? LINES_OPEN : lines.length;
-    for (const line of lines.slice(0, shown)) add('p', line);
-    if (shown < lines.length) {
-      const rest = add('details');
-      add('summary', de.card.moreNews(lines.length - shown), rest);
-      for (const line of lines.slice(shown)) add('p', line, rest);
-    }
+    add('h2', content.title, crest).id = 'card-title';
+    const score = crest && table ? scoreLine(table) : null;
+    if (score) crest?.append(score);
+    for (const line of content.lines ?? []) add('p', line);
+    const news = newsList(content.news ?? []);
+    if (news) parts.push(news);
     if (content.picture) parts.push(content.picture);
-    if (content.table) {
-      const { head: names, rows } = content.table;
+    if (table) {
+      const { head: names, rows } = table;
       const list = (lines: string[][], hasHead: boolean, parent?: HTMLElement): void => {
-        const table = add('table', '', parent);
-        table.classList.toggle('wide', names.length > 2);
-        const head = add('tr', '', table);
+        const el = add('table', '', parent);
+        el.classList.toggle('wide', names.length > 2);
+        const head = add('tr', '', el);
         for (const cell of ['', ...names]) add('th', cell, head);
         // Aufgeklappt stehen die Namen schon darüber, vorgelesen werden sie trotzdem.
         if (!hasHead) head.className = 'sr-only';
         for (const [label, ...values] of lines) {
-          const row = add('tr', '', table);
+          const row = add('tr', '', el);
           add('th', label, row);
           for (const value of values) add('td', value, row);
         }
       };
-      const open = content.slip && rows.length > 2 ? 1 : rows.length;
-      list(rows.slice(0, open), true);
-      if (open < rows.length) {
-        const more = add('details');
+      // Zu dritt und zu viert steht die erste Zeile als kleine Tafel da, sonst ist sie schon oben auf der Bühne.
+      const open = crest && !score ? 1 : 0;
+      if (open) list(rows.slice(0, open), true);
+      if (slip) parts.push(slip);
+      const rest = rows.slice(score ? 1 : open);
+      if (rest.length > 0 || content.story) {
+        const more = add('details') as HTMLDetailsElement;
         add('summary', de.card.more, more);
         // Am Schreibtisch ist Platz für alles.
-        if (content.crest) (more as HTMLDetailsElement).open = matchMedia('(min-width: 1100px) and (min-height: 700px)').matches;
-        list(rows.slice(open), false, more);
-        // Nach den Zahlen kommt der Lohn, das Aufklappen gehört darunter.
-        if (content.slip) parts.splice(parts.indexOf(more), 0, content.slip);
-      } else if (content.slip) parts.push(content.slip);
+        more.open = matchMedia('(min-width: 700px) and (min-height: 700px)').matches;
+        if (rest.length > 0) list(rest, !open, more);
+        if (content.story) more.append(content.story);
+      }
     }
     const actions = add('div');
     actions.className = 'card__actions';
     if (content.crest) {
-      const side = Math.max(1, content.actions.filter(({ primary, look }) => !primary && look !== 'wide' && look !== 'news').length);
-      actions.dataset.side = String(side);
-      actions.style.setProperty('--side', String(side));
+      // Alles außer dem Hauptknopf teilt sich eine Zeile, ab fünf sind es zwei.
+      const side = Math.max(1, content.actions.filter(({ primary }) => !primary).length);
+      const across = side > 4 ? 3 : side;
+      actions.dataset.side = String(across);
+      actions.style.setProperty('--side', String(across));
     }
     for (const action of content.actions) {
       const button = document.createElement('button');
@@ -596,6 +614,8 @@ export class Hud {
     }
     this.card.replaceChildren(...parts);
     this.card.hidden = false;
+    const more = this.card.querySelector<HTMLDetailsElement>(':scope > details');
+    if (more?.open && this.card.scrollHeight > this.card.clientHeight + 1) more.open = false;
     this.focusTarget.focus({ preventScroll: true });
   }
 

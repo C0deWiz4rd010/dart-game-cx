@@ -218,7 +218,7 @@ export const de = {
     advice: {
       normal: 'Das läuft! Mit der Wurfhilfe „Normal“ zählt dein Timing mehr, und jeder Sieg bringt 15 % mehr Münzen.',
       easier: (name: string) => `Gerade läuft es nicht. Die Wurfhilfe „${name}“ verzeiht mehr, du kannst jederzeit zurück.`,
-      take: (name: string) => `Auf „${name}“ umstellen`,
+      take: (name: string) => `Mit „${name}“`,
       taken: (name: string) => `Wurfhilfe: ${name}`,
       names: { locker: 'Locker', normal: 'Normal', profi: 'Profi', ruhig: 'Ruhig' }
     },

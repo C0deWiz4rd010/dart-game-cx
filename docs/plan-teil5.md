@@ -42,7 +42,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 3. **„101 zum Sieg“** sitzt genau über der Scheibenmitte, der Auftragszettel weicht aus (`hud.css`, `.toast`, `.quests__tab`).
 4. Neue Tests: Anzeige mit jedem Modus samt leerem Zustand, dazu jede Seite und jeder Reiter ohne seitlichen Überstand bei 320, 360 und 390 Pixeln.
 
-## C. Siegerkarte und Meldungen (Punkte 4, 5)
+## C. ✅ Siegerkarte und Meldungen (Punkte 4, 5)
 
 1. **Siegerkarte ohne Scrollen** bei 390×844, höchstens ein kurzes Stück bei 320×568. Heute sind es 918 Pixel Inhalt in 648 Pixeln Höhe.
    - Porträt links, Titel und Ergebnis rechts, ein Satz statt mehrerer.
@@ -95,7 +95,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 
 1. Rund 40 Schilder in den Räumen bekommen eine englische Fassung. Geladen wird nur die passende, als kleines Zusatzbild statt eines zweiten Raums. Reine Bildzeichen bleiben neutral.
 2. Auch `index.html`, Manifest, Vorschaubilder und Zeitung.
-3. Prüfung in beiden Sprachen bei 390×844, 844×390, 320×568 und 1280×800, mit echten Zeigern: erster Start, Einführung, Match, Siegerkarte, Karriere, Geschichte, Laden, alle Räume.
+3. Prüfung in beiden Sprachen bei 390×844, 844×390, 320×568, 1280×800 und auf Tablets (768×1024, 1024×768, 800×1280), mit echten Zeigern: erster Start, Einführung, Match, Siegerkarte, Karriere, Geschichte, Laden, alle Räume.
 
 ---
 

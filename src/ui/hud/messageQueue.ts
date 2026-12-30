@@ -75,6 +75,8 @@ export class MessageQueue {
 
   push(message: Message, now: number): void {
     const { shown } = this;
+    // Hintergrundwissen drängt sich nicht dazwischen: Es kommt nur, wenn gerade nichts anderes zu lesen ist.
+    if (message.kind === 'strain' && (this.waiting.length > 0 || (shown && rule(shown.message).priority > RULES.visitTotal.priority))) return;
     if (shown && rule(message).priority <= rule(shown.message).priority && !this.replaceable(shown, now, rule(message).priority)) {
       this.enqueue({ message, since: now });
       return;

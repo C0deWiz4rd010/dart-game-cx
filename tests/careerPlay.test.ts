@@ -18,7 +18,7 @@ import { parseMatch } from '../src/game/save/matchSnapshot';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
 import { careerDe } from '../src/ui/texts/career.de';
-import { careerLines } from '../src/ui/hud/careerCard';
+import { careerNews, defeatLine } from '../src/ui/hud/careerCard';
 
 const DAY = '2026-12-24';
 const LENA = humanSeat('Lena', 'owner');
@@ -80,6 +80,8 @@ const play = (start: SaveV2, matchId: string, winner: 0 | 1, stopAfter = Infinit
   }
   return { save, saved: saved as MatchState | null, bookings, state: runner.state! };
 };
+
+const lines = (booking: Parameters<typeof careerNews>[0]): string[] => [...defeatLine(booking), ...careerNews(booking).map(({ text }) => text)];
 
 describe('Karriere-Match im Ablauf', () => {
   it('bucht Sieg und Niederlage genau einmal, nach den Zahlen des letzten Legs', () => {
@@ -156,16 +158,16 @@ describe('Karriere-Match im Ablauf', () => {
 describe('Ergebniskarte', () => {
   it('nennt Aufstieg, Sets und Pokal', () => {
     const save = beat(defaultSave(), 'heinz', 'mia');
-    expect(careerLines(book(save, id(save, 'kalle'), [1, 0]))).toEqual([
-      'Aufstieg: Verein', careerDe.tierHint.verein, 'Neues Dart-Set: Mitternacht'
+    expect(lines(book(save, id(save, 'kalle'), [1, 0]))).toEqual([
+      `Aufstieg: Verein. ${careerDe.tierHint.verein}`, 'Neues Dart-Set: Mitternacht'
     ]);
-    expect(careerLines(book(save, id(save, 'kalle'), [0, 1]))).toEqual(['Diesmal nicht. Du behältst alles, was du hast.']);
+    expect(lines(book(save, id(save, 'kalle'), [0, 1]))).toEqual(['Diesmal nicht. Du behältst alles, was du hast.']);
     let cup = city();
-    const lost = careerLines(book(cup, openMatches(cup.career)[0].id, [0, 2]));
+    const lost = lines(book(cup, openMatches(cup.career)[0].id, [0, 2]));
     expect(lost[0]).toMatch(/^Ausgeschieden\. Den Pokal holt (?!undefined)\S/);
     for (let i = 0; i < 2; i += 1) cup = book(cup, openMatches(cup.career)[0].id, [2, 0]).save;
-    expect(careerLines(book(cup, openMatches(cup.career)[0].id, [2, 0]))).toEqual(['Du bist Stadtmeister!', 'Neues Dart-Set: Thronfolger']);
-    expect(careerLines(null)).toEqual([]);
+    expect(lines(book(cup, openMatches(cup.career)[0].id, [2, 0]))).toEqual(['Du bist Stadtmeister!', 'Neues Dart-Set: Thronfolger']);
+    expect(lines(null)).toEqual([]);
   });
 });
 

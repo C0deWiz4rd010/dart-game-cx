@@ -4008,6 +4008,20 @@
   overflow: hidden;
 }
 
+.ceremony__crowd figure {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 6.4rem;
+  margin: 0;
+}
+
+.ceremony__crowd figcaption {
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
 .ceremony__crowd .medal {
   width: 47px;
   height: 60px;

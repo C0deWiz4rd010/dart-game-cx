@@ -47,6 +47,17 @@ describe('Meldungen', () => {
     expect(shown?.sub).toContain('2');
   });
 
+  it('Hintergrundwissen wartet nicht in der Schlange', () => {
+    const queue = new MessageQueue();
+    queue.push({ kind: 'feat', text: 'Orden: Volltreffer' }, 0);
+    queue.push({ kind: 'strain', text: 'Der Puls steigt' }, 100);
+    expect(queue.waitingCount).toBe(0);
+    expect(queue.current?.kind).toBe('feat');
+    queue.clear();
+    queue.push({ kind: 'strain', text: 'Der Puls steigt' }, 200);
+    expect(queue.current?.kind).toBe('strain');
+  });
+
   it('steht die Uhr, ändert sich nichts', () => {
     const queue = new MessageQueue();
     queue.push(message('legWin'), 0);

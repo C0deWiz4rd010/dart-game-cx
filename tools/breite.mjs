@@ -4,7 +4,7 @@ import { openBrowser, sleep } from './browser.mjs';
 
 const [port = '4184', lang = 'de'] = process.argv.slice(2);
 const SCREENS = ['home', 'opponents', 'modes', 'workshop', 'avatar', 'career', 'stats', 'settings', 'help', 'credits', 'league', 'profile', 'training', 'album', 'shop'];
-const SIZES = [[320, 568], [360, 740], [390, 844], [844, 390]];
+const SIZES = [[320, 568], [360, 740], [390, 844], [844, 390], [768, 1024], [1024, 768], [800, 1280]];
 
 /** Alles Sichtbare, das über die Seite ragt, ohne in einem rollbaren Streifen zu liegen. */
 const FIND = `(() => {

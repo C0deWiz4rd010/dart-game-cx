@@ -1049,11 +1049,6 @@
   white-space: normal;
 }
 
-.toast[data-kind='oneEighty'] ~ .bubble,
-.toast[data-kind='legWin'] ~ .bubble,
-.toast[data-kind='matchWin'] ~ .bubble {
-  margin-top: 0.8rem;
-}
 
 /* Punkte am Einschlag */
 .hit {
@@ -1150,7 +1145,8 @@
 /* Steht unter der Meldung, der Zipfel zeigt auf das Gesicht in der Leiste. */
 .bubble {
   position: absolute;
-  top: 4.6rem;
+  /* `--told` ist die Unterkante der Meldung, siehe Hud.makeRoom. */
+  top: max(4.6rem, var(--led-below, 0px) + 0.6rem, var(--told, 0px) + 0.9rem);
   right: 0.9rem;
   max-width: min(62%, 17rem);
   margin: 0;
@@ -1579,7 +1575,7 @@
 
   /* Das Gesicht steht hier links neben der Bühne. */
   .bubble {
-    top: 7.2rem;
+    top: max(7.2rem, var(--told, 0px) + 0.6rem);
     right: auto;
     left: 1rem;
     max-width: max(8rem, calc((100% - 100dvh + 9rem) / 2 - 1rem));
@@ -2338,6 +2334,19 @@
   }
 }
 
+/* Auf ganz kleinen Bildschirmen wäre für beides kein Platz. Die Sprechblase wartet, bis die Meldung weg ist. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .toast {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+
+  .hud:not(.hud--edart) .toast:not([hidden]) ~ .bubble {
+    visibility: hidden;
+  }
+}
+
 /* Quer steht beides links neben der Scheibe, die Meldung unter dem Zettel. */
 @media (orientation: landscape) and (max-width: 1099px) {
   .hud--quests .toast {
@@ -2683,7 +2692,7 @@
 /* Foto des Zuschauers bei großen Momenten. Es steht in der freien Ecke über der Scheibe, quer am Handy in der Spalte links. */
 .photo {
   position: absolute;
-  top: calc(0.5rem + var(--led-below, 0px));
+  top: max(0.5rem + var(--led-below, 0px), var(--told-wide, 0px) + 0.4rem);
   right: 0.6rem;
   z-index: 1;
   box-sizing: border-box;
@@ -2730,7 +2739,7 @@
 
 /* Die Sprechblase kommt dann aus dem Foto. */
 @media (orientation: portrait) and (min-width: 360px), (orientation: landscape) and (min-height: 561px) {
-  .photo--on ~ .bubble { top: 5.4rem; right: 8.4rem; max-width: calc(100% - 9.4rem); }
+  .photo--on ~ .bubble { top: max(5.4rem, var(--led-below, 0px) + 0.8rem, var(--told, 0px) + 1.1rem); right: 8.4rem; max-width: calc(100% - 9.4rem - min(3.6rem, var(--led-below, 0px))); }
 }
 
 /* Hier reichen die Zahlen bis fast an den Rand. Frei ist nur das Ende der Wurfleiste darüber. */

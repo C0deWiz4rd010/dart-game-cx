@@ -21,8 +21,10 @@ import { feudDe } from './texts/feud.de';
 import { face } from './screens/face';
 import { riseBody } from './screens/road';
 
-/** Ab so vielen Orden auf einmal kommt eine gemeinsame Seite, etwa bei einem Stand von früher. */
-const CROWD = 4;
+/** Ab so vielen Orden und Bierdeckeln auf einmal kommt eine gemeinsame Seite, sonst klickt man sich nach einem Match durch Fenster. */
+const CROWD = 2;
+/** Bis hierher passen die Namen unter die Bilder. */
+const NAMED = 6;
 
 interface Page {
   kicker: string;
@@ -45,17 +47,20 @@ const levelPage = ({ rise, spec }: LevelUp): Page => ({ kicker: roadDe.up.kicker
 
 const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
   const medals = items.flatMap((item) => (item.kind === 'medal' ? [item.id] : []));
-  const crowd = medals.length >= CROWD;
+  const coasters = items.flatMap((item) => (item.kind === 'coaster' ? [item.id] : []));
+  const small = medals.length + coasters.length;
+  const crowd = small >= CROWD;
+  const withName = (image: HTMLElement, name: string): HTMLElement => (small > NAMED ? image : h('figure', {}, image, h('figcaption', {}, name)));
   const t = medalDe.award;
   return [
-    ...(crowd ? [{ kicker: medalDe.title, title: t.many(medals.length), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map(medalPicture)), medal: null }] : []),
+    ...(crowd ? [{ kicker: medalDe.title, title: coasters.length > 0 ? t.mixed(small) : t.many(small), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map((id) => withName(medalPicture(id), medalDe.list[id][0])), ...coasters.map((id) => withName(coasterPicture(id), coasterDe.nameOf(id)))), medal: null }] : []),
     ...items.flatMap((item): Page[] => {
       if (item.kind === 'medal') {
         const [name, text, title] = medalDe.list[item.id];
         const { metal } = medalById(item.id) ?? { metal: 'bronze' as const };
         return crowd ? [] : [{ kicker: `${t.medal} · ${medalDe.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
       }
-      if (item.kind === 'coaster') return [{ kicker: coasterDe.found, title: coasterDe.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
+      if (item.kind === 'coaster') return crowd ? [] : [{ kicker: coasterDe.found, title: coasterDe.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
       if (item.kind === 'season') {
         const { division, place, up, coins, fame } = item.end;
         const e = seasonDe.end;

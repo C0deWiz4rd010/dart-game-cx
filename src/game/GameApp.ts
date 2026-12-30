@@ -7,7 +7,8 @@ import type { MeasurePort } from '../ui/debug/measure';
 import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
 import { albumDe } from '../ui/texts/album.de';
-import { albumLines, careerLines } from '../ui/hud/careerCard';
+import { albumLines, careerNews, defeatLine } from '../ui/hud/careerCard';
+import { newsOf, type News } from '../ui/hud/resultCard';
 import { TraitWatch } from './rpg/traitWatch';
 import { NO_TWEAK, dressedSet, freePolish, gearFor, gearWith, ownGear, plainGear, tweakOf, type DressedSet, type Moment, type Tweak } from './rpg/gear';
 import { liftOf, shirtStars, type Lift } from './rpg/lift';
@@ -341,7 +342,9 @@ export class GameApp {
   /** Verlauf der Reste für den Zettel, `null` ohne X01 oder nach dem Weiterspielen. */
   private story: MatchStory | null = null;
   /** Erfolge und Tagesziel dieses Matches, für die Ergebniskarte. */
-  private news: string[] = [];
+  /** Ein Satz, der gleich unter dem Ergebnis steht. */
+  private lead: string | null = null;
+  private news: News[] = [];
   /** Die Fertigkeit, die in dieser Übung gestiegen ist. */
   private lift: Lift | null = null;
   private feats: string[] = [];
@@ -1655,6 +1658,7 @@ export class GameApp {
     this.featCoins = 0;
     this.bigVisit = 0;
     this.news = [];
+    this.lead = null;
     this.lift = null;
     this.freshIssue = null;
     this.feats = [];
@@ -1838,10 +1842,10 @@ export class GameApp {
       const daily = booking.dailyDone ? dailyCoins(rpgOf(save)) : 0;
       this.featCoins += booking.coins - daily;
       this.announce(booking.achievements, daily, [
-        ...(booking.ranks.length > 0 ? [fieldsDe.up(booking.ranks)] : []),
-        ...(booking.levelUp ? [booking.levelUp === STYLE_LEVEL ? styleDe.open(booking.levelUp) : rpgDe.levelUp(booking.levelUp)] : []),
-        ...(booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : [])
-      ]);
+        ...newsOf('podest', booking.levelUp ? [booking.levelUp === STYLE_LEVEL ? styleDe.open(booking.levelUp) : rpgDe.levelUp(booking.levelUp)] : []),
+        ...newsOf('pfeile', booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : []),
+        ...newsOf('scheibe', booking.ranks.length > 0 ? [fieldsDe.up(booking.ranks)] : [])
+      ], booking.levelUp ? 1 : 0);
       Object.assign(save, booking.save);
       if (booking.levelUp) this.audio.prepareFeast();
     });
@@ -1880,7 +1884,7 @@ export class GameApp {
   private honourAward(award: Award): void {
     const rows: Honoured[] = [...award.rows.map((row) => ({ kind: 'row' as const, row })), ...(award.fame === null ? [] : [{ kind: 'fame' as const, rank: award.fame }])];
     if (this.runner) {
-      this.announce(award.medals, 0, award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []);
+      this.announce(award.medals, 0, newsOf('deckel', award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []));
       this.honours.push(...rows);
       this.keepHonours();
       return;
@@ -1926,14 +1930,15 @@ export class GameApp {
     });
   }
 
-  private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly string[] = []): void {
-    const lines = [...achievements.map(medalDe.unlocked), ...ups];
+  /** Mitten im Match melden sich nur Orden und die ersten `loud` Neuigkeiten. Alles steht nachher auf der Ergebniskarte. */
+  private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly News[] = [], loud = 0): void {
+    const lines = [...achievements.map(medalDe.unlocked), ...ups.slice(0, loud).map(({ text }) => text)];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
     // Auf der Ergebniskarte stehen alle Orden in einer Zeile. Verliehen werden sie danach.
     this.feats.push(...achievements);
     this.honours.push(...achievements.map((id) => ({ kind: 'medal' as const, id })));
-    this.news.push(...(dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups);
+    this.news.push(...newsOf('stempel', dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups);
     // Das Tagesziel bekommt seinen eigenen Zettel.
     if (dailyCoins > 0 && this.save.daily) this.ui.hud.showDeed(dailyDeed(this.save.daily.goalId, dailyCoins));
   }
@@ -1944,7 +1949,7 @@ export class GameApp {
     this.store.update((save) => {
       this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay(), format.house?.rules);
       if (!this.booking) return;
-      if (this.booking.house) this.news.push(houseDe.paid(this.booking.house));
+      if (this.booking.house) this.news.push(...newsOf('muenze', [houseDe.paid(this.booking.house)]));
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
       if (this.booking.cupWon) this.rockets = 2;
@@ -2044,9 +2049,9 @@ export class GameApp {
       if (raised !== null) this.lift = liftOf(save, drill, was);
       const { level } = playerLevel(rpg);
       const [name] = rpgDe.skills[drill];
-      this.announce([], 0, [...(raised !== null ? [trainingDe.raised(name, raised)] : []), ...(level > before ? [rpgDe.levelUp(level)] : [])]);
+      this.announce([], 0, [...newsOf('ziel', raised !== null ? [trainingDe.raised(name, raised)] : []), ...newsOf('podest', level > before ? [rpgDe.levelUp(level)] : [])], 2);
       const { xp, to, level: skill } = skillProgress(rpg, drill);
-      this.news.unshift(points === 0 ? trainingDe.none : raised === null && to !== null ? trainingDe.onward(name, points, to - xp, skill + 1) : trainingDe.points(name, points));
+      this.lead = points === 0 ? trainingDe.none : raised === null && to !== null ? trainingDe.onward(name, points, to - xp, skill + 1) : trainingDe.points(name, points);
     });
   }
 
@@ -2145,11 +2150,11 @@ export class GameApp {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
       safely(() => this.extras.follow(effect, state).forEach((news) => {
         if (news.t === 'goal') {
-          this.news.push(...extrasDe.news(news));
+          this.news.push(...newsOf('stempel', extrasDe.news(news)));
           return this.ui.hud.showDeed(goalDeed(this.save, news.news));
         }
-        if (news.t !== 'errand') return this.announce([], 0, extrasDe.news(news));
-        this.news.push(...extrasDe.news(news));
+        if (news.t !== 'errand') return this.announce([], 0, newsOf('strikeomat', extrasDe.news(news)), 1);
+        this.news.push(...newsOf('zettel', extrasDe.news(news)));
         this.ui.hud.showDeed(deedOf(news.done));
       }));
       safely(() => this.followBet(effect, state));
@@ -2618,15 +2623,20 @@ export class GameApp {
             : soloWin(state),
       lines: [
         ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
-        ...(best ? [de.card.best] : []),
-        ...careerLines(this.booking),
-        ...(this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
+        ...(this.lead ? [this.lead] : []),
+        ...defeatLine(this.booking)
+      ],
+      news: [
+        ...newsOf('krone', best ? [de.card.best] : []),
+        ...careerNews(this.booking),
+        ...newsOf('orden', this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
         ...this.news,
-        ...(hint ? [hint] : [])
+        ...newsOf('frage', hint ? [hint] : [])
       ],
       ...(tried && { picture: hitPicture(this.ownHits ?? tried.hits, format.board) }),
       ...(drill && { picture: this.lift ? h('div', { class: 'lifted' }, starRow(stars), skillLift(this.lift, this.save.owner.assist, this.save.settings.reducedMotion)) : starRow(stars) }),
       ...(!tried && { slip: this.slip(state) }),
+      story: (this.story && storyCard(this.story, seats.map(({ name }) => name))) ?? undefined,
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
@@ -2665,7 +2675,7 @@ export class GameApp {
           // Die Karte bleibt, nur das Angebot ist erledigt.
           this.ui.hud.hideCard();
           card.actions = card.actions.filter((action) => action !== take);
-          card.lines = card.lines?.filter((line) => line !== hint);
+          card.news = card.news?.filter(({ text }) => text !== hint);
           this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);
         }
       };
@@ -2706,7 +2716,7 @@ export class GameApp {
     if (coins === 0 && grown === 0 && !hits) return undefined;
     const { match, feats, other } = de.card.sources;
     const won = booking?.coins ?? 0;
-    const slip = createSlip({
+    return createSlip({
       coins,
       sources: [[match, won], [feats, featCoins], [other, coins - won - featCoins]],
       xp: { from: Math.max(0, xp - grown), to: xp },
@@ -2718,9 +2728,6 @@ export class GameApp {
         ...(polish > 0 ? [{ label: rpgDe.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
       ]
     }, prefersReducedMotion(save.settings.reducedMotion));
-    const story = this.story && storyCard(this.story, seats.map(({ name }) => name));
-    if (story) slip.append(story);
-    return slip;
   }
 
   /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */
