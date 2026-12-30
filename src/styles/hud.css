@@ -958,7 +958,7 @@
   padding: 0.4rem 0.3rem calc(1.3rem - 4px);
 }
 
-.card--long .card__actions {
+.card--long:not(.card--slip) .card__actions {
   background: #11301f;
 }
 

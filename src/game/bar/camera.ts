@@ -219,6 +219,11 @@ export class FollowCamera {
     this.rest = { yaw: angleTo(this.yaw, heading + this.aside), pitch: PITCH.start - this.pitch, ease: EASE_CENTER };
   }
 
+  /** Schwenkt weich zu dem, worum es gerade geht. Der gewählte Abstand bleibt. */
+  aim(heading: number): void {
+    this.rest = { yaw: angleTo(this.yaw, heading + this.aside), pitch: PITCH.start - this.pitch, ease: EASE_CENTER };
+  }
+
   /** Ein Bild weiter mit dem, was von `drag` und `center` noch aussteht. */
   glide(dtMs: number, calm: boolean): void {
     const { yaw, pitch, ease } = this.rest;
@@ -236,7 +241,7 @@ export class FollowCamera {
     if (on) this.before = this.wish;
     this.wish = on ? ZOOM.min : this.before ?? DISTANCE;
     if (!on) this.before = null;
-    if (on) this.rest = { yaw: this.rest.yaw, pitch: pitch - this.pitch, ease: EASE_CENTER };
+    this.rest = { yaw: this.rest.yaw, pitch: (on ? pitch : PITCH.start) - this.pitch, ease: EASE_CENTER };
   }
 
   /** Kamera heran oder weg, `by` ist der Faktor. */

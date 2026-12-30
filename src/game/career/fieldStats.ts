@@ -139,6 +139,9 @@ export const rankUps = (before: FieldStats, after: FieldStats): RankUp[] => {
   return NUMBERS.flatMap((number, i) => RANKS.slice(old[i], Math.max(now[i], old[i])).map((rank) => ({ number, rank })));
 };
 
+/** Von jeder Zahl nur die höchste neue Stufe. */
+export const topRanks = (ups: readonly RankUp[]): RankUp[] => ups.filter(({ number }, i) => !ups.slice(i + 1).some((later) => later.number === number));
+
 const sumRanks = (ups: readonly RankUp[], pay: readonly number[]): number => ups.reduce((sum, { rank }) => sum + pay[RANKS.indexOf(rank)], 0);
 export const rankCoins = (ups: readonly RankUp[]): number => sumRanks(ups, RANK_COINS);
 export const rankXp = (ups: readonly RankUp[]): number => sumRanks(ups, RANK_XP);

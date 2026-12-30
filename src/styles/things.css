@@ -19,7 +19,9 @@
 .coins__fly {
   position: absolute;
   left: 0.3rem;
-  animation: coin-in 200ms ease-in both;
+  /* Danach sind sie weg, sonst lägen sie auf dem Bild im Schild. */
+  opacity: 0;
+  animation: coin-in 200ms ease-in;
 }
 
 .coins__fly:nth-child(2) {
@@ -38,7 +40,7 @@
     opacity: 0;
   }
 
-  40% {
+  40%, 90% {
     opacity: 1;
   }
 }

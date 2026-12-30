@@ -1,6 +1,6 @@
 import type { Text } from '../../i18n/lang';
 import type { fieldsDe } from './fields.de';
-import type { Mastery, Quote, RankId, RankUp } from '../../game/career/fieldStats';
+import { topRanks, type Mastery, type Quote, type RankId, type RankUp } from '../../game/career/fieldStats';
 import { en } from '../strings.en';
 
 const numberName = (n: number): string => (n === 25 ? 'The bull' : `The ${n}`);
@@ -43,7 +43,12 @@ export const fieldsEn: Text<typeof fieldsDe> = {
   },
   /** Meldung nach einer Aufnahme. Mehrere auf einmal werden zusammengefasst. */
   up: (ups: readonly RankUp[]): string => {
-    const [{ number, rank }] = ups;
-    return ups.length === 1 ? `${numberName(number)} is now ${metals[rank]}, you hit it that often!` : `${ups.length} new master stars on your board`;
+    const top = topRanks(ups);
+    const [{ number, rank }] = top;
+    if (top.length > 1) return `New stars on your board: ${top.map((up) => `${up.number === 25 ? 'bull' : up.number} ${metals[up.rank].toLowerCase()}`).join(', ')}`;
+    const why = number === 25
+      ? { bronze: '10 hits so far', silber: '5 dead centre', gold: '15 dead centre' }
+      : { bronze: '10 hits so far', silber: `5 in treble ${number}`, gold: `3 in double ${number}, all aimed` };
+    return `${metals[rank]} star for ${number === 25 ? 'the bull' : `the ${number}`}: ${why[rank]}`;
   }
 };

@@ -748,13 +748,22 @@ def frage():
     a = [math.radians(d) for d in range(172, -61, -8)]
     hook = [(0.42 * math.cos(t), 0.42 + 0.42 * math.sin(t)) for t in a] + [(0.03, -0.14), (0.0, -0.32)]
     for grow, depth, paint, y in ((0.27, 0.12, "cream", 0.1), (0.18, 0.2, "red", 0.0)):
-        for i, (x, z) in enumerate(hook):
-            lathe([(0, -depth), (grow, -depth), (grow, depth), (0, depth)], paint, 32, at=(x, y, z), turn=(90, 0, 0))
-            if i:
-                px, pz = hook[i - 1]
-                long = math.hypot(x - px, z - pz)
-                box((long, depth * 2, grow * 2), paint, 0, at=((x + px) / 2, y, (z + pz) / 2), turn=(0, -math.degrees(math.atan2(z - pz, x - px)), 0))
-        lathe([(0, -depth), (grow + 0.03, -depth), (grow + 0.03, depth), (0, depth)], paint, 48, at=(0, y, -0.78), turn=(90, 0, 0))
+        # Ein einziger Umriss mit runden Enden. Übereinanderliegende Teile gäben schwarze Flecken.
+        way = [Vector((x, z)) for x, z in hook]
+        turns = [(way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]).normalized() for i in range(len(way))]
+        left = [p + Vector((-t.y, t.x)) * grow for p, t in zip(way, turns)]
+        right = [p - Vector((-t.y, t.x)) * grow for p, t in zip(way, turns)]
+
+        def cap(p, start):
+            return [p + Vector((math.cos(start - math.pi * k / 12), math.sin(start - math.pi * k / 12))) * grow for k in range(1, 12)]
+
+        def angle(v):
+            return math.atan2(v.y, v.x)
+
+        outline = left + cap(way[-1], angle(left[-1] - way[-1])) + right[::-1] + cap(way[0], angle(right[0] - way[0]))
+        slab([(p.x, p.y) for p in outline], depth * 2, paint, 0.03, at=(0, y, 0))
+        r = grow + 0.03
+        lathe([(0, -depth), (r - 0.03, -depth), (r, -depth + 0.03), (r, depth - 0.03), (r - 0.03, depth), (0, depth)], paint, 48, at=(0, y, -0.78), turn=(90, 0, 0))
     return (0, 0, 0), 2.3
 
 
