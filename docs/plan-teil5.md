@@ -99,7 +99,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 2. Sechs Subagenten (Sonnet 5.6, medium), jeder mit eigenen Dateien: Menüs und Hilfe, Match, Karriere, Personen, Geschichte, Automaten. Kein Wort-für-Wort, sondern britischer Pub-Ton.
 3. Ich prüfe jede Datei: Sinn, Witz, Namen, Längen. Tests suchen deutsche Reste, fehlende Platzhalter und zu lange Knöpfe.
 
-## H. Schilder und Gesamtprüfung in beiden Sprachen
+## H. Schilder und Gesamtprüfung in beiden Sprachen ✅
 
 1. Rund 40 Schilder in den Räumen bekommen eine englische Fassung. Geladen wird nur die passende, als kleines Zusatzbild statt eines zweiten Raums. Reine Bildzeichen bleiben neutral.
 2. Auch `index.html`, Manifest, Vorschaubilder und Zeitung.

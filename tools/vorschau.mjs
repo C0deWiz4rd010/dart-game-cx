@@ -65,7 +65,7 @@ try {
   await shoot('start', phone, known);
   await shoot('karriere', phone, go('career'));
   await shoot('match', phone, async (page) => {
-    await page.eval(`dartStrike.play({ format: { mode: 'x01', start: 301, out: 'single', legsToWin: 1 }, seats: [{ kind: 'human', name: 'Du', profile: 'owner', rivalId: null, strengthOffset: 0 }, { kind: 'bot', name: 'Kalle', profile: null, rivalId: 'kalle', strengthOffset: 0 }] })`);
+    await page.eval(`dartStrike.play({ format: { mode: 'x01', start: 301, out: 'single', legsToWin: 1 }, seats: [{ kind: 'human', name: '${lang === 'en' ? 'You' : 'Du'}', profile: 'owner', rivalId: null, strengthOffset: 0 }, { kind: 'bot', name: '${lang === 'en' ? 'Charlie' : 'Kalle'}', profile: null, rivalId: 'kalle', strengthOffset: 0 }] })`);
     await sleep(1200);
     await page.eval('dartStrike.skip()');
   });

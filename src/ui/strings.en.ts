@@ -67,7 +67,7 @@ export const en: Text<typeof de> = {
     level: (points: number) => `Average ${points}`,
     quickText: (start: number, out: string, legs: number) => `${start} · ${out}${legs > 1 ? ` · first to ${legs} legs` : ''}`,
     change: 'Change rules',
-    modes: 'Game modes',
+    modes: 'Modes',
     duo: 'Two players',
     duoText: 'One device',
     workshop: 'Darts',

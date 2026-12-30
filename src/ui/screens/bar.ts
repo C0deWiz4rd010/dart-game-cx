@@ -67,6 +67,17 @@ const actionButton = ({ label, text, kind, picture: image, gain, price, run }: B
       text !== undefined && h('span', { class: 'offer__text' }, text))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
+const MOST_LINES = 3;
+/** Ein Spruch braucht höchstens drei Zeilen. Lange bekommen erst kleinere Schrift, dann die ganze Breite, und der Stand rückt darunter. */
+export const fitTalk = (card: HTMLElement): void => {
+  const row = card.querySelector<HTMLElement>('.meet__talk');
+  const words = row?.querySelector<HTMLElement>('.meet__says > span');
+  if (!row || !words) return;
+  const isLong = (): boolean => words.offsetHeight > parseFloat(getComputedStyle(words).lineHeight) * (MOST_LINES + 0.5);
+  row.classList.remove('meet__talk--small', 'meet__talk--wide');
+  for (const step of ['meet__talk--small', 'meet__talk--wide']) if (isLong()) row.classList.add(step);
+};
+
 /** Was jemand sagt, daneben auf Schiefer, wie es zwischen euch steht, darunter, wie er spielt. */
 const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text = '', isTask = false): (HTMLElement | null)[] => {
   const score = won + lost > 0 && h('p', { class: 'meet__slate meet__score' },
@@ -212,6 +223,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     );
     panel.hidden = false;
     panel.scrollTop = 0;
+    fitTalk(panel);
     measure();
     router.cover(hide);
     (panel.querySelector<HTMLElement>('.primary, .plan__pin, .bar__shop button') ?? panel).focus({ preventScroll: true });

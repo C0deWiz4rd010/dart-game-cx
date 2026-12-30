@@ -154,6 +154,27 @@ input[type='checkbox']:focus-visible {
   line-height: 1.28;
 }
 
+.bar__card .meet__talk--small .meet__says {
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+}
+
+.meet__talk--wide {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.meet__talk--wide .meet__says {
+  flex-basis: 100%;
+}
+
+.bar__card .meet__talk--wide .meet__score {
+  flex-direction: row;
+  align-items: baseline;
+  max-width: none;
+  padding-block: 0.35rem;
+}
+
 /* Der Zipfel zeigt nach oben, dort steht, wer spricht. */
 .meet__says::before {
   content: '';
