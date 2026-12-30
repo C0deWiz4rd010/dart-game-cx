@@ -48,6 +48,7 @@ export const ENGLISH_ASSETS: ReadonlySet<string> = new Set([
   'room/spielhalle-bar-vorn.webp',
   'room/spielhalle-bar.glb',
   'room/spielhalle-raum.webp',
+  'room/spielhalle-schirme.png',
   'room/spielhalle.glb',
   'room/strasse-licht.webp',
   'room/strasse-schnee.webp',
