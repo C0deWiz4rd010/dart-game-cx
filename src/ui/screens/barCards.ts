@@ -36,7 +36,8 @@ import type { PlanContext } from './planCard';
 import { careerText } from '../texts/career';
 import { extrasText } from '../texts/extras';
 import { medalText } from '../texts/medals';
-import { news, tally } from '../texts/memory';
+import { recordOf } from '../../game/album/rivals';
+import { news } from '../texts/memory';
 import { rpgText } from '../texts/rpg';
 import { quips } from '../texts/quips';
 import { albumStart } from './album';
@@ -59,7 +60,7 @@ import { namesOf, requestOf, type SetupChoice } from './setup';
 import { bestLeg } from './statsView';
 
 /** Es zählt für Karriere oder Liga, ist nur zum Spaß, oder jemand bittet um etwas. Jede Art hat ihre eigene Farbe. */
-export type ActionKind = 'match' | 'friendly' | 'errand';
+export type ActionKind = 'match' | 'friendly' | 'errand' | 'tale';
 export interface BarAction {
   label: string;
   text?: string;
@@ -67,6 +68,8 @@ export interface BarAction {
   picture?: PictureId;
   /** Lohn in Münzen, steht rechts. */
   gain?: number;
+  /** Kostet so viele Münzen, steht als Schildchen am Bild. */
+  price?: number;
   run: () => void;
 }
 
@@ -74,8 +77,12 @@ export interface BarCard {
   title: string;
   /** Klein hinter dem Titel. */
   note?: string;
+  /** Jemand, mit dem man spricht. Sein Name steht auf Messing, die Bilanz auf der Tafel. */
+  person?: { role: string; won: number; lost: number };
   /** Was die Person sagt. */
   says?: string;
+  /** In Spruch und Text steckt ein Auftrag: Zahl und Tätigkeit werden fett. */
+  isTask?: boolean;
   text?: string;
   extra?: (Node | null)[];
   /** Statt der Karte geht dieser Automat auf. */
@@ -120,8 +127,11 @@ export const titleOf = (app: AppPort, id: FigureId): string => strings.rivals[ha
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
-/** Beiname und Bilanz unter dem Namen. */
-export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
+/** Beiname und Bilanz für die Karte. */
+export const personOf = (app: AppPort, id: string, role = ''): NonNullable<BarCard['person']> => {
+  const { won, lost } = recordOf(app.save, id);
+  return { role, won, lost };
+};
 
 /** Steht dabei, wenn der Spieltag woanders stattfindet als hier. */
 const awayText = (app: AppPort, away: Away | null): string | false => (away === 'zelt' ? tentText.away : away !== null && app.bar.site !== away && harbourText.away);
@@ -169,10 +179,11 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
   const story = callAt(app, id)?.tale;
   fights.unshift(...sideAction(app, router, id));
   // Die Geschichte steht immer zuoberst.
-  if (story) fights.unshift({ label: taleText.goals[story] ?? taleText.title, text: taleText.kind, kind: 'match', picture: 'buch', run: () => void goTale(app, router) });
+  if (story) fights.unshift({ label: taleText.goals[story] ?? taleText.title, text: taleText.kind, kind: 'tale', picture: 'buch', run: () => void goTale(app, router) });
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
-  const card = { title: name, note: noteOf(app, id, strings.rivals[id as keyof typeof strings.rivals].title), says: (ask === id ? feudText.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
+  const other = (ask === id ? feudText.challenge[id] : null) ?? news(app.save, id);
+  const card = { title: name, isTask: errand.text !== undefined || (!other && errand.says !== undefined), person: personOf(app, id, strings.rivals[id as keyof typeof strings.rivals].title), says: other ?? errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle' && app.bar.site === 'kneipe') {
     const { save } = app;
     const fresh = isNewcomer(save);
@@ -181,14 +192,13 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
       ...card,
       says: fresh ? barText.host.fresh : card.says,
       text: errand.text,
-      extra: [coinChip(save.wallet.coins)],
       after: goalStrip(app, goals),
       actions: [
         ...(fresh ? [{ label: barText.host.learn, run: () => app.learn() }] : []),
         ...fights,
         ...(fresh ? [] : errands),
-        { label: barText.host.shop, text: barText.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop },
-        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barText.host.round, text: barText.host.roundText(careerText.coins(pub.price), pub.xp, pub.drills), run: () => {
+        { label: barText.host.shop, text: barText.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), picture: 'sessel', run: shop },
+        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barText.host.round, text: barText.host.roundText(pub.xp, pub.drills), picture: 'runde' as const, price: pub.price, run: () => {
           app.change((next) => void Object.assign(next, payRound(next, localDay())));
           wave();
         } }] : []),
@@ -208,7 +218,7 @@ const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard
   const next = cupMatch(app);
   return {
     title: guest.name,
-    note: noteOf(app, guest.id, guest.id === id ? strings.rivals[id as keyof typeof strings.rivals].title : undefined),
+    person: personOf(app, guest.id, guest.id === id ? strings.rivals[id as keyof typeof strings.rivals].title : undefined),
     says: news(app.save, guest.id) ?? oneOf(quips[guest.id].greet),
     text: careerText.opponents[guest.id],
     actions: next?.opponent.id === guest.id ? [{ label: careerText.cups[cupAt(app.bar.site)].rounds[app.save.career.cup?.round ?? 0], text: barText.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
@@ -404,7 +414,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
-  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, noteOf(context.app, id, strings.rivals[id].title), news(context.app.save, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, personOf(context.app, id, strings.rivals[id].title), news(context.app.save, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

@@ -1,9 +1,10 @@
+import { assetUrl } from '../../i18n/assetUrl';
 import type { Sheet } from '../flow/dotScreen';
 
 /** Lädt einen Bilderbogen als rohe Farbwerte, `null` wenn er fehlt. */
 export const sheetOf = async (path: string): Promise<Sheet | null> => {
   const image = new Image();
-  image.src = `${import.meta.env.BASE_URL}assets/${path}`;
+  image.src = assetUrl(path);
   try {
     await image.decode();
   } catch {

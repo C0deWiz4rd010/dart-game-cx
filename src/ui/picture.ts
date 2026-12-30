@@ -1,9 +1,10 @@
+import { assetUrl } from '../i18n/assetUrl';
 import { h } from './dom';
 import { careerText } from './texts/career';
 
 /** Gerenderte Stillleben für Menüs, gebaut von tools/blender/icons.py. */
 export type PictureId =
-  | 'pokal' | 'krone' | 'duell' | 'scheibe' | 'pfeile' | 'tafel' | 'muenze' | 'uhr' | 'kreide' | 'ziel' | 'blitz'
+  | 'pokal' | 'krone' | 'duell' | 'runde' | 'sessel' | 'scheibe' | 'pfeile' | 'tafel' | 'muenze' | 'uhr' | 'kreide' | 'ziel' | 'blitz'
   | 'gabel' | 'laterne' | 'halbe' | 'herz' | 'podest' | 'lauflicht' | 'farben' | 'turm' | 'dreier' | 'bombe' | 'schatz' | 'klee' | 'leiter'
   | 'dose' | 'wasserglas' | 'ballon' | 'metronom' | 'letzter' | 'marathon' | 'album' | 'orden' | 'deckel' | 'laden'
   | 'stempel' | 'geschenk' | 'zahnrad' | 'frage' | 'spiegel' | 'musikbox' | 'tuer' | 'strikeomat' | 'publikum'
@@ -13,7 +14,7 @@ export type PictureId =
   | 'werbepost' | 'werbepudding' | 'werbebett' | 'werbechips' | 'werbeschirm'
   | 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke';
 
-export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
+export const pictureUrl = (name: string): string => assetUrl(`ui/${name}.webp`);
 
 /** Für CSS-Variablen. Dort gälte ein relativer Pfad ab der CSS-Datei, im fertigen Spiel also ab dem falschen Ordner. */
 export const cssUrl = (address: string, page = document.baseURI): string => `url("${new URL(address, page).href}")`;

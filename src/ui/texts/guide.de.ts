@@ -261,6 +261,7 @@ const [hits, triples, doubles] = STAR_STEPS.map(({ goal }) => goal);
 /** Regeln zum Nachlesen, für jedes Spiel nach demselben Muster. */
 export const guideDe = {
   now: 'Dein Spiel gerade',
+  x01: '301, 501 und 701',
   all: 'Alle Spiele nachschlagen',
   rules: (name: string) => `Regeln: ${name}`,
   parts: { goal: 'Ziel', how: 'So wird gezählt', end: 'Schluss', lights: 'Das leuchtet', tips: 'Tipps' },

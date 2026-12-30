@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookRecord } from '../src/game/career/career';
-import { NUMBERS, RANK_COINS, addFieldDart, allFields, doubleAdvice, emptyFields, masteryOf, mergeFields, parseFieldBook, quoteOf, rankCoins, rankUps, ranksOf, type FieldStats } from '../src/game/career/fieldStats';
+import { NUMBERS, RANK_COINS, addFieldDart, allFields, doubleAdvice, emptyFields, masteryOf, mergeFields, parseFieldBook, quoteOf, rankCoins, rankUps, ranksOf, topRanks, type FieldStats } from '../src/game/career/fieldStats';
 import { startRecorder } from '../src/game/career/stats';
 import { STEEL, fieldById } from '../src/game/rules/board';
 import { defaultSave, parseSave } from '../src/game/save/schema';
@@ -111,4 +111,9 @@ describe('Scheibenmeister', () => {
     const again = bookRecord(booked.save, { ...rec, tally: { ...rec.tally, fields: after(dart('S7', 'S7')) } });
     expect([again.ranks, again.coins]).toEqual([[], 0]);
   });
+});
+
+it('nennt von jeder Zahl nur den höchsten neuen Stern', () => {
+  expect(topRanks([{ number: 20, rank: 'bronze' }, { number: 20, rank: 'silber' }, { number: 5, rank: 'bronze' }])).toEqual([{ number: 20, rank: 'silber' }, { number: 5, rank: 'bronze' }]);
+  expect(topRanks([])).toEqual([]);
 });

@@ -10,8 +10,10 @@ import { buzz, canVibrate } from '../../game/systems/haptics';
 import { callerPart } from './callerPart';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
+import { openPrivacy } from './privacy';
 import { transferPart } from './transfer';
-import { IS_READY, LANG, switchLang, type Lang } from '../../i18n/lang';
+import { privacyText } from '../texts/privacy';
+import { LANG, switchLang, type Lang } from '../../i18n/lang';
 
 /** Jede Sprache heißt so, wie sie sich selbst nennt. */
 const LANGUAGES: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
@@ -48,7 +50,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
       h(
         'div',
         { class: 'stack' },
-        IS_READY && selectField(t.language, LANGUAGES, LANG, (value) => switchLang(value as Lang)),
+        selectField(t.language, LANGUAGES, LANG, (value) => switchLang(value as Lang)),
         h('h2', {}, t.throwing(player.name)),
         selectField(t.assist, Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]])), player.assist, (value) => app.change((save) => void (save[who].assist = value as typeof player.assist))),
         who === 'owner' ? h('p', { class: 'note' }, t.assistNote) : null,
@@ -81,7 +83,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         ...callerPart(app, refresh),
         ...installPart(app, refresh),
         ...transferPart(app),
-        button(strings.credits.title, () => router.go('credits'), 'ghost'),
+        h('div', { class: 'pair' }, button(strings.credits.title, () => router.go('credits'), 'ghost'), button(privacyText.title, () => void openPrivacy(), 'ghost')),
         button(t.reset, () => void reset(), 'danger')
       )
     ];

@@ -43,7 +43,7 @@ import { taleNow } from '../../game/tale/tale';
 import { taleText } from '../texts/tale';
 import { tipsText } from '../texts/tips';
 import { allFields, ranksOf } from '../../game/career/fieldStats';
-import { IS_READY, OTHER, switchLang } from '../../i18n/lang';
+import { OTHER, switchLang } from '../../i18n/lang';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = strings.home;
@@ -149,7 +149,9 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           h('span', { class: 'me__plate', 'aria-hidden': 'true' }, h('span', {}, app.save.owner.name), stars > 0 && h('i', { class: 'me__stars' }, stars > 3 ? `★${stars}` : '★'.repeat(stars)), h('small', {}, t.rank)),
           talents > 0 && seal(rpgText.points.talent(talents))
         ),
-        h('div', { class: 'topbar__right' }, sign('zahnrad', strings.nav.settings, go('settings')), sign('frage', strings.nav.help, go('help')), coinChip(app.save.wallet.coins, 'muenzstapel'))
+        h('div', { class: 'topbar__right' }, sign('zahnrad', strings.nav.settings, go('settings')), sign('frage', strings.nav.help, go('help')), coinChip(app.save.wallet.coins, 'muenzstapel')),
+        // Beim ersten Mal hängt die andere Sprache gleich dabei, geschrieben für die, die sie lesen.
+        isNewcomer(app.save) && openNow().length === 0 && h('button', { type: 'button', class: 'other-lang', lang: OTHER, title: OTHER === 'en' ? 'Play in English' : 'Auf Deutsch spielen', onclick: () => switchLang(OTHER) }, OTHER === 'en' ? 'English' : 'Deutsch')
       ),
       h('div', { class: 'plate' }, round('left', t.previous, step(-1)), h('p', { 'aria-live': 'polite' }, name, level, motto), round('right', t.next, step(1)))
     ];
@@ -245,9 +247,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
             small('album', albumText.title, go('album')),
             small('tafel', t.stats, go('stats'))
           ),
-          noteBoard(app, refresh),
-          // Auf dem ersten Bild steht die andere Sprache gleich dabei, geschrieben für die, die sie lesen.
-          IS_READY && fresh && h('button', { type: 'button', class: 'other-lang', lang: OTHER, onclick: () => switchLang(OTHER) }, OTHER === 'en' ? 'Play in English' : 'Auf Deutsch spielen')
+          noteBoard(app, refresh)
         );
       // Wer etwas anderes antippt, meint es ernst mit dem Wischen.
       stack.addEventListener('click', ({ target }) => void (target instanceof Element && !target.closest('.wiped') && settle()), { capture: true });

@@ -18,27 +18,27 @@ export const scenes: SceneBook = {
       cast: [ENNO, JOERG, { who: pal, x: -0.68, z: 3.3 }],
       wide: WIDE,
       beats: () => [
-        { who: null, text: 'Zum Klabauter, unten am Hafen. Der Boden knarrt, als hätte er eine eigene Meinung.', shot: 'wide' },
-        { who: 'enno', text: 'Moin.', face: 'neutral', shot: 'close' },
+        { who: null, text: 'The Salty Ghost, down at the harbour. The floor creaks as though it’s got opinions of its own.', shot: 'wide' },
+        { who: 'enno', text: 'Now then.', face: 'neutral', shot: 'close' },
         says(pal, {
-          heinz: { text: 'Das war für Enno schon eine Rede.', face: 'wink' },
-          mia: { text: 'Hallo! Ich bin Mia! Riecht das hier immer so nach Fisch?', face: 'cheer', clip: 'wave', to: 'enno' },
-          kalle: { text: 'Kollege Tide. Schöner Tresen. War das mal ein Boot?', face: 'smile', to: 'enno' }
+          heinz: { text: 'For Enoch, that was quite a speech.', face: 'wink' },
+          mia: { text: 'Hiya! I’m Mia! Does it always smell this fishy in here?', face: 'cheer', clip: 'wave', to: 'enno' },
+          kalle: { text: 'Landlord Tide. Lovely bar. Did it used to be a boat?', face: 'smile', to: 'enno' }
         }),
-        { who: 'enno', text: { heinz: 'Heinz. Du lebst noch.', mia: 'Nein. Morgens riecht es nach Tang.', kalle: 'Ist noch eins. Es fährt nur nicht.' }[pal], face: 'neutral', to: pal, shot: 'two' },
-        { who: 'enno', text: 'Und was treibt euch aufs Wasser?', face: 'squint' },
+        { who: 'enno', text: { heinz: 'Harry. Still alive, then.', mia: 'No. Mornings, it smells of seaweed.', kalle: 'Still is a boat. Just doesn’t go anywhere.' }[pal], face: 'neutral', to: pal, shot: 'two' },
+        { who: 'enno', text: 'And what brings you lot onto the water?', face: 'squint' },
         {
           ask: [
-            { text: 'Wir brauchen Geld. Viel Geld.', flag: 'offen', then: [{ who: 'enno', text: 'Ehrlich. Das kriegt man hier selten zu hören.', face: 'smile' }] },
-            { text: 'Wir sind hier, um zu gewinnen.', flag: 'forsch', then: [{ who: 'enno', text: 'Das sagen alle. Dann kommt die erste Welle.', face: 'smug' }] },
-            { text: 'Moin.', flag: 'moin', then: [{ who: 'enno', text: 'Endlich mal jemand mit Manieren.', face: 'smile' }, { who: null, text: 'Enno schiebt dir ungefragt einen Tee hin. Jörg schaut neidisch.', shot: 'two', react: { joerg: 'shocked' } }] }
+            { text: 'We need money. Lots of it.', flag: 'offen', then: [{ who: 'enno', text: 'Honest. Don’t hear much of that round here.', face: 'smile' }] },
+            { text: 'We’re here to win.', flag: 'forsch', then: [{ who: 'enno', text: 'They all say that. Then comes the first wave.', face: 'smug' }] },
+            { text: 'Now then.', flag: 'moin', then: [{ who: 'enno', text: 'At last. Someone with manners.', face: 'smile' }, { who: null, text: 'Without being asked, Enoch slides a mug of tea your way. George looks jealous.', shot: 'two', react: { joerg: 'shocked' } }] }
           ]
         },
-        { who: 'joerg', text: 'Samstags liegt hier der große Topf auf dem Tisch. Wer da ran will, muss erst an mir vorbei.', face: 'grin', clip: 'flex' },
-        { who: 'enno', text: 'Hausregel: Im Klabauter zählen nur Doppel.', face: 'focus', shot: 'close', react: { [pal]: 'shocked', self: 'shocked' } },
-        says(pal, { heinz: 'Nur Doppel? Wer denkt sich denn so was aus?', mia: 'NUR DOPPEL? Das ist ja wie Fahrradfahren ohne Fahrrad!', kalle: 'Nur Doppel? Da werden ja die Getränke warm.' }, { face: 'shocked', to: 'enno' }),
-        { who: 'enno', text: 'Das Boot hat auch einen doppelten Boden. Einer davon ist dicht.', face: 'neutral', to: pal },
-        { who: 'joerg', text: 'Und wenn es knarrt, halt dich fest. Dann kommt eine Welle.', face: 'wink', shot: 'two' }
+        { who: 'joerg', text: 'Saturdays, the big pot’s on the table. Anyone who wants it has to get past me first.', face: 'grin', clip: 'flex' },
+        { who: 'enno', text: 'House rule. At the Salty Ghost, only doubles count.', face: 'focus', shot: 'close', react: { [pal]: 'shocked', self: 'shocked' } },
+        says(pal, { heinz: 'Only doubles? Who dreams up a thing like that?', mia: 'ONLY DOUBLES? That’s like riding a bike with no bike!', kalle: 'Only doubles? The drinks’ll go warm.' }, { face: 'shocked', to: 'enno' }),
+        { who: 'enno', text: 'Boat’s got a double bottom and all. One of them doesn’t leak.', face: 'neutral', to: pal },
+        { who: 'joerg', text: 'And when she creaks, hang on tight. That means there’s a wave coming.', face: 'wink', shot: 'two' }
       ]
     };
   },
@@ -51,22 +51,22 @@ export const scenes: SceneBook = {
       cast: [ENNO, JOERG, { who: pal, x: -0.68, z: 3.3 }],
       wide: WIDE,
       beats: () => [
-        { who: 'joerg', text: 'Ich hab schon Klaviere in den vierten Stock getragen. Aber das hier war schwerer.', face: 'sad', clip: 'towel', shot: 'two' },
-        { who: 'enno', text: 'Nicht schlecht. Für jemanden von an Land.', face: 'smile' },
-        says(pal, { heinz: 'Fehlt nur noch Enno. Dann gehört der Topf uns.', mia: 'JA! Noch einer, dann gehört uns der ganze Topf!', kalle: 'Noch einer, dann ist der Topf unser. Ich trau mich kaum zu atmen.' }, { face: 'cheer' }),
-        { who: 'enno', text: 'Wartet.', face: 'sad', shot: 'close' },
-        { who: null, text: 'Er legt einen Umschlag auf den Tresen. Silbernes Siegel. Das kennt ihr.', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
-        { who: 'enno', text: 'Kontor Silber und Partner. Fünfhundert Taler für mich, wenn ihr mit leeren Taschen nach Hause geht.', face: 'neutral' },
-        says(pal, { heinz: { text: 'Und? Hast du sie genommen?', face: 'angry' }, mia: { text: 'Das ist ja … Das ist ja BESTECHUNG!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enno. Von Wirt zu Wirt: Sag, dass das nicht wahr ist.', face: 'sad' } }, { to: 'enno' }),
-        { who: 'enno', text: 'Das Dach ist undicht. Das Geld liegt in der Schublade. Noch.', face: 'sad', clip: 'rub', shot: 'close' },
+        { who: 'joerg', text: 'I’ve carried pianos up four flights of stairs. That was heavier going.', face: 'sad', clip: 'towel', shot: 'two' },
+        { who: 'enno', text: 'Not bad. For a landlubber.', face: 'smile' },
+        says(pal, { heinz: 'Only Enoch left. Then the pot’s ours.', mia: 'YES! One more and the whole pot’s ours!', kalle: 'One more and the pot’s ours. I hardly dare breathe.' }, { face: 'cheer' }),
+        { who: 'enno', text: 'Hold on.', face: 'sad', shot: 'close' },
+        { who: null, text: 'He lays an envelope on the bar. A silver seal. You’ve seen that before.', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
+        { who: 'enno', text: 'Silver and Partners. Five hundred coins for me, if you lot go home with empty pockets.', face: 'neutral' },
+        says(pal, { heinz: { text: 'And? Did you take it?', face: 'angry' }, mia: { text: 'But that’s… That’s BRIBERY!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enoch. One landlord to another: tell me it’s not true.', face: 'sad' } }, { to: 'enno' }),
+        { who: 'enno', text: 'Roof leaks. Money’s in the drawer. For now.', face: 'sad', clip: 'rub', shot: 'close' },
         {
           ask: [
-            { text: 'Behalt es für dein Dach. Wir spielen trotzdem ehrlich.', flag: 'dach', then: [{ who: 'enno', text: 'Für mein Dach.', face: 'shocked' }, { who: 'enno', text: 'So was hat hier noch keiner gesagt. Dann spielen wir. Ohne Umschlag und ohne Tricks.', face: 'relief' }] },
-            { text: 'Nimm das Geld und setz es auf uns.', flag: 'spiess', then: [{ who: 'enno', text: 'Das Geld vom Kontor. Auf euch.', face: 'squint' }, { who: 'enno', text: 'Du hättest Pirat werden sollen.', face: 'grin' }] },
-            { text: 'Du hättest uns verkauft?', flag: 'feind', then: [{ who: 'enno', text: 'Hätte ich den Mund gehalten, wüsstest du nichts davon.', face: 'angry' }, { who: 'enno', text: 'Aber gut. Klären wir das an der Scheibe. Geschenkt kriegst du hier nichts mehr.', face: 'focus' }] }
+            { text: 'Keep it for your roof. We’ll still play fair.', flag: 'dach', then: [{ who: 'enno', text: 'For my roof.', face: 'shocked' }, { who: 'enno', text: 'Nobody’s ever said that in here. Right, we play. No envelope and no funny business.', face: 'relief' }] },
+            { text: 'Take the money and bet it on us.', flag: 'spiess', then: [{ who: 'enno', text: 'The firm’s money. On you.', face: 'squint' }, { who: 'enno', text: 'You should’ve been a pirate.', face: 'grin' }] },
+            { text: 'You’d have sold us out?', flag: 'feind', then: [{ who: 'enno', text: 'If I’d kept my mouth shut, you’d be none the wiser.', face: 'angry' }, { who: 'enno', text: 'Fine. We’ll settle it at the board. You’ll get nowt for free from me now.', face: 'focus' }] }
           ]
         },
-        { who: 'joerg', text: 'Oha. Ich geh mal ein Stück zur Seite.', face: 'nervous', clip: 'shake' }
+        { who: 'joerg', text: 'Uh oh. I’ll just shuffle over this way.', face: 'nervous', clip: 'shake' }
       ]
     };
   },
@@ -82,30 +82,30 @@ export const scenes: SceneBook = {
       beats: () => [
         ...only(
           isFoe,
-          { who: 'enno', text: 'Verloren. Und recht hattest du auch noch.', face: 'sad', shot: 'two' },
-          { who: 'enno', text: 'Der Brief geht zurück. Mein Dach flick ich allein. Hab ich immer.', face: 'neutral' }
+          { who: 'enno', text: 'Lost. And you were right and all.', face: 'sad', shot: 'two' },
+          { who: 'enno', text: 'Letter’s going back. I’ll patch my own roof. Always have.', face: 'neutral' }
         ),
         ...only(
           !isFoe,
-          { who: 'enno', text: 'Gut gesegelt.', face: 'smile', shot: 'two' },
-          { who: 'enno', text: flags.has('spiess') ? 'Das Kontor hat gerade auf euch gewettet und gewonnen. Ich schreib ihnen eine Karte.' : 'Die fünfhundert hab ich zurückgeschickt. Ohne Briefmarke.', face: 'grin' }
+          { who: 'enno', text: 'Good sailing.', face: 'smile', shot: 'two' },
+          { who: 'enno', text: flags.has('spiess') ? 'The firm just bet on you and won. I’ll send them a postcard.' : 'Sent that five hundred back. Without a stamp.', face: 'grin' }
         ),
-        { who: null, text: 'Zweitausendeinhundertsechzig Taler. In Scheinen, Münzen und einem halben Fischbrötchen.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', joerg: 'grin', self: 'cheer' } },
-        says(pal, { heinz: 'Das Fischbrötchen zählt aber extra.', mia: 'ZWEITAUSEND! Ich trag das! Nein, trag du. Ich verlier das!', kalle: 'So viel hab ich im ganzen Oktober nicht eingenommen.' }, { face: 'cheer' }),
-        { who: 'enno', text: 'Auf dem Umschlag stand noch was. „Festzelt, Tisch neun“. Da sitzt einer vom Kontor.', face: 'focus', shot: 'close' },
-        { who: 'joerg', text: 'Im Festzelt? Da tritt doch Violetta Samt auf. Die hat mich mal angelächelt. Also, in meine Richtung.', face: 'smile' },
-        ...only(isFoe, { who: 'enno', text: 'Eins noch. Du hast dich nicht kaufen lassen und nichts geglaubt. Das merk ich mir.', face: 'neutral' }),
+        { who: null, text: 'Two thousand one hundred and sixty coins. Plus notes, buttons and half a fish butty.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', joerg: 'grin', self: 'cheer' } },
+        says(pal, { heinz: 'That fish butty counts as extra.', mia: 'TWO THOUSAND! I’ll carry it! No, you carry it. I’ll lose it!', kalle: 'I didn’t take that much in the whole of October.' }, { face: 'cheer' }),
+        { who: 'enno', text: 'Summat else on that envelope. ‘Beer tent, table nine.’ One of the firm’s sat there.', face: 'focus', shot: 'close' },
+        { who: 'joerg', text: 'The beer tent? Violet Velvet’s on there. She smiled at me once. Well, in my direction.', face: 'smile' },
+        ...only(isFoe, { who: 'enno', text: 'One more thing. You wouldn’t be bought, and you took nowt on trust. I’ll remember that.', face: 'neutral' }),
         ...only(
           !isFoe,
-          { who: 'enno', text: 'Wenn du willst, steh ich ab jetzt in deiner Ecke. Ich sag nicht viel. Hilft aber.', face: 'smile' },
+          { who: 'enno', text: 'If you like, I’ll stand in your corner from now on. I don’t say much. It helps, mind.', face: 'smile' },
           {
             ask: [
-              { text: 'Enno, komm mit an Land.', corner: 'enno', then: [{ who: 'enno', text: 'Jo.', face: 'smile' }, says(pal, { heinz: 'Dann hab ich endlich Zeit für mein Bier.', mia: 'Dann bin ich eben Fanblock! Lauter bin ich eh!', kalle: 'Gut. Einer muss ja auch zapfen.' }, { face: 'smile' })] },
-              { text: `${NAMES[pal]} macht das schon gut.`, corner: pal, then: [says(pal, { heinz: 'Ich hab doch nur dagestanden. Aber gut dagestanden.', mia: 'HAST DU GEHÖRT? Ich mach das GUT!', kalle: 'Jetzt krieg ich feuchte Augen. Das ist der Seewind.' }, { face: 'relief' }), { who: 'enno', text: 'Verstanden. Ihr wisst, wo der Tee steht.', face: 'smile' }] }
+              { text: 'Enoch, come ashore with us.', corner: 'enno', then: [{ who: 'enno', text: 'Aye.', face: 'smile' }, says(pal, { heinz: 'Then I’ll finally have time for my pint.', mia: 'Then I’ll be the fan club! I’m louder anyway!', kalle: 'Good. Someone’s got to pull the pints.' }, { face: 'smile' })] },
+              { text: `${NAMES[pal]}’s got it covered.`, corner: pal, then: [says(pal, { heinz: 'I only stood there. Stood there well, mind.', mia: 'DID YOU HEAR THAT? I’ve got it COVERED!', kalle: 'Now my eyes are going. It’s the sea air.' }, { face: 'relief' }), { who: 'enno', text: 'Understood. You know where the tea is.', face: 'smile' }] }
             ]
           }
         ),
-        { who: null, text: 'Draußen tutet ein Frachter. Enno tutet zurück.', shot: 'wide', sound: 'horn', react: { enno: 'wink', [pal]: 'smile', joerg: 'smile', self: 'smile' } }
+        { who: null, text: 'Out on the water, a cargo ship hoots. Enoch hoots back.', shot: 'wide', sound: 'horn', react: { enno: 'wink', [pal]: 'smile', joerg: 'smile', self: 'smile' } }
       ]
     };
   }

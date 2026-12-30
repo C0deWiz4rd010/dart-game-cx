@@ -1,0 +1,53 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+// Die Fassung steht nur in package.json. Aus 1.2.3 wird die Nummer 10203, sie muss mit jedem Hochladen steigen.
+def paket = new JsonSlurper().parse(rootProject.file('../package.json'))
+def teile = paket.version.tokenize('.').collect { it.toInteger() }
+
+// Der eigene Schlüssel liegt nie im Projekt. tools/android/bauen.mjs reicht ihn nur für diesen einen Lauf herein.
+def schluessel = System.getenv('DART_SCHLUESSEL')
+
+android {
+    namespace = "com.dartstrike.publegends"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.dartstrike.publegends"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode teile[0] * 10000 + teile[1] * 100 + teile[2]
+        versionName paket.version
+        aaptOptions {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (schluessel) {
+            eigener {
+                storeFile file(schluessel)
+                storePassword System.getenv('DART_PASSWORT')
+                keyAlias 'dart-strike'
+                keyPassword System.getenv('DART_PASSWORT')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Ohne eigenen Schlüssel entsteht nur eine Fassung zum Ausprobieren.
+            signingConfig schluessel ? signingConfigs.eigener : signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

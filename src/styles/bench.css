@@ -171,10 +171,34 @@
 }
 
 .more summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   min-height: 44px;
-  padding: 0.6rem 0;
+  padding: 0.6rem 0.4rem 0.6rem 0;
+  list-style: none;
   font: 700 1.1rem/1.4 var(--font-display);
   cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin-bottom: 5px;
+  border: solid var(--gold, #e0a13c);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+  transition: rotate 160ms ease-out;
+}
+
+.more[open] > summary::after {
+  margin-bottom: -5px;
+  rotate: 225deg;
 }
 
 /* Quer am Handy: Karten in einer Reihe zum Schieben */

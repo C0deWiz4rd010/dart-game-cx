@@ -1,3 +1,6 @@
+import { isNativeApp } from './game/systems/platform';
+import { nativeAwake } from './native';
+
 /** Wie sich das Spiel hier als App ablegen lässt. `ios` kennt keinen Knopf dafür, dort hilft nur eine Anleitung. */
 export type InstallWay = 'prompt' | 'ios' | null;
 
@@ -114,7 +117,7 @@ export const browserInstall = (): AppInstall => {
     {
       userAgent: navigator.userAgent,
       touchPoints: navigator.maxTouchPoints,
-      standalone: window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
+      standalone: isNativeApp() || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
     },
     storage()
   );
@@ -162,7 +165,7 @@ export class ScreenAwake {
 
 export const browserAwake = (): ScreenAwake => {
   const { wakeLock } = navigator as { wakeLock?: { request(kind: 'screen'): Promise<WakeLockSentinel> } };
-  const awake = new ScreenAwake(wakeLock ? () => wakeLock.request('screen') : null);
+  const awake = new ScreenAwake(isNativeApp() ? nativeAwake : wakeLock ? () => wakeLock.request('screen') : null);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void awake.renew();
   });

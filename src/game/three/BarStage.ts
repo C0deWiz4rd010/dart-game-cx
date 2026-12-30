@@ -619,6 +619,9 @@ export class BarStage {
   /** Mit wem die Karte offen ist. Seine Begrüßung hat er damit gesagt. */
   attend(id: CardId | null): void {
     this.host = id;
+    // Wer sich vorher umgesehen hat, soll trotzdem sehen, wovon die Karte handelt.
+    const goal = id && this.goalOf(id as TargetId);
+    if (goal) this.look.aim(headingTo(this.walker.at, goal.at));
     // Der Fernseher hängt hoch.
     if (id === 'fernseher') this.look.peek(true, 0.36);
     else this.look.peek(id === 'fenster');

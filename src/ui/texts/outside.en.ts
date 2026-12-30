@@ -2,18 +2,18 @@ import type { Text } from '../../i18n/lang';
 import type { outsideDe } from './outside.de';
 import type { Outside, Weather } from '../../game/bar/outside';
 
-const HOUR = ['Die Sonne geht hinter dem Kirchturm unter.', 'Blaue Stunde. Drüben gehen die Lichter an.', 'Draußen ist es dunkel.'] as const;
+const HOUR = ['The sun’s sinking behind the church tower.', 'Dusk. Lights are coming on across the way.', 'It’s dark out.'] as const;
 const WEATHER: Record<Weather, string> = {
-  klar: 'Der Himmel ist klar.',
-  nebel: 'Der Nebel hängt zwischen den Häusern.',
-  regen: 'Es regnet. Die Straße glänzt.',
-  schnee: 'Es schneit. Auf dem Sims liegt schon eine Handbreit.'
+  klar: 'The sky’s clear.',
+  nebel: 'Fog’s hanging between the houses.',
+  regen: 'It’s raining. The street’s all shiny.',
+  schnee: 'It’s snowing. There’s a good inch on the sill already.'
 };
-const POSTERS = ['An der Säule klebt: „Dart-Abend, jeden Freitag“.', 'An der Säule klebt das Plakat der Kneipenliga.', 'An der Säule wirbt ein Plakat für die Stadtmeisterschaft.', 'An der Säule prangt die Krone. Das Turnier im Kronenpalast.'] as const;
+const POSTERS = ['A poster on the pillar says ‘Darts night, every Friday’.', 'There’s a Pub League poster on the pillar.', 'A poster on the pillar plugs the Town Championship.', 'The crown’s all over the pillar. Crown Palace tournament.'] as const;
 
 export const outsideEn: Text<typeof outsideDe> = {
   view: ({ dusk, weather, poster, fireworks }: Outside, full: boolean): string =>
-    [fireworks ? 'Feuerwerk über den Dächern!' : HOUR[Math.round(dusk)], full && !fireworks ? 'Vollmond. Da fliegt doch was?' : WEATHER[weather], POSTERS[poster]].join(' '),
-  breathe: 'Scheibe anhauchen',
-  drawn: ['Ein Herz. Es läuft schon herunter.', 'Ein Gesicht. Es grinst zurück.', 'Eine Dartscheibe. Fast rund.']
+    [fireworks ? 'Fireworks over the rooftops!' : HOUR[Math.round(dusk)], full && !fireworks ? 'Full moon. Is that something flying?' : WEATHER[weather], POSTERS[poster]].join(' '),
+  breathe: 'Breathe on glass',
+  drawn: ['A heart. It’s already dripping.', 'A face. It grins back.', 'A dartboard. Nearly round.']
 };

@@ -1,4 +1,4 @@
-import type { Mastery, Quote, RankId, RankUp } from '../../game/career/fieldStats';
+import { topRanks, type Mastery, type Quote, type RankId, type RankUp } from '../../game/career/fieldStats';
 import { de } from '../strings.de';
 
 const numberName = (n: number): string => (n === 25 ? 'Das Bull' : `Die ${n}`);
@@ -41,7 +41,12 @@ export const fieldsDe = {
   },
   /** Meldung nach einer Aufnahme. Mehrere auf einmal werden zusammengefasst. */
   up: (ups: readonly RankUp[]): string => {
-    const [{ number, rank }] = ups;
-    return ups.length === 1 ? `${numberName(number)} hat jetzt ${metals[rank]}, so oft triffst du sie!` : `${ups.length} neue Meistersterne an deiner Scheibe`;
+    const top = topRanks(ups);
+    const [{ number, rank }] = top;
+    if (top.length > 1) return `Neue Sterne an deiner Scheibe: ${top.map((up) => `${up.number === 25 ? 'Bull' : up.number} ${metals[up.rank]}`).join(', ')}`;
+    const why = number === 25
+      ? { bronze: 'schon 10 Treffer', silber: '5-mal genau in die Mitte', gold: '15-mal genau in die Mitte' }
+      : { bronze: 'schon 10 Treffer', silber: `5-mal die Triple ${number}`, gold: `3-mal gezielt die Doppel ${number}` };
+    return `${metals[rank]}stern für ${number === 25 ? 'das Bull' : `die ${number}`}: ${why[rank]}`;
   }
 };

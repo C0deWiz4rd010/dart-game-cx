@@ -13,5 +13,5 @@ import type { BarAction } from './barCards';
 export const sideAction = (app: AppPort, router: Router, id: TargetId): BarAction[] => {
   const step = app.bar.site === null ? null : sideStep(app.save, app.bar.site, id);
   if (!step || !isSide(id)) return [];
-  return [{ label: taleText.goals[step] ?? '', text: sidesText.kind(rivalById(id).name), kind: 'match', picture: 'buch', run: () => void goSide(app, router, id) }];
+  return [{ label: taleText.goals[step] ?? '', text: sidesText.kind(rivalById(id).name), kind: 'tale', picture: 'buch', run: () => void goSide(app, router, id) }];
 };

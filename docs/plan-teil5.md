@@ -83,7 +83,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 4. Zahlen, Daten, Komma und Vorlesesprache wechseln mit. Der Spielstand speichert weiter nur Kennungen, er passt in beiden Sprachen.
 5. Texte, die noch im Code stecken, ziehen um: `catalogue.ts`, `roster.ts`, `ladder.ts`, `greifer.ts`.
 
-## G. Übersetzung
+## G. Übersetzung ✅
 
 1. Ich lege vorher Namensliste, Fachwörter, Ton und Längen fest (`docs/uebersetzung.md`). Vorschlag:
 
@@ -99,7 +99,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 2. Sechs Subagenten (Sonnet 5.6, medium), jeder mit eigenen Dateien: Menüs und Hilfe, Match, Karriere, Personen, Geschichte, Automaten. Kein Wort-für-Wort, sondern britischer Pub-Ton.
 3. Ich prüfe jede Datei: Sinn, Witz, Namen, Längen. Tests suchen deutsche Reste, fehlende Platzhalter und zu lange Knöpfe.
 
-## H. Schilder und Gesamtprüfung in beiden Sprachen
+## H. Schilder und Gesamtprüfung in beiden Sprachen ✅
 
 1. Rund 40 Schilder in den Räumen bekommen eine englische Fassung. Geladen wird nur die passende, als kleines Zusatzbild statt eines zweiten Raums. Reine Bildzeichen bleiben neutral.
 2. Auch `index.html`, Manifest, Vorschaubilder und Zeitung.
@@ -119,7 +119,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 | Was | Quelle | Größe |
 |---|---|---|
 | Java 21 (Temurin) | adoptium.net | 196 MB |
-| Android-Werkzeuge, Plattform 36, Build-Tools | dl.google.com | 255 MB |
+| Android-Werkzeuge, Plattform 37 (geplant war 36), Build-Tools | dl.google.com | 255 MB |
 | Gradle | gradle.org | 131 MB |
 | Bausteine, die Gradle nachlädt | Google und Maven | vermutlich einige hundert MB |
 | Capacitor | npmjs.com | wenige MB |

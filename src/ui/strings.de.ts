@@ -28,6 +28,7 @@ export const de = {
     bounced: 'ab',
     skip: 'Vorspulen',
     average: (value: number) => `Ø ${decimal(value)}`,
+    rating: (n: number) => `Ø ${n}`,
     leg: (won: number[], toWin: number) => `Legs ${won.join(' : ')} · bis ${toWin}`,
     legs: (n: number) => one(n, 'Leg', 'Legs'),
     setup: (field: string) => `Stellen: ${field}`,

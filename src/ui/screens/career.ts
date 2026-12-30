@@ -31,7 +31,7 @@ const steps = (career: CareerState): HTMLElement => {
   const crowns = career.crownsWon ?? 0;
   const isNear = career.cupsWon > 0;
   // Weiche Trennstelle, in schmalen Spalten passt das Wort nicht in eine Zeile.
-  const soft = (name: string): string => name.replace('meisterschaft', '\u00admeister\u00adschaft');
+  const soft = (name: string): string => name.replace('meisterschaft', '\u00admeister\u00adschaft').replace('Championship', 'Champion\u00adship');
   return h(
     'ol',
     { class: 'steps', 'aria-label': t.steps },

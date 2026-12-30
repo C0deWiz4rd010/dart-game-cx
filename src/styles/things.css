@@ -19,7 +19,9 @@
 .coins__fly {
   position: absolute;
   left: 0.3rem;
-  animation: coin-in 200ms ease-in both;
+  /* Danach sind sie weg, sonst lägen sie auf dem Bild im Schild. */
+  opacity: 0;
+  animation: coin-in 200ms ease-in;
 }
 
 .coins__fly:nth-child(2) {
@@ -38,7 +40,7 @@
     opacity: 0;
   }
 
-  40% {
+  40%, 90% {
     opacity: 1;
   }
 }
@@ -247,52 +249,76 @@
   rotate: 0.9deg;
 }
 
-/* Startknöpfe der Turniere: wie Eintrittskarten, links das Bild, rechts das Preisgeld */
+/* Startknöpfe der Turniere: Eintrittskarten mit Lochkante, rechts der Abriss mit dem Preisgeld */
 .tickets {
   display: grid;
   gap: 0.6rem;
+  filter: drop-shadow(0 3px 3px rgba(40, 18, 0, 0.45));
 }
 
 .screen--career .tickets button.ticket {
-  --top: #7a5312;
-  --foot: #4a2f08;
+  --paper: #f0bd52;
+  --ink: #40230a;
+  --stub: 5.4rem;
   display: grid;
-  grid-template: 'bild name' auto 'bild text' auto 'bild geld' auto / 58px minmax(0, 1fr);
+  grid-template: 'bild name geld' auto 'bild text geld' auto / 54px minmax(0, 1fr) calc(var(--stub) - 1.1rem);
+  align-content: center;
   align-items: center;
-  column-gap: 0.7rem;
+  column-gap: 0.65rem;
   width: 100%;
-  padding: 0.55rem 0.8rem;
+  min-height: 82px;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--ink) 0 5px, transparent 0) right var(--stub) top 2px / 2px 9px repeat-y,
+    linear-gradient(rgba(255, 255, 255, 0.26), transparent 50%, rgba(60, 20, 0, 0.16)),
+    var(--flaeche-papier) 0 0 / 230px,
+    var(--paper);
+  background-blend-mode: normal, normal, multiply, normal;
+  box-shadow: none;
+  color: var(--ink);
   text-align: left;
+  text-shadow: none;
+  -webkit-mask: radial-gradient(circle 5px at 0 50%, transparent 96%, #000) 0 0 / 51% 15px repeat-y, radial-gradient(circle 5px at 100% 50%, transparent 96%, #000) 100% 0 / 51% 15px repeat-y;
+  mask: radial-gradient(circle 5px at 0 50%, transparent 96%, #000) 0 0 / 51% 15px repeat-y, radial-gradient(circle 5px at 100% 50%, transparent 96%, #000) 100% 0 / 51% 15px repeat-y;
 }
 
 .screen--career .tickets button.ticket--krone {
-  --top: #8f1b36;
-  --foot: #55091c;
-  box-shadow: 0 3px 0 #30040f, inset 0 0 0 2px #e8b64e;
+  --paper: #c5304e;
+  --ink: #fff0cf;
+}
+
+.screen--career .tickets button.ticket:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: -8px;
 }
 
 .ticket .picture {
   grid-area: bild;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
 }
 
 .ticket strong {
   grid-area: name;
-  font-size: 1.08rem;
-  line-height: 1.15;
+  align-self: end;
+  font: 700 1.16rem/1.12 var(--font-display);
 }
 
 .ticket small {
   grid-area: text;
-  color: #f3dfb8;
-  line-height: 1.25;
+  align-self: start;
+  color: inherit;
+  font-weight: 500;
+  line-height: 1.22;
 }
 
 .ticket__pot {
   grid-area: geld;
-  color: #ffd98a;
-  font-weight: 700;
+  font: 800 1.05rem/1.1 var(--font-display);
+  text-align: center;
+  rotate: -4deg;
 }
 
 /* Was noch vor einem liegt, hängt verblasst da. */
@@ -1197,3 +1223,19 @@
 .nerves__hearts .nerves__on .icon path:first-child { fill: currentColor; fill-opacity: 0.35; }
 .nerves em { font-style: normal; font-weight: 600; }
 .duel .nerves { justify-content: center; }
+
+:lang(en) .feud blockquote::before {
+  content: '‘';
+}
+
+:lang(en) .feud blockquote::after {
+  content: '’';
+}
+
+/* „Championship“ passt im Querformat sonst nicht in den Zettel. */
+@media (max-height: 480px) {
+  .screen--career .steps strong:lang(en) {
+    font-size: 0.78rem;
+    letter-spacing: -0.01em;
+  }
+}

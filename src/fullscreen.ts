@@ -1,3 +1,6 @@
+import { isNativeApp } from './game/systems/platform';
+import { nativeBars } from './native';
+
 /** Was der Browser dafür können muss. */
 export interface FullHost {
   readonly supported: boolean;
@@ -62,6 +65,14 @@ export class FullView {
 
 export const browserFull = (choice: () => boolean | undefined): FullView => {
   const root = document.documentElement;
+  if (isNativeApp()) {
+    let isFull = false;
+    const turn = (on: boolean) => (): Promise<void> => nativeBars(!on).then(() => void (isFull = on));
+    const app = new FullView({ supported: true, touch: true, isFull: () => isFull, isBusy: () => false, enter: turn(true), leave: turn(false) }, choice);
+    // Der Spielstand steht erst gleich danach bereit.
+    queueMicrotask(() => app.tapped());
+    return app;
+  }
   const view = new FullView(
     {
       supported: document.fullscreenEnabled === true && typeof root.requestFullscreen === 'function',

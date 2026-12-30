@@ -1,0 +1,31 @@
+{
+  "name": "Dart Strike: Pub Legends",
+  "short_name": "Dart Strike",
+  "description": "Darts in 3D: aim, hold, release. With a career, a story, pubs to walk around, 18 opponents and over twenty games.",
+  "lang": "en-GB",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#133626",
+  "theme_color": "#133626",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Career", "url": "./?start=karriere", "icons": [{ "src": "icons/kurz-karriere.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Game modes", "url": "./?start=modi", "icons": [{ "src": "icons/kurz-modi.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Pick an opponent", "url": "./?start=gegner", "icons": [{ "src": "icons/kurz-gegner.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "vorschau/en/start.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Home" },
+    { "src": "vorschau/en/match.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "In a match" },
+    { "src": "vorschau/en/karriere.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Career" },
+    { "src": "vorschau/en/breit.webp", "sizes": "1280x800", "type": "image/webp", "form_factor": "wide", "label": "On a computer" }
+  ]
+}

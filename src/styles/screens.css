@@ -1185,7 +1185,7 @@
     display: block;
   }
 
-  .screen--career .cup:not(:has(.bracket)) {
+  .screen--career .cup:not(:has(.bracket, .tickets)) {
     grid-template-columns: 1fr auto;
     align-items: center;
     margin-bottom: 0.4rem;
@@ -2350,7 +2350,7 @@
   padding-inline: 0.4rem;
 }
 
-/* Wofür man antritt, sieht man an der Farbe: Rot und Gold zählt, Grün ist Spaß, Papier ist ein Auftrag. */
+/* Wofür man antritt, sieht man an der Farbe: Rot zählt, Blau ist Spaß, Papier ist ein Auftrag. */
 .bar__actions .deal {
   grid-template-columns: 2.6rem minmax(0, 1fr) auto;
   grid-column: 1 / -1;
@@ -2361,10 +2361,6 @@
   border-radius: 14px;
   font-size: 1rem;
   text-align: left;
-}
-
-.bar__actions .deal::before {
-  content: none;
 }
 
 .deal > .picture,
@@ -2421,29 +2417,6 @@
 .deal > strong:nth-last-child(1) {
   grid-row: 1 / span 2;
   align-self: center;
-}
-
-.bar__actions .deal--match {
-  background: linear-gradient(rgba(255, 255, 255, 0.16), transparent 45%), linear-gradient(#b32a20, #7c140f);
-  box-shadow: inset 0 0 0 2px #e6b04a, 0 4px 0 #430806, 0 6px 14px rgba(0, 0, 0, 0.4);
-  color: #fff6e4;
-}
-
-.bar__actions .deal--friendly {
-  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%), linear-gradient(#2c6e58, #17473a);
-  box-shadow: inset 0 0 0 1px rgba(190, 240, 214, 0.35), 0 4px 0 #0a2a21, 0 6px 14px rgba(0, 0, 0, 0.35);
-  color: #effaf2;
-}
-
-.bar__actions .deal--errand {
-  background: linear-gradient(rgba(255, 240, 200, 0.35), rgba(240, 205, 140, 0.2)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
-  box-shadow: inset 0 0 0 1px rgba(90, 50, 10, 0.3), 0 4px 0 #8d6d3c, 0 6px 14px rgba(0, 0, 0, 0.35);
-  color: #38200f;
-}
-
-.bar__actions .deal:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
 .bar__actions span {
@@ -4299,8 +4272,6 @@
   justify-self: start;
   min-height: 44px;
   margin-top: 0.3rem;
-  background: linear-gradient(#2f7a57, #1d5239);
-  color: #fff4e0;
   font-size: 0.95rem;
 }
 
@@ -4312,9 +4283,16 @@
   height: 44px;
   min-height: 0;
   padding: 0;
+  background: radial-gradient(circle 16px, #ffe6a6, #e5a93f 55%, #8f5a14 94%, transparent);
   border-radius: 50%;
-  background: linear-gradient(#2f7a57, #1d5239);
-  color: #fff4e0;
+  box-shadow: none;
+  color: #3a1f04;
+}
+
+.tip__close .icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 3.4;
 }
 
 /* Sehr schmales Querformat, z. B. geteilter Bildschirm: Die Tafel bekommt mehr Platz, nichts ragt über sie hinaus. */
@@ -4583,20 +4561,6 @@
   color: var(--brass);
 }
 
-/* Andere Sprache, nur auf dem allerersten Bild */
-.other-lang {
-  justify-self: center;
-  min-height: 44px;
-  padding: 0 1.2rem;
-  border: 0;
-  background: none;
-  color: var(--ink-soft, #c3d3c4);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
 /* Namen ändern */
 .rename.rename {
   display: inline-grid;
@@ -4634,4 +4598,13 @@
   font: inherit;
   font-size: 1.15rem;
   font-weight: 600;
+}
+
+.privacy h3 {
+  margin: 0.9rem 0 0.15rem;
+  font-size: 1.05rem;
+}
+
+.privacy p {
+  margin: 0;
 }

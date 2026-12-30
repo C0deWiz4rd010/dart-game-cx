@@ -7,18 +7,18 @@ const points = (n: number): string => n.toLocaleString('en-GB');
 /** Alles, was auf der Leuchtanzeige des Flippers steht. Kurz, denn dort passen 18 Zeichen nebeneinander. */
 export const flipperEn: Text<typeof flipperDe> = {
   points,
-  ball: (n: number) => `KUGEL ${n}`,
-  need: { bumper: 'TÜRME', orbit: 'MOND', ramp: 'SCHWEIF', target: 'ZIELE', jackpot: 'JACKPOT' } satisfies Record<Need, string>,
-  left: (n: number) => `NOCH ${n}`,
+  ball: (n: number) => `BALL ${n}`,
+  need: { bumper: 'TOWERS', orbit: 'MOON', ramp: 'TAIL', target: 'TARGETS', jackpot: 'JACKPOT' } satisfies Record<Need, string>,
+  left: (n: number) => `${n} TO GO`,
   /** Je Kapitel Titel und Auftrag. */
   chapters: {
-    sonde: ['SONDE STARTEN', 'TRIFF DIE TÜRME'], mond: ['UM DEN MOND', 'LINKE BAHN ×2'], schweif: ['IM SCHWEIF', 'RAMPE ×2'], funk: ['FUNKKONTAKT', 'TRIFF DIE ZIELE'], fang: ['KOMET FANGEN!', 'RAMPE: JACKPOT']
+    sonde: ['LAUNCH THE PROBE', 'HIT THE TOWERS'], mond: ['ROUND THE MOON', 'LEFT LANE ×2'], schweif: ['INTO THE TAIL', 'RAMP ×2'], funk: ['RADIO CONTACT', 'HIT THE TARGETS'], fang: ['CATCH THE COMET!', 'RAMP: JACKPOT']
   } satisfies Record<ChapterId, readonly [string, string]>,
-  attract: ['KOMETENJAGD', 'EINE MARKE, EIN FLUG', 'FANG DEN KOMETEN!', 'TRIFF K O M E T'],
+  attract: ['COMET CHASE', 'ONE TOKEN, ONE GO', 'CATCH THE COMET!', 'HIT C O M E T'],
   tell: {
-    target: 'TREFFER', komet: 'KOMET!', orbit: 'MOND', ramp: 'SCHWEIF', hole: 'ANGEDOCKT', gates: 'BONUS +1', jackpot: 'JACKPOT', skill: 'PUNKTLANDUNG', done: 'GESCHAFFT!', failed: 'ZU SPÄT', saved: 'GERETTET!', extra: 'EXTRAKUGEL', drain: 'AUTSCH!', tilt: 'TILT', warn: 'VORSICHT!', multi: 'MEHRKUGEL!', search: 'KUGELSUCHE', bonus: 'BONUS'
+    target: 'HIT', komet: 'COMET!', orbit: 'MOON', ramp: 'TAIL', hole: 'DOCKED', gates: 'BONUS +1', jackpot: 'JACKPOT', skill: 'SPOT ON', done: 'DONE IT!', failed: 'TOO LATE', saved: 'SAVED!', extra: 'EXTRA BALL', drain: 'OUCH!', tilt: 'TILT', warn: 'CAREFUL!', multi: 'MULTIBALL!', search: 'BALL SEARCH', bonus: 'BONUS'
   } satisfies Partial<Record<FlipperNews['id'], string>>,
-  toBase: 'AB IN DIE BASIS',
-  pull: 'ABZUG ZIEHEN',
-  over: 'ENDE'
+  toBase: 'OFF TO BASE',
+  pull: 'PULL PLUNGER',
+  over: 'THE END'
 };

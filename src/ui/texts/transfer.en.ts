@@ -4,41 +4,41 @@ import type { ReadProblem } from '../../game/save/transfer';
 
 /** Texte zum Mitnehmen und Einlesen des Spielstands. */
 export const transferEn: Text<typeof transferDe> = {
-  title: 'Spielstand',
-  note: 'Er liegt nur auf diesem Gerät. Zum Umziehen hier mitnehmen und auf dem anderen Gerät einlesen.',
-  take: 'Mitnehmen',
-  copy: 'Als Text kopieren',
-  read: 'Einlesen',
-  back: 'Vorigen Stand zurückholen',
+  title: 'Saved game',
+  note: 'It only lives on this device. Moving house? Save it here and load it on the other device.',
+  take: 'Save to file',
+  copy: 'Copy as text',
+  read: 'Load',
+  back: 'Bring back the old save',
   file: (day: string) => `dart-strike-${day}.txt`,
-  saved: 'Datei gespeichert',
-  copied: 'Kopiert',
-  copiedText: 'Füge den Text auf dem anderen Gerät unter „Einlesen“ ein.',
-  byHand: { title: 'Text kopieren', text: 'Dieser Browser kopiert nicht von selbst. Markiere den Text und kopiere ihn.', close: 'Fertig' },
+  saved: 'File saved',
+  copied: 'Copied',
+  copiedText: 'Paste the text in under ‘Load’ on the other device.',
+  byHand: { title: 'Copy the text', text: 'This browser won’t copy by itself. Select the text and copy it.', close: 'Done' },
   open: {
-    title: 'Spielstand einlesen',
-    text: 'Wähle die Datei vom anderen Gerät oder füge den Text ein.',
-    file: 'Datei wählen',
-    paste: 'Oder Text einfügen',
-    next: 'Weiter',
-    cancel: 'Abbrechen'
+    title: 'Load a save',
+    text: 'Choose the file from the other device or paste in the text.',
+    file: 'Choose file',
+    paste: 'Or paste text',
+    next: 'Next',
+    cancel: 'Cancel'
   },
   problems: {
-    empty: 'Hier steht noch nichts. Wähle eine Datei oder füge den Text ein.',
-    foreign: 'Das ist kein Spielstand von Dart Strike.',
-    newer: 'Dieser Stand kommt aus einer neueren Fassung. Lade das Spiel hier neu und versuche es noch einmal.',
-    broken: 'Der Text ist unvollständig. Kopiere ihn noch einmal ganz oder nimm die Datei.'
+    empty: 'Nothing here yet. Choose a file or paste in the text.',
+    foreign: 'That isn’t a Dart Strike save.',
+    newer: 'This save comes from a newer version. Reload the game here and try again.',
+    broken: 'Some of the text is missing. Copy the whole lot again or use the file.'
   } satisfies Record<ReadProblem, string>,
   swap: {
-    title: 'Diesen Stand übernehmen?',
-    text: 'Er ersetzt den Stand auf diesem Gerät, auch offene Matches. Der jetzige bleibt aufgehoben und lässt sich in den Optionen zurückholen. Ton, Grafik und Steuerung bleiben, wie sie sind.',
-    here: 'Jetzt hier',
-    there: 'Neu',
-    yes: 'Übernehmen',
-    no: 'Behalten'
+    title: 'Use this save?',
+    text: 'It replaces the save on this device, unfinished matches too. The current one is kept and you can bring it back in Settings. Sound, graphics and controls stay as they are.',
+    here: 'Here now',
+    there: 'New',
+    yes: 'Use it',
+    no: 'Keep mine'
   },
-  rows: { name: 'Name', level: 'Stufe', coins: 'Münzen', medals: 'Orden', tier: 'Karriere', darts: 'Darts', when: 'Zuletzt' },
-  done: 'Spielstand übernommen',
-  full: 'Kein Platz, um den jetzigen Stand aufzuheben. Es bleibt alles, wie es ist.',
-  failed: 'Das Speichern klappt hier nicht. Der neue Stand gilt nur, bis du das Spiel schließt.'
+  rows: { name: 'Name', level: 'Level', coins: 'Coins', medals: 'Medals', tier: 'Career', darts: 'Darts', when: 'Last go' },
+  done: 'Save loaded',
+  full: 'No room to keep a copy of the current save, so nothing’s changed.',
+  failed: 'Saving doesn’t work here. The new save only lasts until you close the game.'
 } as const;

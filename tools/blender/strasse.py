@@ -134,6 +134,7 @@ def tube(points, r, mat, steps=10):
 
 
 def words(body, x, y, z, size, mat, bend=None, phase=1.0, fat=0.004):
+    body, size = c.words(body, size)
     curve = bpy.data.curves.new("schrift", "FONT")
     curve.body, curve.size, curve.align_x, curve.align_y, curve.extrude = body, size, "CENTER", "CENTER", fat
     ob = bpy.data.objects.new("schrift", curve)

@@ -4,7 +4,7 @@ import { DECOR } from '../src/game/bar/decor';
 import { cssUrl, pictureCss } from '../src/ui/picture';
 
 it('hat zu jedem Bild in der Auswahl und jedem Stück im Laden eine Datei', () => {
-  const ids = [...new TextDecoder().decode(readFileSync('src/ui/picture.ts')).split(';')[2].matchAll(/'([a-z]+)'/g)].map(([, id]) => id);
+  const ids = [...new TextDecoder().decode(readFileSync('src/ui/picture.ts')).split(/^export /m)[1].matchAll(/'([a-z]+)'/g)].map(([, id]) => id);
   expect(ids.length).toBeGreaterThan(20);
   const files = [...ids, ...DECOR.map(({ id }) => `deko-${id}`)];
   expect(files.filter((name) => !existsSync(`public/assets/ui/${name}.webp`))).toEqual([]);

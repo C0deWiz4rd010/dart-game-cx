@@ -5,29 +5,29 @@ import type { BrandId } from '../../game/bar/sponsors';
 /** Erfundene Marken und Werbung in der Spielwelt. */
 export const sponsorsEn: Text<typeof sponsorsDe> = {
   brands: {
-    post: { name: 'Pfeilschnell', trade: 'Paketdienst', slogan: ['Kommt an.', 'Meistens in der 5.'], small: 'Zustellung nur bis 170' },
-    pudding: { name: 'Wackelkönig', trade: 'Götterspeise', slogan: ['Zittert wie du', 'vorm Doppel.'], small: 'Ohne Zielwasser' },
-    bett: { name: 'Schnarchwerk', trade: 'Matratzen', slogan: ['Drei im Bett?', 'Platz genug.'], small: 'Auch für Einzelspieler' },
-    chips: { name: 'Kracher-Chips', trade: 'Extra laut', slogan: ['Lauter als', 'jede 180.'], small: 'Bitte nicht beim Wurf öffnen' },
-    schirm: { name: 'Daneben', trade: 'Versicherung', slogan: ['Wir zahlen, wenn', 'die Wand verliert.'], small: 'Außer montags' }
+    post: { name: 'Swift Arrow', trade: 'Parcels', slogan: ['Gets there.', 'Usually in the 5.'], small: 'We only deliver up to 170' },
+    pudding: { name: 'King Wobble', trade: 'Jelly', slogan: ['Shakes like you', 'on a double.'], small: 'No Dutch courage' },
+    bett: { name: 'Snorewell', trade: 'Beds', slogan: ['Three in a bed?', 'Plenty of room.'], small: 'Singles welcome too' },
+    chips: { name: 'Crunchley’s', trade: 'Extra loud', slogan: ['Louder than', 'any 180.'], small: 'Do not open mid-throw' },
+    schirm: { name: 'Nearmiss', trade: 'Insurance', slogan: ['We pay when', 'the wall loses.'], small: 'Except Mondays' }
   } satisfies Record<BrandId, { name: string; trade: string; slogan: readonly [string, string]; small: string }>,
   /** Der grüne Platz um die Scheibe, je Runde ein Satz, der letzte gehört dem Finale. */
   ring: {
-    halle: ['Hier könnte Ihre Werbung stehen', 'Hier ist immer noch frei', 'Verkauft! An Kalles Oma'],
-    palast: ['Hier könnte Ihre Werbung stehen', 'Königlich teuer, daher noch frei', 'Letzte Chance! Kalle verhandelt', 'Verkauft! An Kalles Oma'],
-    zelt: ['Hier könnte Ihre Werbung stehen', 'Nur heute: Werbung zum Bierpreis', 'Dieser Platz ist noch nüchtern']
+    halle: ['Your advert here', 'This space is still going', 'Sold! To Charlie’s nan'],
+    palast: ['Your advert here', 'Royally dear, hence still free', 'Last chance! Charlie’s haggling', 'Sold! To Charlie’s nan'],
+    zelt: ['Your advert here', 'Today only: adverts at beer prices', 'This space is still sober']
   },
   /** Ohne Turnier spricht das Haus. `name` steht unten, `sides` links und rechts, sichtbar nur am breiten Bildschirm. */
   house: {
     kneipe: {
-      name: 'Zum Pfeil',
-      sides: ['Ruhig Blut', 'Kein Anschreiben'],
-      lines: ['Die Wand kann nichts dafür', 'Erst zielen, dann Ausreden', 'Knapp daneben zahlt die Runde', 'Die 20 ist oben. Immer noch.', 'Kalle hat alles gesehen', 'Hier flog schon Opa Willi raus', 'Wer trifft, hat recht']
+      name: 'The Arrow',
+      sides: ['Keep calm', 'No slate'],
+      lines: ['Don’t go blaming the wall', 'Aim first, excuses after', 'Near miss buys the round', 'The 20’s at the top. Still.', 'Charlie saw the whole thing', 'Old Wally got chucked out of here', 'Hit it and you’re right']
     },
-    halle: { name: 'Stadthalle', sides: ['Bitte lächeln', 'Kamera läuft'], lines: ['Ruhe bitte, hier wird gezittert', 'Jubel ab 180 Punkten', 'Die Bühne beißt nicht'] },
-    palast: { name: 'Kronenpalast', sides: ['Haltung bitte', 'Krone richten'], lines: ['Hier verneigt sich jeder Dart', 'Auch Könige treffen die 1', 'Bitte majestätisch zielen'] },
-    hafen: { name: 'Zum Klabauter', sides: ['Backbord', 'Steuerbord'], lines: ['Mann über Board!', 'Erst festhalten, dann werfen', 'Wer schwankt, zielt nur anders', 'Nasse Darts fliegen auch'] }
+    halle: { name: 'Town Hall', sides: ['Smile, please', 'We’re rolling'], lines: ['Hush, please. Nerves at work', 'Cheering starts at 180', 'The stage won’t bite'] },
+    palast: { name: 'Crown Palace', sides: ['Posture, please', 'Crowns straight'], lines: ['Here every dart takes a bow', 'Even kings hit the 1', 'Kindly aim majestically'] },
+    hafen: { name: 'The Salty Ghost', sides: ['Port', 'Starboard'], lines: ['Man over board!', 'Hold on first, then throw', 'Swaying is just aiming differently', 'Wet darts fly too'] }
   },
-  presents: (name: string): string => `Präsentiert von ${name}`,
-  ad: 'Anzeige'
+  presents: (name: string): string => `Presented by ${name}`,
+  ad: 'Advert'
 };

@@ -1,5 +1,5 @@
 // Zeichnet die 56 Bierdeckel und legt sie als ein Sammelbild ab.
-// Aufruf: node tools/deckel/build.mjs
+// Aufruf: node tools/deckel/build.mjs [--en]
 // Welche es gibt, steht in src/game/album/coasters.ts. Gezeichnet wird im Browser, die Bilder der Gäste kommen aus public/assets/portraits.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -11,14 +11,19 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const load = async (file) => (await runnerImport(join(ROOT, 'src', file), { configFile: false, logLevel: 'error' })).module;
 const { COASTER_ROWS } = await load('game/album/coasters.ts');
 const { cardOpponent } = await load('game/album/rivals.ts');
-const { coasterDe } = await load('ui/texts/coasters.de.ts');
+const isEnglish = process.argv.includes('--en');
+const names = isEnglish ? (await load('ui/texts/coasters.en.ts')).coasterEn : (await load('ui/texts/coasters.de.ts')).coasterDe;
+/** Was unten auf dem Rand steht. */
+const FEET = isEnglish ? { spielhalle: 'ARCADE', halle: 'TOWN HALL', stammtisch: 'THE REGULARS', geraete: 'TOP 3', abende: 'LUCKY ARROW' } : { spielhalle: 'SPIELHALLE', halle: 'STADTHALLE', stammtisch: 'STAMMTISCH', geraete: 'TOP 3', abende: 'ZUM PFEIL' };
+const { namesEn } = await load('ui/texts/names.en.ts');
+const OUT = join(ROOT, isEnglish ? 'public/assets/en/deckel' : 'public/assets/deckel');
 
 const picture = (name) => `data:image/webp;base64,${readFileSync(join(ROOT, `public/assets/portraits/${name}.webp`)).toString('base64')}`;
 const mats = COASTER_ROWS.flatMap((row) =>
-  row.coasters.map(({ id, source }) => ({ id, row: row.id, name: coasterDe.nameOf(id), face: source.kind === 'gast' ? picture(cardOpponent(source.who).portrait) : null }))
+  row.coasters.map(({ id, source }) => ({ id, row: row.id, name: (isEnglish && source.kind === 'gast' && namesEn[source.who]) || names.nameOf(id), face: source.kind === 'gast' ? picture(cardOpponent(source.who).portrait) : null }))
 );
 
-const paint = async (mats) => {
+const paint = async (mats, FEET) => {
   const S = 320;
   const COLS = 8;
   const canvas = document.createElement('canvas');
@@ -150,10 +155,10 @@ const paint = async (mats) => {
       c.font = '900 27px Impact, "Arial Black", sans-serif';
       const wide = c.measureText(name.toUpperCase()).width;
       c.save(); c.translate(0, -118); c.scale(Math.min(1, 226 / wide), 1); words(name.toUpperCase(), 27, print); c.restore();
-      words(row === 'spielhalle' ? '★  SPIELHALLE  ★' : '★  DART STRIKE  ★', 19, print, 122);
+      words(`★  ${FEET[row] ?? 'DART STRIKE'}  ★`, 19, print, 122);
     } else {
       arc(name.toUpperCase(), 124, 27, print);
-      arc(row === 'halle' ? '★ STADTHALLE ★' : row === 'stammtisch' ? '★ STAMMTISCH ★' : row === 'geraete' ? '★ TOP 3 ★' : row === 'abende' ? '★ ZUM PFEIL ★' : '★ 180 ★', 124, 19, print, true);
+      arc(`★ ${FEET[row] ?? '180'} ★`, 124, 19, print, true);
     }
     if (face) {
       const image = new Image();
@@ -189,10 +194,10 @@ const paint = async (mats) => {
 const browser = await openBrowser();
 const page = await browser.page({ width: 400, height: 300 });
 await page.goto(pathToFileURL(join(ROOT, 'tools/deckel/leer.html')).href, 200);
-const url = await page.eval(`(${paint})(${JSON.stringify(mats)})`);
+const url = await page.eval(`(${paint})(${JSON.stringify(mats)}, ${JSON.stringify(FEET)})`);
 await browser.close();
-mkdirSync(join(ROOT, 'public/assets/deckel'), { recursive: true });
+mkdirSync(OUT, { recursive: true });
 const data = Buffer.from(url.split(',')[1], 'base64');
-writeFileSync(join(ROOT, 'public/assets/deckel/deckel.webp'), data);
+writeFileSync(join(OUT, 'deckel.webp'), data);
 console.log(`deckel.webp ${mats.length} Stück, ${Math.round(data.length / 1024)} KB`);
 process.exit(0);

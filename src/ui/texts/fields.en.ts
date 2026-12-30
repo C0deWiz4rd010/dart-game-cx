@@ -1,49 +1,54 @@
 import type { Text } from '../../i18n/lang';
 import type { fieldsDe } from './fields.de';
-import type { Mastery, Quote, RankId, RankUp } from '../../game/career/fieldStats';
+import { topRanks, type Mastery, type Quote, type RankId, type RankUp } from '../../game/career/fieldStats';
 import { en } from '../strings.en';
 
-const numberName = (n: number): string => (n === 25 ? 'Das Bull' : `Die ${n}`);
-const doubleName = (n: number): string => (n === 25 ? 'Bull' : `Doppel ${n}`);
-const metals: Record<RankId, string> = { bronze: 'Bronze', silber: 'Silber', gold: 'Gold' };
+const numberName = (n: number): string => (n === 25 ? 'The bull' : `The ${n}`);
+const doubleName = (n: number): string => (n === 25 ? 'Bull' : `Double ${n}`);
+const metals: Record<RankId, string> = { bronze: 'Bronze', silber: 'Silver', gold: 'Gold' };
 const metalNames = ['', metals.bronze, metals.silber, metals.gold];
 const many = (n: number, one: string, more: string): string => `${n.toLocaleString('en-GB')} ${n === 1 ? one : more}`;
 
 /** Trefferkarte und Scheibenmeister. */
 export const fieldsEn: Text<typeof fieldsDe> = {
-  title: 'Trefferkarte',
-  views: { hits: 'Treffer', doubles: 'Doppel' },
-  boards: { steel: 'Scheibe', soft: 'Automat' },
-  map: (n: number) => `Trefferkarte aus ${many(n, 'Treffer', 'Treffern')}. Die Zahlen stehen darunter.`,
-  pick: 'Zahl der Scheibe',
+  title: 'Hit map',
+  views: { hits: 'Hits', doubles: 'Doubles' },
+  boards: { steel: 'Board', soft: 'Machine' },
+  map: (n: number) => `Hit map from ${many(n, 'hit', 'hits')}. The numbers are listed below.`,
+  pick: 'Board number',
   number: numberName,
-  empty: 'Hier gibt es noch keine Treffer. Spiel ein paar Aufnahmen, dann glüht die Scheibe.',
-  heat: 'Je heller, desto öfter getroffen, gemessen an der Größe des Felds.',
-  quotes: (n: number) => `Je heller, desto sicherer. Eine Quote steht erst ab ${n} Versuchen da.`,
-  hits: (single: number, triple: number, double: number) => `${many(single, 'Einfaches', 'Einfache')}, ${triple.toLocaleString('en-GB')} Triple, ${double.toLocaleString('en-GB')} Doppel`,
-  bulls: (outer: number, inner: number) => `${outer.toLocaleString('en-GB')}-mal außen, ${inner.toLocaleString('en-GB')}-mal genau in der Mitte`,
-  aimed: ({ number, made, aimed, share }: Quote) => (aimed === 0 ? `${doubleName(number)}: noch nie gezielt` : `${doubleName(number)}: ${made} von ${aimed} gezielten Darts getroffen, ${en.percent(share)}`),
+  empty: 'No hits here yet. Play a few visits and the board will start to glow.',
+  heat: 'The brighter, the more often hit, allowing for the size of each field.',
+  quotes: (n: number) => `The brighter, the surer. A rate only shows after ${n} tries.`,
+  hits: (single: number, triple: number, double: number) => `${many(single, 'single', 'singles')}, ${many(triple, 'treble', 'trebles')}, ${many(double, 'double', 'doubles')}`,
+  bulls: (outer: number, inner: number) => `${outer.toLocaleString('en-GB')} in the outer, ${inner.toLocaleString('en-GB')} dead centre`,
+  aimed: ({ number, made, aimed, share }: Quote) => (aimed === 0 ? `${doubleName(number)}: never aimed at yet` : `${doubleName(number)}: hit with ${made} of ${many(aimed, 'dart', 'darts')} aimed at it, ${en.percent(share)}`),
   advice: ({ best, worst }: { best: Quote; worst: Quote }) =>
-    `${doubleName(best.number)} liegt dir: ${best.made} von ${best.aimed}. ${doubleName(worst.number)} trifft nur ${worst.made} von ${worst.aimed}. Stell dir deinen Rest danach zurecht.`,
-  show: 'Auf der Scheibe zeigen',
-  hide: 'Scheibe wieder normal zeigen',
+    `${doubleName(best.number)} suits you: ${best.made} of ${best.aimed}. ${doubleName(worst.number)} only goes in ${worst.made} of ${worst.aimed}. Set up your finishes to match.`,
+  show: 'Show on the board',
+  hide: 'Back to the normal board',
 
-  master: 'Scheibenmeister',
-  masterText: (gold: number, all: number) => `${gold} von ${all} auf Gold. Jede Stufe bringt Münzen und Erfahrung, und neben der Zahl an deiner Scheibe stehen ihre Sterne: einer für Bronze, zwei für Silber, drei für Gold.`,
-  rank: (rank: number) => metalNames[rank] || 'Noch ohne Stern',
+  master: 'Board master',
+  masterText: (gold: number, all: number) => `${gold} of ${all} on gold. Each level earns coins and experience, and its stars appear by that number on your board: one for bronze, two for silver, three for gold.`,
+  rank: (rank: number) => metalNames[rank] || 'No star yet',
   next: ({ rank, next }: Mastery): string => {
-    if (!next) return 'Mehr geht nicht: Gold!';
+    if (!next) return 'As good as it gets: gold!';
     const what = {
-      hits: many(next.missing, 'Treffer', 'Treffer'),
-      triples: many(next.missing, 'Triple', 'Triple'),
-      doubles: many(next.missing, 'gezieltes Doppel', 'gezielte Doppel'),
-      bulls: `${next.missing}-mal genau in die Mitte`
+      hits: many(next.missing, 'more hit', 'more hits'),
+      triples: many(next.missing, 'more treble', 'more trebles'),
+      doubles: many(next.missing, 'more aimed double', 'more aimed doubles'),
+      bulls: `${next.missing} more dead centre`
     }[next.task];
-    return `Noch ${what} bis ${metalNames[rank + 1]}`;
+    return `${what} to reach ${metalNames[rank + 1]}`;
   },
   /** Meldung nach einer Aufnahme. Mehrere auf einmal werden zusammengefasst. */
   up: (ups: readonly RankUp[]): string => {
-    const [{ number, rank }] = ups;
-    return ups.length === 1 ? `${numberName(number)} hat jetzt ${metals[rank]}, so oft triffst du sie!` : `${ups.length} neue Meistersterne an deiner Scheibe`;
+    const top = topRanks(ups);
+    const [{ number, rank }] = top;
+    if (top.length > 1) return `New stars on your board: ${top.map((up) => `${up.number === 25 ? 'bull' : up.number} ${metals[up.rank].toLowerCase()}`).join(', ')}`;
+    const why = number === 25
+      ? { bronze: '10 hits so far', silber: '5 dead centre', gold: '15 dead centre' }
+      : { bronze: '10 hits so far', silber: `5 in treble ${number}`, gold: `3 in double ${number}, all aimed` };
+    return `${metals[rank]} star for ${number === 25 ? 'the bull' : `the ${number}`}: ${why[rank]}`;
   }
 };

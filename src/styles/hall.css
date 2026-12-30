@@ -138,3 +138,4 @@
 .album__lead + .note { text-align: center; }
 .plush.find--big { width: min(60vw, 15rem, 42vh); margin: 0 auto; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.5)); }
 .can.find--big { width: min(34vw, 9rem, 28vh); margin: 0 auto; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.5)); }
+:lang(en) .can { background-image: url('/assets/en/arcade/dosen.webp'); }

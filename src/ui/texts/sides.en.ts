@@ -5,38 +5,38 @@ import { careerEn } from './career.en';
 
 /** Die kleinen Geschichten der Stammgäste. Was sie sagen, steht in `tale/stammgaeste.ts`. */
 export const sidesEn: Text<typeof sidesDe> = {
-  title: 'Geschichten der Stammgäste',
-  about: 'Wer dich kennt, erzählt dir mehr. Schlag jemanden, hilf mit einem Auftrag und hör zu.',
-  kind: (name: string) => `Geschichte von ${name}`,
+  title: 'The regulars’ stories',
+  about: 'The better they know you, the more they tell you. Beat someone, help with an errand and listen.',
+  kind: (name: string) => `${name}’s story`,
   list: {
-    heinz: ['Endhaltestelle', 'Goldene Hochzeit, und Heinz will nur eins: ordentlich verlieren.'],
-    mia: ['Funkstille', 'Mia hat keine Stimme mehr. Die ganze Kneipe hört auf einmal den Kühlschrank.'],
-    kalle: ['Omas Geheimnis', 'In den Frikadellen fehlt etwas. Etwas Kleines. Etwas Saures.'],
-    bruno: ['Schwielen und Reime', 'Bruno schreibt ein Gedicht und würde lieber ein Tor biegen.'],
-    selma: ['Seite 215', 'Dr. Frost beweist, dass es kein Glück gibt. Fast.'],
-    rex: ['Ohne Glanz', 'Die Jacke von Rex ist eingelaufen. Das Selbstvertrauen auch.'],
-    lotte: ['Das Finale von 1994', 'Damals fiel mitten im letzten Leg der Strom aus. Es steht noch eins zu eins.']
+    heinz: ['End of the Line', 'It’s Harry’s golden wedding, and he only wants one thing: to lose properly.'],
+    mia: ['Radio Silence', 'Mia’s lost her voice. Suddenly the whole pub can hear the fridge.'],
+    kalle: ['Nan’s Secret', 'The pork pies are missing something. Something small. And sour.'],
+    bruno: ['Calluses and Couplets', 'Barney is writing a poem and would much rather be bending a gate.'],
+    selma: ['Page 215', 'Dr Frost proves there’s no such thing as luck. Nearly.'],
+    rex: ['No Sparkle', 'Rex’s jacket has shrunk. So has his confidence.'],
+    lotte: ['The 1994 Final', 'The power went in the middle of the last leg. It’s still one all.']
   } as Record<SideId, [string, string]>,
   /** Das Andenken am Ende. */
   keepsakes: {
-    heinz: ['Hochzeitsfoto', 'Heinz und Rosi, fünfzig Jahre nach dem ersten Dart. Verwackelt vor Lachen.'],
-    mia: ['Leiser Zettel', 'Der einzige Zettel von Mia ohne Ausrufezeichen.'],
-    kalle: ['Omas Rezept', 'Zeile vier bleibt unter uns.'],
-    bruno: ['Brunos Reinschrift', 'Es reimt sich nicht alles. Anni hat trotzdem geweint.'],
-    selma: ['Steriles Glück', 'Ein Kleeblatt im Reagenzglas, Aktenzeichen 215. Ergebnis: „Doch.“'],
-    rex: ['Glanzjäckchen', 'Neunzig Grad, zwei Stunden. Passt jetzt einem Teddy.'],
-    lotte: ['Silberne Marke', 'Der vierte Titel. Lag zweiunddreißig Jahre im Wechsler.']
+    heinz: ['Wedding photo', 'Harry and Rosie, fifty years after that first dart. Blurry from laughing.'],
+    mia: ['A quiet note', 'The only note Mia ever wrote without an exclamation mark.'],
+    kalle: ['Nan’s recipe', 'Line four stays between us.'],
+    bruno: ['Barney’s best copy', 'It doesn’t all rhyme. Annie cried anyway.'],
+    selma: ['Sterile luck', 'A clover in a test tube, file number 215. Result: ‘Yes.’'],
+    rex: ['Little jacket', 'Ninety degrees, two hours. Now fits a teddy.'],
+    lotte: ['Silver token', 'The fourth title. Sat in the change machine for thirty-two years.']
   } as Record<SideId, [string, string]>,
-  keepsake: 'Andenken',
-  hangs: 'Hängt an der Pinnwand im Pfeil.',
-  locked: (name: string) => `Schlag ${name} einmal, dann erfährst du mehr.`,
-  lockedLotte: 'Im Verein erzählt Lotte dir davon.',
-  start: (name: string) => `${name} zuhören`,
-  goOn: 'Weiter',
-  favour: (name: string) => `Tu ${name} einen Gefallen`,
-  favourText: (name: string) => `Erledige einen Auftrag für ${name}. Danach geht es weiter.`,
-  done: 'Erzählt',
-  end: (title: string) => `„${title}“ ist erzählt`,
-  coins: (n: number) => `${careerEn.coins(n)} für dich`,
-  cheer: (name: string) => `Neuer Jubel: ${name}`
+  keepsake: 'Keepsake',
+  hangs: 'It’s up on the Arrow’s noticeboard.',
+  locked: (name: string) => `Beat ${name} once and you’ll hear more.`,
+  lockedLotte: 'Join the club and Lottie will tell you.',
+  start: (name: string) => `Hear ${name} out`,
+  goOn: 'Next',
+  favour: (name: string) => `Do ${name} a favour`,
+  favourText: (name: string) => `Run an errand for ${name}. Then the story carries on.`,
+  done: 'Told',
+  end: (title: string) => `That’s ‘${title}’ told`,
+  coins: (n: number) => `${careerEn.coins(n)} for you`,
+  cheer: (name: string) => `New celebration: ${name}`
 };

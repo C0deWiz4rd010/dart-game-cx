@@ -12,10 +12,10 @@
 // baender: sechs Armbänder fürs Handgelenk
 // plan: Lagepläne für „Wohin?“ aus den schon gebauten Räumen, stadt: der Stadtplan dazu
 // Räume: room (Kneipe im Match), bar (begehbare Kneipe), einrichtung (kaufbare Stücke für die Bar), halle (Finale im Match), halle-bar (begehbare Halle), spielhalle und spielhalle-bar
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { availableParallelism, constants, setPriority } from 'node:os';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import { packGlb } from '../glb.mjs';
@@ -67,6 +67,20 @@ export async function writeJson() {
 /** Höchstens zwei Läufe zugleich, zusammen mit der halben Kernzahl. */
 const THREADS = Math.max(2, Math.floor(availableParallelism() / 4));
 
+/** Geänderte Dateien unter public/assets, ohne die englischen. */
+const changed = () => execFileSync('git', ['status', '--porcelain', '--', 'public/assets'], { cwd: ROOT, encoding: 'utf8' }).split('\n').map((line) => line.slice(3).trim()).filter((file) => file && !file.startsWith('public/assets/en'));
+
+/** Schreibt für das Spiel auf, was es unter public/assets/en gibt. */
+export const writeEnglishList = () => {
+  const base = join(ROOT, 'public/assets/en');
+  const files = readdirSync(base, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => relative(base, join(entry.parentPath, entry.name)).replaceAll('\\', '/')).sort();
+  writeFileSync(join(ROOT, 'src/i18n/englishAssets.ts'), `/** Dateien, die es unter public/assets/en noch einmal mit englischer Schrift gibt. Geschrieben von \`tools/blender/build.mjs --en\`. */
+export const ENGLISH_ASSETS: ReadonlySet<string> = new Set([
+${files.map((file) => `  '${file}'`).join(',\n')}
+]);
+`);
+};
+
 export function runBlender(script, args = []) {
   return new Promise((done, fail) => {
     const started = Date.now();
@@ -91,6 +105,13 @@ export function runBlender(script, args = []) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const targets = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+  // --en baut dasselbe mit englischen Schildern. Das Ergebnis landet unter public/assets/en, die deutschen Dateien bleiben, wie sie sind.
+  const isEnglish = flags.includes('--en');
+  if (isEnglish) {
+    flags.splice(flags.indexOf('--en'), 1);
+    if (changed().length > 0) throw new Error(`Erst committen, sonst ginge das verloren:\n${changed().join('\n')}`);
+    process.env.DART_SPRACHE = 'en';
+  }
   const { file: json, sets } = await writeJson();
   if (targets.includes('plan') || targets.includes('stadt')) writePlans(ROOT, BUILD, (await runnerImport(join(ROOT, 'src/game/bar/roomPlan.ts'), { configFile: false, logLevel: 'error' })).module);
   // Die Dart-Sets teilen sich auf beide Läufe auf, sofern keine einzelnen verlangt sind.
@@ -116,4 +137,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const file of readdirSync(at)) if (file.endsWith('.glb')) packGlb(join(at, file));
   }
   if (targets.includes('dart') && !flags.includes('--leiste') && !flags.includes('--teile') && !flags.includes('--druck')) await runBlender('dart.py', ['--json', json, '--root', ROOT, '--sheet']);
+  if (isEnglish) {
+    for (const file of changed()) {
+      const to = join(ROOT, file.replace('public/assets', 'public/assets/en'));
+      mkdirSync(dirname(to), { recursive: true });
+      copyFileSync(join(ROOT, file), to);
+      execFileSync('git', ['checkout', '--', file], { cwd: ROOT });
+      console.log('englisch', file);
+    }
+    writeEnglishList();
+  }
 }

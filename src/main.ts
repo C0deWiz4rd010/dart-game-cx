@@ -28,6 +28,7 @@ import './styles/hall.css';
 import './styles/goals.css';
 import './styles/rail.css';
 import './styles/adwall.css';
+import './styles/signs.css';
 import './styles/voices.css';
 import './styles/touch.css';
 import './styles/debug.css';

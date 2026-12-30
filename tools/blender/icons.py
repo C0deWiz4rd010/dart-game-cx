@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import args, beauty, camera, principled, reset, srgb, studio
+from common import args, beauty, camera, principled, reset, srgb, studio, words
 
 CREAM, RED, GREEN, INK = "#f4e6c6", "#c4271f", "#137a45", "#1b1a1c"
 #: Schrift fürs Logo. Gerendert wird nur das Bild, die Schriftdatei selbst liegt nicht im Projekt.
@@ -129,6 +129,7 @@ def star(radius, inner=0.45, n=5):
 
 
 def text(line, size, material, at, depth=0.1, bevel=0.02, turn=(90, 0, 0)):
+    line, size = words(line, size)
     curve = bpy.data.curves.new("text", "FONT")
     curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = line, size, depth, bevel, 3
     curve.align_x, curve.align_y = "CENTER", "CENTER"
@@ -179,6 +180,34 @@ def duell():
     mug(-0.48, 13)
     mug(0.48, -13)
     return (0, 0, 0.58), 2.25
+
+
+def runde():
+    """Lokalrunde: ein Tablett voll Bier für alle."""
+    for x, y in ((-0.5, 0.1), (0.5, 0.1), (0, -0.42)):
+        before = set(bpy.data.objects)
+        mug(x or 0.01, 0)
+        for ob in set(bpy.data.objects) - before:
+            ob.matrix_world = Matrix.Translation((0, y, 0)) @ ob.matrix_world
+    lathe([(0, -0.1), (1.12, -0.1), (1.24, 0.06), (1.2, 0.08), (1.08, -0.02), (0, -0.02)], "red", 64)
+    lathe([(1.2, 0.05), (1.26, 0.05), (1.26, 0.1), (1.2, 0.1)], "gold", 64)
+    return (0, 0, 0.46), 2.55
+
+
+def sessel():
+    """Einrichtung: der rote Ohrensessel, den jede gute Kneipe braucht."""
+    box((1.1, 0.95, 0.3), "red", 0.09, at=(0, 0, -0.32))
+    box((0.98, 0.86, 0.24), "flame", 0.1, at=(0, -0.08, -0.08))
+    slab([(-0.6, -0.4), (0.6, -0.4), (0.64, 0.6), (0.48, 0.86), (0.2, 0.96), (-0.2, 0.96), (-0.48, 0.86), (-0.64, 0.6)], 0.26, "red", 0.09, at=(0, 0.42, 0), turn=(-8, 0, 0))
+    for x, z in ((-0.26, 0.34), (0.26, 0.34), (0, 0.56), (-0.26, 0.74), (0.26, 0.74)):
+        lathe([(0, -0.03), (0.045, -0.01), (0.04, 0.02), (0, 0.035)], "gold", 16, at=(x, 0.24 + z * 0.14, z), turn=(90, 0, 0))
+    for s in (-1, 1):
+        box((0.24, 0.98, 0.62), "red", 0.09, at=(s * 0.64, -0.03, -0.12))
+        lathe([(0, -0.52), (0.15, -0.5), (0.17, -0.44), (0.17, 0.46), (0, 0.48)], "red", 32, at=(s * 0.66, -0.03, 0.22), turn=(90, 0, 0))
+        lathe([(0, 0), (0.07, 0.0), (0.05, 0.03), (0, 0.035)], "gold", 24, at=(s * 0.66, -0.52, 0.22), turn=(90, 0, 0))
+        for y in (-0.36, 0.36):
+            lathe([(0, -0.76), (0.05, -0.76), (0.09, -0.48), (0, -0.46)], "brass", 20, at=(s * 0.56, y, 0))
+    return (0, 0, 0.1), 2.1
 
 
 def scheibe():
@@ -747,13 +776,22 @@ def frage():
     a = [math.radians(d) for d in range(172, -61, -8)]
     hook = [(0.42 * math.cos(t), 0.42 + 0.42 * math.sin(t)) for t in a] + [(0.03, -0.14), (0.0, -0.32)]
     for grow, depth, paint, y in ((0.27, 0.12, "cream", 0.1), (0.18, 0.2, "red", 0.0)):
-        for i, (x, z) in enumerate(hook):
-            lathe([(0, -depth), (grow, -depth), (grow, depth), (0, depth)], paint, 32, at=(x, y, z), turn=(90, 0, 0))
-            if i:
-                px, pz = hook[i - 1]
-                long = math.hypot(x - px, z - pz)
-                box((long, depth * 2, grow * 2), paint, 0, at=((x + px) / 2, y, (z + pz) / 2), turn=(0, -math.degrees(math.atan2(z - pz, x - px)), 0))
-        lathe([(0, -depth), (grow + 0.03, -depth), (grow + 0.03, depth), (0, depth)], paint, 48, at=(0, y, -0.78), turn=(90, 0, 0))
+        # Ein einziger Umriss mit runden Enden. Übereinanderliegende Teile gäben schwarze Flecken.
+        way = [Vector((x, z)) for x, z in hook]
+        turns = [(way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]).normalized() for i in range(len(way))]
+        left = [p + Vector((-t.y, t.x)) * grow for p, t in zip(way, turns)]
+        right = [p - Vector((-t.y, t.x)) * grow for p, t in zip(way, turns)]
+
+        def cap(p, start):
+            return [p + Vector((math.cos(start - math.pi * k / 12), math.sin(start - math.pi * k / 12))) * grow for k in range(1, 12)]
+
+        def angle(v):
+            return math.atan2(v.y, v.x)
+
+        outline = left + cap(way[-1], angle(left[-1] - way[-1])) + right[::-1] + cap(way[0], angle(right[0] - way[0]))
+        slab([(p.x, p.y) for p in outline], depth * 2, paint, 0.03, at=(0, y, 0))
+        r = grow + 0.03
+        lathe([(0, -depth), (r - 0.03, -depth), (r, -depth + 0.03), (r, depth - 0.03), (r - 0.03, depth), (0, depth)], paint, 48, at=(0, y, -0.78), turn=(90, 0, 0))
     return (0, 0, 0), 2.3
 
 
@@ -1951,7 +1989,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, werbepost, werbepudding, werbebett, werbechips, werbeschirm, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, runde, sessel, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, werbepost, werbepudding, werbebett, werbechips, werbeschirm, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

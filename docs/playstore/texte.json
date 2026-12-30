@@ -1,0 +1,36 @@
+{
+  "de": {
+    "name": "Dart Strike: Pub Legends",
+    "kurz": "3D-Darts mit Kneipe, Karriere und Spielhalle. Offline und ohne Werbung.",
+    "lang": "Willkommen im „Zum Pfeil“, der gemütlichsten Kneipe der Stadt. Kalle steht hinter dem Tresen, Heinz wartet schon an der Scheibe, und der Kater schläft auf dem Barhocker.\n\nZielen, halten, loslassen: Das Wurfgefühl lernst du in einer Minute, bis zur perfekten 180 dauert es etwas länger. Dein Finger verdeckt dabei nie das Ziel.\n\nDARTS, WIE ES SICH GEHÖRT\n• 170, 301 und 501, dazu Cricket, Rund um die Uhr und Finish-Training\n• 18 Gegner mit eigenem Wurfstil, eigenen Sprüchen und eigenen Nerven\n• Große Matches lassen den Puls steigen, bei dir und beim Gegner\n• Vier Wurfhilfen von locker bis Profi\n• Zu zweit an einem Gerät\n\nVON DER KNEIPE IN DEN PALAST\n• Karriere über den Verein und die Stadthalle bis zur Kronenmeisterschaft\n• Kneipenliga mit drei Klassen, Saisonfinale und einem Erzrivalen\n• Die Geschichte „Rettet den Pfeil“ mit sechs Kapiteln und zwei Enden\n\nEINE WELT ZUM HERUMLAUFEN\n• Kneipe, Hafenkneipe, Spielhalle, Stadthalle und Palast\n• Gäste, die sich an dein letztes Match erinnern\n• Wetter, besondere Abende und eine Zeitung, die über dich schreibt\n• Flipper, Greifautomat, Air-Hockey, Rennspiel und mehr\n• E-Dart mit 21 Spielen, auch zu viert an einem Gerät\n\nDEINE DARTS, DEINE FIGUR\n• 26 Dart-Sets mit eigenen Werten, dazu Teile, Flights und Gravur\n• Eigene Figur mit Frisur, Outfit, Trikot und Jubel\n• 45 Orden, 56 Bierdeckel und eine Statistik für jedes Feld der Scheibe\n\nFAIR GESPIELT\n• Keine Werbung, keine Käufe, kein Konto\n• Läuft ohne Internet\n• Sammelt keine Daten\n• Münzen und Lose sind reines Spielgeld, sie lassen sich weder kaufen noch auszahlen\n\nDas Spiel gibt es auf Deutsch und Englisch. Es folgt der Sprache deines Handys und lässt sich in den Optionen umstellen.\n\nViel Spaß und gut Pfeil!",
+    "neu": "Die erste Fassung ist da! Kneipe, Karriere, Kneipenliga, Spielhalle und E-Dart warten auf dich, auf Deutsch und Englisch. Schreib uns gern, was dir gefällt und wo es noch hakt."
+  },
+  "en": {
+    "name": "Dart Strike: Pub Legends",
+    "kurz": "3D darts with a pub, a career and an arcade. Plays offline, no ads.",
+    "lang": "Welcome to The Lucky Arrow, the cosiest pub in town. Charlie’s behind the bar, Harry’s already waiting at the board, and the cat’s asleep on a bar stool.\n\nAim, hold, let go. You’ll get the feel of it in a minute. A perfect 180 may take a little longer. And your finger never covers the target.\n\nPROPER DARTS\n• 170, 301 and 501, plus Cricket, Round the Clock and checkout practice\n• 18 opponents, each with their own throw, their own banter and their own nerves\n• Big matches get the pulse racing, yours and theirs\n• Four levels of throw assist, from easy-going to pro\n• Two players on one device\n\nFROM THE PUB TO THE PALACE\n• A career that takes you through the club and the town hall to the Crown Championship\n• A pub league with three divisions, a season finale and an arch-rival\n• The story ‘Save the Arrow’, with six chapters and two endings\n\nA WORLD TO WANDER ROUND\n• Two pubs, an arcade, the town hall and the palace\n• Regulars who remember your last match\n• Weather, special evenings and a local paper that writes about you\n• Pinball, a claw machine, air hockey, a racing game and more\n• Electronic darts with 21 games, for up to four players on one device\n\nYOUR DARTS, YOUR LOOK\n• 26 sets of darts with their own stats, plus parts, flights and engraving\n• Your own character with hair, outfit, shirt and celebration\n• 45 medals, 56 beer mats and stats for every number on the board\n\nFAIR PLAY\n• No ads, no purchases, no account\n• Works without the internet\n• Collects no data\n• Coins and tickets are play money. They can’t be bought or cashed in\n\nThe game comes in English and German. It follows your phone’s language, and you can switch in the settings.\n\nEnjoy, and good arrows!",
+    "neu": "The first version is here! The pub, the career, the pub league, the arcade and electronic darts are waiting for you, in English and German. Do tell us what you like and what still needs work."
+  },
+  "bilder": {
+    "de": [
+      ["wurf", "Zielen, halten, loslassen", "Zwei Darts stecken in der Scheibe, die Hand hält den dritten. Oben stehen beide Punktestände."],
+      ["kneipe", "Deine Stammkneipe", "Begehbare Kneipe mit Tresen, Gästen und warmem Licht."],
+      ["karriere", "Bis in den Palast", "Karriereseite mit den Stationen von der Kneipe bis zum Palast."],
+      ["halle", "Wenn die Halle tobt", "Stadthalle mit Bühne, Scheinwerfern und voller Fankurve."],
+      ["edart", "E-Dart mit 21 Spielen", "Elektronischer Dartautomat mit bunter Punktanzeige."],
+      ["spielhalle", "Ab in die Spielhalle", "Spielhalle mit Flipper, Greifautomat und Neonlicht."],
+      ["werkbank", "Bau dir deine Darts", "Werkbank mit einem Dart-Set und seinen Werten."],
+      ["figur", "So siehst du aus", "Eigene Spielfigur mit Auswahl für Frisur und Outfit."]
+    ],
+    "en": [
+      ["wurf", "Aim, hold, let go", "Two darts in the board and a hand holding the third, with both scores at the top."],
+      ["kneipe", "Your new local", "A pub to walk around, with a bar, regulars and warm light."],
+      ["karriere", "All the way to the palace", "The career page with every stop from the pub to the palace."],
+      ["halle", "When the hall goes wild", "The town hall with its stage, spotlights and a packed crowd."],
+      ["edart", "21 electronic dart games", "An electronic dart machine with a colourful scoreboard."],
+      ["spielhalle", "Off to the arcade", "An arcade with pinball, a claw machine and neon lights."],
+      ["werkbank", "Build your own darts", "A workbench with a set of darts and its stats."],
+      ["figur", "Make it you", "Your own character with choices for hair and outfit."]
+    ]
+  }
+}

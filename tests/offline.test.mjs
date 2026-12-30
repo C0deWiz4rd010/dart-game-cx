@@ -65,6 +65,18 @@ describe('Offline-Spiel', () => {
     expect(told[told.length - 1]).toBe(1);
   });
 
+  it('lädt Schilder nur in der eigenen Sprache vor', async () => {
+    const both = { ...V1, 'assets/en/room/kneipe.glb': 'd1' };
+    await boot(both, saved, net).wait('message', { data: 'auffuellen' });
+    expect(net).not.toContain('assets/en/room/kneipe.glb');
+    expect(net).toContain('assets/room/kneipe.glb');
+    saved.clear();
+    net.length = 0;
+    await boot(both, saved, net).wait('message', { data: 'auffuellen-en' });
+    expect(net).toContain('assets/en/room/kneipe.glb');
+    expect(net).not.toContain('assets/room/kneipe.glb');
+  });
+
   it('antwortet ohne Netz, auch auf Adressen mit Zusätzen', async () => {
     const worker = boot(V1, saved, net);
     await worker.wait('install');

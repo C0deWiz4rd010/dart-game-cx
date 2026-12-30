@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbige Scheibe für Handys, die ihre Symbole einfärben. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:pathData="M54,28a26,26 0,1 0,0.01 0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M54,40a14,14 0,1 0,0.01 0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,49a5,5 0,1 0,0.01 0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M54,54L72,36" />
+    <path android:fillColor="#FFFFFF" android:pathData="M70,38l1,-9l7,-7l1,8l8,1l-7,7z" />
+</vector>

@@ -190,6 +190,8 @@
 
   .guide--stars .ranks li {
     grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: 0.25rem 0.6rem;
   }
 
   .guide--stars .ranks span:last-child {

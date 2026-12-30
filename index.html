@@ -11,7 +11,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Dart Strike" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Dart Strike</title>
+    <title>Dart Strike: Pub Legends</title>
     <style>
       #laden {
         position: fixed;
@@ -95,7 +95,11 @@
         return wahl === 'en' || (wahl !== 'de' && !/^de\b/i.test((navigator.languages || [navigator.language])[0] || ''));
       })();
       document.documentElement.lang = englisch ? 'en' : 'de';
-      if (englisch) document.querySelector('#laden progress').setAttribute('aria-label', 'Loading');
+      if (englisch) {
+        document.querySelector('#laden progress').setAttribute('aria-label', 'Loading');
+        document.querySelector('link[rel=manifest]').href = './manifest.en.webmanifest';
+        document.querySelector('meta[name=description]').content = 'Darts in 3D in your browser: aim, hold, release. With a career, a story, pubs to walk around, 18 opponents and over twenty games.';
+      }
       window.ladefehler = function (text) {
         var box = document.getElementById('laden');
         if (!box || box.dataset.fehler) return;

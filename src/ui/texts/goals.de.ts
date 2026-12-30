@@ -16,6 +16,8 @@ const SAYINGS = {
 export const goalsDe = {
   owner: 'Kalles',
   board: 'Tagestafel',
+  /** Auf dem schmalen Streifen unter dem Gespräch */
+  strip: 'Kalles Tagestafel',
   weekday: (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long' }),
   nick: (id: string): string => NICKS[id] ?? goalsDe.names[id].split(': ')[0],
   /** Ohne den Namen davor, denn der steht schon darüber. */

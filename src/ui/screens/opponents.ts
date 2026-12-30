@@ -16,7 +16,7 @@ const NO_FACE: Partial<Record<string, PictureId>> = { guest: 'duell', solo: 'zie
 /** `solo` steht nur zur Wahl, wenn der Modus allein etwas hergibt. */
 export const opponentPicker = (rivals: readonly RivalSpec[], value: string, onPick: (id: string) => void, solo = true): HTMLElement => {
   const entries: [string, string, string][] = [
-    ...rivals.map(({ id, name, strength }): [string, string, string] => [id, name, `Ø ${strength}`]),
+    ...rivals.map(({ id, name, strength }): [string, string, string] => [id, name, strings.hud.rating(strength)]),
     ['guest', strings.setup.guest, strings.setup.guestNote],
     ...(solo ? [['solo', strings.setup.solo, strings.setup.soloNote] as [string, string, string]] : [])
   ];

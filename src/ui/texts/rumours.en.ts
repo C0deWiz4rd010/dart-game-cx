@@ -7,33 +7,33 @@ type Lines = Talk['lines'];
 /** Was man über das letzte Match tuschelt. `{r}` ist der Gegner, `{n}` die stärkste Aufnahme. */
 const about: Record<'cup' | 'crown' | 'big' | 'won' | 'lost' | 'row', readonly Lines[]> = {
   crown: [
-    [[0, 'Da kommt die Krone zur Tür rein.'], [1, 'Benimm dich. Majestät hat Durst.']],
-    [[0, 'Kronenmeister. Aus unserer Kneipe!'], [1, 'Ich sag allen, ich hab es gewusst.'], [0, 'Hast du nicht.']]
+    [[0, 'Here comes the crown through the door.'], [1, 'Behave. Their Majesty’s thirsty.']],
+    [[0, 'Crown champion. From our pub!'], [1, 'I’ll tell folk I saw it coming.'], [0, 'You didn’t.']]
   ],
   cup: [
-    [[0, 'Unsere Stadt hat einen neuen Meister.'], [1, 'Steht da vorn und tut ganz normal.']],
-    [[0, 'Hast du das Finale gesehen?'], [1, 'Durch die Finger. Ich war so nervös.']]
+    [[0, 'Our town’s got a new champion.'], [1, 'Stood right there, acting all normal.']],
+    [[0, 'Did you see the final?'], [1, 'Through my fingers. Nerves were shot.']]
   ],
   big: [
-    [[0, 'Die {n} vorhin! Gesehen?'], [1, 'Gehört. Drei Mal Holz, dann Stille.']],
-    [[0, '{n} mit drei Pfeilen.'], [1, 'Dafür brauch ich einen ganzen Abend.']]
+    [[0, 'That {n} earlier! See it?'], [1, 'Heard it. Three thuds, then silence.']],
+    [[0, '{n} with three darts.'], [1, 'Takes me a whole evening, that.']]
   ],
   won: [
-    [[0, '{r} hat verloren.'], [1, 'Psst. Da vorn steht der Grund.']],
-    [[0, 'Wer hat {r} geschlagen?'], [1, 'Schau unauffällig nach vorn.'], [0, 'Das war nicht unauffällig.']],
-    [[0, 'Der Wurf wird langsam richtig gut.'], [1, 'Sag das nicht so laut, sonst steigt der Preis.']]
+    [[0, '{r} lost.'], [1, 'Shh. The reason’s stood over there.']],
+    [[0, 'Who beat {r}, then?'], [1, 'Look over there. Casual, like.'], [0, 'That wasn’t casual.']],
+    [[0, 'That throw’s getting proper good.'], [1, 'Not so loud, the price’ll go up.']]
   ],
   lost: [
-    [[0, 'Gegen {r} hat es nicht gereicht.'], [1, 'Die Pfeile brauchen nur ein bisschen Zeit.']],
-    [[0, 'Knappe Sache, vorhin.'], [1, 'Beim nächsten Mal klappt das. Wetten?']],
-    [[0, 'Soll ich was Aufmunterndes sagen?'], [1, 'Lieber ein Glas hinstellen. Hilft immer.']]
+    [[0, 'Didn’t quite manage it against {r}.'], [1, 'Them darts just need a bit of time.']],
+    [[0, 'Close one, earlier.'], [1, 'Next time it’ll go in. Bet you?']],
+    [[0, 'Shall I say summat cheering?'], [1, 'Just put a pint down. Always works.']]
   ],
   row: [
-    [[0, 'Schon {v} Siege gegen {r}. Unheimlich.'], [1, 'Ich spiel heute lieber Karten.']]
+    [[0, '{v} wins now against {r}. Spooky.'], [1, 'I’m sticking to dominoes tonight.']]
   ]
 };
 
 /** Bei einem Titel stoßen alle an, die ein Glas haben. */
-const cheers: Lines = [[0, 'Auf unseren Champion!'], [1, 'Hoch die Gläser!']];
+const cheers: Lines = [[0, 'To our champion!'], [1, 'Glasses up!']];
 
 export const rumoursEn: Text<typeof rumoursDe> = { about, cheers };

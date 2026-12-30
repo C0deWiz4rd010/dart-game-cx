@@ -6,6 +6,8 @@ Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für 
 
 **Stand 28.12.2026:** [Teil 4](plan-teil4.md) ist von A bis Z umgesetzt und online. Als Ansager hat John Donner, Arena und Schotte gewählt, siehe Abschnitt „Ansager“ in [architektur.md](architektur.md).
 
+**Stand 30.12.2026:** [Teil 5](plan-teil5.md): Feinschliff, Englisch, Android-App ([android.md](android.md)) und die Unterlagen für den Play Store ([anleitung.pdf](playstore/anleitung.pdf)). Neue Texte immer in beiden Sprachen schreiben, `tests/english.test.ts` prüft sie.
+
 Nach Teil 3 dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, Ergebnis als Kneipenzettel, Gäste mit Gedächtnis und der Umzug des Spielstands. Gründe und offene Prüfungen stehen am Ende von [entscheidungen.md](entscheidungen.md).
 
 **Worauf eine neue Session achten sollte**

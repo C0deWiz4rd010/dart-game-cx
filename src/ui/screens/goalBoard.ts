@@ -6,6 +6,7 @@ import { hasTalent } from '../../game/rpg/talents';
 import { daysBetween, localDay, mondayOf } from '../../game/systems/day';
 import { bigTick, doodle, kalleStamp, tally } from '../chalk';
 import { h } from '../dom';
+import { stressed } from '../stress';
 import { icon } from '../icons';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
@@ -35,7 +36,7 @@ const line = ({ id, title, text, n, target, coins }: Row, action: HTMLElement | 
   const isDone = n >= target;
   return h('li', { class: ['slate__row', isMain && 'slate__row--main', isDone && 'is-done'].filter(Boolean).join(' ') },
     h('span', { class: 'slate__art', 'aria-hidden': 'true' }, doodle(id), isDone && bigTick()),
-    h('div', { class: 'slate__words' }, h('strong', {}, title), h('span', {}, text),
+    h('div', { class: 'slate__words' }, h('strong', {}, title), h('span', {}, ...stressed(text)),
       isDone ? h('small', { class: 'slate__count' }, h('span', { 'aria-hidden': 'true' }, t.wiped), h('span', { class: 'sr-only' }, t.done)) : h('small', { class: 'slate__count' }, target > 1 && tally(n, target), target > 1 ? t.progress(n, target) : t.open)),
     h('b', { class: 'slate__pay' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerText.coins(coins))), action);
 };
@@ -93,7 +94,7 @@ export const goalStrip = (app: AppPort, open: () => void): HTMLElement | null =>
   if (!goals || !daily) return null;
   const all = 1 + goals.today.length;
   const done = (daily.done ? 1 : 0) + goals.today.filter(isReached).length;
-  return h('button', { type: 'button', class: 'slatebar', onclick: open }, h('span', { class: 'slatebar__art', 'aria-hidden': 'true' }, doodle(daily.id)), h('strong', {}, `${t.owner} ${t.board}`), h('small', {}, t.boardNote(done, all)), h('span', { class: 'slatebar__card' }, picture('stempel'), `${stamps(goals)}/${goals.card.length}`), icon('right'));
+  return h('button', { type: 'button', class: 'slatebar', onclick: open }, h('span', { class: 'slatebar__art', 'aria-hidden': 'true' }, doodle(daily.id)), h('strong', {}, t.strip), h('small', {}, t.boardNote(done, all)), h('span', { class: 'slatebar__card' }, picture('stempel'), `${stamps(goals)}/${goals.card.length}`), icon('right'));
 };
 
 /** Tagestafel und Stempelkarte. Vor dem ersten Match gibt es noch keine. */

@@ -15,12 +15,14 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { strings } from '../strings';
 import { coinChip, picture } from '../picture';
+import { stressed } from '../stress';
 import { noteBoard } from './errandCard';
 import { extrasText } from '../texts/extras';
 import { barText } from '../texts/bar';
 import { careerText } from '../texts/career';
 import { callAt, marksOf } from './callMarks';
-import { cardOf, nameOf, shopItems, tentPlay, type BarAction } from './barCards';
+import { memoryText } from '../texts/memory';
+import { cardOf, nameOf, shopItems, tentPlay, type BarAction, type BarCard } from './barCards';
 import { planCard } from './planCard';
 import { planText } from '../texts/plan';
 import { backOnce, type FramedScreen } from './frame';
@@ -51,15 +53,42 @@ const DOUBLE_PX = 24;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
-/** Matches, Freundschaftsspiele und Aufträge bekommen Bild und Farbe, alles andere bleibt ein schlichter Knopf. */
-const actionButton = ({ label, text, kind, picture: image, gain, run }: BarAction, i: number): HTMLElement =>
+/** Matches, Freundschaftsspiele und Aufträge bekommen Bild und Farbe, alles andere ist ein kleines Schild, mit Bild oder ohne. */
+const actionButton = ({ label, text, kind, picture: image, gain, price, run }: BarAction, i: number): HTMLElement =>
   kind
     ? h('button', { type: 'button', class: `deal deal--${kind}`, onclick: run },
       image ? picture(image) : h('span', { class: 'call call--errand', 'aria-hidden': 'true' }, '!'),
       h('strong', {}, label),
-      text !== undefined && h('span', { class: 'deal__text' }, text),
+      text !== undefined && h('span', { class: 'deal__text' }, ...(kind === 'errand' ? stressed(text) : [text])),
       gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
+    : image && i > 0 ? h('button', { type: 'button', class: 'offer', onclick: run },
+      h('span', { class: 'offer__image' }, picture(image), price !== undefined && h('span', { class: 'offer__price' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(price)), h('span', { class: 'sr-only' }, `${careerText.coins(price)}, `))),
+      h('strong', {}, label),
+      text !== undefined && h('span', { class: 'offer__text' }, text))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
+
+const MOST_LINES = 3;
+/** Ein Spruch braucht höchstens drei Zeilen. Lange bekommen erst kleinere Schrift, dann die ganze Breite, und der Stand rückt darunter. */
+export const fitTalk = (card: HTMLElement): void => {
+  const row = card.querySelector<HTMLElement>('.meet__talk');
+  const words = row?.querySelector<HTMLElement>('.meet__says > span');
+  if (!row || !words) return;
+  const isLong = (): boolean => words.offsetHeight > parseFloat(getComputedStyle(words).lineHeight) * (MOST_LINES + 0.5);
+  row.classList.remove('meet__talk--small', 'meet__talk--wide');
+  for (const step of ['meet__talk--small', 'meet__talk--wide']) if (isLong()) row.classList.add(step);
+};
+
+/** Was jemand sagt, daneben auf Schiefer, wie es zwischen euch steht, darunter, wie er spielt. */
+const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text = '', isTask = false): (HTMLElement | null)[] => {
+  const score = won + lost > 0 && h('p', { class: 'meet__slate meet__score' },
+    h('span', { class: 'sr-only' }, memoryText.tally(won, lost)),
+    h('b', { 'aria-hidden': 'true' }, String(won), h('i', {}, memoryText.versus), String(lost)),
+    h('small', { 'aria-hidden': 'true' }, memoryText.side(won, lost)));
+  return [
+    says || score ? h('div', { class: 'meet__talk' }, says ? h('p', { class: 'meet__says' }, h('span', {}, ...(isTask ? stressed(quoted(says)) : [quoted(says)]))) : null, score) : null,
+    text === '' ? null : h('p', { class: 'meet__slate' }, ...(isTask ? stressed(text) : [text]))
+  ];
+};
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
 export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
@@ -177,7 +206,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     hide();
     router.uncover();
   };
-  const show = (what: CardId, title: string, note: string, content: (Node | null)[]): void => {
+  const show = (what: CardId, title: string, note: string, content: (Node | null)[], role?: string): void => {
     // Sonst liefe die Figur hinter der Karte weiter.
     letGo();
     shown = what;
@@ -189,11 +218,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     quiet();
     panel.replaceChildren(
       h('button', { type: 'button', class: 'bar__close', 'aria-label': barText.close, onclick: close }, icon('close')),
-      h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)),
+      role === undefined ? h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)) : h('header', { class: 'meet__plate' }, h('h2', { id: 'bar-card' }, softly(title)), role !== '' && h('small', {}, role)),
       ...content.filter((node) => node !== null)
     );
     panel.hidden = false;
     panel.scrollTop = 0;
+    fitTalk(panel);
     measure();
     router.cover(hide);
     (panel.querySelector<HTMLElement>('.primary, .plan__pin, .bar__shop button') ?? panel).focus({ preventScroll: true });
@@ -217,7 +247,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.cover(hide);
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', person, says, text, isTask, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
@@ -235,8 +265,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
-      says ? h('p', { class: 'bar__says' }, quoted(says)) : null,
-      text ? h('p', {}, text) : null,
+      ...(person ? talk(person, says, text, isTask) : [says ? h('p', { class: 'bar__says' }, quoted(says)) : null, text ? h('p', {}, text) : null]),
       ...extra,
       actions.length > 0 ? h(
         'div',
@@ -244,7 +273,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
         ...actions.map((action, i) => actionButton(action, isQuiz ? 1 : i))
       ) : null,
       after
-    ]);
+    ], person?.role);
   };
   /** Erst wird es dunkel, dann wechselt der Raum. `onReady` macht wieder hell. */
   const leaveFor = (go: () => void): void => {

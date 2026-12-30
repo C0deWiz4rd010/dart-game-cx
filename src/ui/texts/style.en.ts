@@ -4,30 +4,30 @@ import type { StyleId } from '../../game/rpg/style';
 
 /** Texte der vier Spielstile. */
 export const styleEn: Text<typeof styleDe> = {
-  title: 'Dein Spielstil',
-  none: 'Noch keiner',
-  locked: (level: number) => `Ab Stufe ${level} zeigt dir Lotte vier Spielstile. Jeder hat einen Kniff, den du selbst zündest.`,
-  ask: 'Such dir aus, was zu dir passt. Wechseln kannst du jederzeit, nur nicht mitten im Match.',
-  hint: 'Der Knopf neben der Scheibe füllt sich beim Spielen. Ist er voll, tipp ihn an oder drück Q, dann gilt der Kniff für den nächsten Dart. Du kannst ihn auch fürs Doppel sparen. Bei „Gleiche Bedingungen“ und in Übungen gibt es keinen.',
-  open: (level: number) => `Stufe ${level}: Bei Lotte im Training kannst du dir jetzt einen Spielstil aussuchen!`,
-  key: 'Taste Q',
+  title: 'Your play style',
+  none: 'None yet',
+  locked: (level: number) => `From level ${level}, Lottie shows you four playing styles. Each has a trick you set off yourself.`,
+  ask: 'Pick whatever suits you. You can switch any time, just not in the middle of a match.',
+  hint: 'The button next to the board fills up as you play. When it’s full, tap it or press Q and the trick applies to your next dart. You can save it for a double, too. There are no tricks on a level playing field or in practice.',
+  open: (level: number) => `Level ${level}: you can now pick a playing style at training with Lottie!`,
+  key: 'Q key',
   list: {
-    ruhepol: { name: 'Ruhepol', trick: 'Ruhige Hand', text: 'Ein Dart, bei dem die Hand nur halb so stark schwankt.', charge: 'Lädt, wenn du die Hand ruhig hältst.' },
-    showman: { name: 'Showman', trick: 'Ansage', text: 'Du sagst Triple, Doppel oder Bull an und wirfst genauer. Triffst du, ist der Kniff sofort wieder voll.', charge: 'Lädt mit jedem Triple, Doppel und Bull.' },
-    kracher: { name: 'Kracher', trick: 'Vollgas', text: 'Ein schneller Pfeil mit doppelt so viel Zeit zum Loslassen. Dafür streut er etwas mehr.', charge: 'Lädt, wenn du im richtigen Moment loslässt.' },
-    rechner: { name: 'Rechner', trick: 'Plan B', text: 'Ein deutlich genauerer Dart auf das Feld, das oben vorgeschlagen wird. Steht dort nichts, gilt er überall.', charge: 'Lädt, wenn du genau das Feld triffst, auf das du zielst.' }
+    ruhepol: { name: 'Rock', trick: 'Steady hand', text: 'One dart where your hand sways only half as much.', charge: 'Charges when you hold your hand still.' },
+    showman: { name: 'Showman', trick: 'Call it', text: 'You call treble, double or bull and throw more accurately. Hit it and the trick is full again at once.', charge: 'Charges with every treble, double and bull.' },
+    kracher: { name: 'Banger', trick: 'Full pelt', text: 'A fast dart with twice as long to let go. It scatters a bit more in return.', charge: 'Charges when you let go at just the right moment.' },
+    rechner: { name: 'Brainbox', trick: 'Plan B', text: 'A far more accurate dart at the field suggested at the top. If nothing’s suggested, it works anywhere.', charge: 'Charges when you hit exactly the field you aim at.' }
   } as Record<StyleId, { name: string; trick: string; text: string; charge: string }>,
   /** Auf „Ruhig“ zählt kein Zeitfenster. */
-  calmKracher: 'Ein schneller Pfeil, die Hand schwankt dabei nur halb so stark. Dafür streut er etwas mehr.',
-  calmCharge: 'Lädt bei deiner Wurfhilfe mit jedem Dart.',
+  calmKracher: 'A fast dart, and your hand only sways half as much. It scatters a bit more in return.',
+  calmCharge: 'With your throw assist, charges with every dart.',
   button: {
-    loading: (trick: string, percent: number) => `${trick}, ${percent} Prozent geladen`,
-    ready: (trick: string) => `${trick} zünden`,
-    armed: (trick: string) => `${trick} zurücknehmen`
+    loading: (trick: string, percent: number) => `${trick}, ${percent} per cent charged`,
+    ready: (trick: string) => `Use ${trick}`,
+    armed: (trick: string) => `Cancel ${trick}`
   },
   /** Steht über der Scheibe, solange der Kniff scharf ist. */
   armed: (trick: string, field: string) => `${trick}: ${field}`,
-  bold: 'Triple, Doppel oder Bull',
-  only: (field: string) => `nur auf ${field}`,
-  hit: (trick: string) => `${trick} sitzt!`
+  bold: 'Treble, double or bull',
+  only: (field: string) => `only on ${field}`,
+  hit: (trick: string) => `${trick} pays off!`
 } as const;

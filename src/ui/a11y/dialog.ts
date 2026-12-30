@@ -41,4 +41,6 @@ export const openDialog = <T>(o: { title: string; text: string; body?: readonly 
     });
     document.body.append(dialog);
     dialog.showModal();
+    // Der Fokus auf dem Knopf schiebt lange Texte sonst gleich ans Ende.
+    dialog.scrollTop = 0;
   });

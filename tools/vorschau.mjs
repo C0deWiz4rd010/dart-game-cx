@@ -1,10 +1,10 @@
 // Bilder für den Installationsdialog (Manifest, `screenshots`) und die Galerie im README, aufgenommen im laufenden Spiel.
-// Dev-Server starten, dann: node tools/vorschau.mjs [Port]
+// Dev-Server starten, dann: node tools/vorschau.mjs [Port] [de|en]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openBrowser, sleep } from './browser.mjs';
 
-const [port = '4184'] = process.argv.slice(2);
-const OUT = new URL('../public/vorschau/', import.meta.url);
+const [port = '4184', lang = 'de'] = process.argv.slice(2);
+const OUT = new URL(lang === 'en' ? '../public/vorschau/en/' : '../public/vorschau/', import.meta.url);
 const GALLERY = new URL('../docs/bilder/', import.meta.url);
 [OUT, GALLERY].forEach((folder) => mkdirSync(folder, { recursive: true }));
 
@@ -13,7 +13,7 @@ try {
   const shoot = async (name, size, act, folder = OUT) => {
     const page = await browser.page(size);
     // ?debug öffnet window.dartStrike. Dessen Anzeige gehört nicht ins Bild.
-    await page.goto(`http://localhost:${port}/?debug`, 3000);
+    await page.goto(`http://localhost:${port}/?debug&lang=${lang}`, 3000);
     await page.eval(`document.head.insertAdjacentHTML('beforeend', '<style>[class*=debug]{display:none!important}:focus{outline:none!important}</style>')`);
     await act?.(page);
     await sleep(1800);
@@ -34,7 +34,7 @@ try {
     }); dartStrike.applySave(); dartStrike.ui.router.home()`);
     // Fällige Orden und Bierdeckel wegklicken
     for (let i = 0; i < 16; i += 1) {
-      await page.eval(`[...document.querySelectorAll('button')].find((b) => b.offsetParent && ['Alle überspringen', 'Weiter', 'Danke!', 'Danke'].includes(b.textContent))?.click()`);
+      await page.eval(`[...document.querySelectorAll('button')].find((b) => b.offsetParent && ['Alle überspringen', 'Weiter', 'Danke!', 'Danke', 'Skip all', 'Next', 'Cheers!'].includes(b.textContent))?.click()`);
       await sleep(120);
     }
   };
@@ -65,15 +65,18 @@ try {
   await shoot('start', phone, known);
   await shoot('karriere', phone, go('career'));
   await shoot('match', phone, async (page) => {
-    await page.eval(`dartStrike.play({ format: { mode: 'x01', start: 301, out: 'single', legsToWin: 1 }, seats: [{ kind: 'human', name: 'Du', profile: 'owner', rivalId: null, strengthOffset: 0 }, { kind: 'bot', name: 'Kalle', profile: null, rivalId: 'kalle', strengthOffset: 0 }] })`);
+    await page.eval(`dartStrike.play({ format: { mode: 'x01', start: 301, out: 'single', legsToWin: 1 }, seats: [{ kind: 'human', name: '${lang === 'en' ? 'You' : 'Du'}', profile: 'owner', rivalId: null, strengthOffset: 0 }, { kind: 'bot', name: '${lang === 'en' ? 'Charlie' : 'Kalle'}', profile: null, rivalId: 'kalle', strengthOffset: 0 }] })`);
     await sleep(1200);
     await page.eval('dartStrike.skip()');
   });
   const wide = { width: 1280, height: 800 };
   await shoot('breit', wide, known);
+  // Die Galerie gehört zum deutschen README.
+  if (lang === 'de') {
   for (const site of ['kneipe', 'spielhalle', 'hafen', 'halle']) await shoot(site, wide, walk(site), GALLERY);
   await shoot('finale', wide, final, GALLERY);
   await shoot('laden', wide, go('shop', 1500), GALLERY);
+  }
 } finally {
   await browser.close();
 }

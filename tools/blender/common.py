@@ -1,6 +1,8 @@
 """Gemeinsame Helfer der Blender-Werkstatt: Szene, Grafikeinheit, Bildausgabe, GLB-Export."""
 import argparse
+import json
 import os
+import re
 import sys
 
 import bpy
@@ -21,6 +23,32 @@ def args(*extra):
 
 def say(*parts):
     print(">>", *parts, flush=True)
+
+
+ENGLISH = None
+if os.environ.get("DART_SPRACHE") == "en":
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "english.json"), encoding="utf-8") as file:
+        ENGLISH = json.load(file)
+
+
+def _wide(line):
+    curve = bpy.data.curves.new("breite", "FONT")
+    curve.body = line
+    ob = bpy.data.objects.new("breite", curve)
+    shape = bpy.data.meshes.new_from_object(ob)
+    xs = [v.co.x for v in shape.vertices]
+    bpy.data.objects.remove(ob)
+    return max(xs) - min(xs) if xs else 1.0
+
+
+def words(line, size):
+    """Schrift und Größe in der gebauten Sprache. Ist das Englische länger, wird es so klein, dass es aufs Schild passt."""
+    if ENGLISH is None or not re.search(r"[A-Za-zÄÖÜäöüß]{2}", line):
+        return line, size
+    if line not in ENGLISH:
+        say("OHNE ENGLISCH:", line)
+        return line, size
+    return ENGLISH[line], size * min(1.0, 1.1 * _wide(line) / _wide(ENGLISH[line]))
 
 
 def reset():

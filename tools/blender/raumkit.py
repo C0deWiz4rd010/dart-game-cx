@@ -309,6 +309,7 @@ def lathe(x, y, z, profile, mat, steps=12, atlas="raum", detail=1.0, axis="y", c
 
 def text(body, x, y, z, size, mat, tube=None, facing=1, detail=2.0, atlas="raum"):
     """Schrift. `tube` macht daraus eine Leuchtröhre entlang der Umrisse. `facing` ist 1, wenn man sie von der Scheibe aus liest, sonst der Name der Wand."""
+    body, size = c.words(body, size)
     curve = bpy.data.curves.new("schrift", "FONT")
     curve.body, curve.size, curve.align_x = body, size, "CENTER"
     curve.resolution_u = 2

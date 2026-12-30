@@ -27,7 +27,7 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?
             onChange();
           }
         });
-        return h('label', { class: 'rivals__item' }, input, h('span', { class: 'rivals__card' }, face(id, name), h('strong', {}, name), h('small', {}, `Ø ${strength}`)));
+        return h('label', { class: 'rivals__item' }, input, h('span', { class: 'rivals__card' }, face(id, name), h('strong', {}, name), h('small', {}, strings.hud.rating(strength))));
       })
     );
 

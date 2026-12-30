@@ -17,11 +17,11 @@ const choices = (corner: FigureId | undefined, flags: ReadonlySet<string>): read
   const other = pal === 'heinz' ? 'mia' : 'heinz';
   const pro = flags.has('rexfreund') ? 'rex' : 'selma';
   return [
-    { text: `${NAMES[pal]}. Wie bisher.`, corner: pal, then: [says(pal, { heinz: 'Bis zum letzten Dart, Junge. Oder Mädel. Oder Pfeil.', mia: 'ICH BIN BEREIT! Ich hab extra NICHT gefrühstückt!', kalle: 'Ich mach morgen den Laden zu. Zum ersten Mal seit 1998.', enno: 'Jo. Ich steh da.', violetta: 'Das Finale! Ich trage Gold.', rex: 'Finale. Meine Lieblingsstelle.', selma: 'Ich habe Traubenzucker dabei. Exakt neun Stück.' }, { face: 'smile', shot: 'wide' })].filter(({ who }) => ['heinz', 'mia', 'kalle'].includes(who as string)) },
+    { text: `${NAMES[pal]}. Same as ever.`, corner: pal, then: [says(pal, { heinz: 'To the very last dart, lad. Or lass. Or Arrow.', mia: 'I’M READY! I skipped breakfast ON PURPOSE!', kalle: 'I’ll shut up shop tomorrow. First time since 1998.', enno: 'Aye. I’ll be there.', violetta: 'The final! I shall wear gold.', rex: 'The final. My favourite bit.', selma: 'I’ve brought glucose tablets. Exactly nine.' }, { face: 'smile', shot: 'wide' })].filter(({ who }) => ['heinz', 'mia', 'kalle'].includes(who as string)) },
     ...(other === 'heinz'
-      ? [{ text: 'Heinz. Du musst ihm noch etwas sagen.', corner: other, then: [{ who: 'heinz', text: 'Ja. Das muss ich. Ich hab nur zweiunddreißig Jahre gebraucht.', face: 'relief' }] } as const]
-      : [{ text: 'Mia. Ich brauch morgen jemanden, der laut ist.', corner: other, then: [{ who: 'mia', text: 'ICH KANN LAUT!', face: 'cheer', clip: 'good' }, { who: 'heinz', text: 'Ich komm trotzdem mit. Ich muss Viktor noch etwas sagen.', face: 'smile' }] } as const]),
-    ...(pal === pro ? [] : [{ text: pro === 'rex' ? 'Rex. Der kennt die großen Bühnen.' : 'Dr. Frost. Die bleibt eiskalt.', corner: pro, then: [{ who: 'kalle', text: pro === 'rex' ? 'Rex? Der glitzert. Das blendet den Kron. Gute Idee.' : 'Die Doktorin? Dann kann ja nichts mehr schiefgehen. Rechnerisch.', face: 'grin' }] } as const])
+      ? [{ text: 'Harry. You’ve things to say to him.', corner: other, then: [{ who: 'heinz', text: 'Aye. I have. Only took me thirty-two years.', face: 'relief' }] } as const]
+      : [{ text: 'Mia. I need someone loud tomorrow.', corner: other, then: [{ who: 'mia', text: 'I CAN DO LOUD!', face: 'cheer', clip: 'good' }, { who: 'heinz', text: 'I’m coming anyway. I’ve something to say to Victor.', face: 'smile' }] } as const]),
+    ...(pal === pro ? [] : [{ text: pro === 'rex' ? 'Rex. He knows the big stage.' : 'Dr Frost. Cool as ice.', corner: pro, then: [{ who: 'kalle', text: pro === 'rex' ? 'Rex? All that glitter. It’ll dazzle Crown. Good thinking.' : 'The doctor? Then nothing can go wrong. Mathematically.', face: 'grin' }] } as const])
   ];
 };
 
@@ -31,24 +31,24 @@ export const scenes: SceneBook = {
     ...PUB,
     cast: [KALLE, HEINZ, MIA],
     beats: () => [
-      { who: null, text: 'Der Abend vor dem Finale. Alle sind da, und keiner bestellt etwas. Das gab es noch nie.', shot: 'wide', react: { heinz: 'sad', mia: 'neutral', kalle: 'nervous' } },
-      { who: 'heinz', text: '1994. Da stand ein Junge an der Scheibe. Zwölf Jahre alt, jeden Abend, immer allein.', face: 'sad', shot: 'close' },
-      { who: 'heinz', text: 'Einmal kam er angerannt. Neun Darts, hat er gerufen. Das perfekte Leg! Nur gesehen hat es keiner.', face: 'sad' },
-      { who: 'mia', text: 'Und? Hat es gestimmt?', face: 'shocked', to: 'heinz' },
-      { who: 'heinz', text: 'Ich hab gelacht. „Wer flunkert, gehört ins Bett.“ Dann hab ich ihn vor die Tür gesetzt.', face: 'sad', to: 'mia', shot: 'two' },
-      { who: 'kalle', text: 'Der kleine Viktor. Das war VIKTOR KRON?', face: 'shocked', to: 'heinz' },
-      { who: 'heinz', text: 'Am nächsten Morgen hab ich die Löcher gesehen. Neun Stück. Genau da, wo sie hingehören.', face: 'sad', clip: 'rub', shot: 'close' },
-      { who: 'kalle', text: 'Deshalb durfte ich die Scheibe nie austauschen.', face: 'sad', to: 'heinz' },
+      { who: null, text: 'The night before the final. Everyone’s here, and nobody’s ordering. That’s a first.', shot: 'wide', react: { heinz: 'sad', mia: 'neutral', kalle: 'nervous' } },
+      { who: 'heinz', text: '1994. There was a lad at that board. Twelve years old, every night, always on his own.', face: 'sad', shot: 'close' },
+      { who: 'heinz', text: 'One day he came running. ‘A nine-darter!’ he shouted. The perfect leg! Only nobody had seen it.', face: 'sad' },
+      { who: 'mia', text: 'And? Was it true?', face: 'shocked', to: 'heinz' },
+      { who: 'heinz', text: 'I laughed. ‘Fibbers belong in bed,’ I said. Then I put him out the door.', face: 'sad', to: 'mia', shot: 'two' },
+      { who: 'kalle', text: 'Little Victor. That was VICTOR CROWN?', face: 'shocked', to: 'heinz' },
+      { who: 'heinz', text: 'Next morning I saw the holes. Nine of them. Right where they ought to be.', face: 'sad', clip: 'rub', shot: 'close' },
+      { who: 'kalle', text: 'That’s why I was never allowed to change the board.', face: 'sad', to: 'heinz' },
       {
         ask: [
-          { text: 'Er hat die Wahrheit gesagt, und keiner hat ihm geglaubt.', flag: 'mitgefuehl', then: [{ who: 'heinz', text: 'Daran denk ich seit zweiunddreißig Jahren. Meistens nachts.', face: 'sad' }] },
-          { text: 'Das tut mir leid. Aber die Scheibe bleibt hier.', flag: 'hart', then: [{ who: 'mia', text: 'GENAU! Beides! Beides stimmt!', face: 'focus', clip: 'good' }] }
+          { text: 'He told the truth and no one believed him.', flag: 'mitgefuehl', then: [{ who: 'heinz', text: 'I’ve thought about that for thirty-two years. Mostly at night.', face: 'sad' }] },
+          { text: 'I’m sorry. But the board stays here.', flag: 'hart', then: [{ who: 'mia', text: 'YES! Both! Both of those are true!', face: 'focus', clip: 'good' }] }
         ]
       },
-      { who: 'kalle', text: 'Morgen also. Wer soll in deiner Ecke stehen?', face: 'focus', shot: 'two' },
+      { who: 'kalle', text: 'Tomorrow, then. Who’s standing in your corner?', face: 'focus', shot: 'two' },
       { ask: choices(corner, flags) },
-      { who: 'kalle', text: 'Auf den Pfeil. Ganz egal, wie es ausgeht.', face: 'smile', clip: 'toast', shot: 'wide', react: { heinz: 'smile', mia: 'smile', self: 'smile' } },
-      { who: 'mia', text: 'Mir ist es überhaupt nicht egal!', face: 'squint', to: 'kalle', shot: 'close' }
+      { who: 'kalle', text: 'To the Arrow. However it turns out.', face: 'smile', clip: 'toast', shot: 'wide', react: { heinz: 'smile', mia: 'smile', self: 'smile' } },
+      { who: 'mia', text: 'I care VERY much how it turns out!', face: 'squint', to: 'kalle', shot: 'close' }
     ]
   }),
 
@@ -63,36 +63,36 @@ export const scenes: SceneBook = {
       cast,
       wide: { eye: { x: -1.05, y: 1.72, z: 0.42 }, target: { x: 0.15, y: 1.3, z: 3.2 } },
       beats: () => [
-        { who: null, text: 'Der letzte Dart steckt. Eine Sekunde lang ist es still. Dann bebt der ganze Palast.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', heinz: 'cheer', self: 'cheer', buchhalter: 'relief', kron: 'shocked' } },
-        { who: 'kron', text: 'Interessant.', face: 'neutral', shot: 'close' },
-        { who: 'kron', text: 'Ich hatte Angst zu verlieren. Zum ersten Mal seit Jahren. Ich wusste gar nicht mehr, wie gut das ist.', face: 'relief' },
-        { who: 'buchhalter', text: 'Fehlbetrag: ausgeglichen. Das Haus gehört Ihnen. Ich habe es dreimal nachgerechnet, weil es so schön war.', face: 'smile', shot: 'two' },
-        { who: 'heinz', text: 'Viktor.', face: 'sad', to: 'kron', shot: 'close', react: { kron: 'squint' } },
-        { who: 'heinz', text: 'Ich hab die Löcher gesehen. Alle neun. Ich hätte dir glauben müssen.', face: 'sad', to: 'kron', shot: 'two' },
-        { who: 'kron', text: 'Zweiunddreißig Jahre hab ich auf diesen Satz gewartet.', face: 'sad', to: 'heinz', shot: 'close' },
+        { who: null, text: 'The last dart lands. For one second there’s silence. Then the whole Palace shakes.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', heinz: 'cheer', self: 'cheer', buchhalter: 'relief', kron: 'shocked' } },
+        { who: 'kron', text: 'Interesting.', face: 'neutral', shot: 'close' },
+        { who: 'kron', text: 'I was afraid of losing. For the first time in years. I’d forgotten how good that feels.', face: 'relief' },
+        { who: 'buchhalter', text: 'Shortfall: settled. The building is yours. I checked it three times, because it was so beautiful.', face: 'smile', shot: 'two' },
+        { who: 'heinz', text: 'Victor.', face: 'sad', to: 'kron', shot: 'close', react: { kron: 'squint' } },
+        { who: 'heinz', text: 'I saw the holes. All nine. I should have believed you.', face: 'sad', to: 'kron', shot: 'two' },
+        { who: 'kron', text: 'I’ve waited thirty-two years to hear that.', face: 'sad', to: 'heinz', shot: 'close' },
         {
           ask: [
             {
-              text: 'Komm mit in den Pfeil. Die Scheibe hängt noch.',
+              text: 'Come to the Arrow. The board’s still up.',
               flag: 'versoehnt',
               then: [
-                { who: 'kron', text: 'Gibt es dort … Gurkenwasser?', face: 'nervous' },
-                { who: 'heinz', text: 'Nein.', face: 'neutral', to: 'kron' },
-                { who: 'kron', text: 'Gut.', face: 'smile', to: 'heinz', shot: 'two' }
+                { who: 'kron', text: 'Do they serve… pickle water?', face: 'nervous' },
+                { who: 'heinz', text: 'No.', face: 'neutral', to: 'kron' },
+                { who: 'kron', text: 'Good.', face: 'smile', to: 'heinz', shot: 'two' }
               ]
             },
             {
-              text: 'Der Pfeil gehört uns. Alles Gute, Herr Kron.',
+              text: 'The Arrow’s ours. All the best, Mr Crown.',
               flag: 'abschied',
               then: [
                 { who: 'kron', text: 'Fair.', face: 'neutral' },
-                { who: null, text: 'Er nimmt das silberne Siegel vom Revers und legt es dir in die Hand.', shot: 'two', react: { self: 'shocked' } },
-                { who: 'kron', text: 'Hängt es an die Wand. Ihr habt es euch verdient.', face: 'smile' }
+                { who: null, text: 'He takes the silver seal from his lapel and places it in your hand.', shot: 'two', react: { self: 'shocked' } },
+                { who: 'kron', text: 'Hang it on your wall. You’ve earned it.', face: 'smile' }
               ]
             }
           ]
         },
-        { who: null, text: 'Zeit, nach Hause zu fahren.', shot: 'wide', react: { [pal]: 'smile', heinz: 'smile', self: 'smile', buchhalter: 'smile', kron: 'smile' } }
+        { who: null, text: 'Time to head home.', shot: 'wide', react: { [pal]: 'smile', heinz: 'smile', self: 'smile', buchhalter: 'smile', kron: 'smile' } }
       ]
     };
   },
@@ -106,32 +106,32 @@ export const scenes: SceneBook = {
       isSaved: true,
       cast: [KALLE, HEINZ, MIA, { who: guest, x: 1.95, z: 3.05 }],
       beats: () => [
-        { who: null, text: 'Zum Pfeil. Voller als je zuvor. Kalle weint in sein Geschirrtuch.', shot: 'wide', sound: 'applause', react: { kalle: 'relief', mia: 'cheer', heinz: 'smile', [guest]: isPeace ? 'nervous' : 'cheer' } },
-        { who: 'kalle', text: 'Zehntausend Taler! Das Haus gehört uns! UNS ALLEN!', face: 'cheer', clip: 'clap', shot: 'two', react: { mia: 'cheer', heinz: 'cheer', self: 'cheer' } },
-        { who: 'mia', text: 'Ich besitze eine KNEIPE! Also ein Stück! Ich nehm das Stück mit der Musikbox!', face: 'cheer', clip: 'good' },
-        { who: 'kalle', text: 'Die Urkunde hängt schon. Da stehen alle Namen drauf. Deiner ganz oben.', face: 'smile' },
+        { who: null, text: 'The Lucky Arrow. Fuller than it’s ever been. Charlie is crying into his tea towel.', shot: 'wide', sound: 'applause', react: { kalle: 'relief', mia: 'cheer', heinz: 'smile', [guest]: isPeace ? 'nervous' : 'cheer' } },
+        { who: 'kalle', text: 'Ten thousand coins! The building’s ours! ALL OF OURS!', face: 'cheer', clip: 'clap', shot: 'two', react: { mia: 'cheer', heinz: 'cheer', self: 'cheer' } },
+        { who: 'mia', text: 'I own a PUB! Well, a bit of one! Bagsy the bit with the jukebox!', face: 'cheer', clip: 'good' },
+        { who: 'kalle', text: 'The deeds are up already. Everyone’s name’s on them. Yours right at the top.', face: 'smile' },
         ...only(
           isPeace,
-          { who: 'kron', text: 'Die Scheibe hängt schief.', face: 'squint', to: 'heinz', shot: 'close' },
-          { who: 'heinz', text: 'Die hing schon 1994 schief.', face: 'smug', to: 'kron' },
-          { who: 'kron', text: 'Ich weiß. Neun Darts. Trotzdem.', face: 'grin', to: 'heinz', shot: 'close' },
-          { who: 'heinz', text: 'Setz dich, Viktor. Der Erste geht auf mich. Das sind die Zinsen.', face: 'wink', clip: 'sitToast', to: 'kron', shot: 'two' }
+          { who: 'kron', text: 'That board’s crooked.', face: 'squint', to: 'heinz', shot: 'close' },
+          { who: 'heinz', text: 'It was crooked in 1994.', face: 'smug', to: 'kron' },
+          { who: 'kron', text: 'I know. Nine darts. Even so.', face: 'grin', to: 'heinz', shot: 'close' },
+          { who: 'heinz', text: 'Sit yourself down, Victor. First one’s on me. Call it the interest.', face: 'wink', clip: 'sitToast', to: 'kron', shot: 'two' }
         ),
         ...only(
           !isPeace,
-          { who: 'violetta', text: 'Eine Kneipe, gerettet von lauter Amateuren! Das ist besser als jedes Theater.', face: 'cheer', clip: 'clap', shot: 'close' },
-          { who: 'heinz', text: 'Und das Siegel vom Kontor hängt gleich daneben. Mit einem Dart mittendrin.', face: 'grin', to: 'violetta', shot: 'two' }
+          { who: 'violetta', text: 'A pub, saved by a bunch of amateurs! It beats anything in the theatre.', face: 'cheer', clip: 'clap', shot: 'close' },
+          { who: 'heinz', text: 'And the firm’s seal can hang right next to the deeds. With a dart through the middle.', face: 'grin', to: 'violetta', shot: 'two' }
         ),
-        { who: 'kalle', text: 'Und das hier ist für dich. Aus dem alten Zapfhahn gedreht. Diese Darts gibt es nur einmal.', face: 'smile', shot: 'close' },
-        { who: 'heinz', text: 'Los, sag was! Eine Rede! Aber eine kurze.', face: 'grin', shot: 'two' },
+        { who: 'kalle', text: 'And this is for you. Turned from the old beer tap. There’s only one set like it in the world.', face: 'smile', shot: 'close' },
+        { who: 'heinz', text: 'Go on, say something! A speech! But a short one.', face: 'grin', shot: 'two' },
         {
           ask: [
-            { text: 'Letzte Runde!', flag: 'rede', then: [{ who: null, text: 'Alle gleichzeitig: „NIEMALS!“', shot: 'wide', react: { kalle: 'cheer', mia: 'cheer', heinz: 'cheer', [guest]: 'cheer', self: 'grin' } }] },
-            { text: 'Auf den Pfeil. Und auf euch.', flag: 'toast', then: [{ who: 'mia', text: 'AUF UNS! Und auf das GURKENGLAS!', face: 'cheer', clip: 'good' }] }
+            { text: 'Last orders!', flag: 'rede', then: [{ who: null, text: 'Everyone, all at once: ‘NEVER!’', shot: 'wide', react: { kalle: 'cheer', mia: 'cheer', heinz: 'cheer', [guest]: 'cheer', self: 'grin' } }] },
+            { text: 'To the Arrow. And to you lot.', flag: 'toast', then: [{ who: 'mia', text: 'TO US! And to the EGG JAR!', face: 'cheer', clip: 'good' }] }
           ]
         },
-        { who: 'kalle', text: 'So. Und jetzt an die Scheibe mit euch. Der Abend ist noch jung.', face: 'smile', clip: 'toast' },
-        { who: null, text: 'Das Neonschild summt. Jemand bestellt aus Spaß ein Gurkenwasser. Alle lachen. Kalle nicht.', shot: 'wide', react: { kalle: 'squint', mia: 'grin', heinz: 'grin', [guest]: 'smile', self: 'smile' } }
+        { who: 'kalle', text: 'Right. Now get yourselves up to that board. The night is young.', face: 'smile', clip: 'toast' },
+        { who: null, text: 'The neon sign hums. Someone orders a pickle water for a laugh. Everyone laughs. Except Charlie.', shot: 'wide', react: { kalle: 'squint', mia: 'grin', heinz: 'grin', [guest]: 'smile', self: 'smile' } }
       ]
     };
   }

@@ -71,6 +71,10 @@ export const memoryDe = {
   lines,
   /** Zahlwörter ab drei. */
   counts: ['drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
+  /** Zwischen zwei Ständen. */
+  versus: ':',
+  /** Unter dem Stand auf der Tafel. */
+  side: (won: number, lost: number): string => (won === lost ? 'ausgeglichen' : won > lost ? 'für dich' : 'gegen dich'),
   /** Bilanz gegen jemanden. */
   tally: (won: number, lost: number): string =>
     won === lost ? `${won} zu ${lost}, ausgeglichen` : won > lost ? `${won} zu ${lost} für dich` : `${won} zu ${lost}, du liegst hinten`

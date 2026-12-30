@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import { assetUrl } from '../../i18n/assetUrl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-/** Adresse einer Datei aus public/assets, auch wenn das Spiel in einem Unterordner liegt. */
-export const assetUrl = (path: string): string => `${import.meta.env.BASE_URL}assets/${path}`;
+export { assetUrl };
 
 const textures = new THREE.TextureLoader();
 /** Feste Modelle sind mit `tools/glb.mjs` gepackt. */

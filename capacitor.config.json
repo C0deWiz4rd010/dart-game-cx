@@ -1,0 +1,21 @@
+{
+  "appId": "com.dartstrike.publegends",
+  "appName": "Dart Strike",
+  "webDir": "dist-app",
+  "backgroundColor": "#133626",
+  "loggingBehavior": "debug",
+  "android": {
+    "path": "android",
+    "minWebViewVersion": 111
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  },
+  "server": {
+    "errorPath": "zu-alt.html"
+  }
+}

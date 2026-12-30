@@ -5,65 +5,65 @@ import type { PrizeId } from '../../game/arcade/prizes';
 import type { CanId } from '../../game/arcade/vending';
 import { greiferEn } from './greifer.en';
 
-const lots = (n: number): string => (n === 1 ? '1 Los' : `${n} Lose`);
+const lots = (n: number): string => (n === 1 ? '1 ticket' : `${n} tickets`);
 
 /** Gewinntheke, Getränkeautomat und Wechsler der Spielhalle, dazu die Fundstücke im Album. */
 export const hallEn: Text<typeof hallDe> = {
   lots,
   prizes: {
-    text: 'Lose gibt es an jedem Gerät. Hier werden sie etwas wert.',
-    pick: 'Was darf es sein?',
+    text: 'Every machine pays out tickets. This is where they’re worth something.',
+    pick: 'What’ll it be?',
     list: {
-      'farbe:neon': ['Neonfarben', 'Drei Farben für deine Flights: Pink, Grün und Blau. Sie brennen in den Augen, sagt Kalle.'],
-      'druck:pixel': ['8-Bit-Muster', 'Ein Flight voller Pixel, mit Fledermaus. Farben suchst du selbst aus.'],
-      'geste:lotte': ['Robotertanz', 'Lottes eigener Jubel. Zack, zack, zack.'],
-      'deko:pluesch': ['Plüsch zieht ein', 'Alle Tiere aus deinem Regal wohnen ab dann im „Zum Pfeil“. Neue ziehen von allein nach.']
+      'farbe:neon': ['Neon colours', 'Three colours for your flights: pink, green and blue. Charlie says they sting his eyes.'],
+      'druck:pixel': ['8-bit pattern', 'A flight full of pixels, with a bat. You pick the colours.'],
+      'geste:lotte': ['Robot dance', 'Lottie’s very own celebration. Zip, zap, zop.'],
+      'deko:pluesch': ['Plush moves in', 'Every animal on your shelf moves into the Lucky Arrow. New ones follow on their own.']
     } satisfies Record<PrizeId, readonly [string, string]>,
-    wish: 'Wunschtier',
-    wishText: 'Such dir ein Plüschtier aus, das dir noch fehlt.',
-    wishDone: 'Alle zwölf Tiere sind bei dir. Respekt.',
-    roll: (n: number) => `${n} Spielmarken`,
-    rollText: 'Für alle, die nicht aufhören können.',
-    swap: (n: number) => `Eintauschen: ${lots(n)}`,
-    missing: (n: number) => `Dir ${n === 1 ? 'fehlt' : 'fehlen'} noch ${lots(n)}`,
-    got: 'Gehört dir',
-    from: (n: number) => `ab ${lots(n)}`,
-    where: { 'farbe:neon': 'Zu finden an der Werkbank unter Flight und Druck.', 'druck:pixel': 'Zu finden an der Werkbank unter Flight und Druck.', 'geste:lotte': 'Zu finden bei deiner Figur unter Haltung.', 'deko:pluesch': 'Schau mal in der Kneipe vorbei.' } satisfies Record<PrizeId, string>,
-    done: (name: string) => `${name}: gehört jetzt dir!`,
+    wish: 'Wish toy',
+    wishText: 'Pick a cuddly toy you haven’t got yet.',
+    wishDone: 'All twelve animals are yours. Respect.',
+    roll: (n: number) => (n === 1 ? '1 token' : `${n} tokens`),
+    rollText: 'For those who just can’t stop.',
+    swap: (n: number) => `Swap: ${lots(n)}`,
+    missing: (n: number) => `You need ${lots(n)} more`,
+    got: 'It’s yours',
+    from: (n: number) => `from ${lots(n)}`,
+    where: { 'farbe:neon': 'You’ll find it at the Workbench under Flight and Print.', 'druck:pixel': 'You’ll find it at the Workbench under Flight and Print.', 'geste:lotte': 'You’ll find it on your character under Posture.', 'deko:pluesch': 'Pop into the pub and see.' } satisfies Record<PrizeId, string>,
+    done: (name: string) => `${name}: all yours now!`,
     /** Hängt im Laden an dem, was es nur hier gibt. */
-    only: 'Gibt es für Lose an Lottes Gewinntheke'
+    only: 'Only for tickets at Lottie’s prize counter'
   },
   toy: (id: PlushId): string => greiferEn.toys[id][0],
   vending: {
-    text: 'Acht Sorten, alle eiskalt. Welche kommt, entscheidet der Automat.',
-    draw: (coins: number) => `Dose ziehen: ${coins === 1 ? '1 Münze' : `${coins} Münzen`}`,
-    poor: 'Dafür reichen deine Münzen nicht.',
-    stuck: ['Klemmt! Gib ihm einen Klaps.', 'Sie wackelt schon. Noch einer!', 'Fast! Jetzt mit Gefühl.'],
-    slap: 'Klaps geben',
-    out: (name: string) => `Klonk! ${name}${name.endsWith('!') ? '' : '.'}`,
-    twice: (one: string, two: string) => `Klonk, klonk! ${one.replace(/!$/, '')} und ${two.replace(/!$/, '')}.`,
-    fresh: 'Neue Sorte!',
-    kinds: (n: number, all: number) => `${n} von ${all} Sorten`,
-    tray: 'Ausgabefach'
+    text: 'Eight flavours, all ice cold. The machine decides which one you get.',
+    draw: (coins: number) => `Get a can: ${coins === 1 ? '1 coin' : `${coins} coins`}`,
+    poor: 'You haven’t got enough coins for that.',
+    stuck: ['It’s stuck! Give it a slap.', 'She’s wobbling. One more!', 'Nearly! Gently does it.'],
+    slap: 'Give it a slap',
+    out: (name: string) => `Clunk! ${name}${name.endsWith('!') ? '' : '.'}`,
+    twice: (one: string, two: string) => `Clunk, clunk! ${one.replace(/!$/, '')} and ${two.replace(/!$/, '')}.`,
+    fresh: 'New flavour!',
+    kinds: (n: number, all: number) => `${n} of ${all} flavours`,
+    tray: 'Can tray'
   },
   changer: {
-    text: 'Aus Münzen werden Spielmarken. Zurück geht es nicht, sagt Lotte.',
-    swap: (n: number, coins: number) => `${n === 1 ? '1 Marke' : `${n} Marken`} für ${coins === 1 ? '1 Münze' : `${coins} Münzen`}`
+    text: 'Turns coins into tokens. No going back, says Lottie.',
+    swap: (n: number, coins: number) => `${n === 1 ? '1 token' : `${n} tokens`} for ${coins === 1 ? '1 coin' : `${coins} coins`}`
   },
   cans: {
-    zitrone: ['Zitronenzisch', 'Zieht einem die Schuhe aus. Beide.'],
-    kirsche: ['Kirschknall', 'Schmeckt rot.'],
-    bullwasser: ['Bullwasser', 'Genau in der Mitte zwischen süß und nass.'],
-    minze: ['Minzfrisch', 'Danach ist selbst Kalles Witz frisch.'],
-    kola: ['Kellerkola', 'Lagert seit Jahren unten. Wird besser.'],
-    apfel: ['Apfel aus!', 'Der Pfeil steckt schon drin.'],
-    donner: ['Donnerbrause', 'Rumpelt im Bauch, harmlos.'],
-    nachtflug: ['Nachtflug', 'Gibt es selten. Leuchtet im Dunkeln, angeblich.']
+    zitrone: ['Lemon Fizz', 'Knocks your socks off. Both of them.'],
+    kirsche: ['Cherry Bang', 'Tastes of red.'],
+    bullwasser: ['Bull Water', 'Dead centre between sweet and wet.'],
+    minze: ['Mint Fresh', 'Even Charlie’s jokes seem fresh after it.'],
+    kola: ['Cellar Cola', 'Been down there for years. Getting better.'],
+    apfel: ['Core Blimey!', 'There’s already a dart in it.'],
+    donner: ['Thunder Pop', 'Rumbles in your tum. Harmless.'],
+    nachtflug: ['Night Flight', 'A rare one. Glows in the dark, allegedly.']
   } satisfies Record<CanId, readonly [name: string, line: string]>,
   album: {
-    groups: { plush: 'Plüschtiere', cans: 'Dosen' },
-    count: (n: number) => (n === 1 ? 'Einmal gefunden' : `${n}-mal gefunden`),
-    plushFrom: 'Wartet im Greifautomaten. Lotte tauscht es dir auch gegen Lose.',
-    canFrom: 'Kommt aus dem Getränkeautomaten der Spielhalle, wenn man Glück hat.'
+    groups: { plush: 'Cuddly toys', cans: 'Cans' },
+    count: (n: number) => (n === 1 ? 'Found once' : `Found ${n} times`),
+    plushFrom: 'Waiting in the claw machine. Lottie will swap you it for tickets, too.',
+    canFrom: 'Comes out of the drinks machine at the arcade, if you’re lucky.'
   }
 };

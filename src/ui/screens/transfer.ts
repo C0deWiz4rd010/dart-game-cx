@@ -4,6 +4,7 @@ import { digestOf, packSave, unpackSave } from '../../game/save/transfer';
 import { openDialog } from '../a11y/dialog';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
+import { handOver } from '../share';
 import { careerText } from '../texts/career';
 import { transferText as t } from '../texts/transfer';
 
@@ -47,24 +48,9 @@ const confirmSwap = async (app: AppPort, next: SaveV2): Promise<boolean> => {
   });
 };
 
-/** Am Handy das Teilen-Menü, sonst eine Datei im Ordner für Downloads. */
 export const take = async (app: AppPort): Promise<void> => {
   const file = new File([packed(app)], t.file(new Date().toLocaleDateString('sv')), { type: 'text/plain' });
-  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      return await navigator.share({ files: [file], title: t.title });
-    } catch (error) {
-      // Wer das Menü schließt, will nichts mehr. Klappt das Teilen nicht, bleibt die Datei.
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = h('a', { href: url, download: file.name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-  app.tell(t.saved, file.name);
+  if (await handOver(file, t.title)) app.tell(t.saved, file.name);
 };
 
 const area = (value: string, isFixed = false): HTMLTextAreaElement => {
