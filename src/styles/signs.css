@@ -1,5 +1,5 @@
 /* Alle schlichten Knöpfe sind Holzschilder: zweite Wahl dunkler, Endgültiges rot. Wer eine eigene Form hat, trägt eine Klasse. */
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):where(:not(.tile--bar, .goto)) {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .offer, .favourite):where(:not(.tile--bar, .goto)) {
   --sign: var(--schild-holz);
   --edge-w: 13px;
   position: relative;
@@ -12,7 +12,7 @@ html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal,
   text-shadow: 0 1px 2px rgba(30, 6, 0, 0.75);
 }
 
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):where(:not(.tile--bar, .goto))::before {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .offer, .favourite):where(:not(.tile--bar, .goto))::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -23,7 +23,7 @@ html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal,
   pointer-events: none;
 }
 
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):active:not(:disabled) {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .offer, .favourite):active:not(:disabled) {
   box-shadow: none;
 }
 
@@ -131,17 +131,27 @@ input[type='checkbox']:focus-visible {
   text-wrap: balance;
 }
 
+/* Links der Spruch, rechts der Stand zwischen euch, etwa 70 zu 30. Ohne Stand gehört die Reihe dem Spruch. */
+.meet__talk {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
 .bar__card .meet__says {
   position: relative;
-  margin: 0.45rem 0 0;
-  padding: 0.7rem 1rem 0.75rem;
+  display: grid;
+  flex: 1 1 0;
+  align-content: center;
+  margin: 0;
+  padding: 0.6rem 0.9rem 0.65rem;
   border-radius: 16px;
   background: linear-gradient(#fffaf0, #f3e4c4);
   box-shadow: inset 0 0 0 1px rgba(120, 78, 30, 0.35), 0 4px 7px rgba(0, 0, 0, 0.35);
   color: #2a1a10;
-  font-size: 1.14rem;
+  font-size: 1.12rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 /* Der Zipfel zeigt nach oben, dort steht, wer spricht. */
@@ -157,60 +167,35 @@ input[type='checkbox']:focus-visible {
   clip-path: polygon(0 100%, 62% 0, 100% 100%);
 }
 
-.meet__slate {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.8rem;
+.bar__card .meet__slate {
+  margin: 0;
   padding: 0.5rem 0.9rem;
   border-radius: 10px;
   background: radial-gradient(60% 90% at 25% 20%, rgba(255, 255, 255, 0.09), transparent), radial-gradient(120% 120% at 20% 10%, #2c4037, #1a2823);
   box-shadow: inset 0 0 0 4px #7a4a22, inset 0 0 0 5px rgba(0, 0, 0, 0.4), 0 4px 7px rgba(0, 0, 0, 0.35);
   color: #f8f3e4;
-  text-align: left;
-}
-
-.meet__slate--score {
-  grid-template-columns: auto;
-  justify-self: center;
-  padding-block: 0.4rem;
-}
-
-.meet__slate--score .meet__score {
-  grid-auto-flow: column;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.meet__slate--score small {
-  font-size: 0.95rem;
-}
-
-.bar__card .meet__slate p {
-  padding: 0;
   line-height: 1.25;
-  text-wrap: pretty;
-}
-
-.meet__slate > :only-child:not(.meet__score) {
-  grid-column: 1 / -1;
   text-align: center;
+  text-wrap: balance;
 }
 
-.meet__slate .meet__score {
-  display: grid;
-  justify-items: center;
+.bar__card .meet__score {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 34%;
+  min-width: 5.4rem;
+  padding: 0.6rem 0.75rem;
   color: #ffe07a;
 }
 
-.meet__slate p + .meet__score {
-  padding-left: 0.8rem;
-  border-left: 2px solid rgba(248, 243, 228, 0.22);
-}
-
 .meet__score b {
-  font: 800 1.5rem/1 var(--font-display);
+  font: 800 1.6rem/1 var(--font-display);
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .meet__score i {
@@ -221,7 +206,8 @@ input[type='checkbox']:focus-visible {
 
 .meet__score small {
   color: #d5ddd2;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.1;
 }
 
 /* Wofür man antritt, sieht man am Schild: Rot zählt, Blau ist Spaß, Holz ist Geschichte, Papier ist ein Auftrag. */
@@ -276,7 +262,7 @@ input[type='checkbox']:focus-visible {
 }
 
 /* Kleines Schild mit Bild: Was es kostet, hängt als Zettel daran. So bleibt es bei zwei Zeilen. */
-.bar__actions .side {
+.bar__actions .offer {
   grid-template-columns: 2.5rem minmax(0, 1fr);
   align-items: center;
   column-gap: 0.45rem;
@@ -285,7 +271,7 @@ input[type='checkbox']:focus-visible {
   text-align: left;
 }
 
-.bar__actions .side__image {
+.bar__actions .offer__image {
   position: relative;
   display: grid;
   grid-row: 1 / span 2;
@@ -293,12 +279,12 @@ input[type='checkbox']:focus-visible {
   opacity: 1;
 }
 
-.side__image > .picture {
+.offer__image > .picture {
   width: 2.5rem;
   height: 2.5rem;
 }
 
-.bar__actions .side__price {
+.bar__actions .offer__price {
   position: absolute;
   bottom: -0.2rem;
   left: 50%;
@@ -315,20 +301,42 @@ input[type='checkbox']:focus-visible {
   transform: translateX(-50%);
 }
 
-.side__price .picture {
+.offer__price .picture {
   width: 0.85rem;
   height: 0.85rem;
 }
 
-.bar__actions .side > strong {
+.bar__actions .offer > strong {
   align-self: end;
   line-height: 1.1;
 }
 
-.bar__actions .side__text {
+.bar__actions .offer__text {
   align-self: start;
   font-size: 0.8rem;
   line-height: 1.15;
+}
+
+/* Schmale Handys: Das Schild darf breiter werden, die Beschreibung bleibt zweizeilig. */
+@media (max-width: 360px) {
+  .meet__plate {
+    padding-inline: 1.35rem;
+    max-width: calc(100% - 4.4rem);
+  }
+
+  .bar__card .meet__plate h2 {
+    font-size: 1.4rem;
+  }
+
+  .bar__card .meet__says {
+    padding: 0.55rem 0.8rem 0.6rem;
+    font-size: 1.02rem;
+  }
+
+  .bar__card .meet__score {
+    min-width: 4.4rem;
+    padding-inline: 0.5rem;
+  }
 }
 
 /* Quer auf dem Handy zählt jede Zeile. */
@@ -341,14 +349,26 @@ input[type='checkbox']:focus-visible {
     font-size: 1.25rem;
   }
 
-  .bar__card .meet__says {
+  .meet__talk {
     margin-top: 0.35rem;
+  }
+
+  .bar__card .meet__says {
     padding: 0.4rem 0.8rem;
     font-size: 1rem;
   }
 
-  .meet__slate {
+  .bar__card .meet__slate {
     padding: 0.35rem 0.8rem;
     font-size: 0.9rem;
+  }
+
+  .bar__card .meet__score {
+    gap: 0.15rem;
+    min-width: 5rem;
+  }
+
+  .meet__score b {
+    font-size: 1.3rem;
   }
 }

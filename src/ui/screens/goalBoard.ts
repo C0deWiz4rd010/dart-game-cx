@@ -93,7 +93,7 @@ export const goalStrip = (app: AppPort, open: () => void): HTMLElement | null =>
   if (!goals || !daily) return null;
   const all = 1 + goals.today.length;
   const done = (daily.done ? 1 : 0) + goals.today.filter(isReached).length;
-  return h('button', { type: 'button', class: 'slatebar', onclick: open }, h('span', { class: 'slatebar__art', 'aria-hidden': 'true' }, doodle(daily.id)), h('strong', {}, `${t.owner} ${t.board}`), h('small', {}, t.boardNote(done, all)), h('span', { class: 'slatebar__card' }, picture('stempel'), `${stamps(goals)}/${goals.card.length}`), icon('right'));
+  return h('button', { type: 'button', class: 'slatebar', onclick: open }, h('span', { class: 'slatebar__art', 'aria-hidden': 'true' }, doodle(daily.id)), h('strong', {}, t.strip), h('small', {}, t.boardNote(done, all)), h('span', { class: 'slatebar__card' }, picture('stempel'), `${stamps(goals)}/${goals.card.length}`), icon('right'));
 };
 
 /** Tagestafel und Stempelkarte. Vor dem ersten Match gibt es noch keine. */

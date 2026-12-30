@@ -20,6 +20,7 @@ const coinsOf = (n: number): string => `+${n} ${n === 1 ? 'coin' : 'coins'}`;
 export const goalsEn: Text<typeof goalsDe> = {
   owner: 'Charlie’s',
   board: 'Daily board',
+  strip: 'Charlie’s board',
   weekday: (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' }),
   nick: (id: string): string => NICKS[id] ?? goalsEn.names[id].split(': ')[0],
   /** Ohne den Namen davor, denn der steht schon darüber. */

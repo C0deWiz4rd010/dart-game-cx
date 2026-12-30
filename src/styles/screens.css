@@ -2350,111 +2350,7 @@
   padding-inline: 0.4rem;
 }
 
-.bar__actions .deal {
-    min-height: 46px;
-    padding-block: 0.2rem 0.25rem;
-  }
-
-  .bar__card .deal > .picture {
-    width: 2.1rem;
-    height: 2.1rem;
-  }
-
-  /* Der Turnierplan soll samt Knopf auf den Bildschirm passen. */
-  .bar__card .bracket,
-  .bar__card .bracket ol {
-    gap: 0.25rem;
-  }
-
-  .bar__card .bracket h3 {
-    margin-bottom: 0.1rem;
-    font-size: 0.75rem;
-  }
-
-  .bar__card .bracket li {
-    font-size: 0.75rem;
-  }
-
-  .bar__card .bracket li > span:not(.sr-only) {
-    padding: 0.05rem 0.4rem;
-  }
-}
-
-.bar__says {
-  font-size: 1.1rem;
-  font-style: italic;
-}
-
-/* Kleiner Messingknopf. Antippen lässt sich mehr, als zu sehen ist. */
-.bar__card .bar__close {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-width: 0;
-  height: 44px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-image: none;
-  background: none;
-  box-shadow: none;
-  isolation: isolate;
-  color: #3a1f04;
-}
-
-.bar__card .bar__close::after {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #ffeeb8, #e5a93f 48%, #8f5a14);
-  box-shadow: inset 0 0 0 1.5px #6f4512, inset 0 0 0 3px rgba(255, 240, 190, 0.5);
-}
-
-.bar__card .bar__close .icon {
-  width: 18px;
-  height: 18px;
-  stroke-width: 3.4;
-}
-
-.bar__card .bar__close:focus-visible {
-  outline: none;
-}
-
-.bar__card .bar__close:focus-visible::after {
-  box-shadow: 0 0 0 3px var(--mint);
-}
-
-.bar__actions {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.bar__actions--many {
-  grid-template-columns: 1fr 1fr;
-}
-
-/* Bleibt in der letzten Reihe einer allein, bekommt er sie ganz. */
-.bar__actions--many > :last-child:nth-child(odd of :not(.deal, .primary:first-child)),
-.bar__actions--many .primary:first-child {
-  grid-column: 1 / -1;
-}
-
-.bar__actions button {
-  display: grid;
-  align-content: center;
-  min-height: 52px;
-}
-
-.bar__actions--many button {
-  padding-inline: 0.4rem;
-}
-
-/* Wofür man antritt, sieht man an der Farbe: Rot und Gold zählt, Grün ist Spaß, Papier ist ein Auftrag. */
+/* Wofür man antritt, sieht man an der Farbe: Rot zählt, Blau ist Spaß, Papier ist ein Auftrag. */
 .bar__actions .deal {
   grid-template-columns: 2.6rem minmax(0, 1fr) auto;
   grid-column: 1 / -1;
@@ -4376,8 +4272,6 @@
   justify-self: start;
   min-height: 44px;
   margin-top: 0.3rem;
-  background: linear-gradient(#2f7a57, #1d5239);
-  color: #fff4e0;
   font-size: 0.95rem;
 }
 
@@ -4389,9 +4283,16 @@
   height: 44px;
   min-height: 0;
   padding: 0;
+  background: radial-gradient(circle 16px, #ffe6a6, #e5a93f 55%, #8f5a14 94%, transparent);
   border-radius: 50%;
-  background: linear-gradient(#2f7a57, #1d5239);
-  color: #fff4e0;
+  box-shadow: none;
+  color: #3a1f04;
+}
+
+.tip__close .icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 3.4;
 }
 
 /* Sehr schmales Querformat, z. B. geteilter Bildschirm: Die Tafel bekommt mehr Platz, nichts ragt über sie hinaus. */

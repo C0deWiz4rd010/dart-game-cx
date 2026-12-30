@@ -525,3 +525,18 @@ describe('Tempo', () => {
     expect(short.top).toBeLessThan(WALK_SPEED * 1.01);
   });
 });
+
+it('schwenkt auf kurzem Weg zu dem, was man anspricht', () => {
+  for (const [from, to] of [[3, -3], [0, 1.5], [-2, 2.9]]) {
+    const camera = new FollowCamera(from);
+    camera.aim(to);
+    let way = 0;
+    for (let i = 0; i < 120; i += 1) {
+      const before = camera.yaw;
+      camera.glide(16, false);
+      way += Math.abs(Math.atan2(Math.sin(camera.yaw - before), Math.cos(camera.yaw - before)));
+    }
+    expect(Math.cos(camera.yaw - to)).toBeCloseTo(1, 3);
+    expect(way).toBeLessThan(Math.PI + 0.01);
+  }
+});

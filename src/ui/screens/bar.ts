@@ -60,22 +60,22 @@ const actionButton = ({ label, text, kind, picture: image, gain, price, run }: B
       h('strong', {}, label),
       text !== undefined && h('span', { class: 'deal__text' }, text),
       gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
-    : image && i > 0 ? h('button', { type: 'button', class: 'side', onclick: run },
-      h('span', { class: 'side__image' }, picture(image), price !== undefined && h('span', { class: 'side__price' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(price)), h('span', { class: 'sr-only' }, `${careerText.coins(price)}, `))),
+    : image && i > 0 ? h('button', { type: 'button', class: 'offer', onclick: run },
+      h('span', { class: 'offer__image' }, picture(image), price !== undefined && h('span', { class: 'offer__price' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(price)), h('span', { class: 'sr-only' }, `${careerText.coins(price)}, `))),
       h('strong', {}, label),
-      text !== undefined && h('span', { class: 'side__text' }, text))
+      text !== undefined && h('span', { class: 'offer__text' }, text))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
-/** Schiefertafel unter dem Gespräch: wie jemand spielt und wie es zwischen euch steht. */
-const slate = ({ won, lost }: NonNullable<BarCard['person']>, text = ''): HTMLElement | null => {
-  const met = won + lost > 0;
-  if (text === '' && !met) return null;
-  return h(
-    'div',
-    { class: text === '' ? 'meet__slate meet__slate--score' : 'meet__slate' },
-    text !== '' && h('p', {}, text),
-    met && h('p', { class: 'meet__score' }, h('span', { class: 'sr-only' }, memoryText.tally(won, lost)), h('b', { 'aria-hidden': 'true' }, String(won), h('i', {}, memoryText.versus), String(lost)), h('small', { 'aria-hidden': 'true' }, memoryText.side(won, lost)))
-  );
+/** Was jemand sagt, daneben auf Schiefer, wie es zwischen euch steht, darunter, wie er spielt. */
+const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text = ''): (HTMLElement | null)[] => {
+  const score = won + lost > 0 && h('p', { class: 'meet__slate meet__score' },
+    h('span', { class: 'sr-only' }, memoryText.tally(won, lost)),
+    h('b', { 'aria-hidden': 'true' }, String(won), h('i', {}, memoryText.versus), String(lost)),
+    h('small', { 'aria-hidden': 'true' }, memoryText.side(won, lost)));
+  return [
+    says || score ? h('div', { class: 'meet__talk' }, says ? h('p', { class: 'meet__says' }, quoted(says)) : null, score) : null,
+    text === '' ? null : h('p', { class: 'meet__slate' }, text)
+  ];
 };
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
@@ -252,8 +252,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
-      says ? h('p', { class: person ? 'meet__says' : 'bar__says' }, quoted(says)) : null,
-      person ? slate(person, text) : text ? h('p', {}, text) : null,
+      ...(person ? talk(person, says, text) : [says ? h('p', { class: 'bar__says' }, quoted(says)) : null, text ? h('p', {}, text) : null]),
       ...extra,
       actions.length > 0 ? h(
         'div',
