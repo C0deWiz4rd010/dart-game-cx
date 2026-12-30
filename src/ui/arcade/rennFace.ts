@@ -1,3 +1,4 @@
+import { assetUrl } from '../../i18n/assetUrl';
 import { digits } from '../../i18n/lang';
 import { FINISH } from '../../game/arcade/rennStrecke';
 import type { Rennen } from '../../game/arcade/rennen';
@@ -17,7 +18,7 @@ const picture = (path: string): Promise<HTMLImageElement | null> => new Promise(
   const image = new Image();
   image.onload = () => done(image);
   image.onerror = () => done(null);
-  image.src = `${import.meta.env.BASE_URL}assets/arcade/${path}`;
+  image.src = assetUrl(`arcade/${path}`);
 });
 
 /** Das Rennen füllt jedes Glas: hochkant viel Himmel, quer viel Straße. */

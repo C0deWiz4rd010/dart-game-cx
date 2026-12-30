@@ -145,6 +145,7 @@ def tube(points, r, group, mat, n=6, closed=False):
 
 
 def text(line, size, at, group, mat, turn=(0, 0, 0), depth=0.0, res=3):
+    line, size = c.words(line, size)
     curve = bpy.data.curves.new("schrift", "FONT")
     curve.body, curve.size, curve.align_x, curve.align_y, curve.extrude, curve.resolution_u = line, size, "CENTER", "CENTER", depth, res
     if os.path.exists(FONT):

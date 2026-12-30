@@ -129,6 +129,7 @@ def star(radius, inner=0.45, n=5):
 
 
 def text(line, size, material, at, depth=0.1, bevel=0.02, turn=(90, 0, 0)):
+    line, size = c.words(line, size)
     curve = bpy.data.curves.new("text", "FONT")
     curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = line, size, depth, bevel, 3
     curve.align_x, curve.align_y = "CENTER", "CENTER"

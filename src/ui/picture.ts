@@ -1,3 +1,4 @@
+import { assetUrl } from '../i18n/assetUrl';
 import { h } from './dom';
 import { careerText } from './texts/career';
 
@@ -13,7 +14,7 @@ export type PictureId =
   | 'werbepost' | 'werbepudding' | 'werbebett' | 'werbechips' | 'werbeschirm'
   | 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke';
 
-export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
+export const pictureUrl = (name: string): string => assetUrl(`ui/${name}.webp`);
 
 /** Für CSS-Variablen. Dort gälte ein relativer Pfad ab der CSS-Datei, im fertigen Spiel also ab dem falschen Ordner. */
 export const cssUrl = (address: string, page = document.baseURI): string => `url("${new URL(address, page).href}")`;
