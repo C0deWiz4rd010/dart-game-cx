@@ -1179,9 +1179,7 @@
 
 /* Vor einem Bierdeckel wird der Knopf golden, damit man ihn nicht für den nächsten Ort hält. */
 .bar__use--mat {
-  background: linear-gradient(#ffdc8e, #dfa03a);
-  box-shadow: 0 3px 0 #7d4f12, 0 0 16px rgba(255, 205, 95, 0.6);
-  color: #2b1808;
+  --sign: var(--schild-gelb);
 }
 
 /* Nervenstärke: fünf Herzen und ein Satz. */

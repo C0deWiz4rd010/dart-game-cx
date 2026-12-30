@@ -21,10 +21,10 @@ import { feudText } from './texts/feud';
 import { face } from './screens/face';
 import { riseBody } from './screens/road';
 
-/** Ab so vielen Orden und Bierdeckeln auf einmal kommt eine gemeinsame Seite, sonst klickt man sich nach einem Match durch Fenster. */
+/** Ab so vielen Orden und Bierdeckeln auf einmal teilen sie sich ein Fenster, sonst klickt man sich nach einem Match durch. */
 const CROWD = 2;
-/** Bis hierher passen die Namen unter die Bilder. */
-const NAMED = 6;
+/** So lange steht jedes Stück oben, bevor das nächste von selbst hereinkommt. */
+const EACH_MS = 3400;
 
 interface Page {
   kicker: string;
@@ -36,6 +36,8 @@ interface Page {
   /** Die eigene Figur vor dem Spiegel. */
   spec?: FigureSpec;
   extra?: (Node | null)[];
+  /** Mehrere auf einmal: Sie kommen nacheinander auf die Bühne und liegen darunter zum Antippen. */
+  pieces?: Page[];
 }
 
 export interface LevelUp {
@@ -50,17 +52,18 @@ const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
   const coasters = items.flatMap((item) => (item.kind === 'coaster' ? [item.id] : []));
   const small = medals.length + coasters.length;
   const crowd = small >= CROWD;
-  const withName = (image: HTMLElement, name: string): HTMLElement => (small > NAMED ? image : h('figure', {}, image, h('figcaption', {}, name)));
   const t = medalText.award;
+  const medalPage = (id: string): Page => {
+    const [name, text, title] = medalText.list[id];
+    const { metal } = medalById(id) ?? { metal: 'bronze' as const };
+    return { kicker: `${t.medal} · ${medalText.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: id, metal };
+  };
+  const coasterPage = (id: string): Page => ({ kicker: coasterText.found, title: coasterText.nameOf(id), lines: [], picture: coasterPicture(id), medal: null });
   return [
-    ...(crowd ? [{ kicker: medalText.title, title: coasters.length > 0 ? t.mixed(small) : t.many(small), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map((id) => withName(medalPicture(id), medalText.list[id][0])), ...coasters.map((id) => withName(coasterPicture(id), coasterText.nameOf(id)))), medal: null }] : []),
+    ...(crowd ? [{ kicker: coasters.length > 0 ? t.mixed(small) : t.many(small), title: '', lines: [], picture: null, medal: null, pieces: [...medals.map(medalPage), ...coasters.map(coasterPage)] }] : []),
     ...items.flatMap((item): Page[] => {
-      if (item.kind === 'medal') {
-        const [name, text, title] = medalText.list[item.id];
-        const { metal } = medalById(item.id) ?? { metal: 'bronze' as const };
-        return crowd ? [] : [{ kicker: `${t.medal} · ${medalText.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
-      }
-      if (item.kind === 'coaster') return crowd ? [] : [{ kicker: coasterText.found, title: coasterText.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
+      if (item.kind === 'medal') return crowd ? [] : [medalPage(item.id)];
+      if (item.kind === 'coaster') return crowd ? [] : [coasterPage(item.id)];
       if (item.kind === 'season') {
         const { division, place, up, coins, fame } = item.end;
         const e = seasonText.end;
@@ -115,15 +118,12 @@ export const showCeremony = (items: readonly Honoured[], player: string, calm: b
       mirror = null;
     };
     let at = -1;
+    let parade = 0;
+    const tray = h('div', { class: 'ceremony__tray', role: 'group', hidden: true });
     const next = button('', () => turn(), 'primary');
     const skip = button(t.skip, () => dialog.close(), 'ghost');
     const fresh = guardTaps(dialog);
-    const turn = (): void => {
-      fresh();
-      at += 1;
-      const page = pages[at];
-      if (!page) return dialog.close();
-      const { kicker, title, lines, picture, medal, metal, spec, extra = [] } = page;
+    const put = ({ kicker, title, lines, picture, medal, metal, spec, extra = [] }: Page): void => {
       dialog.dataset.metal = metal ?? '';
       dialog.classList.toggle('ceremony--level', spec !== undefined);
       unhang();
@@ -155,13 +155,43 @@ export const showCeremony = (items: readonly Honoured[], player: string, calm: b
         stageHost.replaceChildren(...(picture ? [picture] : []));
       }
       body.replaceChildren(h('small', {}, kicker), h('h2', { id: 'ceremony-title' }, title), ...lines.map((line) => h('p', {}, line)), ...extra.filter((node) => node !== null));
+    };
+    /** Eins nach dem anderen dreht sich herein. Wer selbst tippt, hält die Runde an. */
+    const show = (pieces: readonly Page[], index: number, goesOn: boolean): void => {
+      clearTimeout(parade);
+      put(pieces[index]);
+      tray.querySelectorAll('button').forEach((node, i) => {
+        node.setAttribute('aria-pressed', String(i === index));
+        if (i === index) tray.scrollTo({ left: node.offsetLeft - (tray.clientWidth - node.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+      });
+      if (goesOn && index + 1 < pieces.length) parade = window.setTimeout(() => show(pieces, index + 1, true), EACH_MS);
+    };
+    const turn = (): void => {
+      fresh();
+      at += 1;
+      clearTimeout(parade);
+      const page = pages[at];
+      if (!page) return dialog.close();
+      const { spec, medal, pieces } = page;
+      tray.hidden = !pieces;
+      dialog.classList.toggle('ceremony--tray', pieces !== undefined);
+      if (pieces) {
+        tray.setAttribute('aria-label', page.kicker);
+        tray.replaceChildren(
+          ...pieces.map((piece, i) =>
+            h('button', { type: 'button', 'aria-label': piece.title, 'aria-pressed': 'false', onclick: () => show(pieces, i, false) }, piece.medal ? medalPicture(piece.medal) : (piece.picture?.cloneNode(true) ?? null))
+          )
+        );
+        show(pieces, 0, !calm);
+      } else put(page);
       const last = at === pages.length - 1;
       next.textContent = last ? t.done : t.next;
       skip.hidden = last;
-      onPage(spec ? 'level' : medal !== null || picture?.className === 'ceremony__crowd' ? 'medal' : 'other');
+      onPage(spec ? 'level' : medal !== null || pieces ? 'medal' : 'other');
     };
-    dialog.append(stageHost, body, h('div', { class: 'dialog__actions' }, skip, next));
+    dialog.append(stageHost, body, tray, h('div', { class: 'dialog__actions' }, skip, next));
     dialog.addEventListener('close', () => {
+      clearTimeout(parade);
       stage?.dispose();
       unhang();
       dialog.remove();

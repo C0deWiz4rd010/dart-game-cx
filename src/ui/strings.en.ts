@@ -50,8 +50,9 @@ export const en: Text<typeof de> = {
   home: {
     title: 'Dart Strike',
     resume: 'Weiterspielen',
-    discard: 'Abwischen',
-    wiped: 'Weggewischt.',
+    discard: 'Call it off',
+    forfeit: 'Forfeit',
+    wiped: 'Called off.',
     undo: 'Doch nicht',
     /** Steht klein unter der Medaille mit der Zahl. */
     rank: 'Stufe',

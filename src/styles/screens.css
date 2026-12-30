@@ -1954,28 +1954,81 @@
   outline-offset: -5px;
 }
 
+/* Messingstange wie auf der Startseite, daran hängen die Schilder. */
 .bar__top {
   position: absolute;
-  inset: calc(var(--safe-t) + 0.6rem) calc(var(--safe-r) + 0.8rem) auto calc(var(--safe-l) + 0.8rem);
+  inset: var(--safe-t) var(--safe-r) auto var(--safe-l);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.35rem 1rem 0;
   pointer-events: none;
 }
 
 .bar__top button {
-  min-height: 44px;
   pointer-events: auto;
 }
 
-.bar__top .back {
-  width: 44px;
+.bar__top .hang > .icon {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  color: #ffe2a0;
+  stroke-width: 3;
 }
 
-.bar__where {
-  margin-left: auto;
+/* Wegweiser: ein Holzbrett mit Spitze, das an zwei Kettchen hängt */
+.bar__where.bar__where {
+  position: relative;
+  min-height: 0;
+  height: 58px;
+  margin: 0.55rem 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5));
+  transform-origin: 50% 0;
 }
+
+.bar__where::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0.9rem;
+  width: calc(100% - 2.8rem);
+  height: 17px;
+  background: repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 0 0 / 3px 100% no-repeat, repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 100% 0 / 3px 100% no-repeat;
+}
+
+.bar__where span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  margin-top: 15px;
+  padding: 0 1.75rem 2px 0.9rem;
+  background: var(--flaeche-nussholz) center / 200px, #7a4420;
+  clip-path: polygon(5px 0, calc(100% - 19px) 0, 100% 50%, calc(100% - 19px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+  color: #ffe9b8;
+  font: 700 1.1rem/1 var(--font-display);
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Heller Rand rundum, gleiche Form eine Spur kleiner ausgespart */
+.bar__where span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffdf96, #b5761f);
+  clip-path: polygon(evenodd, 5px 0, calc(100% - 19px) 0, 100% 50%, calc(100% - 19px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px, 5px 0, 5px 2.5px, 2.5px 5px, 2.5px calc(100% - 5px), 5px calc(100% - 2.5px), calc(100% - 20px) calc(100% - 2.5px), calc(100% - 3px) 50%, calc(100% - 20px) 2.5px, 5px 2.5px);
+}
+
+.bar__where:active { transform: rotate(2deg); }
 
 .bar__signs {
   position: absolute;
@@ -2059,9 +2112,26 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--safe-b) + 1.4rem);
-  min-height: 48px;
-  padding-inline: 1.4rem;
+  min-height: 54px;
+  padding: 0 1.5rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff6e2;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5));
+  font: 700 1.2rem/1 var(--font-display);
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.55);
   transform: translateX(-50%);
+}
+
+/* Lackiertes Holzschild wie die Knöpfe auf der Startseite */
+.bar__use::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 17px solid transparent;
+  border-image: var(--sign, var(--schild-rot)) 51 fill / 17px stretch;
 }
 
 /* Links liegt der Daumenknopf. */
@@ -3968,6 +4038,7 @@
   overflow: hidden;
 }
 
+/* Eine volle Reihe Bierdeckel */
 .ceremony__crowd {
   display: flex;
   flex-wrap: wrap;
@@ -3977,28 +4048,97 @@
   overflow: hidden;
 }
 
-.ceremony__crowd figure {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  width: 6.4rem;
-  margin: 0;
-}
-
-.ceremony__crowd figcaption {
-  font-size: 0.82rem;
-  line-height: 1.15;
-  text-align: center;
-}
-
-.ceremony__crowd .medal {
-  width: 47px;
-  height: 60px;
-}
-
 .ceremony__crowd .coaster {
   width: 58px;
   height: 58px;
+}
+
+/* Mehrere auf einmal liegen nebeneinander, einer steht oben auf der Bühne. */
+.ceremony__tray {
+  position: relative;
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ceremony__tray[hidden] {
+  display: none;
+}
+
+.ceremony__tray > :first-child {
+  margin-left: auto;
+}
+
+.ceremony__tray > :last-child {
+  margin-right: auto;
+}
+
+.ceremony .ceremony__tray button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  min-width: 0;
+  height: 62px;
+  min-height: 0;
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: none;
+  opacity: 0.6;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.ceremony .ceremony__tray button::before,
+.ceremony .ceremony__tray button::after {
+  display: none;
+}
+
+.ceremony .ceremony__tray button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--shine);
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.ceremony__tray .medal {
+  width: 42px;
+  height: 54px;
+}
+
+.ceremony__tray .coaster {
+  width: 48px;
+  height: 48px;
+}
+
+/* Verschieden lange Texte sollen das Fenster nicht springen lassen. */
+.ceremony--tray .ceremony__text {
+  min-height: 7.4rem;
+}
+
+@media (max-height: 640px) and (min-height: 461px) {
+  .ceremony {
+    gap: 0.45rem;
+  }
+
+  .ceremony--tray .ceremony__stage {
+    height: 29dvh;
+  }
+}
+
+.ceremony--tray .ceremony__stage > .coaster {
+  animation: piece-in 0.7s backwards cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+@keyframes piece-in {
+  from { transform: translateY(-120%) rotate(-220deg); }
+}
+
+[data-motion='reduced'] .ceremony--tray .ceremony__stage > .coaster {
+  animation: none;
 }
 
 .ceremony__stage > .coaster {
@@ -4028,6 +4168,14 @@
   .ceremony {
     grid-template-columns: auto minmax(0, 1fr);
     width: min(640px, 94vw);
+  }
+
+  .ceremony--tray .ceremony__stage {
+    grid-row: span 3 !important;
+  }
+
+  .ceremony--tray .ceremony__text {
+    min-height: 6rem;
   }
 
   .ceremony__stage {

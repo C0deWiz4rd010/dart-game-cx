@@ -203,7 +203,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         const against = match && { cup: careerText.cup.against, season: seasonText.against, feud: feudText.against, ladder: careerText.against, card: albumText.rival.against, tale: careerText.against }[match.kind](match.opponent.name);
         const id = state.matchId;
         if (wiped.has(id)) return wipedGame(undo(id));
-        return openGame(state, against ? `${against} · ${matchTitle(state)}` : matchTitle(state), { first, resume: () => app.resume(id), wipe: (row) => void wipe(state)(row) });
+        return openGame(state, against ? `${against} · ${matchTitle(state)}` : matchTitle(state), { first, counts: isRankedId(id), resume: () => app.resume(id), wipe: (row) => void wipe(state)(row) });
       };
       // Wer schon spielt, braucht die Einladung nicht mehr.
       const fresh = isNewcomer(app.save) && open.length === 0;

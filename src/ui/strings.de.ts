@@ -48,8 +48,9 @@ export const de = {
   home: {
     title: 'Dart Strike',
     resume: 'Weiterspielen',
-    discard: 'Abwischen',
-    wiped: 'Weggewischt.',
+    discard: 'Abbrechen',
+    forfeit: 'Aufgeben',
+    wiped: 'Abgebrochen.',
     undo: 'Doch nicht',
     /** Steht klein unter der Medaille mit der Zahl. */
     rank: 'Stufe',

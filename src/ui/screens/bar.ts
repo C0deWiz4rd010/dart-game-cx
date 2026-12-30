@@ -72,8 +72,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const signs = h('div', { class: 'bar__signs', 'aria-hidden': 'true' });
   const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true, tabIndex: -1 });
   const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => useIt() });
-  const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
-  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barText.where);
+  /** Dieselben Schilder an der Messingstange wie auf der Startseite. */
+  const sign = (image: Node, label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'hang', 'aria-label': label, title: label, onclick: run }, picture('haengeschild'), image);
+  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, h('span', {}, barText.where));
   const title = h('h1', { class: 'sr-only' });
   let push: Push = { ahead: 0, side: 0, run: false };
   const stick = createJoystick((next) => {
@@ -84,11 +85,11 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const top = h(
     'header',
     { class: 'bar__top' },
-    h('button', { type: 'button', class: 'back', 'aria-label': strings.a11y.back, onclick: () => backOnce(router) }, icon('left')),
+    sign(icon('left'), strings.a11y.back, () => backOnce(router)),
     title,
     where,
-    round('gear', strings.nav.settings, () => router.go('settings')),
-    round('help', strings.nav.help, () => router.go('help'))
+    sign(picture('zahnrad'), strings.nav.settings, () => router.go('settings')),
+    sign(picture('frage'), strings.nav.help, () => router.go('help'))
   );
   const el = h(
     'section',

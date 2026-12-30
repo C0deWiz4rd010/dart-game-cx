@@ -16,12 +16,12 @@ export const chalkMat = (state: MatchState): HTMLElement => {
 };
 
 /** Ein offenes Spiel liegt als Bierdeckel da, daneben der Schwamm. */
-export const openGame = (state: MatchState, text: string, { first, resume, wipe }: { first: boolean; resume: () => void; wipe: (row: HTMLElement) => void }): HTMLElement => {
+export const openGame = (state: MatchState, text: string, { first, counts, resume, wipe }: { first: boolean; /** Gewertet: Wegwischen heißt hier aufgeben. */ counts: boolean; resume: () => void; wipe: (row: HTMLElement) => void }): HTMLElement => {
   const row = h(
     'div',
     { class: 'split left' },
     tile(strings.home.resume, text, resume, { class: first ? 'tile tile--primary left__tile' : 'tile left__tile' }, chalkMat(state)),
-    h('button', { type: 'button', class: 'wipe', onclick: () => wipe(row) }, picture('schwamm'), h('span', {}, strings.home.discard))
+    h('button', { type: 'button', class: 'wipe', onclick: () => wipe(row) }, picture('schwamm'), h('span', {}, counts ? strings.home.forfeit : strings.home.discard))
   );
   return row;
 };

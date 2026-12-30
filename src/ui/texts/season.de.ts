@@ -37,7 +37,7 @@ export const seasonDe = {
   place: (place: number) => `Platz ${place}`,
   standing: (place: number, division: Division) => `Platz ${place} in der ${divisions[division]}`,
   marks: { up: 'Aufstiegsplatz' },
-  discard: { title: 'Ligaspiel abwischen?', text: 'Der Spieltag zählt als Niederlage.', confirm: 'Abwischen', cancel: 'Stehen lassen' },
+  discard: { title: 'Ligaspiel aufgeben?', text: 'Der Spieltag zählt als Niederlage. Lass es sonst einfach liegen, du kannst jederzeit weiterspielen.', confirm: 'Aufgeben', cancel: 'Später weiter' },
   end: {
     kicker: 'Siegerehrung',
     title: ({ place, division }: SeasonEnd) => (place === 1 ? `Meister der ${divisions[division]}!` : `Platz ${place} in der ${divisions[division]}`),

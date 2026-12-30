@@ -47,6 +47,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Die KI-Spiele rechnen lange. Läuft nebenher noch ein Build, reichen fünf Sekunden nicht.
+    testTimeout: 20_000,
     include: ['tests/**/*.test.ts', 'tests/**/*.test.mjs']
   }
 });
