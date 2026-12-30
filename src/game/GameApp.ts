@@ -210,6 +210,7 @@ import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } f
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
 import { swayAt, swayPhases, swayTrail, type SwayPhases } from './throw/sway';
 import { Calibration, FIRST_RING_MS, evaluateTiming, ringProgress, type InputKind } from './throw/timing';
+import { FaceCache } from './systems/faceCache';
 
 /** So lange bleibt etwas stehen, bevor es von selbst weitergeht. */
 /** So lange steht das Ergebnis allein da, bevor ein Orden verliehen wird. */
@@ -311,6 +312,7 @@ export class GameApp {
   private readonly ui: Shell;
   private readonly scene: BoardScene;
   private readonly show: RivalShow;
+  private readonly faces: FaceCache;
   private readonly replay: ThrowReplay;
   private readonly bigThrow: BigThrow;
   private readonly full = browserFull(() => this.save.settings.fullscreen);
@@ -435,7 +437,10 @@ export class GameApp {
         this.applySpace();
       },
       beep: (key) => this.audio.play('arcadeTurn', { gain: 0.5, rate: 0.7 + key * 0.2 }),
-      portrait: () => mirror(this.scene.selfPortrait),
+      portrait: () => {
+        this.sitForPortrait();
+        return mirror(this.scene.selfPortrait);
+      },
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),
@@ -666,6 +671,7 @@ export class GameApp {
     };
     this.scene.onCut = () => this.ui.hud.clearHit();
     this.show = new RivalShow(this.scene, this.clock);
+    this.faces = new FaceCache(this.scene.selfPortrait);
     this.show.onTouch = () => this.audio.play('thud', { gain: 0.35, rate: 0.72 });
     this.replay = new ThrowReplay(this.scene, this.clock);
     this.bigThrow = new BigThrow(this.replay, {
@@ -943,6 +949,20 @@ export class GameApp {
     this.audio.play('tick', { gain: 0.8 });
     if (match.seat === seat && match.phase === 'aiming') this.scene.syncDart(this.dartOf(false));
     this.syncHud();
+  }
+
+  /** Oben links steht das eigene Gesicht, auch vor dem ersten Match. Fehlt es noch, kommt die Figur kurz vor die Kamera und geht wieder. */
+  private sitForPortrait(): void {
+    const spec = this.figureOf('owner');
+    const look = JSON.stringify(spec);
+    if (this.runner || this.faces.has(look)) return;
+    this.scene.onSelfie = () => {
+      this.scene.onSelfie = () => undefined;
+      this.faces.keep(look);
+      // Erst nach dem laufenden Bild. Hat inzwischen ein Match begonnen, wird die Figur gebraucht.
+      queueMicrotask(() => !this.runner && void this.scene.self.load(null));
+    };
+    void this.show.loadSelf(spec);
   }
 
   private figureOf(who: ProfileId): FigureSpec {

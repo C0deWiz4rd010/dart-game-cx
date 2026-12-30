@@ -1,5 +1,5 @@
 import { CHAPTERS } from '../../game/tale/chapters';
-import { isAsk, type Answer, type Beat, type Say } from '../../game/tale/script';
+import { isAsk, type Ask, type Beat, type Say } from '../../game/tale/script';
 import { bookScene, bookSide, type SceneBooking, type SideBooking } from '../../game/career/career';
 import { sideNow } from '../../game/tale/sides';
 import { flagsOf, taleNow } from '../../game/tale/tale';
@@ -12,6 +12,9 @@ import { taleText as t } from '../texts/tale';
 import { endScene, type Showing } from './go';
 import { sideCard, sideDone } from './sideCard';
 import { chapterDone, stepCard } from './stepCard';
+import { NAME_MOST } from '../screens/ownName';
+import { strings } from '../strings';
+import { namesText } from '../texts/names';
 
 /** Buchstaben je Sekunde. */
 const SPEED = 46;
@@ -40,7 +43,9 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   const isLive = side ? own?.kind === 'scene' && own.id === id : now?.step.kind === 'scene' && now.step.id === id && !now.needs;
   const flags = new Set<string>();
   let corner: FigureId | undefined;
-  const queue: Beat[] = [...scene.beats(flagsOf(career))];
+  /** Wer schon einen Namen hat oder nur noch einmal zuschaut, wird nicht mehr gefragt. */
+  const isNamed = !isLive || app.save.owner.name !== namesText.seats[0];
+  const queue: Beat[] = [...scene.beats(new Set([...flagsOf(career), ...(isNamed ? ['benannt'] : [])]))];
 
   const name = h('strong', { class: 'tale__name' });
   // Vorgelesen wird der ganze Satz auf einmal, zu sehen ist er Buchstabe für Buchstabe.
@@ -67,7 +72,8 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   const cover = (): void => app.bar.cover(0, foot.offsetHeight);
   const sizes = new ResizeObserver(cover);
 
-  const say = (next: Say): void => {
+  const say = (raw: Say): void => {
+    const next = { ...raw, text: raw.text.replace('{name}', app.save.owner.name) };
     line = next;
     const { who } = next;
     foot.hidden = false;
@@ -86,7 +92,25 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
     cover();
   };
 
-  const ask = (options: readonly Answer[]): void => {
+  /** Namensfeld über den Antworten. Was man tippt, steht gleich in der ersten Antwort. */
+  const naming = (text: string): HTMLElement => {
+    const input = h('input', { type: 'text', class: 'tale__input', maxLength: NAME_MOST, autocomplete: 'off', enterKeyHint: 'done', placeholder: strings.naming.label, 'aria-label': strings.naming.title, oninput: () => {
+      const first = answers.querySelector('.tale__answer');
+      if (first) first.textContent = text.replace('{name}', input.value.trim() || '…');
+    }, onkeydown: (event: KeyboardEvent) => {
+      if (event.key === 'Enter') answers.querySelector<HTMLElement>('.tale__answer')?.click();
+    } });
+    return input;
+  };
+  const takeName = (): boolean => {
+    const input = answers.querySelector('input');
+    const typed = input?.value.trim() ?? '';
+    if (typed) app.change((save) => void (save.owner.name = typed));
+    else input?.focus();
+    return typed !== '';
+  };
+
+  const ask = ({ ask: options, name: isNaming }: Ask): void => {
     line = null;
     box.hidden = true;
     answers.hidden = false;
@@ -94,16 +118,18 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
     skip.hidden = true;
     app.bar.cue({ who: null, text: '', shot: 'wide' }, 0);
     answers.replaceChildren(
-      ...options.map((option) => h('button', { type: 'button', class: 'tale__answer', onclick: () => {
+      ...(isNaming ? [naming(options[0].text)] : []),
+      ...options.map((option, i) => h('button', { type: 'button', class: 'tale__answer', onclick: () => {
+        if (isNaming && i === 0 && !takeName()) return;
         if (option.flag) flags.add(option.flag);
         corner = option.corner ?? corner;
         queue.unshift({ who: 'self', text: option.text, shot: 'close' }, ...(option.then ?? []));
         skip.hidden = false;
         step();
         el.focus({ preventScroll: true });
-      } }, option.text))
+      } }, isNaming ? option.text.replace('{name}', '…') : option.text))
     );
-    answers.querySelector('button')?.focus({ preventScroll: true });
+    answers.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     cover();
   };
 
@@ -146,7 +172,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   const step = (): void => {
     const next = queue.shift();
     if (!next) return finish();
-    if (isAsk(next)) ask(next.ask);
+    if (isAsk(next)) ask(next);
     else say(next);
   };
 

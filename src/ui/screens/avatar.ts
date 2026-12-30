@@ -19,6 +19,7 @@ import { avatarText as t } from '../texts/avatar';
 import { careerText } from '../texts/career';
 import { createFrame, type FramedScreen } from './frame';
 import { lockBox } from './lock';
+import { nameButton } from './ownName';
 
 type Tab = keyof typeof t.tabs;
 /** So lange geht die Figur, wenn man eine Haltung antippt. */
@@ -87,7 +88,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
     router,
     'avatar',
     t.title,
-    () => {
+    (refresh) => {
       const box = h('div', { class: 'stack avatar' });
       const set = (change: Partial<AvatarConfig>): void => {
         draft = { ...draft, ...change };
@@ -278,7 +279,8 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
       surprise.classList.add('surprise');
       surprise.prepend(icon('dice'));
       fill();
-      return [tabs, box, h('div', { class: 'surprise__box' }, surprise, rolled)];
+      const called = h('p', { class: 'called' }, h('strong', {}, app.save[who].name), nameButton(app, who, refresh));
+      return [called, tabs, box, h('div', { class: 'surprise__box' }, surprise, rolled)];
     },
     {
       headEnd: () => {

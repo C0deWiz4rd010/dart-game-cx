@@ -144,7 +144,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         h(
           'button',
           { type: 'button', class: 'me', title: rpgText.sheet.title, 'aria-label': `${rpgText.sheet.title}: ${app.save.owner.name}, ${rpgText.level(own)}${talents > 0 ? `, ${rpgText.points.talent(talents)}` : ''}`, onclick: go('profile') },
-          h('span', { class: 'me__mat', 'aria-hidden': 'true' }, picture('bierfilz'), h('span', { class: 'me__face' }, app.save.owner.name.slice(0, 1), app.portrait())),
+          h('span', { class: 'me__mat', 'aria-hidden': 'true' }, picture('bierfilz'), h('span', { class: 'me__face' }, app.portrait())),
           h('span', { class: 'me__level', 'aria-hidden': 'true', 'data-rim': rimOf(fame) ?? undefined, style: `--done: ${share.toFixed(3)}` }, picture('medaille'), h('b', {}, String(own))),
           h('span', { class: 'me__plate', 'aria-hidden': 'true' }, h('span', {}, app.save.owner.name), stars > 0 && h('i', { class: 'me__stars' }, stars > 3 ? `★${stars}` : '★'.repeat(stars)), h('small', {}, t.rank)),
           talents > 0 && seal(rpgText.points.talent(talents))

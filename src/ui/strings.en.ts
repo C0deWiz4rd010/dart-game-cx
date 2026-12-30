@@ -250,6 +250,7 @@ export const en: Text<typeof de> = {
     qualities: { auto: 'Automatisch', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
     reset: 'Alles zurücksetzen'
   },
+  naming: { title: 'What’s your name?', text: 'It goes on the scoreboard, in the high scores and in the story.', label: 'Name', change: 'Change name', done: 'Save', cancel: 'Cancel' },
   credits: {
     title: 'Mitwirkende',
     music: 'Musik',

@@ -14,8 +14,20 @@ export const scenes: SceneBook = {
     self: SELF,
     cast: [KALLE, HEINZ, { who: 'mia', x: 1.5, z: 4.15 }],
     wide: WIDE,
-    beats: () => [
+    beats: (flags) => [
       { who: null, text: 'Zum Pfeil, kurz vor Feierabend. Kalle poliert seit zehn Minuten dasselbe Glas.', shot: 'wide', react: { kalle: 'sad', heinz: 'neutral', mia: 'neutral' } },
+      ...(flags.has('benannt')
+        ? []
+        : [
+            { who: 'kalle' as const, text: 'Oh, you’re still here too. What’s your name, anyway? Then you get your own beer mat.', face: 'smile' as const, shot: 'close' as const },
+            {
+              name: true,
+              ask: [
+                { text: 'I’m {name}.', then: [{ who: 'kalle' as const, text: '{name}. There, it’s written down. And woe betide anyone who puts their pint on it.', face: 'wink' as const }] },
+                { text: 'Just call me mate.', then: [{ who: 'kalle' as const, text: 'Fair enough. ‘You’ it is, then. Even I can remember that.', face: 'smile' as const }] }
+              ]
+            }
+          ]),
       { who: 'mia', text: 'Kalle? Das Glas ist sauber. Das war es schon vorgestern.', face: 'squint', to: 'kalle', shot: 'close' },
       { who: 'kalle', text: 'Hm? Ach so. Setzt euch mal alle. Es ist Post gekommen.', face: 'sad', clip: 'lean' },
       { who: 'heinz', text: 'Wir sitzen doch schon, Junge. Also, ich jedenfalls.', face: 'smile', to: 'kalle' },

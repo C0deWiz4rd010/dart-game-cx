@@ -281,6 +281,8 @@ export class Hud {
     find('.coach button').addEventListener('click', onSkipTutorial);
     this.skip.addEventListener('click', onSkip);
     this.onNewCard = guardTaps(this.card);
+    new ResizeObserver(() => this.fitCard()).observe(this.card);
+    this.card.addEventListener('toggle', () => this.fitCard(), { capture: true });
     this.bank.addEventListener('click', () => {
       // Der Knopf verschwindet gleich, der Fokus gehört wieder der Scheibe.
       this.stage.focus({ preventScroll: true });
@@ -628,7 +630,13 @@ export class Hud {
     if (this.wall) this.card.after(this.wall);
     const more = this.card.querySelector<HTMLDetailsElement>(':scope > details');
     if (more?.open && this.card.scrollHeight > this.card.clientHeight + 1) more.open = false;
+    this.fitCard();
     this.focusTarget.focus({ preventScroll: true });
+  }
+
+  /** Nur wenn die Karte rollt, brauchen die Knöpfe einen eigenen Grund. Sonst schaut der Text darunter hervor. */
+  private fitCard(): void {
+    this.card.classList.toggle('card--long', this.card.scrollHeight > this.card.clientHeight + 1);
   }
 
   /** Wohin der Tastaturfokus gehört: auf eine offene Karte, sonst auf die Scheibe. */

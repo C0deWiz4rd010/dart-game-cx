@@ -32,6 +32,7 @@ import { createFrame, type FramedScreen } from './frame';
 import { fameCard } from './season';
 import { levelBar } from './levelBar';
 import { createTalentWall } from './talentWall';
+import { nameButton } from './ownName';
 
 /** Der Pfeil mit den meisten Würfen. */
 const favourite = (app: AppPort): { id: string; darts: number } | null => {
@@ -124,7 +125,7 @@ export const createProfile = (router: Router, app: AppPort): FramedScreen => {
         )
       );
       fill();
-      return [h('div', { class: 'profile__head' }, h('div', { class: 'bio' }, h('h2', {}, save.owner.name, title !== null && h('small', { class: 'profile__title' }, medalText.titleOf(title))), levelBar(playerLevel(rpg))), tabs), page];
+      return [h('div', { class: 'profile__head' }, h('div', { class: 'bio' }, h('h2', {}, save.owner.name, nameButton(app, 'owner', refresh), title !== null && h('small', { class: 'profile__title' }, medalText.titleOf(title))), levelBar(playerLevel(rpg))), tabs), page];
     },
     {
       headEnd: () => coinChip(app.save.wallet.coins),

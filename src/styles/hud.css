@@ -956,6 +956,9 @@
   gap: 0.7rem;
   margin: 0 -0.3rem calc(-1.2rem + 4px);
   padding: 0.4rem 0.3rem calc(1.3rem - 4px);
+}
+
+.card--long .card__actions {
   background: #11301f;
 }
 

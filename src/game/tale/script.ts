@@ -54,6 +54,8 @@ export interface Answer {
 
 export interface Ask {
   ask: readonly Answer[];
+  /** Darüber steht ein Feld für den Namen, die erste Antwort übernimmt ihn. `{name}` wird überall ersetzt. */
+  name?: boolean;
 }
 
 export type Beat = Say | Ask;

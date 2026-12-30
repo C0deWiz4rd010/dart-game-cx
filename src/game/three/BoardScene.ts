@@ -166,6 +166,8 @@ export class BoardScene {
   onGraphics: ((there: boolean) => void) | null = null;
   /** Noch kein Gesicht gezeichnet, seit der Gegner gewechselt hat. */
   private portraitEmpty = true;
+  /** Das eigene Gesicht ist frisch gezeichnet. */
+  onSelfie: () => void = () => undefined;
   private readonly portraitInk = this.portrait.getContext('2d');
   private readonly footShadow = createFootShadow();
   private readonly selfShadow = createFootShadow();
@@ -1079,7 +1081,9 @@ export class BoardScene {
     this.self.group.updateWorldMatrix(true, true);
     this.self.setShown(true);
     this.rival.setShown(false);
-    if (this.copyPortrait(this.self, this.selfPortrait)) this.selfDrawn = view;
+    if (!this.copyPortrait(this.self, this.selfPortrait)) return;
+    this.selfDrawn = view;
+    this.onSelfie();
   }
 
   /** Zeichnet in eine Ecke der Leinwand und kopiert es heraus. Das folgende Bild übermalt die Ecke. Vom Foto geht der Ausschnitt mit dem Gesicht auch ins kleine Bild. */

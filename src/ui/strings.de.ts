@@ -249,6 +249,7 @@ export const de = {
     qualities: { auto: 'Automatisch', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
     reset: 'Alles zurücksetzen'
   },
+  naming: { title: 'Wie heißt du?', text: 'So steht es auf der Anzeige, in den Bestenlisten und in der Geschichte.', label: 'Name', change: 'Namen ändern', done: 'Übernehmen', cancel: 'Abbrechen' },
   credits: {
     title: 'Mitwirkende',
     music: 'Musik',

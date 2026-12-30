@@ -375,3 +375,18 @@ details[open] > summary.sides__row::after { transform: translateY(25%) rotate(-1
   .tale__done .tale__gift img { height: 2.6rem; }
   .tale__done ~ .tale__next p { display: none; }
 }
+
+/* Kalle fragt nach dem Namen */
+.tale__input {
+  min-height: 3.1rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #17301f;
+  box-shadow: 0 0 0 3px #d9a441, 0 6px 14px rgba(0, 0, 0, 0.5);
+  color-scheme: light;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
