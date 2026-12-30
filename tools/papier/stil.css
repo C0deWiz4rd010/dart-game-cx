@@ -26,7 +26,7 @@ figure { break-inside: avoid; } figcaption { margin-top: .4rem; font-size: .88re
 img { display: block; max-width: 100%; border-radius: 8px; }
 .shot { position: relative; overflow: hidden; border-radius: 8px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; }
-.copy { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; }
 code { padding: .08em .35em; border-radius: 4px; background: #efe5cc; font: .92em Consolas, monospace; overflow-wrap: anywhere; }
 pre { padding: .8rem 1rem; border-radius: 8px; background: #1b2420; color: #eee6d0; white-space: pre-wrap; overflow-wrap: anywhere; font: .88rem/1.5 Consolas, monospace; } pre code { padding: 0; background: none; font: inherit; }
 label.todo { display: flex; gap: .7rem; margin: 0 0 .55rem; cursor: pointer; } label.todo input { flex: none; width: 1.15rem; height: 1.15rem; margin: .22rem 0 0; accent-color: var(--green); }

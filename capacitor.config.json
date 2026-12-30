@@ -1,0 +1,11 @@
+{
+  "appId": "com.dartstrike.publegends",
+  "appName": "Dart Strike",
+  "webDir": "dist-app",
+  "backgroundColor": "#133626",
+  "loggingBehavior": "debug",
+  "android": { "path": "android" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" }
+  }
+}

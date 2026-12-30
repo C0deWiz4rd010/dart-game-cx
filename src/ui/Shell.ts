@@ -1,3 +1,4 @@
+import { setupBack } from '../native';
 import { chalkGrit } from './chalk';
 import { button, h } from './dom';
 import { Hud } from './hud/Hud';
@@ -49,6 +50,14 @@ export interface ShellEvents {
 }
 
 /** Rahmen der Oberfläche: Leinwand, Anzeige im Match und alle Menüs. */
+/** Schließt den obersten Dialog. `true`, wenn es einen gab. */
+const closeTop = (): boolean => {
+  const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+  const top = open[open.length - 1];
+  top?.close();
+  return top !== undefined;
+};
+
 export class Shell {
   readonly root = h('div', { class: 'shell' });
   readonly canvasHost = h('div', { class: 'canvas-host' });
@@ -94,13 +103,9 @@ export class Shell {
         if (id === 'match' || id === 'bar') resetZoom();
         events.onScreen(id, views.get(id) as HTMLElement);
       },
-      () => {
-        const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-        const top = open[open.length - 1];
-        top?.close();
-        return top !== undefined;
-      }
+      closeTop
     );
+    setupBack(closeTop);
     const { router } = this;
     this.home = createHome(router, app, choice);
     const screens: [ScreenId, FramedScreen][] = [

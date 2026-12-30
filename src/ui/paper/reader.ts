@@ -1,6 +1,7 @@
 import { pressOf } from '../../game/career/press';
 import { h } from '../dom';
 import type { AppPort } from '../port';
+import { handOver } from '../share';
 import { paperText as t } from '../texts/paper';
 import { PAGE, copyOf, frontPage, spoken } from './press';
 
@@ -8,21 +9,7 @@ const saveImage = async (app: AppPort, page: HTMLCanvasElement, no: number): Pro
   const blob = await new Promise<Blob | null>((resolve) => page.toBlob(resolve, 'image/png'));
   if (!blob) return;
   const file = new File([blob], t.file(no), { type: 'image/png' });
-  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      return await navigator.share({ files: [file], title: t.name });
-    } catch (error) {
-      // Wer das Menü schließt, will nichts mehr. Klappt das Teilen nicht, bleibt die Datei.
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = h('a', { href: url, download: file.name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-  app.tell(t.saved, file.name);
+  if (await handOver(file, t.name)) app.tell(t.saved, file.name);
 };
 
 /** Schlägt den Kneipenboten auf: die neueste Ausgabe, die älteren blättert man zurück. Kommt zurück, wenn man ihn zuklappt. */

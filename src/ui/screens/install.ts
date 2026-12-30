@@ -1,3 +1,4 @@
+import { isNativeApp } from '../../game/systems/platform';
 import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import type { AppPort } from '../port';
@@ -26,6 +27,8 @@ export const installTile = (app: AppPort, refresh: () => void): HTMLElement | nu
 /** Abschnitt in den Optionen: ablegen und sehen, ob es schon ohne Netz geht. */
 export const installPart = (app: AppPort, refresh: () => void): (Node | null)[] => {
   const { install } = app;
+  // Aus dem Store liegt das ganze Spiel schon auf dem Gerät.
+  if (isNativeApp()) return [];
   const { offline } = install;
   const status = offline === null ? (install.installed ? t.installed : null) : offline >= 1 ? t.ready : t.loading(strings.percent(offline));
   if (!install.way && !status) return [];

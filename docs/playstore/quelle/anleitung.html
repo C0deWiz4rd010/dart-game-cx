@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dart Strike in den Play Store</title>
+<!--stil-->
+<style>
+.steps { counter-reset: none; }
+.when { display: grid; grid-template-columns: 8.5rem 1fr; gap: .3rem 1rem; margin: 0 0 1rem; } .when dt { font-weight: 700; color: var(--green); } .when dd { margin: 0; }
+.menu { font-weight: 600; color: var(--brass); }
+.shots { margin: 0 0 1rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; } .shots img { border-radius: 5px; }
+button.kopie { float: right; margin: 0 0 .4rem .6rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font: inherit; font-size: .85rem; cursor: pointer; } @media print { button.kopie { display: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Dart Strike in den Play Store</h1>
+<p>Von A bis Z zum Abhaken. Alle Texte, Bilder und Antworten sind fertig, du kopierst sie nur noch. Stand: 30. Dezember 2026.</p>
+</header>
+
+<div class="answer">
+<p><strong>Kurz gesagt:</strong> Du brauchst 25 US-Dollar, einen Ausweis, ein echtes Android-Handy und mindestens 12 Leute, die 14 Tage am Stück mittesten. Rechne vom Konto bis zur Veröffentlichung mit <strong>drei bis fünf Wochen</strong>. Die meiste Zeit davon ist Warten.</p>
+</div>
+
+<h2>Der Weg im Überblick</h2>
+<dl class="when">
+<dt>Vor dem 07.01.</dt><dd>Schlüssel anlegen, App bauen, alles auf die SSD. Danach darf der PC zurück.</dd>
+<dt>Tag 1</dt><dd>Konto anlegen, bezahlen, ausweisen. Google prüft, das kann einige Tage dauern.</dd>
+<dt>Danach</dt><dd>App anlegen, Formulare ausfüllen, hochladen, interner Test auf deinem Handy.</dd>
+<dt>Tag 1 bis 14 im Test</dt><dd>12 oder mehr Leute bleiben 14 Tage am Stück angemeldet.</dd>
+<dt>Etwa 7 Tage</dt><dd>Google prüft deinen Antrag auf Veröffentlichung.</dd>
+<dt>Dann</dt><dd>Auf „Veröffentlichen“ tippen. Dart Strike ist im Store.</dd>
+</dl>
+<p class="small">Die Play Console gibt es auf Deutsch und Englisch. Hier stehen die englischen Menünamen in Klammern, weil Google die deutschen öfter umbenennt.</p>
+
+<h2>A. Am PC: Schlüssel und App</h2>
+<p>Jede App wird mit einem Schlüssel unterschrieben. Nur wer ihn hat, kann Updates hochladen. Deshalb legst du ihn selbst an, und das Passwort kennst nur du.</p>
+<label class="todo"><input type="checkbox"><span>PowerShell im Projektordner öffnen und die Android-Bausteine holen (rund 137 MB). Google zeigt dabei seine Lizenz. Lies sie und bestätige mit <code>y</code>.</span></label>
+<pre><code>npm run app:einrichten</code></pre>
+<label class="todo"><input type="checkbox"><span>Den Schlüssel anlegen. Denk dir ein Passwort mit mindestens 12 Zeichen aus. Beim Tippen siehst du nichts, das ist richtig so.</span></label>
+<pre><code>npm run app:schluessel</code></pre>
+<label class="todo"><input type="checkbox"><span>Die App bauen. Danach liegen zwei Dateien im Ordner <code>ausgabe</code>: das <strong>AAB</strong> für den Store und die <strong>APK</strong> für dein Handy.</span></label>
+<pre><code>npm run app:store</code></pre>
+<label class="todo"><input type="checkbox"><span>Den Ordner <code>Dokumente\Dart-Strike-Schluessel</code> auf die SSD <strong>und</strong> an einen zweiten Ort kopieren, zum Beispiel auf einen USB-Stick. Das Passwort getrennt davon aufschreiben, am besten im Passwort-Manager.</span></label>
+<label class="todo"><input type="checkbox"><span>AAB, APK und den Ordner <code>docs\playstore</code> ebenfalls auf die SSD kopieren.</span></label>
+<div class="warn"><p><strong>Den Schlüssel nie verschicken und nie auf GitHub laden.</strong> Geht er doch verloren, ist die App nicht verloren: Google verwahrt den eigentlichen App-Schlüssel, und du kannst deinen Upload-Schlüssel in der Play Console zurücksetzen lassen. Das dauert aber.</p></div>
+
+<h3>Zuerst auf deinem Handy ausprobieren</h3>
+<label class="todo"><input type="checkbox"><span>Die APK per USB-Kabel oder Cloud aufs Handy kopieren und antippen. Android fragt, ob es Apps aus dieser Quelle installieren darf. Einmal erlauben, danach wieder ausschalten.</span></label>
+<label class="todo"><input type="checkbox"><span>Zehn Minuten spielen: Wurf, Ton, Vibration, Zurück-Taste, Querformat, Flugmodus. Dann die App wegwischen und neu öffnen: Ist der Spielstand noch da?</span></label>
+<label class="todo"><input type="checkbox"><span>Deinen Spielstand aus dem Browser mitnehmen: dort <span class="menu">Optionen → Mitnehmen</span>, in der App <span class="menu">Optionen → Einlesen</span>.</span></label>
+<p class="small">Diese APK trägt deinen Schlüssel, die Fassung aus dem Store den von Google. Beim Wechsel musst du sie deshalb einmal deinstallieren. Nimm vorher den Spielstand mit.</p>
+
+<h2>B. Das Entwicklerkonto</h2>
+<p>Seite: <a href="https://play.google.com/console/signup">play.google.com/console/signup</a></p>
+<table>
+<tr><th>Das brauchst du</th><th></th></tr>
+<tr><td>Alter</td><td>mindestens 18 Jahre</td></tr>
+<tr><td>Gebühr</td><td>25 US-Dollar, einmalig. Mastercard, Visa oder American Express, keine Prepaid-Karte</td></tr>
+<tr><td>Ausweis</td><td>Personalausweis oder Reisepass. Name und Adresse müssen zum Konto passen</td></tr>
+<tr><td>Handy</td><td>ein echtes Android-Gerät für die Play-Console-App, ein Emulator zählt nicht</td></tr>
+<tr><td>Kontakt</td><td>eine E-Mail-Adresse für Spieler und eine Telefonnummer. Beide bestätigst du per Code</td></tr>
+</table>
+<label class="todo"><input type="checkbox"><span>Am besten ein <strong>eigenes Google-Konto</strong> nur für das Spiel anlegen und die Anmeldung in zwei Schritten einschalten.</span></label>
+<label class="todo"><input type="checkbox"><span>Kontotyp <strong>Privat</strong> (Personal) wählen. „Organisation“ ist nur für Firmen und verlangt weitere Nachweise.</span></label>
+<label class="todo"><input type="checkbox"><span>Entwicklername eintragen. Er steht im Store unter dem Spiel und darf ein Fantasiename sein.</span></label>
+<label class="todo"><input type="checkbox"><span>Bezahlen, Ausweis hochladen, Handy bestätigen. Dann warten, bis Google das Konto freigibt.</span></label>
+<div class="warn"><p><strong>Das wird öffentlich:</strong> dein echter Name, dein Land und die E-Mail-Adresse für Spieler. Nimm deshalb eine eigene Adresse. Deine volle Anschrift zeigt Google erst, wenn du mit der App Geld verdienst.</p></div>
+
+<h2>C. Die App anlegen</h2>
+<p><span class="menu">Alle Apps → App erstellen (Create app)</span></p>
+<table>
+<tr><th>Feld</th><th>Eintragen</th></tr>
+<tr><td>App-Name</td><td>{{de.name}}</td></tr>
+<tr><td>Paketname</td><td><code>com.dartstrike.publegends</code><br><small>Für immer. Lässt sich nie mehr ändern.</small></td></tr>
+<tr><td>Standardsprache</td><td>Deutsch (Deutschland), de-DE</td></tr>
+<tr><td>App oder Spiel</td><td>Spiel (Game)</td></tr>
+<tr><td>Kostenlos oder kostenpflichtig</td><td>Kostenlos (Free). Aus kostenlos wird später nicht mehr kostenpflichtig, Käufe in der App gehen trotzdem</td></tr>
+<tr><td>Erklärungen</td><td>Programmrichtlinien, US-Exportgesetze und Play App Signing lesen und selbst bestätigen</td></tr>
+</table>
+
+<h2 class="page">D. Die Formulare</h2>
+<p><span class="menu">Richtlinien → App-Inhalte (App content)</span>. Jede Zeile ist ein eigenes Formular. Die Antworten passen zur Fassung ohne Werbung.</p>
+<table>
+<tr><th>Formular</th><th>Antwort</th></tr>
+<tr><td>Datenschutzerklärung<br><small>Privacy policy</small></td><td>Die Adresse deiner Datenschutz-Seite, siehe <strong>E</strong></td></tr>
+<tr><td>Werbung<br><small>Ads</small></td><td><strong>Nein</strong>. Die Marken an der Bande sind erfunden, niemand bezahlt dafür</td></tr>
+<tr><td>App-Zugriff<br><small>App access</small></td><td>Alle Funktionen sind ohne besonderen Zugang verfügbar</td></tr>
+<tr><td>Altersfreigabe<br><small>Content ratings</small></td><td>Siehe <strong>F</strong></td></tr>
+<tr><td>Zielgruppe<br><small>Target audience</small></td><td><strong>16 bis 17</strong> und <strong>18 und älter</strong>. Nicht darunter, sonst gelten die strengen Regeln für Kinder-Apps. „Könnte Kinder unbeabsichtigt ansprechen“: ehrlich beantworten, die Comicfiguren sprechen eher dafür</td></tr>
+<tr><td>Datensicherheit<br><small>Data safety</small></td><td>„Erhebt oder teilt Ihre App Nutzerdaten?“ <strong>Nein</strong>. Der Spielstand bleibt auf dem Gerät und zählt nicht als erhoben</td></tr>
+<tr><td>Werbe-ID<br><small>Advertising ID</small></td><td><strong>Nein</strong>, die App nutzt keine</td></tr>
+<tr><td>Behörden, Finanzen, Gesundheit</td><td>Überall <strong>Nein</strong> oder „keine davon“</td></tr>
+</table>
+<p>Kommt später ein Formular dazu, zeigt es die Console oben im Dashboard an.</p>
+<h3>Kategorie und Kontakt</h3>
+<p><span class="menu">Store-Präsenz → Store-Einstellungen (Store settings)</span></p>
+<table>
+<tr><td>Kategorie</td><td>Sport (Sports)</td></tr>
+<tr><td>Tags</td><td>Darts, Sport, Gelegenheitsspiel, Offline, soweit angeboten</td></tr>
+<tr><td>E-Mail</td><td>deine eigene Adresse für das Spiel (Pflicht)</td></tr>
+<tr><td>Telefon, Webseite</td><td>leer lassen</td></tr>
+</table>
+
+<h2>E. Die Datenschutz-Seite</h2>
+<p>Google verlangt sie auch von Apps, die nichts sammeln. Sie muss öffentlich erreichbar sein und zusätzlich im Spiel stehen. Im Spiel ist sie schon: <span class="menu">Optionen → Datenschutz</span>.</p>
+<label class="todo"><input type="checkbox"><span><a href="https://sites.google.com/new">Google Sites</a> öffnen, mit dem Google-Konto des Spiels. Das ist kostenlos und hat nichts mit GitHub zu tun.</span></label>
+<label class="todo"><input type="checkbox"><span>Eine leere Seite anlegen, Titel „Dart Strike: Datenschutz und Privacy“.</span></label>
+<label class="todo"><input type="checkbox"><span><code>datenschutz.html</code> aus diesem Ordner im Browser öffnen, alles markieren, kopieren und in die Seite einfügen.</span></label>
+<label class="todo"><input type="checkbox"><span>Am Ende bei „Verantwortlich“ deinen Namen und deine E-Mail-Adresse eintragen, in beiden Sprachen.</span></label>
+<label class="todo"><input type="checkbox"><span><strong>Veröffentlichen</strong>, Zugriff „Jeder“. Die Adresse in einem privaten Fenster prüfen und in der Play Console eintragen.</span></label>
+
+<h2>F. Altersfreigabe</h2>
+<p>Du füllst einen Fragebogen der IARC aus, daraus entstehen die Freigaben für alle Länder, in Deutschland die der USK. Gib eine E-Mail-Adresse an und wähle die Kategorie <strong>Spiel (Game)</strong>. Antworte ehrlich: Falsche Angaben können dazu führen, dass die App verschwindet.</p>
+<table>
+<tr><th>Frage nach</th><th>Antwort</th><th>Warum</th></tr>
+<tr><td>Gewalt, Blut, Angst</td><td class="yes">Nein</td><td>Es fliegen nur Darts auf Scheiben, Dosen und Ballons. Die Automaten in der Spielhalle sind Comic</td></tr>
+<tr><td>Sexualität, Nacktheit</td><td class="yes">Nein</td><td></td></tr>
+<tr><td>Schimpfwörter</td><td class="yes">Nein</td><td>Kneipensprüche, aber nichts Derbes</td></tr>
+<tr><td>Alkohol, Tabak, Drogen</td><td class="no">Ja, Alkohol</td><td>Das Spiel spielt in Kneipen und im Festzelt, Bier ist zu sehen und wird erwähnt. Es bringt keinen Vorteil und niemand wird zum Trinken aufgefordert</td></tr>
+<tr><td>Glücksspiel um echtes Geld</td><td class="yes">Nein</td><td>Es gibt keine Käufe und keine Auszahlung</td></tr>
+<tr><td>Simuliertes Glücksspiel</td><td class="maybe">Frage genau lesen</td><td>Es gibt kein Casino, keine Spielautomaten mit Walzen und keine Karten um Geld. Es gibt aber Geschicklichkeitswetten um Spielmünzen auf den eigenen Wurf, einen Greifautomaten und Lose als Spielgewinn. Fragt der Bogen nach <em>Einsätzen mit Spielgeld</em>, ist die ehrliche Antwort <strong>Ja</strong></td></tr>
+<tr><td>Käufe, zufällige Käufe</td><td class="yes">Nein</td><td></td></tr>
+<tr><td>Austausch mit anderen, Standort</td><td class="yes">Nein</td><td>Kein Chat, kein Online-Spiel, kein Standort</td></tr>
+</table>
+<p>Ich erwarte etwa eine Freigabe ab 12. Das ist meine Einschätzung, entscheiden tun die Prüfstellen. Mit „Ja“ beim simulierten Glücksspiel kann Europa (PEGI) deutlich strenger werden, bis hin zu 18.</p>
+<div class="answer"><p><strong>Kommt ein zu hohes Alter heraus?</strong> Den Bogen kannst du neu ausfüllen, wenn sich das Spiel geändert hat. Dann nehmen wir den Einsatz aus dem Duell mit dem Erzrivalen, das ist die einzige Stelle, an der man Münzen verlieren kann.</p></div>
+
+<h2 class="page">G. Der Store-Eintrag</h2>
+<p><span class="menu">Store-Präsenz → Haupt-Store-Eintrag (Main store listing)</span>. Zuerst Deutsch, danach über „Übersetzungen verwalten“ <strong>Englisch (Vereinigtes Königreich), en-GB</strong> hinzufügen. Ist Englisch die Ausweichsprache für andere Länder gewünscht, setzt du später en-GB als Standardsprache.</p>
+<h3>Deutsch</h3>
+<p><strong>App-Name</strong></p><div class="copy">{{de.name}}</div>
+<p><strong>Kurzbeschreibung</strong></p><div class="copy">{{de.kurz}}</div>
+<p><strong>Vollständige Beschreibung</strong></p><div class="copy">{{de.lang}}</div>
+<h3>Englisch</h3>
+<p><strong>App name</strong></p><div class="copy">{{en.name}}</div>
+<p><strong>Short description</strong></p><div class="copy">{{en.kurz}}</div>
+<p><strong>Full description</strong></p><div class="copy">{{en.lang}}</div>
+
+<h3>Bilder</h3>
+<p>Alle liegen im Ordner <code>docs\playstore\bilder</code> und haben schon die richtige Größe.</p>
+<table>
+<tr><th>Feld</th><th>Datei</th></tr>
+<tr><td>App-Symbol, 512 × 512</td><td><code>symbol.png</code></td></tr>
+<tr><td>Vorstellungsgrafik, 1024 × 500</td><td><code>titelbild.png</code>, für beide Sprachen</td></tr>
+<tr><td>Handy, 8 Bilder, 1080 × 1920</td><td>Ordner <code>de\handy</code> und <code>en\handy</code></td></tr>
+<tr><td>7-Zoll-Tablet, 4 Bilder</td><td>Ordner <code>de\tablet-klein</code> und <code>en\tablet-klein</code></td></tr>
+<tr><td>10-Zoll-Tablet, 4 Bilder</td><td>Ordner <code>de\tablet-gross</code> und <code>en\tablet-gross</code></td></tr>
+<tr><td>Video</td><td>leer lassen, ist freiwillig</td></tr>
+</table>
+<div class="shots">{{bilder}}</div>
+<p>Zu jedem Bild kannst du einen Alternativtext eintragen, in dieser Reihenfolge:</p>
+<div class="two"><div>{{alt.de}}</div><div>{{alt.en}}</div></div>
+
+<h2 class="page">H. Hochladen und selbst testen</h2>
+<p>Der <strong>interne Test</strong> ist für dich und bis zu 100 Leute. Er ist schnell da und zählt nicht für die 14 Tage.</p>
+<label class="todo"><input type="checkbox"><span><span class="menu">Testen und veröffentlichen → Testen → Interner Test (Internal testing)</span>, dort unter „Tester“ eine E-Mail-Liste mit deiner eigenen Adresse anlegen.</span></label>
+<label class="todo"><input type="checkbox"><span><span class="menu">Neuen Release erstellen (Create new release)</span>. Beim ersten Mal Play App Signing bestätigen, Google erzeugt dann den App-Schlüssel.</span></label>
+<label class="todo"><input type="checkbox"><span>Die AAB-Datei aus <code>ausgabe</code> hochladen und die Versionshinweise einfügen:</span></label>
+<div class="copy">&lt;de-DE&gt;
+{{de.neu}}
+&lt;/de-DE&gt;
+&lt;en-GB&gt;
+{{en.neu}}
+&lt;/en-GB&gt;</div>
+<label class="todo"><input type="checkbox"><span>Weiter, Fehler beheben, falls welche rot sind, dann Rollout starten. Gelbe Hinweise sind erlaubt.</span></label>
+<label class="todo"><input type="checkbox"><span>Den Link für Tester auf deinem Handy öffnen, beitreten, installieren, spielen.</span></label>
+
+<h2>I. Der Pflichttest mit 12 Leuten</h2>
+<p>Neue private Konten dürfen erst nach einem <strong>geschlossenen Test</strong> veröffentlichen: mindestens <strong>12 Leute</strong>, die <strong>14 Tage am Stück</strong> angemeldet bleiben. Springt jemand ab, zählt diese Person nicht mehr. Lade deshalb <strong>15 bis 20</strong> ein.</p>
+<table>
+<tr><th>Wen fragen?</th><th>Worauf achten?</th></tr>
+<tr><td>Familie, Freunde, Arbeit, Dartverein, Nachbarn</td><td>Jeder braucht ein Android-Gerät und ein eigenes Google-Konto</td></tr>
+<tr><td>Lieber keine gekauften Tester</td><td>Google fragt nach echter Nutzung und Rückmeldungen. Fehlt beides, kann der Antrag abgelehnt werden</td></tr>
+</table>
+<label class="todo"><input type="checkbox"><span>Die Google-Mail-Adressen der Leute einsammeln (die, mit der sie im Play Store angemeldet sind).</span></label>
+<label class="todo"><input type="checkbox"><span><span class="menu">Testen → Geschlossener Test (Closed testing) → Track verwalten → Tester</span>, E-Mail-Liste anlegen, Adressen mit Komma getrennt einfügen. Als Feedback-Adresse deine Spiel-E-Mail eintragen.</span></label>
+<label class="todo"><input type="checkbox"><span>Unter „Länder“ mindestens Deutschland wählen, dazu alle Länder deiner Tester.</span></label>
+<label class="todo"><input type="checkbox"><span>Denselben Release hochladen und zur Prüfung senden. Den Einladungslink gibt es erst, wenn der Test freigegeben ist.</span></label>
+<label class="todo"><input type="checkbox"><span>Link mit diesem Text verschicken:</span></label>
+<div class="copy">Hallo! Ich habe ein Dartspiel fürs Handy gebaut und brauche deine Hilfe, damit es in den Play Store darf.
+
+1. Öffne den Link auf deinem Android-Handy und tippe auf „Tester werden“: [LINK]
+2. Installiere Dart Strike über den Link auf derselben Seite.
+3. Bleib bitte mindestens 14 Tage angemeldet und lösch das Spiel so lange nicht. Google zählt mit.
+4. Spiel zwischendurch ein paar Runden und schreib mir kurz: Was macht Spaß? Was nervt? Ist etwas kaputt?
+
+Das Spiel ist ohne Werbung, sammelt keine Daten und läuft auch ohne Internet. Danke dir!</div>
+<div class="copy">Hi! I’ve made a darts game for phones and I need your help to get it into the Play Store.
+
+1. Open this link on your Android phone and tap ‘Become a tester’: [LINK]
+2. Install Dart Strike using the link on the same page.
+3. Please stay signed up for at least 14 days and don’t delete the game before then. Google keeps count.
+4. Play a few rounds now and again and drop me a line. What’s fun? What’s annoying? Is anything broken?
+
+There are no ads, it collects no data and it works offline. Thank you!</div>
+<h3>Dein Plan für die 14 Tage</h3>
+<table>
+<tr><th>Tag</th><th>Was du tust</th></tr>
+<tr><td>1</td><td>Alle einladen. In der Console nachsehen, wie viele beigetreten sind. Erst ab 12 läuft die Zeit</td></tr>
+<tr><td>3</td><td>Nachfragen: „Hat das Installieren geklappt?“ Fehlende Leute ersetzen</td></tr>
+<tr><td>5</td><td>Um die erste Rückmeldung bitten. Alles in eine Liste schreiben: wer, was, wann</td></tr>
+<tr><td>7</td><td>Eine neue Fassung mit Verbesserungen hochladen. Das zeigt Google, dass der Test etwas bewirkt</td></tr>
+<tr><td>10</td><td>Aufgabe stellen: „Spielt mal E-Dart zu zweit“ oder „Geht in die Spielhalle“</td></tr>
+<tr><td>14</td><td>Noch einmal alle Rückmeldungen einsammeln, einen Tag Puffer lassen</td></tr>
+<tr><td>15 oder 16</td><td>Im Dashboard erscheint <span class="menu">Produktionszugriff beantragen (Apply for production)</span></td></tr>
+</table>
+<h3>Vier Fragen für deine Tester</h3>
+<ol><li>Hast du verstanden, wie man wirft? Wie lange hat es gedauert?</li><li>Wo bist du hängen geblieben oder wusstest nicht weiter?</li><li>Lief es flüssig? Welches Handy hast du?</li><li>Was hast du am liebsten gespielt, was gar nicht?</li></ol>
+
+<h2 class="page">J. Der Antrag</h2>
+<p>Google stellt Fragen in drei Teilen. Nimm die Vorlagen und setze in die Klammern ein, was wirklich passiert ist. Nichts erfinden.</p>
+<table>
+<tr><th>Google fragt</th><th>Vorlage</th></tr>
+<tr><td>Wie leicht war es, Tester zu finden?</td><td>Ich habe [18] Leute aus [Familie, Freundeskreis und Dartverein] persönlich eingeladen, [15] sind beigetreten. Das war [recht einfach], weil viele von ihnen Darts mögen.</td></tr>
+<tr><td>Wie wurde das Spiel genutzt?</td><td>Die Tester spielten [mehrmals pro Woche] X01 gegen Computergegner, die Karriere und die Spielhalle. [Am beliebtesten war …]. Das passt zu dem, was ich von echten Spielern erwarte, weil [kurze Runden zwischendurch].</td></tr>
+<tr><td>Welche Rückmeldungen gab es?</td><td>Gesammelt per [Chat und E-Mail]. Gelobt wurden [Wurfgefühl und Figuren]. Kritik gab es an [Punkt 1] und [Punkt 2].</td></tr>
+<tr><td>Für wen ist das Spiel?</td><td>Für Jugendliche ab 16 und Erwachsene, die Darts, Kneipenabende und Gelegenheitsspiele mögen. Es richtet sich nicht an Kinder.</td></tr>
+<tr><td>Was macht es besonders?</td><td>Darts mit einem Wurfgefühl aus Zielen, Halten und Loslassen, dazu eine begehbare Kneipenwelt mit Figuren, Karriere, Geschichte und Spielhalle. Alles läuft offline, ohne Konto, Werbung und Datensammlung.</td></tr>
+<tr><td>Wie viele Installationen im ersten Jahr?</td><td>Ehrlich schätzen, zum Beispiel die unterste oder zweite Stufe</td></tr>
+<tr><td>Was hast du nach dem Test geändert?</td><td>Version [0.9.1] vom [Datum]: [Änderung 1], [Änderung 2]. Danach haben die Tester bestätigt, dass [Punkt 1] behoben ist.</td></tr>
+<tr><td>Woran merkst du, dass es fertig ist?</td><td>[15] Leute spielten 14 Tage auf [8] verschiedenen Geräten. Es gab keine offenen Abstürze mehr, alle gemeldeten Fehler sind behoben, und der Spielstand blieb bei jedem Update erhalten.</td></tr>
+</table>
+<p>Die Prüfung dauert laut Google meist höchstens sieben Tage. Wird der Antrag abgelehnt, testest du einfach weiter und stellst ihn neu.</p>
+
+<h2>K. Veröffentlichen</h2>
+<label class="todo"><input type="checkbox"><span><span class="menu">Testen und veröffentlichen → Produktion → Länder</span>: Deutschland, Österreich, Schweiz, Vereinigtes Königreich und Irland zum Start. Mehr geht jederzeit.</span></label>
+<label class="todo"><input type="checkbox"><span>Release aus dem Test übernehmen, zur Prüfung senden.</span></label>
+<label class="todo"><input type="checkbox"><span>Unter „Übersicht der Veröffentlichung“ die verwaltete Veröffentlichung einschalten. Dann entscheidest <strong>du</strong>, wann es online geht.</span></label>
+<label class="todo"><input type="checkbox"><span>Auf <strong>Veröffentlichen</strong> tippen. Bis das Spiel in der Suche auftaucht, vergehen einige Stunden.</span></label>
+
+<h2>L. Danach</h2>
+<h3>Updates</h3>
+<ol><li>In <code>package.json</code> die Fassung erhöhen, zum Beispiel von 0.9.0 auf 0.9.1. Jede Zahl geht nur einmal.</li><li><code>npm run app:store</code>, Passwort eingeben.</li><li>Neue AAB hochladen, zuerst in den internen Test, dann in die Produktion. Am besten erst an 20 % der Leute ausrollen.</li></ol>
+<p>Einmal im Jahr verlangt Google eine neuere Android-Stufe. Dart Strike zielt schon auf die neueste (37), Pflicht ist zurzeit 36.</p>
+<h3>Auf einem neuen PC weitermachen</h3>
+<ol><li>Projekt von GitHub holen, <code>npm ci</code>.</li><li>Java 21 und die Android-Werkzeuge in einen Ordner legen, so wie es in <code>docs/android.md</code> steht, dann <code>npm run app:einrichten</code>.</li><li>Den Schlüssel von der SSD zurück nach <code>Dokumente\Dart-Strike-Schluessel</code> kopieren.</li></ol>
+<h3>Bewertungen</h3>
+<p>Antworte freundlich und kurz, auch auf Kritik. Hinweise auf Abstürze findest du unter <span class="menu">Android Vitals</span>, ganz ohne dass die App selbst Daten sammelt.</p>
+<h3>Werbung</h3>
+<p>Kommt später Werbung dazu, ändern sich Datenformular, Datenschutz-Seite und Altersfragen, und deine volle Adresse wird öffentlich. Was dann zu tun ist, steht in <code>werbung.pdf</code>.</p>
+
+<h2>Wenn etwas hakt</h2>
+<table>
+<tr><th>Meldung</th><th>Lösung</th></tr>
+<tr><td>„Versionscode bereits verwendet“</td><td>Fassung in <code>package.json</code> erhöhen und neu bauen</td></tr>
+<tr><td>„Falscher Schlüssel“</td><td>Mit <code>npm run app:store</code> bauen, nicht mit <code>app:test</code></td></tr>
+<tr><td>Tester sieht „App nicht verfügbar“</td><td>Falsches Google-Konto im Play Store, Land nicht freigegeben oder noch nicht über den Link beigetreten</td></tr>
+<tr><td>App lässt sich nicht installieren</td><td>Alte Fassung vom PC zuerst löschen, vorher Spielstand mitnehmen. Nötig ist Android 8 oder neuer</td></tr>
+<tr><td>Name wird bemängelt</td><td>Es gibt schon Spiele namens „Darts Strike“. Der Zusatz „Pub Legends“ grenzt ab. Zur Sicherheit vor dem Start beim DPMA nach Marken suchen</td></tr>
+</table>
+
+<h2>Quellen</h2>
+<p class="small">Geprüft am 30. Dezember 2026. Felder und Regeln können sich ändern, im Zweifel gilt, was die Console anzeigt. Die Formularantworten sind nach bestem Wissen, keine Rechtsberatung.</p>
+<ul class="small">
+<li>Konto, Gebühr, Alter, Karten: <a href="https://support.google.com/googleplay/android-developer/answer/6112435">support.google.com/googleplay/android-developer/answer/6112435</a></li>
+<li>Pflichttest und Antrag: <a href="https://support.google.com/googleplay/android-developer/answer/14151465">answer/14151465</a></li>
+<li>App anlegen: <a href="https://support.google.com/googleplay/android-developer/answer/9859152">answer/9859152</a>, Release: <a href="https://support.google.com/googleplay/android-developer/answer/9859348">answer/9859348</a></li>
+<li>Interner und geschlossener Test: <a href="https://support.google.com/googleplay/android-developer/answer/9845334">answer/9845334</a></li>
+<li>Was Google über Entwickler zeigt: <a href="https://support.google.com/googleplay/android-developer/answer/10841920">answer/10841920</a></li>
+<li>Bilder und Texte: <a href="https://support.google.com/googleplay/android-developer/answer/9866151">answer/9866151</a></li>
+<li>App-Inhalte: <a href="https://support.google.com/googleplay/android-developer/answer/9859455">answer/9859455</a></li>
+</ul>
+<script>
+document.querySelectorAll('.copy').forEach(function (box) {
+  var knopf = document.createElement('button'); knopf.className = 'kopie'; knopf.textContent = 'Kopieren';
+  knopf.onclick = function () { navigator.clipboard.writeText(box.textContent).then(function () { knopf.textContent = 'Kopiert'; setTimeout(function () { knopf.textContent = 'Kopieren'; }, 1500); }); };
+  box.before(knopf);
+});
+document.querySelectorAll('.todo input').forEach(function (haken, i) {
+  try { haken.checked = localStorage.getItem('dart-store-' + i) === '1'; haken.onchange = function () { localStorage.setItem('dart-store-' + i, haken.checked ? '1' : ''); }; } catch (fehler) { /* ohne Speicher einfach nur abhaken */ }
+});
+</script>
+</body>
+</html>

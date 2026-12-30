@@ -61,3 +61,9 @@ assets-src/.build/
 __pycache__/
 # Geladene Originale der Klänge, 17 MB. Quellen und Prüfsummen stehen in tools/audio/clips.mjs
 assets-src/klang/
+# Fassung des Spiels für die Android-App, entsteht beim Bauen
+dist-app/
+# Fertige Pakete der Android-App
+ausgabe/
+*.jks
+*.keystore

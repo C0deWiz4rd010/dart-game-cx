@@ -10,7 +10,9 @@ import { buzz, canVibrate } from '../../game/systems/haptics';
 import { callerPart } from './callerPart';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
+import { openPrivacy } from './privacy';
 import { transferPart } from './transfer';
+import { privacyText } from '../texts/privacy';
 import { LANG, switchLang, type Lang } from '../../i18n/lang';
 
 /** Jede Sprache heißt so, wie sie sich selbst nennt. */
@@ -81,7 +83,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         ...callerPart(app, refresh),
         ...installPart(app, refresh),
         ...transferPart(app),
-        button(strings.credits.title, () => router.go('credits'), 'ghost'),
+        h('div', { class: 'pair' }, button(strings.credits.title, () => router.go('credits'), 'ghost'), button(privacyText.title, () => void openPrivacy(), 'ghost')),
         button(t.reset, () => void reset(), 'danger')
       )
     ];
