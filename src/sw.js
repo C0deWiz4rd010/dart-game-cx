@@ -70,14 +70,18 @@ self.addEventListener('fetch', (event) => {
   if (path) event.respondWith(answer(event, path));
 });
 
+/** Deutsche und englische Schilder liegen doppelt da. Vorgeladen wird nur, was die Sprache braucht. */
+const ENGLISH = 'assets/en/';
+const isOther = (path, english) => (english ? path.startsWith('assets/') && Object.prototype.hasOwnProperty.call(FILES, ENGLISH + path.slice(7)) : path.startsWith(ENGLISH));
+
 /** Zählt die Durchgänge. Ein neuer oder ein Halt beendet den alten nach der laufenden Datei. */
 let round = 0;
 
 /** Modelle und Bilder nacheinander nachladen, damit das Spiel davon nichts merkt. */
-const fill = async (tell) => {
+const fill = async (tell, english) => {
   const mine = (round += 1);
   const cache = await caches.open(CACHE);
-  const paths = Object.keys(FILES).filter((path) => !isLater(path));
+  const paths = Object.keys(FILES).filter((path) => !isLater(path) && !isOther(path, english));
   const missing = [];
   for (const path of paths) if (!(await cache.match(keyOf(path)))) missing.push(path);
   let ready = paths.length - missing.length;
@@ -98,5 +102,5 @@ const fill = async (tell) => {
 self.addEventListener('message', (event) => {
   if (event.data === 'uebernehmen') self.skipWaiting();
   if (event.data === 'anhalten') round += 1;
-  if (event.data === 'auffuellen') event.waitUntil(fill((stand) => event.source?.postMessage(stand)));
+  if (/^auffuellen/.test(event.data)) event.waitUntil(fill((stand) => event.source?.postMessage(stand), event.data === 'auffuellen-en'));
 });

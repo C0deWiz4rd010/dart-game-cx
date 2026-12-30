@@ -4583,20 +4583,6 @@
   color: var(--brass);
 }
 
-/* Andere Sprache, nur auf dem allerersten Bild */
-.other-lang {
-  justify-self: center;
-  min-height: 44px;
-  padding: 0 1.2rem;
-  border: 0;
-  background: none;
-  color: var(--ink-soft, #c3d3c4);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
 /* Namen ändern */
 .rename.rename {
   display: inline-grid;
@@ -4634,4 +4620,13 @@
   font: inherit;
   font-size: 1.15rem;
   font-weight: 600;
+}
+
+.privacy h3 {
+  margin: 0.9rem 0 0.15rem;
+  font-size: 1.05rem;
+}
+
+.privacy p {
+  margin: 0;
 }

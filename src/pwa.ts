@@ -1,3 +1,5 @@
+import { isNativeApp } from './game/systems/platform';
+import { LANG } from './i18n/lang';
 import type { AppInstall } from './appInstall';
 import { loadingDone } from './ui/loading';
 
@@ -18,13 +20,13 @@ export interface Offline {
  * oder beim nächsten Start, nie mitten im Match.
  */
 export const setupOffline = (onUpdate: (apply: () => void) => void, install: AppInstall): Offline => {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return { setBusy: () => undefined };
+  if (!import.meta.env.PROD || isNativeApp() || !('serviceWorker' in navigator)) return { setBusy: () => undefined };
   const { serviceWorker } = navigator;
   let isBusy = false;
   let isWanted = false;
   let share = -1;
   const tell = (): void => {
-    if (isWanted) void serviceWorker.ready.then(({ active }) => active?.postMessage(isBusy ? 'anhalten' : 'auffuellen'));
+    if (isWanted) void serviceWorker.ready.then(({ active }) => active?.postMessage(isBusy ? 'anhalten' : LANG === 'en' ? 'auffuellen-en' : 'auffuellen'));
   };
   const offer = (worker: ServiceWorker | null): void => {
     // Ohne laufende alte Fassung ist es der erste Besuch, da gibt es nichts zu melden.

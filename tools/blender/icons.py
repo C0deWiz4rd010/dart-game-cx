@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import args, beauty, camera, principled, reset, srgb, studio
+from common import args, beauty, camera, principled, reset, srgb, studio, words
 
 CREAM, RED, GREEN, INK = "#f4e6c6", "#c4271f", "#137a45", "#1b1a1c"
 #: Schrift fürs Logo. Gerendert wird nur das Bild, die Schriftdatei selbst liegt nicht im Projekt.
@@ -129,7 +129,7 @@ def star(radius, inner=0.45, n=5):
 
 
 def text(line, size, material, at, depth=0.1, bevel=0.02, turn=(90, 0, 0)):
-    line, size = c.words(line, size)
+    line, size = words(line, size)
     curve = bpy.data.curves.new("text", "FONT")
     curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = line, size, depth, bevel, 3
     curve.align_x, curve.align_y = "CENTER", "CENTER"

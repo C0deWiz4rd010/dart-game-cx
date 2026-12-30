@@ -1,6 +1,7 @@
 // Fotokabine für das Publikum: Jeder Fan aus fans.json steht in sieben Posen Modell, gebaut aus den Teilen des eigenen Avatars
 // und dem Fanzeug aus Blender. Heraus kommen je Ort ein Bildbogen und die Lage aller Bilder darauf.
-// Vorher: node tools/blender/build.mjs fanzeug, Dev-Server starten. Dann: node tools/crowd/fans.mjs [Port] [--nur=halle] [--fan=2] [--probe]
+// Vorher: node tools/blender/build.mjs fanzeug, Dev-Server starten. Dann: node tools/crowd/fans.mjs [Port] [--nur=halle] [--fan=2] [--probe] [--en]
+// --en schreibt nur neue Bilder nach public/assets/en, die Schilder bleiben gleich groß, damit die Lage aus der deutschen Fassung gilt.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,8 @@ const [port = '4184'] = process.argv.slice(2).filter((arg) => !arg.startsWith('-
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1];
 const probe = process.argv.includes('--probe');
 const all = JSON.parse(readFileSync(join(root, 'tools/crowd/fans.json'), 'utf8'));
+const isEnglish = process.argv.includes('--en');
+if (isEnglish) for (const fan of Object.values(all).flat()) for (const key of ['schild', 'tuch']) if (fan[key]) Object.assign(fan, { [`${key}Breite`]: fan[key].length, [key]: { 'PROST!': 'CHEERS!', 'KRONE!': 'CROWN!', KRONENPALAST: 'CROWN PALACE', 'PROSIT!': 'CHEERS!' }[fan[key]] ?? fan[key] });
 const kits = Object.keys(all).filter((id) => !option('nur') || option('nur') === id);
 
 /** Läuft im Browser. */
@@ -206,7 +209,7 @@ const shoot = async (fans, size, probe) => {
       const palm = (side) => bonesOf(view, `middle_1_${side}`).getWorldPosition(v(0, 0, 0));
       if (fan.schild) {
         const [a, b] = [palm('R'), palm('L')];
-        const wideSign = Math.max(0.62, 0.17 * fan.schild.length);
+        const wideSign = Math.max(0.62, 0.17 * (fan.schildBreite ?? fan.schild.length));
         const board = new THREE.Mesh(new THREE.BoxGeometry(wideSign, 0.36, 0.015), painted(1024, Math.round((1024 * 0.36) / wideSign), letters(fan.schild, '#fbf4e2', ['#c2281f', '#1f4fa0', '#1b1a20'][i % 3])));
         add(board, scene, a.clone().add(b).multiplyScalar(0.5).add(v(0, 0.15, 0.03)));
         board.rotation.z = (pose.tilt ?? 0) + (i % 2 ? 0.05 : -0.05);
@@ -290,7 +293,12 @@ try {
     const out = join(root, 'assets-src/.build/fans');
     mkdirSync(out, { recursive: true });
     if (proof) writeFileSync(join(out, `${kit}.jpg`), Buffer.from(proof, 'base64'));
-    if (!option('fan')) {
+    if (isEnglish) {
+      const { frames: german } = JSON.parse(readFileSync(join(root, `src/game/three/fans/${kit}.json`), 'utf8'));
+      if (JSON.stringify(german) !== JSON.stringify(frames)) console.log(kit, 'ANDERE LAGE als auf Deutsch');
+      mkdirSync(join(root, 'public/assets/en/fans'), { recursive: true });
+      writeFileSync(join(root, `public/assets/en/fans/${kit}.webp`), Buffer.from(image, 'base64'));
+    } else if (!option('fan')) {
       mkdirSync(join(root, 'public/assets/fans'), { recursive: true });
       writeFileSync(join(root, `public/assets/fans/${kit}.webp`), Buffer.from(image, 'base64'));
       const signs = all[kit].flatMap((fan, i) => (fan.schild || fan.tuch ? [i] : []));

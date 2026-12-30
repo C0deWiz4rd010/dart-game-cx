@@ -564,3 +564,40 @@
   .left { gap: 0.4rem; }
   .wipe.wipe { width: 72px; font-size: 0.78rem; }
 }
+
+/* Die andere Sprache, solange noch nie gespielt wurde: ein kleines Emailleschild unter dem eigenen Namen. */
+.other-lang.other-lang {
+  position: absolute;
+  top: 6.35rem;
+  left: 1.1rem;
+  width: 112px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: linear-gradient(#0d4f34, #07301f) 50% 100% / 100% 32px no-repeat;
+  box-shadow: none;
+  color: #ffe9b0;
+  font: 700 1rem/1 var(--font-display);
+  letter-spacing: 0.02em;
+  padding-top: 12px;
+}
+
+.other-lang.other-lang::before {
+  content: '';
+  position: absolute;
+  inset: 12px 0 0;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px #7b4a10, inset 0 0 0 2px #e2a540, 0 4px 7px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.other-lang.other-lang::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  height: 11px;
+  background: repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 0 0 / 3px 100% no-repeat, repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 100% 0 / 3px 100% no-repeat;
+}
