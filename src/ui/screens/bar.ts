@@ -20,7 +20,8 @@ import { extrasText } from '../texts/extras';
 import { barText } from '../texts/bar';
 import { careerText } from '../texts/career';
 import { callAt, marksOf } from './callMarks';
-import { cardOf, nameOf, shopItems, tentPlay, type BarAction } from './barCards';
+import { memoryText } from '../texts/memory';
+import { cardOf, nameOf, shopItems, tentPlay, type BarAction, type BarCard } from './barCards';
 import { planCard } from './planCard';
 import { planText } from '../texts/plan';
 import { backOnce, type FramedScreen } from './frame';
@@ -60,6 +61,18 @@ const actionButton = ({ label, text, kind, picture: image, gain, run }: BarActio
       text !== undefined && h('span', { class: 'deal__text' }, text),
       gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
+
+/** Schiefertafel unter dem Gespräch: wie jemand spielt und wie es zwischen euch steht. */
+const slate = ({ won, lost }: NonNullable<BarCard['person']>, text = ''): HTMLElement | null => {
+  const met = won + lost > 0;
+  if (text === '' && !met) return null;
+  return h(
+    'div',
+    { class: text === '' ? 'meet__slate meet__slate--score' : 'meet__slate' },
+    text !== '' && h('p', {}, text),
+    met && h('p', { class: 'meet__score' }, h('span', { class: 'sr-only' }, memoryText.tally(won, lost)), h('b', { 'aria-hidden': 'true' }, String(won), h('i', {}, memoryText.versus), String(lost)), h('small', { 'aria-hidden': 'true' }, memoryText.side(won, lost)))
+  );
+};
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
 export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
@@ -177,7 +190,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     hide();
     router.uncover();
   };
-  const show = (what: CardId, title: string, note: string, content: (Node | null)[]): void => {
+  const show = (what: CardId, title: string, note: string, content: (Node | null)[], role?: string): void => {
     // Sonst liefe die Figur hinter der Karte weiter.
     letGo();
     shown = what;
@@ -189,7 +202,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     quiet();
     panel.replaceChildren(
       h('button', { type: 'button', class: 'bar__close', 'aria-label': barText.close, onclick: close }, icon('close')),
-      h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)),
+      role === undefined ? h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)) : h('header', { class: 'meet__plate' }, h('h2', { id: 'bar-card' }, softly(title)), role !== '' && h('small', {}, role)),
       ...content.filter((node) => node !== null)
     );
     panel.hidden = false;
@@ -217,7 +230,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.cover(hide);
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', person, says, text, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
@@ -235,8 +248,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
-      says ? h('p', { class: 'bar__says' }, quoted(says)) : null,
-      text ? h('p', {}, text) : null,
+      says ? h('p', { class: person ? 'meet__says' : 'bar__says' }, quoted(says)) : null,
+      person ? slate(person, text) : text ? h('p', {}, text) : null,
       ...extra,
       actions.length > 0 ? h(
         'div',
@@ -244,7 +257,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
         ...actions.map((action, i) => actionButton(action, isQuiz ? 1 : i))
       ) : null,
       after
-    ]);
+    ], person?.role);
   };
   /** Erst wird es dunkel, dann wechselt der Raum. `onReady` macht wieder hell. */
   const leaveFor = (go: () => void): void => {

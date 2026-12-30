@@ -50,10 +50,10 @@ const shopAction = ({ app, shop }: CardContext): Action => ({
 const train = ({ router }: CardContext): Action => ({ label: trainingText.title, text: trainingText.tile, run: () => router.go('training') });
 
 /** Gäste und Lotte in der Spielhalle. */
-export const arcadeGuest = (id: FigureId, context: CardContext, note: string, news: string | null, says: string): BarCard => {
+export const arcadeGuest = (id: FigureId, context: CardContext, person: BarCard['person'], news: string | null, says: string): BarCard => {
   const { app } = context;
   const { name } = rivalById(id);
-  const card = { title: name, note, says: news ?? says };
+  const card = { title: name, person, says: news ?? says };
   const errand = errandOffer(app, id, context.again);
   const errands = errand.action ? [errand.action] : [];
   if (errand.says && !news) card.says = errand.says;
@@ -65,7 +65,6 @@ export const arcadeGuest = (id: FigureId, context: CardContext, note: string, ne
   return {
     ...card,
     text: errand.text,
-    extra: [coinChip(app.save.wallet.coins)],
     actions: [
       ...story,
       ...league,

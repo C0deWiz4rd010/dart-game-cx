@@ -73,6 +73,8 @@ export const memoryEn: Text<typeof memoryDe> = {
   lines,
   /** Zahlwörter ab drei. */
   counts: ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+  versus: '–',
+  side: (won: number, lost: number): string => (won === lost ? 'all square' : won > lost ? 'to you' : 'you’re behind'),
   /** Bilanz gegen jemanden. */
   tally: (won: number, lost: number): string =>
     won === lost ? `${won}–${lost}, all square` : won > lost ? `${won}–${lost} to you` : `${won}–${lost}, you’re behind`

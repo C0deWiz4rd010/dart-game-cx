@@ -2350,6 +2350,110 @@
   padding-inline: 0.4rem;
 }
 
+.bar__actions .deal {
+    min-height: 46px;
+    padding-block: 0.2rem 0.25rem;
+  }
+
+  .bar__card .deal > .picture {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  /* Der Turnierplan soll samt Knopf auf den Bildschirm passen. */
+  .bar__card .bracket,
+  .bar__card .bracket ol {
+    gap: 0.25rem;
+  }
+
+  .bar__card .bracket h3 {
+    margin-bottom: 0.1rem;
+    font-size: 0.75rem;
+  }
+
+  .bar__card .bracket li {
+    font-size: 0.75rem;
+  }
+
+  .bar__card .bracket li > span:not(.sr-only) {
+    padding: 0.05rem 0.4rem;
+  }
+}
+
+.bar__says {
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+/* Kleiner Messingknopf. Antippen lässt sich mehr, als zu sehen ist. */
+.bar__card .bar__close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+  color: #3a1f04;
+}
+
+.bar__card .bar__close::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ffeeb8, #e5a93f 48%, #8f5a14);
+  box-shadow: inset 0 0 0 1.5px #6f4512, inset 0 0 0 3px rgba(255, 240, 190, 0.5);
+}
+
+.bar__card .bar__close .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.4;
+}
+
+.bar__card .bar__close:focus-visible {
+  outline: none;
+}
+
+.bar__card .bar__close:focus-visible::after {
+  box-shadow: 0 0 0 3px var(--mint);
+}
+
+.bar__actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bar__actions--many {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Bleibt in der letzten Reihe einer allein, bekommt er sie ganz. */
+.bar__actions--many > :last-child:nth-child(odd of :not(.deal, .primary:first-child)),
+.bar__actions--many .primary:first-child {
+  grid-column: 1 / -1;
+}
+
+.bar__actions button {
+  display: grid;
+  align-content: center;
+  min-height: 52px;
+}
+
+.bar__actions--many button {
+  padding-inline: 0.4rem;
+}
+
 /* Wofür man antritt, sieht man an der Farbe: Rot und Gold zählt, Grün ist Spaß, Papier ist ein Auftrag. */
 .bar__actions .deal {
   grid-template-columns: 2.6rem minmax(0, 1fr) auto;
@@ -2361,10 +2465,6 @@
   border-radius: 14px;
   font-size: 1rem;
   text-align: left;
-}
-
-.bar__actions .deal::before {
-  content: none;
 }
 
 .deal > .picture,
@@ -2421,29 +2521,6 @@
 .deal > strong:nth-last-child(1) {
   grid-row: 1 / span 2;
   align-self: center;
-}
-
-.bar__actions .deal--match {
-  background: linear-gradient(rgba(255, 255, 255, 0.16), transparent 45%), linear-gradient(#b32a20, #7c140f);
-  box-shadow: inset 0 0 0 2px #e6b04a, 0 4px 0 #430806, 0 6px 14px rgba(0, 0, 0, 0.4);
-  color: #fff6e4;
-}
-
-.bar__actions .deal--friendly {
-  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%), linear-gradient(#2c6e58, #17473a);
-  box-shadow: inset 0 0 0 1px rgba(190, 240, 214, 0.35), 0 4px 0 #0a2a21, 0 6px 14px rgba(0, 0, 0, 0.35);
-  color: #effaf2;
-}
-
-.bar__actions .deal--errand {
-  background: linear-gradient(rgba(255, 240, 200, 0.35), rgba(240, 205, 140, 0.2)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
-  box-shadow: inset 0 0 0 1px rgba(90, 50, 10, 0.3), 0 4px 0 #8d6d3c, 0 6px 14px rgba(0, 0, 0, 0.35);
-  color: #38200f;
-}
-
-.bar__actions .deal:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
 .bar__actions span {
