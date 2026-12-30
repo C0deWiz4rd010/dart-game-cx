@@ -107,7 +107,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 
 ---
 
-## I. Die Android-App
+## I. Die Android-App (Test-App gebaut, die Store-Fassung wartet auf den Schlüssel)
 
 1. Verpackt mit **Capacitor** (freie Software). Das ganze Spiel liegt in der App, rund 55 MB, kein Internet nötig, keine Datensammlung.
 2. Dazu gehören: Zurück-Taste, Pause beim Verlassen, Vollbild, App-Symbol, Startbild, Webseiten-Teile wie „Installieren“ ausgeblendet. Dein bisheriger Spielstand kommt über die vorhandene Übertragung (`transfer.ts`) hinüber.

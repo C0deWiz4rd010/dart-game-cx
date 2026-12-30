@@ -34,7 +34,7 @@ for (const extra of ['sw.js', 'vorschau']) rmSync(join(ROOT, 'dist-app', extra),
 // Kommt nur, wenn das Handy eine zu alte Web-Ansicht hat.
 copyFileSync(join(ROOT, 'tools/android/zu-alt.html'), join(ROOT, 'dist-app/zu-alt.html'));
 run('npx cap sync android');
-run(`gradlew.bat ${forStore ? 'bundleRelease assembleRelease' : 'assembleRelease'} --no-daemon --console=plain`, { cwd: join(ROOT, 'android'), env });
+run(`.\\gradlew.bat ${forStore ? 'bundleRelease assembleRelease' : 'assembleRelease'} --no-daemon --console=plain`, { cwd: join(ROOT, 'android'), env });
 
 const out = join(ROOT, 'ausgabe');
 mkdirSync(out, { recursive: true });
