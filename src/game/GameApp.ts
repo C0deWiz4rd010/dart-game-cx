@@ -434,6 +434,7 @@ export class GameApp {
         this.applySpace();
       },
       beep: (key) => this.audio.play('arcadeTurn', { gain: 0.5, rate: 0.7 + key * 0.2 }),
+      portrait: () => mirror(this.scene.selfPortrait),
       openMatches: () => this.openMatches(),
       resume: (matchId) => this.resume(matchId),
       discard: (matchId) => this.discard(matchId),

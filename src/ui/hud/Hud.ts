@@ -19,6 +19,7 @@ import { tutorialDe } from '../texts/tutorial.de';
 import { DotScreen } from '../../game/flow/dotScreen';
 import type { TubeCanvas } from '../../game/three/TubeCanvas';
 import { cssUrl } from '../picture';
+import { face } from '../screens/face';
 import { LedCanvas } from './ledCanvas';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
@@ -195,8 +196,10 @@ export class Hud {
       <p class="chatter sr-only" role="status"></p>
       <ol class="tally" hidden></ol>
       <section class="coach" aria-label="${tutorialDe.tile}" hidden>
+        <span class="coach__face" aria-hidden="true"></span>
         <div aria-live="polite"><small></small><strong></strong><p></p></div>
-        <button type="button" class="ghost">${tutorialDe.skip}</button>
+        <ol class="coach__steps" aria-hidden="true"></ol>
+        <button type="button" class="coach__skip"><span>${tutorialDe.skip}</span></button>
       </section>
       <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
         <div class="toast" data-ui="toast" aria-hidden="true" hidden><strong></strong><span></span></div>
@@ -510,7 +513,9 @@ export class Hud {
     put(progress, tutorialDe.progress(content.step, content.of));
     put(title, content.title);
     put(text, content.text);
-    this.coach.style.setProperty('--done', String(content.step / content.of));
+    this.coach.querySelector('.coach__steps')?.replaceChildren(...Array.from({ length: content.of }, (_, i) => h('li', { class: i + 1 < content.step ? 'is-done' : i + 1 === content.step ? 'is-now' : undefined })));
+    const spot = this.coach.querySelector('.coach__face');
+    if (spot && !spot.firstChild) spot.append(face('lotte', 'Lotte'));
   }
 
   /** `quiet` lässt nur den Tipp auf die Scheibe zu. Für eine kurze Pause lohnt kein Knopf, er würde nur flackern. */

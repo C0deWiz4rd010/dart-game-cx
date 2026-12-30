@@ -1744,6 +1744,78 @@ def lorbeer():
     return (0, 0, 0.02), 2.75
 
 
+def bierfilz():
+    """Runder Bierdeckel genau von oben: Pappe mit rotem und grünem Druck. In der Mitte ist dunkler Grund für ein Bild oder Kreide."""
+    n = 36
+    edge = [((1.0 if i % 2 else 0.965) * math.cos(math.pi * i / n), (1.0 if i % 2 else 0.965) * math.sin(math.pi * i / n)) for i in range(2 * n)]
+    slab(edge, 0.09, "cream", 0.02, smooth=False)
+    front = dict(turn=(90, 0, 0))
+    lathe([(0.8, 0), (0.8, 0.012), (0.9, 0.012), (0.9, 0)], "red", 96, at=(0, -0.045, 0), **front)
+    lathe([(0, 0), (0, 0.012), (0.75, 0.012), (0.75, 0)], "enamel", 96, at=(0, -0.045, 0), **front)
+    lathe([(0.68, 0.01), (0.68, 0.022), (0.7, 0.022), (0.7, 0.01)], "gold", 96, at=(0, -0.045, 0), **front)
+    for i in range(24):
+        a = 2 * math.pi * i / 24
+        lathe([(0, 0.02), (0.017, 0.016), (0.02, 0)], "cream", 12, at=(0.85 * math.cos(a), -0.055, 0.85 * math.sin(a)), **front)
+    return (0, 0, 0), 2.08
+
+
+def medaille():
+    """Blanke Medaille am kurzen Band. Die Stufe schreibt das Spiel hinein."""
+    for side in (-1, 1):
+        slab([(-0.2, 0), (0.2, 0), (0.2, 0.62), (-0.2, 0.62)], 0.04, "red", 0.01, at=(0.13 * side, 0.05 * side, 0.52), turn=(0, 16 * side, 0))
+        slab([(-0.06, 0), (0.06, 0), (0.06, 0.625), (-0.06, 0.625)], 0.046, "cream", 0.004, at=(0.13 * side, 0.05 * side, 0.52), turn=(0, 16 * side, 0))
+    lathe([(0, -0.07), (0.76, -0.07), (0.84, -0.03), (0.84, 0.03), (0.76, 0.09), (0.67, 0.1), (0.64, 0.05), (0, 0.05)], "gold", 96, at=(0, -0.1, -0.16), turn=(90, 0, 0))
+    for i in range(28):
+        a = 2 * math.pi * i / 28
+        lathe([(0, 0.03), (0.022, 0.024), (0.032, 0)], "coin", 12, at=(0.74 * math.cos(a), -0.19, -0.16 + 0.74 * math.sin(a)), turn=(90, 0, 0))
+    return (0, 0, 0.08), 2.2
+
+
+def muenzstapel():
+    """Drei Stapel Pfeil-Taler, vorn lehnt einer."""
+    for x, y, count, seed in ((-0.4, 0.2, 6, 1), (0.42, 0.26, 4, 5), (0.02, -0.3, 2, 9)):
+        for i in range(count):
+            dx, dy = 0.035 * math.sin(seed + i * 2.1), 0.035 * math.cos(seed + i * 1.7)
+            z = -0.62 + 0.145 * i
+            lathe([(0, 0), (0.44, 0), (0.47, 0.025), (0.47, 0.1), (0.44, 0.128), (0.36, 0.128), (0.34, 0.11), (0, 0.11)], "coin", 48, at=(x + dx, y + dy, z))
+            if i == count - 1:
+                lathe([(0, 0.111), (0.34, 0.111), (0.34, 0.12), (0, 0.12)], "enamel", 48, at=(x + dx, y + dy, z))
+                lathe([(0.27, 0.12), (0.27, 0.13), (0.33, 0.13), (0.33, 0.12)], "red", 48, at=(x + dx, y + dy, z))
+    return (0, 0, -0.18), 1.95
+
+
+def schwamm():
+    """Tafelschwamm mit Poren, etwas Kreide daran."""
+    lump = box((1.5, 0.86, 0.52), "coin", 0.15, at=(0, 0, 0), turn=(0, 0, -14))
+    soft = principled("schaum", srgb("#efbd4a"), 0.95)
+    lump.data.materials[0] = soft
+    rng = np.random.default_rng(4)
+    dark = principled("pore", srgb("#a86f16"), 1.0)
+    turn = Euler((0, 0, math.radians(-14)))
+    for _ in range(62):
+        r = float(rng.uniform(0.02, 0.055))
+        face = int(rng.integers(0, 3))
+        u, v = float(rng.uniform(-1, 1)), float(rng.uniform(-1, 1))
+        spot = ((0.62 * u, 0.32 * v, 0.255) if face == 0 else (0.62 * u, -0.425, 0.17 * v))
+        hole = lathe([(0, 0.006), (r, 0.004), (r * 1.05, 0)], "ink", 14, at=tuple(turn.to_matrix() @ Vector(spot)), turn=(0, 0, 0) if face == 0 else (90, 0, -14))
+        hole.data.materials[0] = dark
+    return (0, 0, 0), 1.75
+
+
+def haengeschild():
+    """Leeres Holzschild an zwei Kettchen, für Optionen und Hilfe an der Messingschiene."""
+    for side in (-1, 1):
+        for i in range(4):
+            z, flat = 0.78 + 0.13 * i, i % 2
+            tube([(side * 0.52 + (0.055 * math.cos(t) if flat else 0.0), 0.02 + (0.0 if flat else 0.055 * math.cos(t)), z + 0.095 * math.sin(t)) for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)], 0.02, "brass", True)
+    box((1.72, 0.14, 1.42), "brass", 0.13, at=(0, 0.02, -0.02))
+    box((1.56, 0.17, 1.26), "enamel", 0.1, at=(0, -0.01, -0.02))
+    for x in (-0.66, 0.66):
+        for z in (-0.52, 0.48):
+            lathe([(0, 0.05), (0.035, 0.04), (0.05, 0)], "gold", 16, at=(x, -0.09, z), turn=(90, 0, 0))
+    return (0, 0, 0.22), 2.02
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -1762,7 +1834,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.
@@ -1770,6 +1842,10 @@ APP_FILES = {
     "icon-512": ("app", 512, 1.0, False), "icon-192": ("app", 192, 1.0, False), "maskable-512": ("app", 512, 0.72, True), "apple-180": ("app", 180, 0.86, True),
     "kurz-karriere": ("pokal", 96, 0.8, True), "kurz-modi": ("scheibe", 96, 0.8, True), "kurz-gegner": ("duell", 96, 0.8, True),
 }
+
+
+#: Genau von vorn gesehen, weil das Spiel etwas hineinsetzt.
+FRONTAL = ("lorbeer", "bierfilz", "medaille", "haengeschild")
 
 
 def shot(root_path, name, motif, size, fill, ground):
@@ -1780,8 +1856,8 @@ def shot(root_path, name, motif, size, fill, ground):
     studio(scene, target, width * 0.62, 0.9)
     # Metall braucht etwas zum Spiegeln, deshalb ist der Raum warm und hell statt schwarz.
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.34, 0.26, 1)
-    # Der Kranz rahmt ein Bild, deshalb genau von vorn.
-    side = 0.0 if motif == "lorbeer" else -0.1 if wide or motif == "app" else -0.32
+    # Was ein Bild oder eine Zahl rahmt, steht genau von vorn.
+    side = 0.0 if motif in FRONTAL else -0.1 if wide or motif == "app" else -0.32
     offset = Vector((side, -1, 0.3 if side == -0.32 else 0.12 if side else 0.0)).normalized() * 9
     cam = camera(scene, Vector(target) + offset, target, ortho=width * 1.04 / fill)
     if ground:
@@ -1801,7 +1877,7 @@ def main():
         elif name in DECOR:
             shot(os.path.join(a.root, "public/assets/ui"), f"deko-{name}.webp", name, (480, 330), 1.0, "#2a1642")
         else:
-            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (360, 360) if name == "lorbeer" else (224, 224), 1.0, False)
+            shot(os.path.join(a.root, "public/assets/ui"), f"{name}.webp", name, (840, 504) if name == "logo" else (360, 360) if name == "lorbeer" else (288, 288) if name == "bierfilz" else (224, 224), 1.0, False)
 
 
 if __name__ == "__main__":

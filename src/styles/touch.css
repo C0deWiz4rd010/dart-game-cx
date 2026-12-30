@@ -176,8 +176,3 @@ img {
     clip-path: inset(50%);
   }
 }
-
-/* Unter dem Namen der Stufe steht oben links genug, der Name darf schrumpfen, aber nicht verschwinden. */
-.me span {
-  font-size: clamp(0.85rem, 3.6vw, 1rem);
-}

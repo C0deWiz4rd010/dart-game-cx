@@ -781,21 +781,6 @@
   --rim: #54ffc2;
 }
 
-.me b[data-rim] {
-  outline: 3px solid var(--rim);
-  outline-offset: 1px;
-}
-
-.me b[data-rim='neon'] {
-  box-shadow: 0 0 10px 5px rgba(84, 255, 194, 0.55);
-}
-
-.me__stars {
-  color: var(--brass);
-  font-size: 0.8rem;
-  font-style: normal;
-}
-
 .fame p {
   margin: 0 0 0.3rem;
 }

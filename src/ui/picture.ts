@@ -9,6 +9,7 @@ export type PictureId =
   | 'stempel' | 'geschenk' | 'zahnrad' | 'frage' | 'spiegel' | 'musikbox' | 'tuer' | 'strikeomat' | 'publikum'
   | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'fenster' | 'klabauter' | 'lorbeer' | 'rakete' | 'keks' | 'handschuh' | 'steine' | 'marke' | 'plane' | 'komet' | 'kralle' | 'puck' | 'lenkrad' | 'ping' | 'neonfarben' | 'los' | 'limo' | 'falter' | 'birne' | 'gebiss' | 'drehwurm' | 'flix' | 'buch' | 'glas' | 'sicherung' | 'torte' | 'quiz' | 'fernseher' | 'zeitung'
   | 'faeustling' | 'wuerfel' | 'doppelherz' | 'ziffern' | 'abakus' | 'roboter'
+  | 'bierfilz' | 'medaille' | 'muenzstapel' | 'schwamm' | 'haengeschild'
   | 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke';
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;
@@ -34,12 +35,12 @@ let lastCoins: number | null = null;
 let gainAt = -Infinity;
 
 /** Münzstand mit Bild, vorgelesen als „12 Münzen“. Ist er gewachsen, fliegen drei Münzen hinein. */
-export const coinChip = (coins: number): HTMLElement => {
+export const coinChip = (coins: number, image: PictureId = 'muenze'): HTMLElement => {
   const now = performance.now();
   if (lastCoins !== null && coins > lastCoins) gainAt = now;
   lastCoins = coins;
   // Baut sich der Bildschirm gleich noch einmal auf, fliegen sie weiter.
   const more = now - gainAt < FLY_MS;
   const flying = more ? [0, 1, 2].map(() => Object.assign(picture('muenze'), { className: 'picture coins__fly' })) : [];
-  return h('span', { class: more ? 'coins coins--more' : 'coins' }, ...flying, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins)));
+  return h('span', { class: more ? 'coins coins--more' : 'coins' }, ...flying, picture(image), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins)));
 };

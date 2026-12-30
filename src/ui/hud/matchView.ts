@@ -129,7 +129,7 @@ const playoffScore = ({ seats, mm }: Playoff, seat: number): string => {
   return at === null ? '?' : at < 900 ? String(Math.round(at)) : '×';
 };
 
-const scoreOf = (state: MatchState, seat: number): string => {
+export const scoreOf = (state: MatchState, seat: number): string => {
   if (state.playoff) return playoffScore(state.playoff, seat);
   if (state.format.mode === 'x01') return String(restOf(state, seat)?.rest);
   if (state.format.mode === 'challenge') return String((state.mode as ChallengeState).streak);

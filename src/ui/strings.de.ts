@@ -48,7 +48,11 @@ export const de = {
   home: {
     title: 'Dart Strike',
     resume: 'Weiterspielen',
-    discard: 'Verwerfen',
+    discard: 'Abwischen',
+    wiped: 'Weggewischt.',
+    undo: 'Doch nicht',
+    /** Steht klein unter der Medaille mit der Zahl. */
+    rank: 'Stufe',
     goOn: (name: string) => `Weiter: ${name}`,
     goOnText: (what: string, coins: number) => `${what} · Sieg bringt ${coins} Münzen`,
     nextCareer: 'Dein nächster Gegner',

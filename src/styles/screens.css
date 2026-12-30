@@ -112,25 +112,6 @@
   font: 700 2.4rem/1.4 var(--font-display);
 }
 
-.topbar {
-  grid-area: over;
-  z-index: 3;
-  align-self: start;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.8rem 0;
-  pointer-events: none;
-}
-
-.topbar > * {
-  pointer-events: auto;
-}
-
-.topbar .coins {
-  margin-left: auto;
-}
-
 .round {
   display: grid;
   place-items: center;
@@ -139,22 +120,6 @@
   height: 44px;
   padding: 0;
   border-radius: 50%;
-}
-
-.me {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  max-width: 40%;
-  padding: 0 1rem 0 0.6rem;
-  border-radius: 99px;
-  font-weight: 700;
-}
-
-.me span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Namensschild aus Messing, sitzt halb auf der Thekenkante */
@@ -722,14 +687,6 @@
 
   .marquee img {
     height: 60px;
-  }
-
-  .topbar .me span {
-    display: none;
-  }
-
-  .topbar .me {
-    padding: 0 0.7rem;
   }
 }
 
@@ -2284,7 +2241,8 @@
   grid-template-columns: 1fr 1fr;
 }
 
-.bar__actions--many > :last-child:nth-child(even),
+/* Bleibt in der letzten Reihe einer allein, bekommt er sie ganz. */
+.bar__actions--many > :last-child:nth-child(odd of :not(.deal, .primary:first-child)),
 .bar__actions--many .primary:first-child {
   grid-column: 1 / -1;
 }
@@ -3063,18 +3021,6 @@
 .favourite img {
   width: 96px;
   height: auto;
-}
-
-.me b {
-  display: grid;
-  place-content: center;
-  min-width: 1.6rem;
-  height: 1.6rem;
-  padding: 0 0.3rem;
-  border-radius: 99px;
-  background: var(--brass);
-  color: #2b1808;
-  font-size: 0.9rem;
 }
 
 /* Rotes Siegel: Hier ist noch ein Punkt zu vergeben. */
@@ -4236,26 +4182,6 @@
     min-height: 44px;
     padding-inline: 0.4rem;
     font-size: 1.05rem;
-  }
-
-  .topbar {
-    gap: 0.25rem;
-    padding: 0.5rem 0.4rem 0;
-  }
-
-  .me {
-    flex: none;
-    padding: 0 0.6rem;
-  }
-
-  .me span,
-  .me .icon {
-    display: none;
-  }
-
-  .topbar .round {
-    width: 40px;
-    height: 40px;
   }
 
   .plate {

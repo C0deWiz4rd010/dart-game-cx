@@ -1,5 +1,5 @@
 /* Der Kneipenbote, aufgeschlagen */
-.paper {
+dialog.paper {
   width: min(100vw, 660px);
   max-width: none;
   height: 100dvh;
@@ -12,12 +12,12 @@
   overflow: hidden;
 }
 
-.paper[open] {
+dialog.paper[open] {
   display: grid;
   grid-template-rows: 1fr auto;
 }
 
-.paper::backdrop {
+dialog.paper::backdrop {
   background: rgb(8 5 3 / 82%);
 }
 
@@ -125,11 +125,11 @@
 
 /* Quer steht die Leiste daneben, sonst bliebe von der Zeitung nur ein Streifen. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .paper {
+  dialog.paper {
     width: min(100vw, 860px);
   }
 
-  .paper[open] {
+  dialog.paper[open] {
     grid-template: 1fr / 1fr 190px;
   }
 

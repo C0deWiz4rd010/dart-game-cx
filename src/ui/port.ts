@@ -67,6 +67,8 @@ export interface AppPort {
   discard(matchId: string): void;
   readonly bar: BarPort;
   reset(): void;
+  /** Das eigene Porträt. Es füllt sich, sobald die Figur geladen ist. */
+  portrait(): HTMLElement;
   /** Kurze Meldung am oberen Rand. */
   tell(text: string, sub?: string): void;
   /** Ersetzt den Spielstand durch einen mitgebrachten. Der jetzige bleibt als `previous` aufgehoben. */

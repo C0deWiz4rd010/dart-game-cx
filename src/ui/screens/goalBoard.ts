@@ -85,6 +85,16 @@ const stampCard = (goals: GoalState, day: string): HTMLElement => {
     goals.full > 0 && h('footer', {}, t.fullCards(goals.full)));
 };
 
+/** Schmaler Streifen Kreidetafel mit dem Stand von heute. Antippen zeigt die ganze Tafel. */
+export const goalStrip = (app: AppPort, open: () => void): HTMLElement | null => {
+  const { goals } = app.save;
+  const daily = dailyView(app.save);
+  if (!goals || !daily) return null;
+  const all = 1 + goals.today.length;
+  const done = (daily.done ? 1 : 0) + goals.today.filter(isReached).length;
+  return h('button', { type: 'button', class: 'slatebar', onclick: open }, h('span', { class: 'slatebar__art', 'aria-hidden': 'true' }, doodle(daily.id)), h('strong', {}, `${t.owner} ${t.board}`), h('small', {}, t.boardNote(done, all)), h('span', { class: 'slatebar__card' }, picture('stempel'), `${stamps(goals)}/${goals.card.length}`), icon('right'));
+};
+
 /** Tagestafel und Stempelkarte. Vor dem ersten Match gibt es noch keine. */
 export const goalBoard = (app: AppPort, refresh: () => void): HTMLElement | null => {
   const { goals } = app.save;

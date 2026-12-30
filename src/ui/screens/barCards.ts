@@ -42,7 +42,8 @@ import { quips } from '../texts/quips.de';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
-import { errandOffer, noteBoard } from './errandCard';
+import { errandOffer } from './errandCard';
+import { goalStrip } from './goalBoard';
 import { callAt } from './callMarks';
 import { sideAction } from './sideAction';
 import { goTale } from '../tale/go';
@@ -79,6 +80,8 @@ export interface BarCard {
   extra?: (Node | null)[];
   /** Statt der Karte geht dieser Automat auf. */
   machine?: MachineId & PlaceId;
+  /** Steht unter den Knöpfen, damit das Gespräch zuerst kommt. */
+  after?: Node | null;
   /** Lauter gleichwertige Antworten: Keine sticht hervor, sonst wäre es ein Tipp. */
   isQuiz?: true;
   /** Die erste ist die wichtigste. */
@@ -93,6 +96,8 @@ export interface CardContext {
   again: () => void;
   /** Öffnet Kalles Einrichtung. */
   shop: () => void;
+  /** Öffnet Kalles Tagestafel auf einer eigenen Karte. */
+  goals: () => void;
   /** Hinüber in die Halle oder zurück. */
   travel: (site: SiteId) => void;
   startCup: () => void;
@@ -140,7 +145,7 @@ export const tentPlay = ({ app, choice, close }: Pick<CardContext, 'app' | 'choi
   };
 };
 
-const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: CardContext): BarCard => {
+const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave }: CardContext): BarCard => {
   const t = barDe.guest;
   const names = namesOf(app.save);
   const friendly = (): void => {
@@ -176,7 +181,8 @@ const guestCard = (id: FigureId, { app, router, choice, shop, again, wave }: Car
       ...card,
       says: fresh ? barDe.host.fresh : card.says,
       text: errand.text,
-      extra: [coinChip(save.wallet.coins), noteBoard(app, again)],
+      extra: [coinChip(save.wallet.coins)],
+      after: goalStrip(app, goals),
       actions: [
         ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
         ...fights,

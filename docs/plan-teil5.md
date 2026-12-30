@@ -52,11 +52,13 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 2. **Meldungen mit festem Platz:** oben die Meldung, Sprechblase am Porträt, Foto in der Ecke. Bei Platzmangel wartet die unwichtigere. Grundlage ist die vorhandene `MessageQueue`, die künftig auch Blase und Foto kennt.
 3. **Weniger auf einmal:** höchstens eine Meldung je Aufnahme, außer bei großen Momenten. Kleine Erfolge sammeln sich auf der Siegerkarte. Orden und Tipps erscheinen gebündelt statt als Fensterkette auf der Startseite.
 
-## D. Startseite und Kalle (Punkte 1, 3, 6)
+## D. ✅ Startseite und Kalle (Punkte 1, 3, 6)
 
 1. **Kopfzeile als Messingschiene am Tresen:** dein Porträt im Bierdeckel, die Stufe als Medaille mit Beschriftung und Fortschrittsring, Münzen als Stapel, Optionen und Hilfe als kleine Schilder. Bilder aus Blender (`icons.py`, `flaechen.py`).
 2. **Verwerfen:** Das offene Spiel liegt als Bierdeckel mit Kreidestand da. Verwerfen heißt „Abwischen“, ein Schwamm wischt die Kreide weg. Danach kurz „Doch nicht“ zum Zurückholen. Bei gewerteten Spielen bleibt die Rückfrage, im selben Stil.
 3. **Kalle:** Gespräch, Karriere-Match und Freundschaftsspiel zuerst. Die Tagestafel wird ein schmaler Streifen mit Abstand zum Rand und öffnet sich groß auf einer eigenen Karte (`barCards.ts`, `goalBoard.ts`, `goals.css`).
+
+   Dazu (Johns Anmerkung vom 30.12.): Lektionstafel der Einführung im Stil des Spiels statt grün auf grün, kleiner Knopf zum Überspringen, Abschlusskarte mit ganzem Rahmen, leere Felder in der Statistik.
 
 ## E. Sponsoren als Teil der Welt
 

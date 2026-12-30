@@ -90,10 +90,10 @@ export const careerDe = {
     next: (round: string) => `Weiter: ${round}`,
     against: (name: string) => `Turnier gegen ${name}`,
     discard: {
-      title: 'Turniermatch verwerfen?',
+      title: 'Turniermatch abwischen?',
       text: 'Das zählt als Niederlage. Du scheidest aus dem Turnier aus.',
-      confirm: 'Verwerfen',
-      cancel: 'Behalten'
+      confirm: 'Abwischen',
+      cancel: 'Stehen lassen'
     },
     you: 'Du',
     open: 'offen',

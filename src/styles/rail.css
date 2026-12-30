@@ -1,0 +1,490 @@
+/* Kopf der Startseite: Messingstange am Tresen, daran hängen Bierdeckel, Medaille, Münzen und zwei Schilder. Bilder aus tools/blender/icons.py. */
+.topbar {
+  grid-area: over;
+  z-index: 3;
+  align-self: start;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.35rem 1.1rem 0;
+  pointer-events: none;
+}
+
+.topbar::before {
+  content: '';
+  position: absolute;
+  top: 0.75rem;
+  right: 0.35rem;
+  left: 0.35rem;
+  height: 10px;
+  border-radius: 99px;
+  background:
+    radial-gradient(circle at 40% 30%, #fff3c4, #d8982f 55%, #7c4c10) 0 50% / 14px 14px no-repeat,
+    radial-gradient(circle at 40% 30%, #fff3c4, #d8982f 55%, #7c4c10) 100% 50% / 14px 14px no-repeat,
+    linear-gradient(#8a5a17, #ffe7a3 28%, #e0a23a 50%, #8f5a14 88%, #5c380a);
+  box-shadow: 0 4px 7px rgba(0, 0, 0, 0.55);
+}
+
+.topbar > * {
+  pointer-events: auto;
+}
+
+/* Bierdeckel mit dem eigenen Kopf, daneben die Medaille, darunter ein Messingschild für beide */
+.me.me {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px 50px;
+  justify-items: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  color: #2b1808;
+}
+
+.me__mat {
+  position: relative;
+  display: block;
+  width: 62px;
+  height: 62px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5));
+}
+
+.me__mat .picture {
+  width: 100%;
+  height: 100%;
+}
+
+.me__face {
+  position: absolute;
+  inset: 16%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #f8f3e4;
+  font: 700 1.4rem/1 var(--font-display);
+}
+
+.me__face canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.me__level {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 3px 0 0 -4px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+}
+
+/* Ring um die Medaille: so viel fehlt bis zur nächsten Stufe */
+.me__level::before {
+  content: '';
+  position: absolute;
+  top: 60.5%;
+  left: 50%;
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  background: conic-gradient(#6dffb0 calc(var(--done, 0) * 1turn), rgba(6, 20, 14, 0.85) 0);
+  transform: translate(-50%, -50%);
+}
+
+.me__level[data-rim]::after {
+  content: '';
+  position: absolute;
+  top: 60.5%;
+  left: 50%;
+  width: 92%;
+  height: 92%;
+  border-radius: 50%;
+  box-shadow: 0 0 6px 2px var(--rim);
+  transform: translate(-50%, -50%);
+}
+
+.me__level .picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.me__level b {
+  position: absolute;
+  top: 60.5%;
+  left: 50%;
+  color: #3a1f04;
+  font: 800 1.35rem/1 var(--font-display);
+  text-shadow: 0 1px 0 rgba(255, 238, 180, 0.8);
+  transform: translate(-50%, -50%);
+}
+
+.me__plate {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 62px) auto 46px;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  width: 112px;
+  margin-top: -5px;
+  padding: 0 0.35rem 1px;
+  border-radius: 5px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.45), transparent 35% 60%, rgba(255, 255, 255, 0.25)), linear-gradient(#f6cd77, #cf9433);
+  box-shadow: inset 0 0 0 1px #8a5a17, 0 2px 5px rgba(0, 0, 0, 0.5);
+  font: 700 0.8rem/1.25 var(--font-display);
+}
+
+.me__plate span {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me__plate small {
+  grid-column: 3;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.me__plate .me__stars {
+  position: absolute;
+  top: -0.8em;
+  left: 34px;
+  color: #ffd75e;
+  font-size: 0.72rem;
+  font-style: normal;
+  text-shadow: 0 0 2px #1a0d02, 0 1px 2px #1a0d02;
+  transform: translateX(-50%);
+}
+
+/* Münzen und Schilder hängen an Kettchen. */
+.topbar .coins {
+  min-height: 42px;
+  margin: 1.25rem 0 0 auto;
+  padding: 0 0.7rem 0 0.15rem;
+  border-radius: 8px;
+  background: linear-gradient(#0d4f34, #07301f);
+  box-shadow: 0 0 0 2px #7b4a10, inset 0 0 0 2px #e2a540, 0 5px 8px rgba(0, 0, 0, 0.5);
+  color: #ffe9b0;
+  font-size: 1.2rem;
+}
+
+.topbar .coins::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  left: 14px;
+  height: 11px;
+  background: repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 0 0 / 3px 100% no-repeat, repeating-linear-gradient(#f3c257 0 3px, #7b4a10 3px 4px) 100% 0 / 3px 100% no-repeat;
+}
+
+.topbar .coins .picture {
+  width: 42px;
+  height: 42px;
+  margin-block: -4px;
+}
+
+.hang.hang {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 54px;
+  height: 58px;
+  min-height: 0;
+  margin-top: 0.55rem;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5));
+  transform-origin: 50% 0;
+}
+
+.hang > .picture {
+  grid-area: 1 / 1;
+  width: 54px;
+  height: 54px;
+}
+
+.hang > .picture + .picture {
+  align-self: end;
+  justify-self: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 9px;
+}
+
+@media (hover: hover) {
+  .hang:hover { animation: swing 0.7s ease-in-out; }
+}
+.hang:active { transform: rotate(4deg); }
+
+@keyframes swing {
+  25% { transform: rotate(5deg); }
+  60% { transform: rotate(-4deg); }
+  85% { transform: rotate(2deg); }
+}
+
+[data-motion='reduced'] .hang { animation: none; }
+
+@media (max-width: 359px), (max-height: 480px) {
+  .topbar { gap: 0.15rem; padding-inline: 0.7rem; }
+  .me.me { grid-template-columns: 52px 44px; }
+  .me__mat { width: 52px; height: 52px; }
+  .me__level { width: 48px; height: 48px; }
+  .me__level b { font-size: 1.15rem; }
+  .me__plate { grid-template-columns: minmax(0, 50px) auto 40px; width: 98px; font-size: 0.74rem; }
+  .me__plate small { font-size: 0.74rem; }
+  .topbar .coins { min-height: 38px; padding-right: 0.45rem; font-size: 1.05rem; }
+  .topbar .coins .picture { width: 34px; height: 34px; }
+  .hang.hang { width: 46px; height: 52px; }
+  .hang > .picture { width: 46px; height: 46px; }
+  .hang > .picture + .picture { width: 27px; height: 27px; margin-bottom: 11px; }
+}
+
+/* Offenes Spiel: Bierdeckel mit Kreidestand, daneben der Schwamm */
+.left .left__tile {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 0.7rem;
+  min-height: 92px;
+  padding-block: 0.3rem;
+}
+
+.left__tile .mat { grid-row: 1 / 3; }
+.left__tile strong { align-self: end; }
+.left__tile > span:last-child { align-self: start; }
+
+.mat.mat {
+  position: relative;
+  display: block;
+  width: 78px;
+  height: 78px;
+  rotate: -5deg;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45));
+}
+
+.mat .picture { width: 100%; height: 100%; }
+
+.mat__chalk.mat__chalk {
+  position: absolute;
+  inset: 17%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: #fbf6e8;
+  font: 700 1.15rem/1 var(--font-display);
+}
+
+.mat__chalk b { opacity: 0.94; text-shadow: 0 0 1px #fff, 1px 0 0 rgba(255, 255, 255, 0.35); }
+.mat__chalk b + b { margin-top: 2px; padding-top: 2px; border-top: 2px solid rgba(251, 246, 232, 0.6); }
+.mat--many .mat__chalk { font-size: 0.82rem; }
+
+.mat__sponge.mat__sponge {
+  position: absolute;
+  top: 30%;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  opacity: 0;
+}
+
+.is-wiping .mat__sponge { animation: wipe 620ms ease-in-out both; }
+.is-wiping .mat__chalk { animation: chalk-off 620ms ease-in both; }
+
+@keyframes wipe {
+  0% { opacity: 0; transform: translate(40px, -26px); }
+  15% { opacity: 1; transform: translate(-8px, -20px); }
+  35% { transform: translate(38px, -10px) rotate(8deg); }
+  55% { transform: translate(-6px, 2px); }
+  78% { opacity: 1; transform: translate(38px, 12px) rotate(8deg); }
+  100% { opacity: 0; transform: translate(70px, 4px); }
+}
+
+@keyframes chalk-off {
+  20% { opacity: 1; filter: none; }
+  100% { opacity: 0; filter: blur(4px); }
+}
+
+.wipe.wipe {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0;
+  width: 92px;
+  padding: 0.2rem;
+  border: 0;
+  border-image: none;
+  border-radius: 12px;
+  background: linear-gradient(rgba(14, 26, 21, 0.5), rgba(14, 26, 21, 0.75)), #26352f;
+  box-shadow: inset 0 0 0 3px #7a4a22, inset 0 0 0 4px rgba(0, 0, 0, 0.35), 0 4px 7px rgba(0, 0, 0, 0.4);
+  color: #f8f3e4;
+  font: 600 0.92rem/1.1 var(--font-display);
+}
+
+.wipe .picture { width: 50px; height: 44px; object-fit: contain; }
+
+.wiped {
+  align-items: center;
+  min-height: 56px;
+  padding: 0.3rem 0.4rem 0.3rem 0.6rem;
+  border-radius: 12px;
+  background: linear-gradient(rgba(14, 26, 21, 0.35), rgba(14, 26, 21, 0.6)), #26352f;
+  box-shadow: inset 0 0 0 3px #7a4a22;
+}
+
+.wiped p { display: flex; flex: 1; align-items: center; gap: 0.6rem; margin: 0; color: #f8f3e4; font: 600 1.05rem/1.1 var(--font-display); }
+.wiped .picture { width: 42px; height: 42px; }
+.wiped__undo.wiped__undo { min-height: 44px; padding: 0 1rem; }
+
+/* Rückfrage bei gewerteten Spielen: derselbe Bierdeckel, der Schwamm liegt schon bereit. */
+.dialog--wipe > .mat { width: 128px; height: 128px; margin: 0.2rem auto; }
+.dialog--wipe .mat__chalk { font-size: 1.9rem; }
+.dialog--wipe .mat--many .mat__chalk { font-size: 1.3rem; }
+.dialog--wipe .mat__sponge { top: 62%; left: 74%; width: 74px; height: 74px; opacity: 1; }
+
+/* Kalles Tagestafel als schmaler Streifen auf seiner Karte */
+.slatebar.slatebar {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 0 0.6rem;
+  min-height: 56px;
+  margin-top: 0.2rem;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-image: none;
+  border-radius: 10px;
+  background: radial-gradient(120% 120% at 20% 10%, #2c4037, #1a2823);
+  box-shadow: inset 0 0 0 4px #7a4a22, inset 0 0 0 5px rgba(0, 0, 0, 0.4), 0 4px 7px rgba(0, 0, 0, 0.35);
+  color: #f8f3e4;
+  text-align: left;
+}
+
+.slatebar__art { --yellow: #ffe07a; --coral: #ff9c86; --mint-chalk: #9df0c0; grid-row: 1 / 3; }
+.slatebar__art svg { display: block; width: 34px; height: 34px; }
+.slatebar strong { color: #ffe07a; font: 700 1.1rem/1.1 var(--font-display); }
+.slatebar small { grid-row: 2; grid-column: 2; color: #d5ddd2; font-size: 0.82rem; }
+.slatebar__card { display: flex; grid-row: 1 / 3; grid-column: 3; align-items: center; gap: 0.25rem; font: 700 1rem/1 var(--font-display); }
+.slatebar__card .picture { width: 30px; height: 30px; }
+.slatebar > .icon { grid-row: 1 / 3; grid-column: 4; width: 18px; height: 18px; }
+
+/* Einführung: Lottes Zettel im Holzrahmen */
+.coach {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.7rem;
+  padding: 0.65rem 0.85rem 0.6rem 0.7rem;
+  border-block: 5px solid #6f3f1b;
+  background: linear-gradient(rgba(255, 236, 190, 0.55), rgba(255, 224, 160, 0.4)), var(--flaeche-papier) 0 0 / 230px, #ecdcb8;
+  box-shadow: inset 0 1px 0 #d79b38, inset 0 -1px 0 #d79b38, 0 5px 10px rgba(0, 0, 0, 0.4);
+  color: #3b2410;
+}
+
+.coach__face .face {
+  width: 58px;
+  height: 58px;
+  box-shadow: 0 0 0 3px #d79b38, 0 0 0 4px #6f4512, 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+.coach__face img { width: 100%; height: 100%; }
+
+.coach small { display: block; padding-right: 7rem; color: #8b2a1c; font: 700 0.85rem/1.2 var(--font-display); }
+.coach strong { color: #2b1808; font: 700 1.3rem/1.1 var(--font-display); }
+.coach p { margin: 0.15rem 0 0; font-size: 0.95rem; line-height: 1.3; }
+
+/* Fünf Pfeilspitzen statt eines Balkens */
+.coach__steps { display: flex; grid-column: 2; gap: 0.3rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.coach__steps li { flex: 1; max-width: 46px; height: 7px; border-radius: 99px; background: rgba(90, 50, 15, 0.22); }
+.coach__steps .is-done { background: #2f8a55; }
+.coach__steps .is-now { background: #c4302a; }
+
+/* Zu sehen ist ein kleines Etikett, antippen lässt sich mehr. */
+.coach button.coach__skip {
+  position: absolute;
+  top: 0;
+  right: 0.2rem;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+}
+
+.coach__skip span {
+  padding: 0.18rem 0.6rem 0.22rem;
+  border-radius: 6px;
+  background: linear-gradient(#8a5226, #6a3a18);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 160, 0.45), 0 2px 3px rgba(60, 30, 0, 0.4);
+  color: #fff0cf;
+  font: 600 0.8rem/1.2 var(--font-display);
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .coach { grid-template-columns: minmax(0, 1fr); padding: 0.55rem 0.6rem; }
+  .coach__face { display: none; }
+  .coach small { padding-right: 5.4rem; font-size: 0.78rem; }
+  .coach strong { font-size: 1.1rem; }
+  .coach p { font-size: 0.86rem; line-height: 1.25; }
+  .coach__steps { grid-column: 1; }
+}
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .coach { grid-template-columns: 44px minmax(0, 1fr); padding-block: 0.4rem; }
+  .coach__face .face { width: 44px; height: 44px; }
+  .coach strong { font-size: 1.1rem; }
+  .coach p { font-size: 0.88rem; line-height: 1.22; }
+}
+
+/* Zweite Wahl auf Karten und in Rückfragen: ein Holzschild statt Grün auf Grün */
+.card:not(.card--slip, .bar__card) .card__actions > button:not(.primary, .danger),
+.dialog__actions > button:not(.primary, .danger),
+.screen--home .split > button.ghost {
+  --foot: #3a1d0c;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  color: #ffe9cf;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(30, 6, 0, 0.75);
+}
+
+.card:not(.card--slip, .bar__card) .card__actions > button:not(.primary, .danger)::before,
+.dialog__actions > button:not(.primary, .danger)::before,
+.screen--home .split > button.ghost::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 14px solid transparent;
+  border-image: var(--schild-holz) 51 fill / 14px stretch;
+  pointer-events: none;
+}
+
+/* Schmales Handy: Neben Bierdeckel und Schwamm muss das längste Wort noch passen. */
+@media (max-width: 359px) {
+  .screen--home .left .left__tile { column-gap: 0.45rem; padding-inline: 0.7rem; }
+  .left .mat.mat { width: 62px; height: 62px; }
+  .left .mat__chalk { font-size: 0.92rem; }
+  .left .left__tile strong { font-size: 1.05rem; }
+  .left { gap: 0.4rem; }
+  .wipe.wipe { width: 78px; font-size: 0.82rem; }
+}

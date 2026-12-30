@@ -9,12 +9,14 @@ import { TapGesture } from '../../game/bar/TapGesture';
 import { isControl } from '../a11y/keys';
 import { softly } from './goods';
 import { isNightOpen } from '../../game/career/night';
-import { h } from '../dom';
+import { button, h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { de } from '../strings.de';
 import { coinChip, picture } from '../picture';
+import { noteBoard } from './errandCard';
+import { extrasDe } from '../texts/extras.de';
 import { barDe } from '../texts/bar.de';
 import { careerDe } from '../texts/career.de';
 import { callAt, marksOf } from './callMarks';
@@ -213,7 +215,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.cover(hide);
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', says, text, extra = [], actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', says, text, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
@@ -238,7 +240,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
         'div',
         { class: isQuiz ? 'bar__actions' : actions.filter(({ kind }) => !kind).length > 2 || (actions.length > 2 && actions[0].kind) ? 'bar__actions bar__actions--many' : 'bar__actions' },
         ...actions.map((action, i) => actionButton(action, isQuiz ? 1 : i))
-      ) : null
+      ) : null,
+      after
     ]);
   };
   /** Erst wird es dunkel, dann wechselt der Raum. `onReady` macht wieder hell. */
@@ -286,6 +289,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     };
     show('laden', barDe.shop.title, barDe.shop.text, [coinChip(app.save.wallet.coins), shopItems(app, buy, (id) => visit(() => app.bar.look(id))())]);
   };
+  /** Kalles Tafel ist groß, darum bekommt sie die ganze Karte. */
+  const openGoals = (): void => show('kalle', extrasDe.errands.board, '', [noteBoard(app, openGoals), button(de.a11y.back, () => openCard('kalle'), 'ghost')]);
   const marksFor = (id: TargetId): Node[] => {
     const call = calls.get(id);
     return call ? marksOf(call) : [];

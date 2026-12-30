@@ -26,6 +26,7 @@ import './styles/finale.css';
 import './styles/cabinet.css';
 import './styles/hall.css';
 import './styles/goals.css';
+import './styles/rail.css';
 import './styles/voices.css';
 import './styles/touch.css';
 import './styles/debug.css';
