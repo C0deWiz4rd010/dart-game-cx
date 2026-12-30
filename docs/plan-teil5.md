@@ -35,7 +35,7 @@ Kommt vor allem anderen, mit Bildern aus deinem Spiel.
 
 Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten kommen (Einwilligungsfenster, Datenschutz, volle Adresse öffentlich) und welche Schritte später nötig sind. Werbe-Code baue ich jetzt nicht ein.
 
-## B. Die Fehler (Punkte 2, 7, 10)
+## B. Die Fehler (Punkte 2, 7, 10) ✅
 
 1. **Einführung:** `modeView.ts:93`, `arcadeViews.ts:349` und `nightShow.ts:69` vertragen `mode: null` aus `practiceMode.ts`. Schlägt ein Start trotzdem fehl, geht es sauber zurück ins Menü statt halb offen zu bleiben (`learn` und `open` in `GameApp.ts`).
 2. **Statistik:** `.stack` in `screens.css:391` bekommt `minmax(0, 1fr)`. Das hilft allen Seiten.
@@ -62,7 +62,8 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 
 1. Feste Plätze: Poster in der Kneipe, Bande und Leinwand bei Turnieren, „Präsentiert von …“ beim Einmarsch.
 2. Fünf erfundene, witzige Marken in beiden Sprachen. Eine kleine Liste legt fest, wer wo hängt. Ein echter Sponsor ist später nur ein neues Bild und ein Eintrag.
-3. Nie über Scheibe, Zahlen oder Knöpfen, Bildspeicher bleibt im Rahmen (höchstens 98 MB).
+3. **Der grüne Ring um die Dartscheibe** trägt Werbung rundherum, aber **nur bei Turnieren und großen Events** (Johns Idee), in der Kneipe bleibt er schlicht, dazwischen der Dauergag „Hier könnte Ihre Werbung stehen“, englisch „Your advert here“. Dezent aufgestickt, damit das Auge bei der Scheibe bleibt.
+4. Nie über Scheibe, Zahlen oder Knöpfen, Bildspeicher bleibt im Rahmen (höchstens 98 MB).
 
 ---
 

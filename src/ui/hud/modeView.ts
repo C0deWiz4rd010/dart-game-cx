@@ -90,7 +90,7 @@ export const modeInfo = (state: MatchState): string | null => {
 export const modeRound = (state: MatchState): { at: number; of: number } | null => {
   if (state.playoff) return null;
   if (state.format.mode === 'finish') return { at: (state.mode as FinishState).round + 1, of: FINISH_COUNT };
-  const { rounds } = state.mode as Partial<Pick<CountUpState, 'rounds'>>;
+  const rounds = (state.mode as Partial<Pick<CountUpState, 'rounds'>> | null)?.rounds;
   return typeof rounds === 'object' && rounds !== null && 'total' in rounds ? { at: roundOf(rounds, state.seat), of: rounds.total } : null;
 };
 

@@ -2325,17 +2325,23 @@
   }
 }
 
-/* Neben dem Zettel wird es für Meldungen schmaler. */
-@media (max-width: 1099px) {
+/* Meldungen stehen genau über der Scheibenmitte. Neben dem Zettel bleibt auf beiden Seiten gleich viel frei. */
+@media (orientation: portrait) and (max-width: 1099px) {
   .hud--quests .toast {
-    left: calc(50% + 2rem);
-    max-width: calc(100% - 5.6rem);
+    max-width: calc(100% - 9.2rem);
     text-wrap: balance;
     white-space: normal;
   }
 
-  .shell[data-handedness='left'] .hud--quests .toast {
-    left: calc(50% - 2rem);
+  .hud--edart.hud--quests .toast {
+    max-width: calc(100% - 1.6rem);
+  }
+}
+
+/* Quer steht beides links neben der Scheibe, die Meldung unter dem Zettel. */
+@media (orientation: landscape) and (max-width: 1099px) {
+  .hud--quests .toast {
+    top: 4.1rem;
   }
 }
 

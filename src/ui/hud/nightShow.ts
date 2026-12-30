@@ -66,7 +66,7 @@ export class NightShow {
   sync(state: MatchState): void {
     const { sides, active } = hudModel(state);
     this.desk.input = { ...this.desk.input, attract: false };
-    const { rounds } = state.mode as Partial<Tally>;
+    const rounds = (state.mode as Partial<Tally> | null)?.rounds;
     this.screen.show({
       name: sides[active].name,
       score: sides[active].score,

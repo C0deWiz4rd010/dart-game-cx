@@ -3,14 +3,16 @@ import { bookRecord } from '../src/game/career/career';
 import { record, startRecorder, withDarts } from '../src/game/career/stats';
 import { finishMarks } from '../src/game/flow/finishMarks';
 import { createMatch, mayChangeDarts, reduce, type FlowDeps, type FlowEffect, type FlowEvent, type MatchState } from '../src/game/flow/matchFlow';
-import { CRICKET_FORMAT, botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
+import { CRICKET_FORMAT, PRACTICE_FORMAT, botSeat, engineFor, humanSeat, matchConfig, x01Format } from '../src/game/flow/matchSetup';
 import type { MatchFormat } from '../src/game/flow/modeEngine';
 import { gearWith, plainGear } from '../src/game/rpg/gear';
 import { aimPoint, fieldById, type FieldId } from '../src/game/rules/board';
 import { bestRoute, openings } from '../src/game/rules/checkout';
 import { defaultSave, parseSave } from '../src/game/save/schema';
 import type { SettledThrow } from '../src/game/throw/settleLanding';
+import { arcadeInfo } from '../src/ui/hud/arcadeViews';
 import { hudModel } from '../src/ui/hud/matchView';
+import { modeRound } from '../src/ui/hud/modeView';
 
 const hit = (id: FieldId): SettledThrow => ({ aim: aimPoint(id), settled: { kind: 'stuck', point: aimPoint(id), field: fieldById(id), score: fieldById(id).score } as SettledThrow['settled'], flightMs: 200, breakdown: null });
 
@@ -139,5 +141,20 @@ describe('Pfeile wechseln', () => {
     expect(gearWith(save, 'owner', 'ankerwache', true)).toEqual(plainGear('ankerwache'));
     expect(gearWith(save, 'owner', 'ankerwache', false).set).toBe('ankerwache');
     expect(save.owner.dart.barrelId).toBe(defaultSave().owner.dart.barrelId);
+  });
+});
+
+describe('Übungen ohne Ende', () => {
+  it('kennen keinen Zustand und lassen sich trotzdem anzeigen', () => {
+    for (const board of ['steel', 'soft'] as const) {
+      const game = table({ ...PRACTICE_FORMAT, board }, solo);
+      expect(game.state.mode).toBeNull();
+      expect(modeRound(game.state)).toBeNull();
+      expect(arcadeInfo(game.state)).toBeNull();
+      expect(() => hudModel(game.state)).not.toThrow();
+      game.throwAt('T20', 'S5', 'S1');
+      expect(() => hudModel(game.state)).not.toThrow();
+      expect(modeRound(game.state)).toBeNull();
+    }
   });
 });

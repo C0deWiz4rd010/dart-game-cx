@@ -68,6 +68,11 @@ export const de = {
     updateText: 'Antippen und mit den Neuerungen weiterspielen',
     more: 'Weiteres'
   },
+  failed: {
+    title: 'Das hat nicht geklappt',
+    text: 'Das Spiel ließ sich nicht starten. Dein Spielstand ist sicher. Versuch es noch einmal.',
+    close: 'Zurück'
+  },
   overwrite: {
     title: 'Ein Spiel ist noch offen',
     text: (who: string, what: string) => `${who}, ${what}. Ein neues Spiel ersetzt es.`,

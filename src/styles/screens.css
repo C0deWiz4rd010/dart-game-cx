@@ -390,6 +390,8 @@
 
 .stack {
   display: grid;
+  /* Breiter Inhalt rollt in sich selbst, statt die ganze Spalte aufzudrücken. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
 }
 

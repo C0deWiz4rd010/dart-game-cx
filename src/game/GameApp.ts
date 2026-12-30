@@ -1558,7 +1558,8 @@ export class GameApp {
   // --- Tutorial --------------------------------------------------------------
 
   private learn(): void {
-    this.open(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], (runner) => runner.start(matchConfig(PRACTICE_FORMAT, [humanSeat(this.save.owner.name, 'owner')], newMatchSeed())));
+    const seats = [humanSeat(this.save.owner.name, 'owner')];
+    if (!this.open(PRACTICE_FORMAT, seats, (runner) => runner.start(matchConfig(PRACTICE_FORMAT, seats, newMatchSeed())))) return;
     // Übungswürfe zählen nicht für die Statistik.
     this.recorder = null;
     this.extras.end();
@@ -1695,8 +1696,22 @@ export class GameApp {
     this.scene.drill.set(null);
   }
 
+  /** Geht beim Aufbauen etwas schief, steht man wieder im Menü statt vor einer Scheibe ohne Knöpfe. */
+  private open(...[format, seats, begin, career = null, thrower = 0]: Parameters<GameApp['setUp']>): boolean {
+    try {
+      this.setUp(format, seats, begin, career, thrower);
+      return true;
+    } catch (error) {
+      console.error(error);
+      this.closeMatch();
+      const { title, text, close } = de.failed;
+      void openDialog({ title, text, actions: [{ label: close, value: null, kind: 'primary' }], cancelValue: null });
+      return false;
+    }
+  }
+
   /** Jedes Match bekommt einen eigenen Ablauf. Der alte kann danach nichts mehr auslösen. */
-  private open(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null, thrower = 0): void {
+  private setUp(format: MatchFormat, seats: readonly SeatConfig[], begin: (runner: MatchRunner) => void, career: CareerMatch | null = null, thrower = 0): void {
     this.closeMatch();
     this.showBoard(boardOf(format).id, isNightMode(format.mode) ? 'nacht' : 'strike');
     this.scene.releaseHidden(format.mode === 'drill');

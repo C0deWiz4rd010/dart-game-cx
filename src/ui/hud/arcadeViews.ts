@@ -346,7 +346,7 @@ export const arcadeInfo = (state: MatchState): string | null => {
   const view = viewOf(state);
   if (!view) return null;
   if (view.info) return view.info(state);
-  const { rounds } = state.mode as Partial<Tally>;
+  const rounds = (state.mode as Partial<Tally> | null)?.rounds;
   return rounds ? t.round(roundOf(rounds, state.seat), rounds.total) : null;
 };
 
