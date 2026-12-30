@@ -953,6 +953,25 @@
   font-family: var(--font-display);
 }
 
+.duel .duel__sponsor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: #ffe6a8;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.duel__sponsor .picture {
+  width: 40px;
+  height: 40px;
+}
+
+.duel--cup .duel__sponsor {
+  margin: 0;
+}
+
 .duel table {
   width: 100%;
   table-layout: fixed;

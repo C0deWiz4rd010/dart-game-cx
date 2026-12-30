@@ -54,7 +54,8 @@ import { de } from '../ui/strings.de';
 import { careerDe } from '../ui/texts/career.de';
 import { seasonDe } from '../ui/texts/season.de';
 import { leagueSlate } from '../ui/leagueSlate';
-import { duelCard } from '../ui/hud/duelCard';
+import { duelCard, presentedBy } from '../ui/hud/duelCard';
+import { mainBrand } from './bar/sponsors';
 import { playerCard } from '../ui/hud/playerCard';
 import { crest, filmFrame, goArt, mirror } from '../ui/hud/finale';
 import { face } from '../ui/screens/face';
@@ -1252,6 +1253,7 @@ export class GameApp {
     if (!this.scenery && !siteOpen(career, this.site)) this.site = 'kneipe';
     const where = this.scenery?.site ?? this.site;
     this.venue = where;
+    this.tellSponsors();
     this.evening = this.scenery || where !== 'kneipe' ? null : this.tonightIs();
     this.scene.stage.setCandle(this.scenery?.dark === true || this.evening?.isDark === true, true);
     this.showBoard(where === 'spielhalle' ? 'soft' : 'steel');
@@ -2486,7 +2488,8 @@ export class GameApp {
     const rival = this.castSeat >= 0 ? state.seats[this.castSeat] : undefined;
     const calm = this.isCalm;
     const { career } = this;
-    const card = rival && career && state.seats.length === 2 ? (career.kind === 'tale' ? taleIntro(career) : duelCard(this.save, career)) : null;
+    const facts = rival && career && state.seats.length === 2 ? (career.kind === 'tale' ? taleIntro(career) : duelCard(this.save, career)) : null;
+    const card = career?.kind === 'cup' && this.save.career.cup ? presentedBy(mainBrand(this.save.career.cup.seed), facts) : facts;
     const isSeries = career?.kind === 'feud' || career?.kind === 'tale';
     const marches = this.venue === 'palast' && rival !== undefined && !calm && !marched && state.seats.length === 2 && !this.isMachine(rival);
     // Die Karte wartet nicht auf die Figur. Im Palast kommt sie erst nach dem Einmarsch.
@@ -2510,7 +2513,7 @@ export class GameApp {
     if (ms === 0) return this.begin();
     if (rival && !this.isMachine(rival) && !calm) this.enter(wornOf(this.save).entrance);
     this.ui.hud.setSkippable(true);
-    if (card) {
+    if (facts) {
       // Name und Bilanz stehen schon auf der Karte.
     } else if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
     else this.notice(lineUp(state));
@@ -3017,12 +3020,20 @@ export class GameApp {
     this.ui.setHand(this.save.owner.handedness);
   }
 
+  /** Der Hauptsponsor gehört zum Turnier, der Spruch auf dem Ring zur Runde. */
+  private tellSponsors(match: CareerMatch | null = null): void {
+    const { cup } = this.save.career;
+    const isCup = match?.kind === 'cup' && cup !== undefined && cup !== null;
+    this.scene.setOccasion(isCup ? { isCup, seed: cup.seed, round: cup.round } : { isCup, seed: Math.floor(Math.random() * 997), round: 0 });
+  }
+
   /** Ort des Matches mit seinem Klang. Der Automat steht in der Spielhalle. `?halle`, `?palast`, `?hafen` und `?zelt` zeigen diese Orte immer. */
   private setVenue(match: CareerMatch | null, board: BoardId, format?: MatchFormat): void {
     const { current } = this.ui.router;
     // Ein freies Spiel findet dort statt, wo man gerade ist.
     const here = current === 'bar' ? this.site : current === 'match' ? this.venue : 'kneipe';
     this.venue = FORCE_VENUE ?? (board === 'soft' ? 'spielhalle' : match ? venueOf(match) : format?.tent ? 'zelt' : format?.swell ? 'hafen' : here === 'zelt' ? this.site : here === 'spielhalle' ? 'kneipe' : here);
+    this.tellSponsors(match);
     void this.scene.setRoom(this.venue);
     this.applySpace();
     this.setMood();

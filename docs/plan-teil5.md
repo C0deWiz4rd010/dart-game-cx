@@ -60,12 +60,18 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 
    Dazu (Johns Anmerkung vom 30.12.): Lektionstafel der Einführung im Stil des Spiels statt grün auf grün, kleiner Knopf zum Überspringen, Abschlusskarte mit ganzem Rahmen, leere Felder in der Statistik.
 
-## E. Sponsoren als Teil der Welt
+## E. Sponsoren als Teil der Welt ✅
 
 1. Feste Plätze: Poster in der Kneipe, Bande und Leinwand bei Turnieren, „Präsentiert von …“ beim Einmarsch.
 2. Fünf erfundene, witzige Marken in beiden Sprachen. Eine kleine Liste legt fest, wer wo hängt. Ein echter Sponsor ist später nur ein neues Bild und ein Eintrag.
-3. **Der grüne Ring um die Dartscheibe** trägt Werbung rundherum, aber **nur bei Turnieren und großen Events** (Johns Idee), in der Kneipe bleibt er schlicht, dazwischen der Dauergag „Hier könnte Ihre Werbung stehen“, englisch „Your advert here“. Dezent aufgestickt, damit das Auge bei der Scheibe bleibt.
+3. **Der grüne Ring um die Dartscheibe** trägt Werbung rundherum, aber **nur bei Turnieren und großen Events** (Johns Idee), sonst stehen dort dezente Haussprüche passend zum Ort, die Schrift weicht der Wurfhand aus (auch links), dazwischen der Dauergag „Hier könnte Ihre Werbung stehen“, englisch „Your advert here“. Dezent aufgestickt, damit das Auge bei der Scheibe bleibt.
 4. Nie über Scheibe, Zahlen oder Knöpfen, Bildspeicher bleibt im Rahmen (höchstens 98 MB).
+5. **Nur im Browser** feste Werbetafeln, wo am großen Bildschirm Platz ist: neben Statistik, Hilfe und Album, neben der Ergebniskarte, unten auf der Startseite.
+
+## E2. Flüssiges Laufen (Johns Wunsch vom 30.12.2026)
+
+1. Laufen, Drehen und Kamera in allen begehbaren Räumen sauber und weich, ohne Ruckeln und Haken, mit Finger, Maus und Tastatur.
+2. Erst messen, dann ändern: gleichmäßige Bilder, gleichmäßiger Weg je Bild, Hängenbleiben an Möbeln.
 
 ---
 

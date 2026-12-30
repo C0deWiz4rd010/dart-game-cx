@@ -1,3 +1,6 @@
+import { BRANDS, type BrandId } from '../../game/bar/sponsors';
+import { sponsorsDe } from '../texts/sponsors.de';
+import { picture } from '../picture';
 import { recordOf } from '../../game/album/rivals';
 import type { CareerMatch } from '../../game/career/career';
 import { chronicleOf } from '../../game/career/chronicle';
@@ -44,4 +47,11 @@ export const duelCard = (save: SaveV2, match: CareerMatch): HTMLElement | null =
     series && h('p', { class: 'duel__stake' }, feudDe.about(series.stake)),
     practice ? h('p', { class: 'duel__practice' }, feudDe.practised[practice]) : null
   );
+};
+
+/** Beim Turnier steht unter der Karte der Sponsor. Beim ersten Treffen gibt es nur ihn. */
+export const presentedBy = (brand: BrandId, card: HTMLElement | null): HTMLElement => {
+  const host = card ?? h('div', { class: 'duel duel--cup' });
+  host.append(h('p', { class: 'duel__sponsor' }, picture(BRANDS[brand].picture), h('span', {}, sponsorsDe.presents(sponsorsDe.brands[brand].name))));
+  return host;
 };

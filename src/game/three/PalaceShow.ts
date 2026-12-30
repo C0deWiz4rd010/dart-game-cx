@@ -75,8 +75,8 @@ export class PalaceShow {
     this.group.visible = false;
   }
 
-  /** Schreibt den Namen auf die Leinwand und lässt Licht und Nebel los. */
-  show(name: string): void {
+  /** Schreibt den Namen und den Sponsor auf die Leinwand und lässt Licht und Nebel los. */
+  show(name: string, sponsor: string): void {
     const pen = this.canvas.getContext('2d');
     if (pen) {
       const ground = pen.createLinearGradient(0, 0, PIXELS.w, 0);
@@ -89,12 +89,15 @@ export class PalaceShow {
       pen.fillStyle = '#ffe6a8';
       pen.textAlign = 'center';
       pen.textBaseline = 'middle';
-      let size = 150;
+      let size = 132;
       do {
         size -= 6;
         pen.font = `800 ${size}px ${FONT}`;
       } while (size > 40 && pen.measureText(name).width > PIXELS.w - 120);
-      pen.fillText(name, PIXELS.w / 2, PIXELS.h / 2 + 6);
+      pen.fillText(name, PIXELS.w / 2, PIXELS.h / 2 - 16);
+      pen.fillStyle = '#ffcf6e';
+      pen.font = `600 34px ${FONT}`;
+      pen.fillText(sponsor, PIXELS.w / 2, PIXELS.h - 46, PIXELS.w - 120);
       (this.screen.material.map as THREE.CanvasTexture).needsUpdate = true;
     }
     this.ms = 0;

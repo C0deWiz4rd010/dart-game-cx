@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { pictureUrl } from '../../ui/picture';
+import { sponsorsDe } from '../../ui/texts/sponsors.de';
+import { BRANDS, BRAND_IDS, type BrandId } from '../bar/sponsors';
 
 const [W, H] = [176, 142];
 /** So oft zeichnet der Fernseher neu. Echte Röhren flimmern auch. */
@@ -6,6 +9,9 @@ const FRAME_MS = 140;
 const DART_MS = 520;
 const TURN_MS = 2600;
 const START = 501;
+/** Nach so viel Spiel kommt Werbung, und so lange bleibt sie. */
+const AD_EVERY_MS = 26000;
+const AD_MS = 4200;
 const VISITS = [60, 45, 100, 85, 140, 41, 121, 81, 95, 180, 58, 134, 26, 100, 60, 137];
 const DOTS = [[0, -21], [2, -23], [-2, -20], [9, 12], [-13, -9], [0, 1], [15, -8]] as const;
 
@@ -22,6 +28,10 @@ export class PubTv {
   private ms = 0;
   private owedMs = FRAME_MS;
   private caption = '';
+  private playedMs = 0;
+  private isAd = false;
+  private ad = -1;
+  private readonly art = new Map<BrandId, HTMLImageElement>();
 
   constructor(private readonly random: () => number = Math.random) {
     const canvas = document.createElement('canvas');
@@ -48,6 +58,13 @@ export class PubTv {
   update(dtMs: number, calm: boolean): void {
     this.ms += dtMs;
     this.owedMs += dtMs;
+    this.playedMs += dtMs;
+    if (this.isAd) {
+      if (this.ms < AD_MS) return this.paint(calm);
+      this.isAd = false;
+      this.playedMs = 0;
+      this.next();
+    }
     if (this.ms >= TURN_MS) {
       const left = this.rest[this.turn] - this.visit;
       if (left <= 60) {
@@ -61,12 +78,65 @@ export class PubTv {
       }
       this.turn = 1 - this.turn;
       this.next();
+      // Nie mitten im Jubel.
+      if (this.playedMs >= AD_EVERY_MS && !this.caption) this.startAd();
     }
+    this.paint(calm);
+  }
+
+  private paint(calm: boolean): void {
     // Bei „Weniger Bewegung“ wechselt nur ab und zu das Bild.
     if (this.owedMs < (calm ? 1300 : FRAME_MS)) return;
     this.owedMs = 0;
-    this.draw(calm);
+    if (this.isAd) this.drawAd(calm);
+    else this.draw(calm);
     this.map.needsUpdate = true;
+  }
+
+  /** Kurze Werbepause mit einer der erfundenen Marken. */
+  private startAd(): void {
+    this.isAd = true;
+    this.ms = 0;
+    this.ad = this.ad < 0 ? Math.floor(this.random() * BRAND_IDS.length) : (this.ad + 1) % BRAND_IDS.length;
+    const brand = BRAND_IDS[this.ad];
+    if (this.art.has(brand)) return;
+    const image = new Image();
+    image.src = pictureUrl(BRANDS[brand].picture);
+    this.art.set(brand, image);
+  }
+
+  private drawAd(calm: boolean): void {
+    const { pen: c } = this;
+    const brand = BRAND_IDS[this.ad];
+    const { ground, band, ink } = BRANDS[brand];
+    const { name, slogan } = sponsorsDe.brands[brand];
+    c.fillStyle = ground;
+    c.fillRect(0, 0, W, H);
+    // Strahlen wie in alten Werbefilmen
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4 + (calm ? 0 : this.ms / 2400);
+      c.beginPath();
+      c.moveTo(48, 62);
+      c.lineTo(48 + 200 * Math.cos(a), 62 + 200 * Math.sin(a));
+      c.lineTo(48 + 200 * Math.cos(a + 0.36), 62 + 200 * Math.sin(a + 0.36));
+      c.fill();
+    }
+    const image = this.art.get(brand);
+    const size = 78 + (calm ? 0 : Math.round(3 * Math.sin(this.ms / 180)));
+    if (image?.complete && image.naturalWidth > 0) c.drawImage(image, 48 - size / 2, 58 - size / 2, size, size);
+    c.fillStyle = band;
+    c.fillRect(0, 106, W, 36);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#fff6e2';
+    c.font = '900 23px Impact, "Arial Black", sans-serif';
+    c.fillText(name.toUpperCase(), W / 2, 125, W - 12);
+    c.fillStyle = ink;
+    c.font = '900 15px Impact, "Arial Black", sans-serif';
+    slogan.forEach((line, i) => (calm || this.ms > 500 + i * 600) && c.fillText(line, 132, 46 + i * 20, 82));
+    c.fillStyle = 'rgba(0,0,0,0.13)';
+    for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
   }
 
   private draw(calm: boolean): void {

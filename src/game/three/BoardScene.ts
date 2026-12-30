@@ -36,6 +36,9 @@ import { Confetti } from './Confetti';
 import { Programs, releaseMaps, uploadMaps } from './programs';
 import { roomLight, studioLight } from './reflections';
 import { PalaceShow } from './PalaceShow';
+import type { Occasion } from '../bar/sponsors';
+import { mainBrand } from '../bar/sponsors';
+import { sponsorsDe } from '../../ui/texts/sponsors.de';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
 import { outsideAt, type Outside } from '../bar/outside';
@@ -171,6 +174,7 @@ export class BoardScene {
   private readonly confetti = new Confetti();
   /** Entsteht mit dem ersten Einmarsch. */
   private palace: PalaceShow | null = null;
+  private occasion: Occasion = { seed: 0, round: 0, isCup: false, wide: false, left: false };
   private room: Room | null = null;
   private roomId: RoomId | null = null;
   /** Welcher Raum wirklich zu sehen ist, `null` beim Ersatzraum. */
@@ -304,6 +308,12 @@ export class BoardScene {
     return this.room?.street ?? null;
   }
 
+  /** Welches Turnier gerade läuft. Danach richtet sich die Werbung auf dem Ring. */
+  setOccasion(occasion: Partial<Occasion>): void {
+    this.occasion = { ...this.occasion, ...occasion };
+    this.room?.ring?.tell(this.occasion);
+  }
+
   /** Bis der neue Raum geladen ist, bleibt der alte stehen. Danach gibt er seinen Bildspeicher frei. */
   setRoom(id: RoomId): Promise<void> {
     if (id !== this.roomId) {
@@ -344,6 +354,7 @@ export class BoardScene {
   private showRoom(id: RoomId | null, room: Room): void {
     this.dropRoom();
     this.room = room;
+    room.ring?.tell(this.occasion);
     this.shownRoom = id;
     this.scene.add(room.group);
     this.tarp = id && siteOf(id) === 'spielhalle' ? new Tarp(room.group, HALL_WALL_Z) : null;
@@ -538,6 +549,7 @@ export class BoardScene {
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(width, height);
     }
+    this.setOccasion({ wide: width > height, left: this.options.handedness === 'left' });
     const outer = this.host.getBoundingClientRect();
     const inner = this.freeArea.getBoundingClientRect();
     const whole = { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height };
@@ -803,7 +815,7 @@ export class BoardScene {
       this.palace = new PalaceShow();
       this.scene.add(this.palace.group);
     }
-    this.palace.show(name);
+    this.palace.show(name, sponsorsDe.presents(sponsorsDe.brands[mainBrand(this.occasion.seed)].name));
   }
 
   /** Spitze des Darts in der Hand des Gegners, genau in diesem Augenblick. */

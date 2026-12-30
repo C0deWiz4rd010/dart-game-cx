@@ -1,3 +1,4 @@
+import { adWall } from '../adWall';
 import { h } from '../dom';
 import { icon } from '../icons';
 import { pictureUrl } from '../picture';
@@ -11,6 +12,8 @@ export interface FramedScreen extends Screen {
 
 const DOUBLE_TAP_MS = 400;
 let backAt = -Infinity;
+/** Hier zeigt die Bühne nur Zierde. */
+const IDLE_STAGE = new Set(['stats', 'help', 'album', 'credits']);
 
 /** Der Knopf sitzt auf jedem Bildschirm an derselben Stelle. Ein Doppeltipp träfe sonst gleich den nächsten. */
 export const backOnce = (router: Router): void => {
@@ -32,6 +35,7 @@ export const createFrame = (router: Router, name: string, title: string, build: 
   const panel = h('div', { class: 'screen__panel' }, !options.root && head, body);
   const el = h('section', { class: `screen screen--${name}` }, view, options.root ? head : null, options.stage ? over : null, panel);
   let end: Node | null = null;
+  let wall: HTMLElement | null = null;
   const refresh = (): void => {
     body.replaceChildren(...build(refresh).filter((node): node is Node => node !== null));
     if (options.stage) over.replaceChildren(...options.stage(refresh));
@@ -45,6 +49,11 @@ export const createFrame = (router: Router, name: string, title: string, build: 
     view,
     enter: () => {
       refresh();
+      if (IDLE_STAGE.has(name)) {
+        wall?.remove();
+        wall = adWall('buehne');
+        if (wall) el.append(wall);
+      }
       body.scrollTop = 0;
       options.onEnter?.();
     },

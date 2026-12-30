@@ -1,3 +1,4 @@
+import { adWall } from '../adWall';
 import { guardTaps } from '../tapGuard';
 import { betDe } from '../texts/bet.de';
 import { Wager, type WagerView } from './wager';
@@ -534,6 +535,8 @@ export class Hud {
   }
 
   /** `key` verhindert, dass dieselbe Karte neu aufgebaut wird und den Fokus verliert. */
+  private wall: HTMLElement | null = null;
+
   showCard(key: string, content: CardContent): void {
     if (this.cardKey === key) return;
     this.cardKey = key;
@@ -619,6 +622,9 @@ export class Hud {
     }
     this.card.replaceChildren(...parts);
     this.card.hidden = false;
+    this.wall?.remove();
+    this.wall = content.crest ? adWall('ergebnis') : null;
+    if (this.wall) this.card.after(this.wall);
     const more = this.card.querySelector<HTMLDetailsElement>(':scope > details');
     if (more?.open && this.card.scrollHeight > this.card.clientHeight + 1) more.open = false;
     this.focusTarget.focus({ preventScroll: true });
@@ -632,6 +638,8 @@ export class Hud {
   hideCard(): void {
     if (this.cardKey === null) return;
     this.cardKey = null;
+    this.wall?.remove();
+    this.wall = null;
     this.card.hidden = true;
     this.card.replaceChildren();
     this.stage.focus({ preventScroll: true });

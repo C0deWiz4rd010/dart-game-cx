@@ -1816,6 +1816,110 @@ def haengeschild():
     return (0, 0, 0.22), 2.02
 
 
+def werbepost():
+    """Zeichen des erfundenen Paketdiensts: ein Paket mit Spitze und Flights."""
+    tint("pappe", "#c98f4e", "wood")
+    tint("klebeband", "#f0d9a4", "cream")
+    turn = Euler((0, math.radians(-24), 0))
+    put_at = lambda x, y, z: tuple(turn.to_matrix() @ Vector((x, y, z)))  # noqa: E731
+    box((1.15, 0.8, 0.8), "pappe", 0.04, at=(0, 0, 0), turn=(0, -24, 0))
+    box((1.17, 0.18, 0.82), "klebeband", 0.01, at=(0, 0, 0), turn=(0, -24, 0))
+    lathe([(0.2, 0), (0.17, 0.1), (0.05, 0.16), (0.035, 0.2), (0, 0.62)], "steel", 32, at=put_at(-0.57, 0, 0), turn=(0, -114, 0))
+    lathe([(0.12, 0), (0.09, 0.08), (0.05, 0.12), (0.05, 0.2)], "brass", 24, at=put_at(0.57, 0, 0), turn=(0, 66, 0))
+    for side, name in ((1, "red"), (-1, "cream")):
+        fin = [(0.0, 0.02), (0.12, 0.34), (0.5, 0.42), (0.42, 0.02)]
+        slab([(x, side * z) for x, z in (fin if side > 0 else fin[::-1])], 0.05, name, 0.01, at=put_at(0.62, 0, 0), turn=(0, -24, 0))
+    for i in range(3):
+        box((0.42 - 0.08 * i, 0.03, 0.05), "klebeband", 0.01, at=put_at(1.0 + 0.05 * i, 0.12, -0.56 - 0.17 * i), turn=(0, -24, 0))
+    return (0.16, 0, -0.06), 2.75
+
+
+def werbepudding():
+    """Zeichen der erfundenen Götterspeise: grüner Wackelpudding mit Krone."""
+    tint("goetter", "#4fc23a", "green")
+    tint("sahne", "#fff4dd", "cream")
+    MATS["goetter"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.08
+    lathe([(0, -0.8), (0.9, -0.8), (1.12, -0.7), (1.13, -0.66), (0.9, -0.7), (0, -0.7)], "cream", 72)
+    n, rows = 96, []
+    for r, z in ((0.86, -0.7), (0.88, -0.62), (0.76, -0.1), (0.62, 0.3), (0.55, 0.36), (0.0, 0.38)):
+        lean = 0.12 * max(0.0, z + 0.7) ** 1.4
+        rows.append([(lean + r * (1 + 0.075 * math.cos(12 * t)) * math.cos(t), r * (1 + 0.075 * math.cos(12 * t)) * math.sin(t), z) for t in np.linspace(0, math.tau, n, endpoint=False)])
+    body = mesh([p for row in rows for p in row], [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rows) - 1) for i in range(n)])
+    put(body, "goetter")
+    for side in (-1, 1):
+        egg(0.085, 0.05, 0.11, "cream", (0.06 + side * 0.24, -0.72, -0.12))
+        egg(0.045, 0.04, 0.06, "ink", (0.06 + side * 0.23, -0.77, -0.13))
+    tube([(0.06 + 0.17 * math.cos(t), -0.885, -0.34 + 0.1 * math.sin(t)) for t in np.linspace(math.pi, math.tau, 12)], 0.03, "ink")
+    crown = [(-0.4, 0), (0.4, 0), (0.47, 0.42), (0.22, 0.2), (0, 0.5), (-0.22, 0.2), (-0.47, 0.42)]
+    slab(crown, 0.34, "gold", 0.03, at=(0.14, 0, 0.38), turn=(0, 8, 0))
+    for x, z in crown[2::2]:
+        egg(0.065, 0.065, 0.065, "red", (0.14 + x + z * 0.12, 0, 0.42 + z))
+    return (0.05, 0, 0.05), 2.45
+
+
+def werbebett():
+    """Zeichen des erfundenen Matratzenladens: drei Darts liegen zugedeckt in einem Bett."""
+    tint("decke", "#3c66b8", "enamel")
+    tint("kissen", "#fff6e6", "cream")
+    turn = 0
+    box((2.0, 0.14, 1.15), "darkwood", 0.1, at=(0, 0.62, 0.1), turn=(0, 0, turn))
+    box((2.0, 0.14, 0.5), "darkwood", 0.08, at=(0, -0.62, -0.42), turn=(0, 0, turn))
+    box((1.84, 1.2, 0.34), "kissen", 0.09, at=(0, 0, -0.3))
+    box((1.92, 0.84, 0.3), "decke", 0.12, at=(0, -0.2, -0.13))
+    box((1.94, 0.2, 0.31), "kissen", 0.06, at=(0, 0.2, -0.11))
+    for i, name in enumerate(("red", "green", "gold")):
+        x = (i - 1) * 0.58
+        box((0.5, 0.26, 0.34), "kissen", 0.12, at=(x, 0.44, 0.06), turn=(-24, 0, 0))
+        lathe([(0.0, 0), (0.085, 0.02), (0.1, 0.1), (0.1, 0.34), (0.06, 0.44), (0.035, 0.46), (0.035, 0.62)], "brass", 24, at=(x, 0.06, 0.02), turn=(-42, 0, 0))
+        for a in (0, 90):
+            slab([(-0.03, 0), (0.03, 0), (0.17, 0.14), (0.17, 0.36), (-0.17, 0.36), (-0.17, 0.14)], 0.025, name, 0.006, at=(x, 0.44, 0.45), turn=(-14, 0, a + 45))
+    for i, (x, z, size) in enumerate(((0.72, 0.98, 0.3), (0.96, 1.22, 0.4))):
+        text("Z", size, "gold", (x, 0.3, z), 0.06, 0.012)
+    return (0.05, 0, 0.22), 2.4
+
+
+def werbechips():
+    """Zeichen der erfundenen Chips: pralle Tüte, oben fliegen Chips heraus."""
+    tint("tuete", "#e2571c", "red")
+    tint("chip", "#f3bd4b", "coin")
+    n, rows = 40, []
+    for z, wide, deep in ((-1.0, 0.72, 0.02), (-0.9, 0.7, 0.06), (-0.5, 0.7, 0.3), (0.0, 0.68, 0.36), (0.42, 0.68, 0.24), (0.62, 0.7, 0.12)):
+        rows.append([(wide * math.copysign(abs(math.cos(t)) ** 0.5, math.cos(t)), deep * math.copysign(abs(math.sin(t)) ** 0.8, math.sin(t)), z + (0.05 if i % 2 and z > 0.6 else 0)) for i, t in enumerate(np.linspace(0, math.tau, n, endpoint=False))])
+    bag = mesh([p for row in rows for p in row], [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rows) - 1) for i in range(n)])
+    put(bag, "tuete")
+    bolt = [(0.1, 0.42), (-0.3, -0.06), (-0.04, -0.06), (-0.14, -0.46), (0.3, 0.08), (0.04, 0.08)]
+    slab([(0.62 * x * 1.7, 0.62 * z * 1.7) for x, z in bolt], 0.08, "gold", 0.015, at=(0, -0.4, -0.2), turn=(-4, 0, 0))
+    for x, z, a, b in ((-0.42, 0.86, 30, 20), (0.05, 1.02, -20, 50), (0.46, 0.84, 60, -30), (-0.12, 0.7, 10, 0), (0.3, 0.62, -40, 10), (-0.74, 1.12, 50, 70), (0.8, 1.14, -30, -60)):
+        crisp = lathe([(0, 0.05), (0.12, 0.035), (0.22, -0.02), (0.225, -0.005), (0.12, 0.055), (0, 0.07)], "chip", 28, at=(x, -0.02, z), turn=(60 + a, b, 0))
+        crisp.scale.y *= 0.78
+    return (0.02, 0, 0.1), 2.55
+
+
+def werbeschirm():
+    """Zeichen der erfundenen Versicherung: ein Regenschirm über einer Wand, in der ein Dart steckt."""
+    tint("ziegel", "#b04a30", "red")
+    tint("fuge", "#d9c3a0", "cream")
+    box((1.5, 0.3, 0.86), "fuge", 0.02, at=(0, 0, -0.62))
+    for row in range(4):
+        for i in range(5):
+            x = -0.75 + (i + (0.5 if row % 2 else 0.0)) * 0.34
+            left, right = max(-0.76, x - 0.155), min(0.76, x + 0.155)
+            if right - left > 0.05:
+                box((right - left, 0.36, 0.17), "ziegel", 0.02, at=((left + right) / 2, 0, -0.95 + row * 0.215))
+    dart((-0.16, -0.19, -0.5), (-0.5, -1.0, 0.3), 1.5, "red")
+    n, rows = 64, []
+    for k in range(9):
+        a = k / 8 * math.pi / 2 * 0.94
+        r, z = 1.04 * math.sin(a), 0.62 * math.cos(a)
+        rows.append([(r * (1 - 0.055 * (k / 8) * (1 + math.cos(8 * t))) * math.cos(t), r * (1 - 0.055 * (k / 8) * (1 + math.cos(8 * t))) * math.sin(t), z + 0.32) for t in np.linspace(0, math.tau, n, endpoint=False)])
+    faces = [(k * n + i, (k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n) for k in range(8) for i in range(n)]
+    for part, name in ((0, "enamel"), (1, "gold")):
+        shade = mesh([p for row in rows for p in row], [face for j, face in enumerate(faces) if ((j % n) // 8) % 2 == part])
+        put(shade, name)
+    lathe([(0.03, -0.2), (0.03, 1.02), (0.0, 1.12)], "steel", 16)
+    return (0, 0, 0), 2.4
+
+
 def logo():
     board(1.2, (0, 0.5, 0.1), 0.2)
     # Rot auf Messing auf Schwarz ging klein unter. Der helle Rand hebt die untere Zeile vom Grund ab.
@@ -1847,7 +1951,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, werbepost, werbepudding, werbebett, werbechips, werbeschirm, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

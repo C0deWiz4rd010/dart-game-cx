@@ -10,6 +10,7 @@ export type PictureId =
   | 'steuerrad' | 'nebelhorn' | 'fernrohr' | 'fenster' | 'klabauter' | 'lorbeer' | 'rakete' | 'keks' | 'handschuh' | 'steine' | 'marke' | 'plane' | 'komet' | 'kralle' | 'puck' | 'lenkrad' | 'ping' | 'neonfarben' | 'los' | 'limo' | 'falter' | 'birne' | 'gebiss' | 'drehwurm' | 'flix' | 'buch' | 'glas' | 'sicherung' | 'torte' | 'quiz' | 'fernseher' | 'zeitung'
   | 'faeustling' | 'wuerfel' | 'doppelherz' | 'ziffern' | 'abakus' | 'roboter'
   | 'bierfilz' | 'medaille' | 'muenzstapel' | 'schwamm' | 'haengeschild'
+  | 'werbepost' | 'werbepudding' | 'werbebett' | 'werbechips' | 'werbeschirm'
   | 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke';
 
 export const pictureUrl = (name: string): string => `${import.meta.env.BASE_URL}assets/ui/${name}.webp`;

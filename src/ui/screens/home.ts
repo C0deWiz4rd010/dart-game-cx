@@ -1,3 +1,4 @@
+import { adWall } from '../adWall';
 import { dartSetById } from '../../game/darts/catalogue';
 import { freePolish } from '../../game/rpg/gear';
 import { playerLevel, rpgOf } from '../../game/rpg/player';
@@ -247,6 +248,8 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
         );
       // Wer etwas anderes antippt, meint es ernst mit dem Wischen.
       stack.addEventListener('click', ({ target }) => void (target instanceof Element && !target.closest('.wiped') && settle()), { capture: true });
+      const wall = adWall('start');
+      if (wall) stack.append(wall);
       return [stack];
     },
     {
