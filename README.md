@@ -1,6 +1,6 @@
 # Dart Strike
 
-Darts in 3D für Handy und Desktop, direkt im Browser. Gebaut mit Three.js und TypeScript, ohne weitere Bibliotheken zur Laufzeit.
+Darts in 3D für Handy und Desktop, auf Deutsch und Englisch. Läuft direkt im Browser oder als Android-App. Gebaut mit Three.js und TypeScript, die App mit Capacitor.
 
 **Spielen:** https://c0dewiz4rd010.github.io/dart-game-cx/
 
@@ -108,6 +108,23 @@ node tools/audio/ansager.mjs <ordner>                         # Stimmen der Ansa
 npm run characters -- kalle mia                               # Figuren
 node tools/glb.mjs public/assets/room/halle.glb               # Modell packen, geschieht beim Bauen von allein
 ```
+
+### Englische Schilder
+
+```bash
+node tools/blender/build.mjs halle --en      # schreibt nur nach public/assets/en, Wörter in tools/blender/english.json
+```
+
+Wie übersetzt wird, steht in [uebersetzung.md](docs/uebersetzung.md).
+
+### Android-App
+
+```bash
+npm run app:test      # APK zum Ausprobieren
+npm run app:store     # AAB für den Play Store, mit eigenem Schlüssel
+```
+
+Einrichten und Aufbau: [android.md](docs/android.md). Der Weg in den Store: [anleitung.pdf](docs/playstore/anleitung.pdf).
 
 ### Balance messen
 

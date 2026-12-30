@@ -31,6 +31,8 @@ run('npx tsc');
 run('npx vite build --mode app --outDir dist-app');
 // Offline-Speicher und Vorschaubilder braucht nur der Browser.
 for (const extra of ['sw.js', 'vorschau']) rmSync(join(ROOT, 'dist-app', extra), { recursive: true, force: true });
+// Kommt nur, wenn das Handy eine zu alte Web-Ansicht hat.
+copyFileSync(join(ROOT, 'tools/android/zu-alt.html'), join(ROOT, 'dist-app/zu-alt.html'));
 run('npx cap sync android');
 run(`gradlew.bat ${forStore ? 'bundleRelease assembleRelease' : 'assembleRelease'} --no-daemon --console=plain`, { cwd: join(ROOT, 'android'), env });
 

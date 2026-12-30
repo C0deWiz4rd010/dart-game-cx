@@ -95,6 +95,11 @@
     grid-column: 1 / -1;
   }
 
+  /* Neben den Spielstilen bliebe für die Erklärung einer Übung nur eine schmale Spalte. */
+  .screen--training :is(.league, .styles) {
+    grid-column: 1 / -1;
+  }
+
   .screen--training .styles .note {
     grid-column: auto;
   }

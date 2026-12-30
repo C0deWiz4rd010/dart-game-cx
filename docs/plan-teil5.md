@@ -119,7 +119,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 | Was | Quelle | Größe |
 |---|---|---|
 | Java 21 (Temurin) | adoptium.net | 196 MB |
-| Android-Werkzeuge, Plattform 36, Build-Tools | dl.google.com | 255 MB |
+| Android-Werkzeuge, Plattform 37 (geplant war 36), Build-Tools | dl.google.com | 255 MB |
 | Gradle | gradle.org | 131 MB |
 | Bausteine, die Gradle nachlädt | Google und Maven | vermutlich einige hundert MB |
 | Capacitor | npmjs.com | wenige MB |
