@@ -102,8 +102,8 @@ export const barEn: Text<typeof barDe> = {
   host: {
     fresh: 'New here? Come on, I’ll show you how to throw.',
     learn: 'Show me',
-    round: 'Round for all',
-    roundText: (price: string, xp: number, drills: number) => `${price}, ${xp > 0 ? `+${xp} experience` : `${drills} more ${drills === 1 ? 'drill counts' : 'drills count'} in full`}`,
+    round: 'My round',
+    roundText: (xp: number, drills: number) => (xp > 0 ? `+${xp} XP` : `${drills} more ${drills === 1 ? 'drill counts' : 'drills count'} in full`),
     shop: 'Furnishings',
     shopText: (n: number, all: number) => (n === all ? 'Got the lot' : `${n} of ${all} pieces`)
   },

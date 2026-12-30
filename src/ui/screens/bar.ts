@@ -52,14 +52,18 @@ const DOUBLE_PX = 24;
 const HINT_MS = 7000;
 const FADE_MS = 160;
 
-/** Matches, Freundschaftsspiele und Aufträge bekommen Bild und Farbe, alles andere bleibt ein schlichter Knopf. */
-const actionButton = ({ label, text, kind, picture: image, gain, run }: BarAction, i: number): HTMLElement =>
+/** Matches, Freundschaftsspiele und Aufträge bekommen Bild und Farbe, alles andere ist ein kleines Schild, mit Bild oder ohne. */
+const actionButton = ({ label, text, kind, picture: image, gain, price, run }: BarAction, i: number): HTMLElement =>
   kind
     ? h('button', { type: 'button', class: `deal deal--${kind}`, onclick: run },
       image ? picture(image) : h('span', { class: 'call call--errand', 'aria-hidden': 'true' }, '!'),
       h('strong', {}, label),
       text !== undefined && h('span', { class: 'deal__text' }, text),
       gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
+    : image && i > 0 ? h('button', { type: 'button', class: 'side', onclick: run },
+      h('span', { class: 'side__image' }, picture(image), price !== undefined && h('span', { class: 'side__price' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(price)), h('span', { class: 'sr-only' }, `${careerText.coins(price)}, `))),
+      h('strong', {}, label),
+      text !== undefined && h('span', { class: 'side__text' }, text))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
 /** Schiefertafel unter dem Gespräch: wie jemand spielt und wie es zwischen euch steht. */

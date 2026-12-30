@@ -68,6 +68,8 @@ export interface BarAction {
   picture?: PictureId;
   /** Lohn in Münzen, steht rechts. */
   gain?: number;
+  /** Kostet so viele Münzen, steht als Schildchen am Bild. */
+  price?: number;
   run: () => void;
 }
 
@@ -192,8 +194,8 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
         ...(fresh ? [{ label: barText.host.learn, run: () => app.learn() }] : []),
         ...fights,
         ...(fresh ? [] : errands),
-        { label: barText.host.shop, text: barText.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop },
-        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barText.host.round, text: barText.host.roundText(careerText.coins(pub.price), pub.xp, pub.drills), run: () => {
+        { label: barText.host.shop, text: barText.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), picture: 'sessel', run: shop },
+        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barText.host.round, text: barText.host.roundText(pub.xp, pub.drills), picture: 'runde' as const, price: pub.price, run: () => {
           app.change((next) => void Object.assign(next, payRound(next, localDay())));
           wave();
         } }] : []),

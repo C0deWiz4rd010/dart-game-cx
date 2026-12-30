@@ -182,6 +182,34 @@ def duell():
     return (0, 0, 0.58), 2.25
 
 
+def runde():
+    """Lokalrunde: ein Tablett voll Bier für alle."""
+    for x, y in ((-0.5, 0.1), (0.5, 0.1), (0, -0.42)):
+        before = set(bpy.data.objects)
+        mug(x or 0.01, 0)
+        for ob in set(bpy.data.objects) - before:
+            ob.matrix_world = Matrix.Translation((0, y, 0)) @ ob.matrix_world
+    lathe([(0, -0.1), (1.12, -0.1), (1.24, 0.06), (1.2, 0.08), (1.08, -0.02), (0, -0.02)], "red", 64)
+    lathe([(1.2, 0.05), (1.26, 0.05), (1.26, 0.1), (1.2, 0.1)], "gold", 64)
+    return (0, 0, 0.46), 2.55
+
+
+def sessel():
+    """Einrichtung: der rote Ohrensessel, den jede gute Kneipe braucht."""
+    box((1.1, 0.95, 0.3), "red", 0.09, at=(0, 0, -0.32))
+    box((0.98, 0.86, 0.24), "flame", 0.1, at=(0, -0.08, -0.08))
+    slab([(-0.6, -0.4), (0.6, -0.4), (0.64, 0.6), (0.48, 0.86), (0.2, 0.96), (-0.2, 0.96), (-0.48, 0.86), (-0.64, 0.6)], 0.26, "red", 0.09, at=(0, 0.42, 0), turn=(-8, 0, 0))
+    for x, z in ((-0.26, 0.34), (0.26, 0.34), (0, 0.56), (-0.26, 0.74), (0.26, 0.74)):
+        lathe([(0, -0.03), (0.045, -0.01), (0.04, 0.02), (0, 0.035)], "gold", 16, at=(x, 0.24 + z * 0.14, z), turn=(90, 0, 0))
+    for s in (-1, 1):
+        box((0.24, 0.98, 0.62), "red", 0.09, at=(s * 0.64, -0.03, -0.12))
+        lathe([(0, -0.52), (0.15, -0.5), (0.17, -0.44), (0.17, 0.46), (0, 0.48)], "red", 32, at=(s * 0.66, -0.03, 0.22), turn=(90, 0, 0))
+        lathe([(0, 0), (0.07, 0.0), (0.05, 0.03), (0, 0.035)], "gold", 24, at=(s * 0.66, -0.52, 0.22), turn=(90, 0, 0))
+        for y in (-0.36, 0.36):
+            lathe([(0, -0.76), (0.05, -0.76), (0.09, -0.48), (0, -0.46)], "brass", 20, at=(s * 0.56, y, 0))
+    return (0, 0, 0.1), 2.1
+
+
 def scheibe():
     board(0.95)
     dart((0.1, -0.02, 0.12), (0.62, -0.75, 0.42), 1.25)
@@ -1961,7 +1989,7 @@ def app():
     return (0.03, 0, 0.02), 2.06
 
 
-ICONS = {f.__name__: f for f in (pokal, duell, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, werbepost, werbepudding, werbebett, werbechips, werbeschirm, logo, app)}
+ICONS = {f.__name__: f for f in (pokal, duell, runde, sessel, scheibe, pfeile, tafel, muenze, uhr, kreide, ziel, blitz, gabel, laterne, halbe, herz, podest, lauflicht, farben, turm, dreier, bombe, schatz, klee, leiter, schild, leuchtboden, discokugel, dose, wasserglas, ballon, metronom, letzter, marathon, album, orden, deckel, laden, spiegel, musikbox, tuer, stempel, geschenk, zahnrad, frage, strikeomat, publikum, steuerrad, nebelhorn, fernrohr, fenster, klabauter, lorbeer, rakete, keks, handschuh, steine, marke, plane, komet, kralle, puck, lenkrad, ping, neonfarben, los, limo, falter, birne, gebiss, drehwurm, flix, buch, glas, foto, zettel, rezept, gedicht, kleeglas, jaeckchen, silbermarke, sicherung, torte, quiz, fernseher, zeitung, faeustling, wuerfel, doppelherz, ziffern, abakus, roboter, bierfilz, medaille, muenzstapel, schwamm, haengeschild, werbepost, werbepudding, werbebett, werbechips, werbeschirm, logo, app)}
 #: Bilder für den Laden der Spielhalle, so groß wie die der Kneipe aus einrichtung.py.
 DECOR = ("schild", "leuchtboden", "discokugel")
 #: Dateien in public/icons: Motiv, Kantenlänge, Größe des Motivs im Bild, grüner Grund. Maskierbare Symbole verlieren bis zu ein Fünftel am Rand.

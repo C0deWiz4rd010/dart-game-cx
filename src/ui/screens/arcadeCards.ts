@@ -44,10 +44,10 @@ const alone = ({ app }: CardContext, format: MatchFormat, [label, text]: readonl
 });
 
 const shopAction = ({ app, shop }: CardContext): Action => ({
-  label: barText.host.shop, text: barText.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
+  label: barText.host.shop, text: barText.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), picture: 'sessel', run: shop
 });
 
-const train = ({ router }: CardContext): Action => ({ label: trainingText.title, text: trainingText.tile, run: () => router.go('training') });
+const train = ({ router }: CardContext): Action => ({ label: trainingText.title, text: trainingText.tile, picture: 'dose', run: () => router.go('training') });
 
 /** Gäste und Lotte in der Spielhalle. */
 export const arcadeGuest = (id: FigureId, context: CardContext, person: BarCard['person'], news: string | null, says: string): BarCard => {
@@ -71,7 +71,7 @@ export const arcadeGuest = (id: FigureId, context: CardContext, person: BarCard[
       against(context, id, league.length > 0 ? barText.guest.friendly : barText.guest.challenge),
       ...errands,
       train(context),
-      { label: arcadeText.sets, text: arcadeText.setsText, run: () => context.router.go('workshop') },
+      { label: arcadeText.sets, text: arcadeText.setsText, picture: 'pfeile', run: () => context.router.go('workshop') },
       shopAction(context)
     ]
   };
@@ -131,7 +131,7 @@ export const ARCADE_CARDS = {
     title: barText.places.gewinne,
     text: hallText.prizes.text,
     extra: [prizeCounter(context.app)],
-    actions: [{ label: arcadeText.sets, text: arcadeText.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
+    actions: [{ label: arcadeText.sets, text: arcadeText.setsText, picture: 'pfeile', run: () => context.router.go('workshop') }, shopAction(context)]
   }),
   training: (context) => ({ title: barText.places.training, text: arcadeText.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeText.warmUp)] }),
   bestenliste: (context) => {

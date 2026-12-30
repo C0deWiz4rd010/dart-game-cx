@@ -1,5 +1,5 @@
 /* Alle schlichten Knöpfe sind Holzschilder: zweite Wahl dunkler, Endgültiges rot. Wer eine eigene Form hat, trägt eine Klasse. */
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .favourite):where(:not(.tile--bar, .goto)) {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):where(:not(.tile--bar, .goto)) {
   --sign: var(--schild-holz);
   --edge-w: 13px;
   position: relative;
@@ -12,7 +12,7 @@ html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal,
   text-shadow: 0 1px 2px rgba(30, 6, 0, 0.75);
 }
 
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .favourite):where(:not(.tile--bar, .goto))::before {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):where(:not(.tile--bar, .goto))::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -23,7 +23,7 @@ html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal,
   pointer-events: none;
 }
 
-html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .favourite):active:not(:disabled) {
+html button:where(:not([class]), [class=''], .ghost, .danger, .kit__look, .deal, .side, .favourite):active:not(:disabled) {
   box-shadow: none;
 }
 
@@ -273,6 +273,62 @@ input[type='checkbox']:focus-visible {
 .bar__actions button > span {
   font-family: var(--font-body, inherit);
   font-weight: 400;
+}
+
+/* Kleines Schild mit Bild: Was es kostet, hängt als Zettel daran. So bleibt es bei zwei Zeilen. */
+.bar__actions .side {
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.45rem;
+  min-height: 54px;
+  padding: 0.25rem 0.7rem 0.35rem 0.75rem;
+  text-align: left;
+}
+
+.bar__actions .side__image {
+  position: relative;
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  opacity: 1;
+}
+
+.side__image > .picture {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.bar__actions .side__price {
+  position: absolute;
+  bottom: -0.2rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.05rem 0.35rem 0.05rem 0.15rem;
+  border-radius: 999px;
+  background: #2a1508;
+  box-shadow: 0 0 0 1px #d9a441;
+  color: #ffe9b0;
+  font: 700 0.78rem/1.1 var(--font-display);
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+.side__price .picture {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.bar__actions .side > strong {
+  align-self: end;
+  line-height: 1.1;
+}
+
+.bar__actions .side__text {
+  align-self: start;
+  font-size: 0.8rem;
+  line-height: 1.15;
 }
 
 /* Quer auf dem Handy zählt jede Zeile. */

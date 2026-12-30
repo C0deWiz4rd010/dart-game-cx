@@ -2,6 +2,9 @@
 -- Schreibt spielhalle-schirme.aseprite (zum Nachzeichnen) und public/assets/room/spielhalle-schirme.png.
 local S = Sprite(512, 512, ColorMode.RGB)
 local W, H, N = 64, 48, 8
+-- Mit dem Wert en = true entsteht nur das englische Bild unter public/assets/en/room.
+local EN = param and param.en
+local L = EN and { cookies='COOKIES ', wham='WHAM!', comet='COMET', grab='GRAB', it='IT!', insert='INSERT', coin='COIN' } or { cookies='KEKSE ', wham='BUMM!', comet='KOMET', grab='GREIF', it='ZU!', insert='MUENZE', coin='BITTE' }
 local C = {
   k=0x05060f, n=0x0f1440, b=0x2a52e0, c=0x2fd0ff, w=0xfdf6ff, y=0xffd23a, o=0xff8a24, r=0xff2e4c, p=0xff3fa4, v=0x8a4dff, g=0x37e87a, d=0x3a3f66, e=0x8790b8, s=0xffc9a0, t=0x8a4a24, m=0x5a1d96, q=0x139a5a, z=0xb01040
 }
@@ -57,7 +60,7 @@ rows[3] = { 'Labyrinth', function(f)
   art(x, 23, open and {'e......e','eeeeeeee','ekkeekke','ekwkkwke','eeewweee','.eekkee.','..ewwe..'} or {'........','e......e','eeeeeeee','ekkeekke','ekwkkwke','eeewweee','.eewwee.'})
   local gx = x - 13 if gx > 2 then art(gx, 23 + f % 2, {'.bbbb.','bbyybb','kkkkkk','swssws','bbbbbb','bbyybb','b.bb.b'}) end
   disc(6, 12, 2, f % 2 == 0 and C.t or C.o)
-  say('KEKSE ' .. (31 + f), 2, 0, C.w) end }
+  say(L.cookies .. (31 + f), 2, 0, C.w) end }
 rows[4] = { 'Rennen', function(f)
   local sky = {0x2a0f5e,0x4a1a80,0x7a2090,0xb02a8a,0xe8437a,0xff7a5a,0xffb04a}
   for y = 0, 20 do rect(0, y, W, 1, sky[y // 3 + 1]) end
@@ -92,7 +95,7 @@ rows[5] = { 'Faustkampf', function(f)
   end
   man(18, 28 + (f % 4 == 1 and -1 or 0), C.b, false, hit, false)
   man(39, 28 + (f % 4 == 3 and -1 or 0), C.q, true, f == 7, hit)
-  if hit then for k = 0, 7 do local a = k * 0.785 px(36 + math.cos(a) * (f + 1), 33 + math.sin(a) * (f + 1), C.y) px(36 + math.cos(a) * 2, 33 + math.sin(a) * 2, C.w) end mid('BUMM!', 12, f == 3 and C.y or C.w, 2) end end }
+  if hit then for k = 0, 7 do local a = k * 0.785 px(36 + math.cos(a) * (f + 1), 33 + math.sin(a) * (f + 1), C.y) px(36 + math.cos(a) * 2, 33 + math.sin(a) * 2, C.w) end mid(L.wham, 12, f == 3 and C.y or C.w, 2) end end }
 rows[6] = { 'Bloecke', function(f)
   rect(0, 0, W, H, 0x101430)
   for i = 0, 7 do rect(i * 8, (i * 13 + f * 2) % 16, 3, 1, 0x20285a) end
@@ -110,7 +113,7 @@ rows[7] = { 'Flipper', function(f)
   for i = 0, 20 do px((i * 23) % 64, (i * 17) % 34, (i + f) % 4 == 0 and C.w or C.e) end
   disc(48, 14, 9, C.o) disc(45, 11, 6, C.y) for x = 34, 62 do local yy = 15 + (x - 48) * -0.22 px(x, yy, C.p) px(x, yy + 1, C.p) end
   local t = f / 8 for k = 0, 9 do local x = -6 + t * 50 - k * 2 disc(x, 34 - (x + 6) * 0.42, math.max(0.5, 3 - k * 0.3), ({C.w, C.y, C.o, C.r, C.p})[math.min(5, k // 2 + 1)]) end
-  say('KOMET', 4, 3, f % 2 == 0 and C.y or C.w, 1)
+  say(L.comet, 4, 3, f % 2 == 0 and C.y or C.w, 1)
   rect(2, 36, 60, 10, C.k) say('' .. (1048500 + f * 10), 5, 36 + 0, C.o, 2)
   for i = 0, 9 do rect(3 + i * 6, 33, 3, 2, (i + f) % 3 == 0 and C.y or C.z) end end }
 rows[8] = { 'Greifer', function(f)
@@ -122,7 +125,7 @@ rows[8] = { 'Greifer', function(f)
   local shut = f >= 4 and 1 or 0
   for k = 0, 5 do px(26 + shut * (k // 2) - (shut == 0 and k // 3 or 0), 9 + d + k, C.w) px(37 - shut * (k // 2) + (shut == 0 and k // 3 or 0), 9 + d + k, C.w) end
   if f >= 4 then art(30, 12 + d, bear, { e = C.y }) end
-  say('GREIF', 2, 2, f % 2 == 0 and C.y or C.w) say('ZU!', 48, 2, f % 2 == 0 and C.w or C.y) end }
+  say(L.grab, 2, 2, f % 2 == 0 and C.y or C.w) say(L.it, 48, 2, f % 2 == 0 and C.w or C.y) end }
 rows[9] = { 'Hockey', function(f)
   rect(0, 0, W, H, 0x081030) rect(0, 0, W, 2, C.r) rect(0, 46, W, 2, C.c)
   say('3', 10, 8, C.r, 4) say('2', 42, 8, C.c, 4) rect(31, 13, 3, 3, C.w) rect(31, 21, 3, 3, C.w)
@@ -134,7 +137,7 @@ rows[10] = { 'Muenze', function(f)
   for y = -9, 9 do local h = math.sqrt(81 - y * y) / 9 * w rect(20 - h, 21 + y, h * 2 + 1, 1, C.o) if h > 1.5 and math.abs(y) < 8 then rect(20 - h + 1, 21 + y, h * 2 - 1, 1, C.y) end end
   if w > 5 then say('1', 18, 16, C.t, 2) end
   local a = ({0, 1, 2, 3, 4, 3, 2, 1})[f + 1] rect(44, 10 + a, 6, 12, C.g) for k = 0, 6 do rect(40 + k, 22 + a + k, 14 - k * 2, 1, C.g) end
-  mid(f < 4 and 'MUENZE' or 'BITTE', 38, C.w, 1) for i = 0, 9 do rect(2 + i * 6, 45, 4, 2, (i + f) % 2 == 0 and C.y or C.q) end end }
+  mid(f < 4 and L.insert or L.coin, 38, C.w, 1) for i = 0, 9 do rect(2 + i * 6, 45, 4, 2, (i + f) % 2 == 0 and C.y or C.q) end end }
 
 S.layers[1].name = rows[1][1]
 for r = 1, 10 do
@@ -145,8 +148,8 @@ for r = 1, 10 do
   for f = 0, N - 1 do ox = f * W rows[r][2](f) end
   S:newCel(layer, 1, img, Point(0, 0))
 end
-S:saveAs('C:/Meine Projekte/dart-game-cx/assets-src/pixel/spielhalle-schirme.aseprite')
+if not EN then S:saveAs('C:/Meine Projekte/dart-game-cx/assets-src/pixel/spielhalle-schirme.aseprite') end
 local out = Image(512, 512, ColorMode.RGB)
 out:drawSprite(S, 1)
-out:saveAs('C:/Meine Projekte/dart-game-cx/public/assets/room/spielhalle-schirme.png')
+out:saveAs('C:/Meine Projekte/dart-game-cx/public/assets/' .. (EN and 'en/' or '') .. 'room/spielhalle-schirme.png')
 return 'ok'
