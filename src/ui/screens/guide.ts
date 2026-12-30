@@ -23,7 +23,7 @@ export const MODE_ORDER = Object.keys(MODE_PICTURES) as ModeId[];
 
 export const modeName = (mode: ModeId, { drill }: Partial<MatchFormat> = {}): string => {
   if (mode === 'drill') return drill ? trainingText.drills[drill].name : trainingText.title;
-  return mode === 'x01' ? '301, 501 und 701' : strings.modes.list[mode].name;
+  return mode === 'x01' ? guideText.x01 : strings.modes.list[mode].name;
 };
 
 const lines = (title: string, texts: readonly string[]): HTMLElement =>

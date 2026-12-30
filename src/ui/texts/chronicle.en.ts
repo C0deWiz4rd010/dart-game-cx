@@ -5,41 +5,41 @@ import { dartSetById } from '../../game/darts/catalogue';
 import { en } from '../strings.en';
 
 /** Aus `2026-12-27` wird `27.12.` */
-const short = (day: string): string => day.split('-').slice(1).reverse().join('.') + '.';
-const stamps: Record<Stamp, string> = { cup: 'Pokal', league: 'Aufstieg', max: '180', finish: 'Hohes Finish', turn: 'Gedreht' };
-const measures: Record<Measure, string> = { average: 'Schnitt', finish: 'Finish', double: 'Doppel' };
+const short = (day: string): string => day.split('-').slice(1).reverse().join('/');
+const stamps: Record<Stamp, string> = { cup: 'Cup', league: 'Promoted', max: '180', finish: 'Big finish', turn: 'Comeback' };
+const measures: Record<Measure, string> = { average: 'Average', finish: 'Finishing', double: 'Doubles' };
 
 /** Verlauf, Form und Matchbuch. */
 export const chronicleEn: Text<typeof chronicleDe> = {
   day: short,
-  curve: 'Verlauf',
+  curve: 'Progress',
   measures,
   about: {
-    average: 'Dein Schnitt je Woche, aus allen X01-Spielen.',
-    finish: 'So viele deiner Darts aufs Finish saßen.',
-    double: 'So oft hast du das Doppel getroffen, auf das du gezielt hast.'
+    average: 'Your average each week, from all your X01 games.',
+    finish: 'How many of your darts at a finish went in.',
+    double: 'How often you hit the double you were aiming at.'
   } satisfies Record<Measure, string>,
   value: (measure: Measure, value: number): string => (measure === 'average' ? en.number(value) : en.percent(value)),
-  week: (monday: string) => `Woche ab ${short(monday)}`,
-  chart: (measure: Measure, values: string[]) => `${measures[measure]} je Woche: ${values.join(', ')}`,
-  early: 'Eine Kurve gibt es, sobald du in zwei Wochen genug geworfen hast.',
-  one: (measure: Measure, value: string) => `${measures[measure]} bisher: ${value}`,
-  mark: ({ kind, value }: Mark): string => (kind === 'level' ? `Stufe ${value} erreicht` : kind === 'set' ? `Set gewechselt: ${dartSetById(value).name}` : kind === 'crown' ? 'Krone gewonnen' : 'Pokal gewonnen'),
+  week: (monday: string) => `Week of ${short(monday)}`,
+  chart: (measure: Measure, values: string[]) => `${measures[measure]} by week: ${values.join(', ')}`,
+  early: 'You’ll get a graph once you’ve thrown enough in two different weeks.',
+  one: (measure: Measure, value: string) => `${measures[measure]} so far: ${value}`,
+  mark: ({ kind, value }: Mark): string => (kind === 'level' ? `Reached level ${value}` : kind === 'set' ? `Switched set: ${dartSetById(value).name}` : kind === 'crown' ? 'Won the crown' : 'Won the cup'),
 
   form: 'Form',
-  last: (results: readonly boolean[]) => `Letzte Ergebnisse, das neueste rechts: ${results.map((won) => (won ? 'Sieg' : 'Niederlage')).join(', ')}`,
-  won: 'S',
-  lost: 'N',
+  last: (results: readonly boolean[]) => `Recent results, newest on the right: ${results.map((won) => (won ? 'win' : 'loss')).join(', ')}`,
+  won: 'W',
+  lost: 'L',
   shape: ({ is, now, usual }: NonNullable<Form['shape']>, format: string): string => {
-    const numbers = `Schnitt ${en.number(now)}, sonst ${en.number(usual)}`;
-    return { over: `Du bist in Form! ${format}: ${numbers}`, usual: `Du spielst wie immer. ${format}: ${numbers}`, under: `Gerade läuft es zäh. ${format}: ${numbers}` }[is];
+    const numbers = `average ${en.number(now)}, usually ${en.number(usual)}`;
+    return { over: `You’re on form! ${format}: ${numbers}`, usual: `Business as usual. ${format}: ${numbers}`, under: `Bit of a sticky patch. ${format}: ${numbers}` }[is];
   },
 
-  book: 'Matchbuch',
-  empty: 'Noch steht hier nichts. Nach deinem nächsten Match gegen jemanden beginnt das Buch.',
-  result: ({ won, legs }: MatchNote): string => (legs && legs[0] + legs[1] > 1 ? `${legs[0]}:${legs[1]}` : won ? 'Sieg' : 'Niederlage'),
-  spoken: (won: boolean): string => (won ? 'Gewonnen' : 'Verloren'),
-  average: (value: number) => `Schnitt ${en.number(value)}`,
+  book: 'Match book',
+  empty: 'Nothing in here yet. The book starts after your next match against someone.',
+  result: ({ won, legs }: MatchNote): string => (legs && legs[0] + legs[1] > 1 ? `${legs[0]}–${legs[1]}` : won ? 'Win' : 'Loss'),
+  spoken: (won: boolean): string => (won ? 'Won' : 'Lost'),
+  average: (value: number) => `Average ${en.number(value)}`,
   stamps,
-  more: 'Alle zeigen'
+  more: 'Show all'
 };

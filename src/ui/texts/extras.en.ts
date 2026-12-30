@@ -8,103 +8,103 @@ import { careerEn } from './career.en';
 
 /** Je Auftrag: worum es geht und was der Gast dazu sagt. */
 const errands: Record<string, readonly [string, string]> = {
-  fuenfzigsieben: ['Wirf genau 57 in einer Aufnahme', 'Wirf für mich eine 57. So alt war ich, als es noch lief.'],
-  fruehstueck: ['Wirf genau 26 in einer Aufnahme', 'Bett und Frühstück, früher zwei Schilling sechs. Eine 26, bitte.'],
-  jahrgang: ['Triff sechsmal die 19', 'Alle wollen die 20. Die 19 ist auch ein schönes Feld.'],
-  dreierlei: ['Wirf dreimal drei verschiedene Zahlen in einer Aufnahme', 'Immer dasselbe Feld ist doch langweilig!'],
-  vollekraft: ['Triff vier Triple', 'Zeig mir vier Triple, schnell, schnell!'],
-  nachbarn: ['Triff 20, 1 und 5 in einer Aufnahme', 'Mir passiert das ständig. Schaffst du es mit Absicht?'],
-  stammplatz: ['Triff zwölfmal die 20', 'Die 20 muss mal wieder ordentlich eingeworfen werden.'],
-  zapfhahn: ['Triff dreimal das Bull', 'Mitten rein, wie beim Zapfen.'],
-  feierabend: ['Gewinne zwei Matches', 'Zwei Siege, dann ist hier Stimmung bis Feierabend.'],
-  feuchte: ['Triff fünf Doppel', 'Ich krieg auf Doppel feuchte Hände. Mach du mal.'],
-  hammer: ['Wirf zweimal mindestens 80', 'Ich will es krachen hören.'],
-  amboss: ['Triff mit allen drei Darts dieselbe Zahl', 'Immer auf dieselbe Stelle. So schmiedet man.'],
-  primzahl: ['Wirf eine Primzahl ab 41', 'Eine Primzahl, bitte. Mindestens 41. Danke.'],
-  gerade: ['Wirf zweimal nur gerade Zahlen', 'Ungerade Zahlen stören mein Protokoll.'],
-  sauber: ['Beende zwei Legs auf einem Doppel', 'Sauber beenden. Alles andere ist Zufall.'],
-  dreistellig: ['Wirf mindestens 100', 'Unter hundert steh ich gar nicht auf.'],
-  buehnenreif: ['Triff einmal das rote Bull', 'Einmal Mitte, einmal Applaus. So geht Bühne.'],
-  glitzer: ['Triff dreimal die Triple 20', 'Das glitzernde Feld ganz oben. Dreimal.'],
-  blinken: ['Triff fünfmal Triple oder rotes Bull', 'Lass die Lampen blinken, dafür hab ich sie gekauft.'],
-  kassensturz: ['Wirf genau 60 in einer Aufnahme', 'In der Kasse fehlen 60. Wirf sie mir rein.'],
-  hausrekord: ['Gewinne zwei Matches am Automaten', 'Zwei Siege am Automaten. Dann glaub ich dir.'],
-  muenzklang: ['Spiel drei Partien in der Spielhalle', 'Die Geräte langweilen sich. Spiel mal drei Partien.'],
-  krachmacher: ['Hol 5.000 Punkte bei Keksklau', '5.000 bei Keksklau! Die Katze ist gar nicht so schnell.'],
-  bauplan: ['Hol 5.000 Punkte bei Blocksturz', 'Blocksturz, 5.000 Punkte. Lücken sind ein Zeichen von Unordnung.'],
-  vollgas: ['Hol 8.000 Punkte bei Turbo 3000', '8.000 bei Turbo 3000. Und wink, wenn du an mir vorbeifährst.'],
-  nahkampf: ['Hol 6.000 Punkte bei Faustkönig', 'Faustkönig. 6.000. Nicht mit dem Kopf.']
+  fuenfzigsieben: ['Score exactly 57 in one visit', 'Throw me a 57. That’s how old I was when I still had it.'],
+  fruehstueck: ['Score exactly 26 in one visit', 'Bed and breakfast, two and six in my day. A 26, please.'],
+  jahrgang: ['Hit the 19 six times', 'Everyone’s after the 20. The 19’s a lovely number an’ all.'],
+  dreierlei: ['Hit three different numbers in a visit, three times', 'Same spot every time is so boring!'],
+  vollekraft: ['Hit four trebles', 'Show me four trebles, quick, quick!'],
+  nachbarn: ['Hit 20, 1 and 5 in one visit', 'Happens to me all the time. Can you do it on purpose?'],
+  stammplatz: ['Hit the 20 twelve times', 'That 20 needs breaking in again, good and proper.'],
+  zapfhahn: ['Hit the bull three times', 'Bang in the middle, like pulling a pint.'],
+  feierabend: ['Win two matches', 'Two wins and this place’ll be buzzing till closing.'],
+  feuchte: ['Hit five doubles', 'Doubles give me sweaty palms. You have a go.'],
+  hammer: ['Score 80 or more twice', 'I want to hear it crash!'],
+  amboss: ['Hit the same number with all three darts', 'Same spot, over and over. That’s forging.'],
+  primzahl: ['Score a prime number of 41 or more', 'A prime number, please. At least 41. Thank you.'],
+  gerade: ['Hit only even numbers in two visits', 'Odd numbers upset my records.'],
+  sauber: ['Finish two legs on a double', 'Finish cleanly. Anything else is luck.'],
+  dreistellig: ['Score 100 or more', 'I don’t get off my stool for less than a hundred.'],
+  buehnenreif: ['Hit the red bull once', 'One bull, one round of applause. That’s showbiz.'],
+  glitzer: ['Hit treble 20 three times', 'The glittery one at the top. Three times.'],
+  blinken: ['Hit a treble or the red bull five times', 'Make the lamps flash, that’s what I bought them for.'],
+  kassensturz: ['Score exactly 60 in one visit', 'The kitty’s 60 short. Throw it in for me.'],
+  hausrekord: ['Win two matches on the machine', 'Two wins on the machine. Then I’ll believe you.'],
+  muenzklang: ['Play three games in the arcade', 'The machines are bored. Give them three games.'],
+  krachmacher: ['Score 5,000 points on Cookie Heist', '5,000 on Cookie Heist! The cat’s not even that fast.'],
+  bauplan: ['Score 5,000 points on Block Drop', 'Block Drop, 5,000 points. Gaps are a sign of disorder.'],
+  vollgas: ['Score 8,000 points on Turbo 3000', '8,000 on Turbo 3000. And wave as you pass me.'],
+  nahkampf: ['Score 6,000 points on Fist King', 'Fist King. 6,000. Not with your head.']
 };
 
-const tiers = ['', 'Bronze', 'Silber', 'Gold'] as const;
+const tiers = ['', 'Bronze', 'Silver', 'Gold'] as const;
 
 /** Was zu tun ist, je Aufgabe des Automaten der Woche. */
 const weekly: Record<string, string> = {
-  countup: 'Acht Runden, jeder Punkt zählt.',
-  shanghai: 'Sieben Runden, jede auf ihre eigene Zahl.',
-  split: 'Triff das Ziel, sonst halbiert sich alles.',
-  highscore: 'Wenige Runden, so viele Punkte wie möglich.',
-  runner: 'Das Zielfeld wandert. Halte vor.',
-  memory: 'Merk dir die Lichter und wirf sie nach.',
-  jackpot: 'Sichern oder weiter riskieren?',
-  lucky: 'Jede Runde gilt eine andere Regel.'
+  countup: 'Eight rounds, every point counts.',
+  shanghai: 'Seven rounds, each on its own number.',
+  split: 'Hit the target or your score is halved.',
+  highscore: 'A few rounds, as many points as you can.',
+  runner: 'The target moves. Throw ahead of it.',
+  memory: 'Remember the lights and throw them back.',
+  jackpot: 'Bank it or push your luck?',
+  lucky: 'A different rule every round.'
 };
 
 export const extrasEn: Text<typeof extrasDe> = {
   errands: {
-    title: 'Aufträge',
+    title: 'Errands',
     /** Über der Zettelwand, wenn auch das Tagesziel dort klebt. */
-    board: 'Tagesziel und Aufträge',
-    done: 'Auftrag erledigt!',
+    board: 'Daily goal and errands',
+    done: 'Errand done!',
     /** Beschriftung des Zettels im Match. */
-    slip: (n: number): string => (n === 1 ? 'Dein Auftrag, antippen zum Lesen' : `Deine ${n} Aufträge, antippen zum Lesen`),
-    offer: 'Auftrag annehmen',
-    full: (limit: number): string => `${limit > 3 ? 'Vier' : 'Drei'} Aufträge sind genug. Erledige erst einen davon.`,
-    swap: 'Tauschen',
-    open: (text: string, n: number, target: number): string => `Dein Auftrag: ${text}${target > 1 ? ` (${n} von ${target})` : ''}`,
-    back: 'Auftrag zurückgeben',
+    slip: (n: number): string => (n === 1 ? 'Your errand, tap to read' : `Your ${n} errands, tap to read`),
+    offer: 'Take it on',
+    full: (limit: number): string => `${limit > 3 ? 'Four' : 'Three'} errands are plenty. Finish one first.`,
+    swap: 'Swap',
+    open: (text: string, n: number, target: number): string => `Your errand: ${text}${target > 1 ? ` (${n} of ${target})` : ''}`,
+    back: 'Hand it back',
     textOf: (id: string): string => errands[id]?.[0] ?? '',
     saysOf: (id: string): string => errands[id]?.[1] ?? '',
-    from: (name: string): string => `Für ${name}`,
-    progress: (n: number, target: number): string => `${n} von ${target}`,
-    none: 'In der Kneipe und in der Spielhalle haben die Gäste Aufträge für dich.'
+    from: (name: string): string => `For ${name}`,
+    progress: (n: number, target: number): string => `${n} of ${target}`,
+    none: 'The regulars in the pub and the arcade have errands for you.'
   },
   ghost: {
-    title: 'Geisterduell',
-    text: 'Dein bester Durchgang tritt noch einmal an, Wurf für Wurf.',
-    seat: 'Dein Geist',
-    motto: 'Kennt jeden deiner Würfe',
-    none: 'Spiel ein Leg zu Ende, dann wartet hier dein Geist.',
-    darts: (n: number): string => one(n, 'Dart', 'Darts'),
-    points: (n: number): string => one(n, 'Punkt', 'Punkte'),
-    go: (name: string): string => `Geisterduell: ${name}`,
-    mirror: 'Gegen dein Spiegelbild',
-    again: 'Noch einmal gegen den Geist'
+    title: 'Ghost duel',
+    text: 'Your best go steps up again, throw for throw.',
+    seat: 'Your ghost',
+    motto: 'Knows your every throw',
+    none: 'Play a leg to the end and your ghost will be waiting here.',
+    darts: (n: number): string => one(n, 'dart', 'darts'),
+    points: (n: number): string => one(n, 'point', 'points'),
+    go: (name: string): string => `Ghost duel: ${name}`,
+    mirror: 'Take on your reflection',
+    again: 'Face the ghost again'
   },
   weekly: {
-    title: 'Automat der Woche',
-    week: (week: string): string => `KW\u00a0${Number(week.slice(-2))}`,
+    title: 'Machine of the week',
+    week: (week: string): string => `Wk\u00a0${Number(week.slice(-2))}`,
     tile: (name: string, best: number): string => `${name}: ${best}`,
     textOf: (id: string): string => weekly[id] ?? '',
-    goals: (goals: readonly number[]): string => goals.map((goal, i) => `${tiers[i + 1]} ab ${goal}`).join(', '),
-    again: 'Noch ein Versuch',
-    result: (score: number, best: number): string => `Automat der Woche: ${one(score, 'Punkt', 'Punkte')}${score < best ? `, Bestwert ${best}` : ''}`,
-    reached: (tier: number, coins: number): string => `${tiers[tier]} geschafft: +${careerEn.coins(coins)}`
+    goals: (goals: readonly number[]): string => goals.map((goal, i) => `${tiers[i + 1]} from ${goal}`).join(', '),
+    again: 'One more try',
+    result: (score: number, best: number): string => `Machine of the week: ${one(score, 'point', 'points')}${score < best ? `, best ${best}` : ''}`,
+    reached: (tier: number, coins: number): string => `${tiers[tier]} reached: +${careerEn.coins(coins)}`
   },
   best: {
-    button: 'Wurf des Tages',
-    watch: (field: string): string => `Wurf des Tages: ${fieldName(fieldById(field))}`
+    button: 'Throw of the day',
+    watch: (field: string): string => `Throw of the day: ${fieldName(fieldById(field))}`
   },
   code: {
-    title: 'Spielertasten',
-    key: (n: number): string => `Taste ${n}`,
-    found: 'Pixel-Look freigeschaltet!',
-    on: 'Pixel-Look einschalten',
-    off: 'Pixel-Look ausschalten'
+    title: 'Player buttons',
+    key: (n: number): string => `Button ${n}`,
+    found: 'Pixel look unlocked!',
+    on: 'Turn on pixel look',
+    off: 'Turn off pixel look'
   },
   /** Zeilen auf der Ergebniskarte und als Meldung. */
   news: (news: ExtraNews): string[] => {
-    if (news.t === 'errand') return [`Auftrag erledigt: ${errands[news.done.errand.id]?.[0]}, +${careerEn.coins(news.done.coins)}`];
+    if (news.t === 'errand') return [`Errand done: ${errands[news.done.errand.id]?.[0]}, +${careerEn.coins(news.done.coins)}`];
     if (news.t === 'goal') return [goalsEn.line(news.news)];
     const { score, weekly: { best }, tier, coins } = news.result;
     return [extrasEn.weekly.result(score, best), ...(tier > 0 ? [extrasEn.weekly.reached(tier, coins)] : [])];

@@ -83,7 +83,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 4. Zahlen, Daten, Komma und Vorlesesprache wechseln mit. Der Spielstand speichert weiter nur Kennungen, er passt in beiden Sprachen.
 5. Texte, die noch im Code stecken, ziehen um: `catalogue.ts`, `roster.ts`, `ladder.ts`, `greifer.ts`.
 
-## G. Übersetzung
+## G. Übersetzung ✅
 
 1. Ich lege vorher Namensliste, Fachwörter, Ton und Längen fest (`docs/uebersetzung.md`). Vorschlag:
 

@@ -6,7 +6,7 @@ import { NAMES, only, palOf, says } from './pals';
 const PALS = ['heinz', 'mia', 'kalle', 'enno', 'violetta'] as const;
 const SELF = { x: -0.2, z: 2.05, heading: 0 };
 const WIDE = { eye: { x: -1.15, y: 1.75, z: 0.42 }, target: { x: 0.1, y: 1.28, z: 3 } };
-const TORN: Say = { who: null, text: 'Rex zerreißt den Vertrag. Es glitzert ein bisschen.', shot: 'wide', react: { rex: 'relief', ronny: 'shocked', self: 'cheer' } };
+const TORN: Say = { who: null, text: 'Rex rips the contract in two. It sparkles a bit.', shot: 'wide', react: { rex: 'relief', ronny: 'shocked', self: 'cheer' } };
 
 export const scenes: SceneBook = {
   banner: ({ corner }) => {
@@ -17,35 +17,35 @@ export const scenes: SceneBook = {
       cast: [{ who: pal, x: -1.05, z: 2.8 }, { who: 'ronny', x: 0.15, z: 3.15 }, { who: 'rex', x: 1, z: 2.65 }],
       wide: WIDE,
       beats: () => [
-        { who: null, text: 'Die Stadthalle. Überall hängen Banner: „Präsentiert vom Kontor Silber“. Rex schaut auf den Boden.', shot: 'wide', react: { rex: 'sad', [pal]: 'neutral', ronny: 'grin' } },
+        { who: null, text: 'The Town Hall. Banners everywhere: ‘Brought to you by Silver and Partners’. Rex is staring at the floor.', shot: 'wide', react: { rex: 'sad', [pal]: 'neutral', ronny: 'grin' } },
         says(pal, {
-          heinz: { text: '1980 gab es hier noch einen Schinken zu gewinnen. Einen ganzen.', face: 'smile' },
-          mia: { text: 'Da passt der Pfeil ja ZEHNMAL rein!', face: 'cheer' },
-          kalle: { text: 'So viele Stühle. Wer wischt denn hier abends durch?', face: 'nervous' },
-          enno: { text: 'Großer Hafen. Kein Wasser.', face: 'squint' },
-          violetta: { text: 'Riechst du das? Bühnenstaub. Mein Lieblingsparfum.', face: 'smile' }
+          heinz: { text: 'In 1980 you could win a ham in here. A whole one.', face: 'smile' },
+          mia: { text: 'You could fit the Arrow in here TEN TIMES!', face: 'cheer' },
+          kalle: { text: 'All them chairs. Who mops up in here of a night?', face: 'nervous' },
+          enno: { text: 'Big harbour. No water.', face: 'squint' },
+          violetta: { text: 'Can you smell that? Stage dust. My favourite perfume.', face: 'smile' }
         }),
-        { who: 'ronny', text: 'Rex redet heute mit keinem. Nicht mal mit mir. Nicht mal mit dem Spiegel!', face: 'nervous', shot: 'two' },
-        { who: 'ronny', text: 'Aber ich gebe Autogramme! Ronny, der nächste Rex. Wo soll ich unterschreiben?', face: 'grin', clip: 'flex' },
+        { who: 'ronny', text: 'Rex isn’t talking to anyone today. Not even me. Not even the mirror!', face: 'nervous', shot: 'two' },
+        { who: 'ronny', text: 'But I’m doing autographs! Ronnie, the next Rex. Where do you want it?', face: 'grin', clip: 'flex' },
         {
           ask: [
-            { text: 'Gern hier auf dem Hemd.', flag: 'hemd', then: [{ who: 'ronny', text: 'Echt? Das wollte noch nie jemand. Hat … hat einer einen Stift?', face: 'shocked' }] },
-            { text: 'Der nächste was?', flag: 'wer', then: [{ who: 'ronny', text: 'Der nächste Rex! Das steht sogar auf meiner Tasse!', face: 'nervous' }] },
-            { text: 'Was ist mit Rex los?', flag: 'sorge', then: [{ who: 'rex', text: 'Nichts. Alles bestens. Glänzend.', face: 'sad', shot: 'close' }] }
+            { text: 'On my shirt, go on.', flag: 'hemd', then: [{ who: 'ronny', text: 'Really? Nobody’s ever wanted one. Has… has anyone got a pen?', face: 'shocked' }] },
+            { text: 'The next what?', flag: 'wer', then: [{ who: 'ronny', text: 'The next Rex! It even says so on my mug!', face: 'nervous' }] },
+            { text: 'What’s up with Rex?', flag: 'sorge', then: [{ who: 'rex', text: 'Nothing. All fine. Sparkling.', face: 'sad', shot: 'close' }] }
           ]
         },
-        { who: null, text: 'Du klappst deinen Dartkoffer auf. Er ist leer. Nur eine Quittung liegt darin.', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
+        { who: null, text: 'You open your dart case. It’s empty. There’s nothing in it but a receipt.', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
         says(pal, {
-          heinz: '„Zur Prüfung einbehalten. Kontor Silber.“ Die schämen sich für gar nichts.',
-          mia: '„Zur Prüfung einbehalten“? Die haben deine Darts GEKLAUT! Mit QUITTUNG!',
-          kalle: '„Zur Prüfung einbehalten.“ So was hätte ich mich nicht mal beim Finanzamt getraut.',
-          enno: '„Zur Prüfung einbehalten.“ Piraten. Aber ohne Stil.',
-          violetta: '„Zur Prüfung einbehalten“? Man stiehlt niemandem die Requisiten! Niemals!'
+          heinz: '‘Held for inspection. Silver and Partners.’ Have they no shame at all?',
+          mia: '‘Held for inspection’? They’ve NICKED your darts! And left a RECEIPT!',
+          kalle: '‘Held for inspection.’ I wouldn’t have tried that one on the taxman.',
+          enno: '‘Held for inspection.’ Pirates. With no style.',
+          violetta: '‘Held for inspection’? One does not steal another’s props! Ever!'
         }, { face: 'angry', shot: 'close' }),
-        { who: 'rex', text: 'Nimm meine. Frag nicht. Und sag es keinem.', face: 'nervous', shot: 'two', react: { ronny: 'shocked', [pal]: 'shocked' } },
-        { who: 'ronny', text: 'Rex? DEINE Darts? Die darf nicht mal ich anfassen!', face: 'shocked', to: 'rex' },
-        { who: 'rex', text: 'Ronny. Du hast nichts gesehen.', face: 'squint', to: 'ronny' },
-        { who: 'ronny', text: 'Gut, dann … Vorkampf! Erst ich, dann Rex. So steht es auf dem Plakat!', face: 'focus' }
+        { who: 'rex', text: 'Use mine. Don’t ask. And don’t tell anyone.', face: 'nervous', shot: 'two', react: { ronny: 'shocked', [pal]: 'shocked' } },
+        { who: 'ronny', text: 'Rex? YOUR darts? Even I’m not allowed to touch those!', face: 'shocked', to: 'rex' },
+        { who: 'rex', text: 'Ronnie. You saw nothing.', face: 'squint', to: 'ronny' },
+        { who: 'ronny', text: 'Right, then… warm-up match! Me first, then Rex. It says so on the poster!', face: 'focus' }
       ]
     };
   },
@@ -58,25 +58,25 @@ export const scenes: SceneBook = {
       cast: [{ who: pal, x: -1.05, z: 2.8 }, { who: 'ronny', x: 1, z: 2.6 }, { who: 'rex', x: 0.15, z: 3.15 }],
       wide: WIDE,
       beats: () => [
-        { who: 'rex', text: 'Sauber geworfen. An den Darts liegt es also nicht, wenn ich mal verliere.', face: 'smile', shot: 'two' },
-        { who: 'rex', text: 'Das Kontor hat mir den Kronenpalast versprochen. Startplatz, Scheinwerfer, alles.', face: 'sad', shot: 'close' },
-        { who: 'rex', text: 'Dafür muss ich dich heute schlagen. Und darf nie wieder in den Pfeil. Steht in Punkt 14.', face: 'sad', react: { [pal]: 'shocked', ronny: 'shocked' } },
+        { who: 'rex', text: 'Nicely thrown. So it’s not the darts’ fault when I lose.', face: 'smile', shot: 'two' },
+        { who: 'rex', text: 'The firm’s promised me Crown Palace. A place in the draw, spotlights, the lot.', face: 'sad', shot: 'close' },
+        { who: 'rex', text: 'But I have to beat you today. And never set foot in the Arrow again. It’s in Clause 14.', face: 'sad', react: { [pal]: 'shocked', ronny: 'shocked' } },
         says(pal, {
-          heinz: { text: 'Junge, du hast bei uns laufen gelernt. Zwischen den Barhockern.', face: 'sad' },
-          mia: { text: 'Aber du hast doch bei uns ANGEFANGEN!', face: 'sad' },
-          kalle: { text: 'Dein Foto hängt noch über der Kasse. Das mit der Zahnspange.', face: 'sad' },
-          enno: { text: 'Schlechter Kurs, Rex.', face: 'neutral' },
-          violetta: { text: 'Punkt 14. Mein Lieber, den kenne ich. Auswendig.', face: 'sad' }
+          heinz: { text: 'Lad, you learnt to walk in our pub. In between the stools.', face: 'sad' },
+          mia: { text: 'But you STARTED at ours!', face: 'sad' },
+          kalle: { text: 'Your photo’s still up over the till. The one with the braces.', face: 'sad' },
+          enno: { text: 'Bad course, Rex.', face: 'neutral' },
+          violetta: { text: 'Clause 14. My dear, I know it well. By heart.', face: 'sad' }
         }, { to: 'rex' }),
-        { who: 'rex', text: 'Ich weiß! Glaubst du, ich schlafe noch?', face: 'angry', clip: 'rub', to: pal },
+        { who: 'rex', text: 'I know! Do you think I’m getting any sleep?', face: 'angry', clip: 'rub', to: pal },
         {
           ask: [
-            { text: 'Zerreiß das Ding. Du gehörst zu uns.', flag: 'rexfreund', then: [{ who: 'rex', text: 'Sag das noch mal.', face: 'shocked' }, { who: 'self', text: 'Du gehörst zu uns, Rex.', face: 'smile' }, TORN] },
-            { text: 'Nimm den Platz. Den hast du dir verdient.', flag: 'rexfreund', then: [{ who: 'rex', text: 'Du … meinst das ernst?', face: 'shocked' }, { who: 'rex', text: 'Weißt du was? In den Palast komm ich auch ohne Unterschrift.', face: 'grin' }, TORN] },
-            { text: 'Du lässt dich kaufen?', flag: 'rexfeind', then: [{ who: 'rex', text: 'Das nimmst du zurück. An der Scheibe.', face: 'angry', clip: 'bust' }, { who: 'ronny', text: 'Oh. Oh nein. Jetzt wirft er RICHTIG gut.', face: 'nervous', to: 'rex' }] }
+            { text: 'Rip it up. You’re one of us.', flag: 'rexfreund', then: [{ who: 'rex', text: 'Say that again.', face: 'shocked' }, { who: 'self', text: 'You’re one of us, Rex.', face: 'smile' }, TORN] },
+            { text: 'Take the place. You’ve earned it.', flag: 'rexfreund', then: [{ who: 'rex', text: 'You… really mean that?', face: 'shocked' }, { who: 'rex', text: 'Know what? I’ll get to that Palace without signing anything.', face: 'grin' }, TORN] },
+            { text: 'So you can be bought?', flag: 'rexfeind', then: [{ who: 'rex', text: 'You’ll take that back. At the board.', face: 'angry', clip: 'bust' }, { who: 'ronny', text: 'Oh. Oh no. Now he’s going to throw REALLY well.', face: 'nervous', to: 'rex' }] }
           ]
         },
-        { who: 'rex', text: 'Und geschenkt kriegst du nichts. Die Leute haben Eintritt bezahlt!', face: 'grin', clip: 'flex', shot: 'two' }
+        { who: 'rex', text: 'And you’ll get nothing for free. These people paid to get in!', face: 'grin', clip: 'flex', shot: 'two' }
       ]
     };
   },
@@ -90,26 +90,26 @@ export const scenes: SceneBook = {
       cast: [{ who: pal, x: -1.05, z: 2.8 }, { who: 'ronny', x: 1, z: 2.6 }, { who: 'rex', x: 0.15, z: 3.15 }],
       wide: WIDE,
       beats: () => [
-        { who: null, text: 'Die Halle tobt. Irgendwo kracht ein Banner von der Decke.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', ronny: 'shocked', self: 'cheer' } },
+        { who: null, text: 'The hall goes wild. Somewhere, a banner comes crashing down from the ceiling.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', ronny: 'shocked', self: 'cheer' } },
         isFoe
-          ? { who: 'rex', text: 'Verdient. Und das vorhin … da war was dran. Den Vertrag hab ich in den Müll geworfen.', face: 'sad', shot: 'two' }
-          : { who: 'rex', text: 'Geschlagen! In MEINER Halle! Vor MEINEN Fans! Das war großartig!', face: 'cheer', clip: 'clap', shot: 'two' },
-        { who: 'ronny', text: 'Ich bin jetzt Fan von euch beiden. Ich brauch eine größere Tasse.', face: 'relief' },
-        { who: null, text: 'Eintausendfünfhundert Taler Preisgeld, überreicht auf einem viel zu großen Scheck.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
-        says(pal, { heinz: 'Passt der denn ins Gurkenglas? Wir müssen ihn falten.', mia: 'Darf ich den Scheck TRAGEN? Darf ich darauf SURFEN?', kalle: 'Den häng ich ins Fenster. Als Vorhang.', enno: 'Gutes Segel.', violetta: 'Endlich ein Requisit in meiner Größe.' }, { face: 'smile' }),
-        { who: 'rex', text: 'Mein Platz im Palast ist jetzt frei. Die Qualifikation ist am Freitag. Du gehst da hin.', face: 'focus', shot: 'close' },
-        { who: 'rex', text: 'Und vorher gehst du zu Dr. Frost. Im Palast hat schon mancher seinen eigenen Namen vergessen.', face: 'neutral' },
+          ? { who: 'rex', text: 'Fair result. And what you said before… you had a point. I’ve binned the contract.', face: 'sad', shot: 'two' }
+          : { who: 'rex', text: 'Beaten! In MY hall! In front of MY fans! That was brilliant!', face: 'cheer', clip: 'clap', shot: 'two' },
+        { who: 'ronny', text: 'I’m a fan of both of you now. I’m going to need a bigger mug.', face: 'relief' },
+        { who: null, text: 'Fifteen hundred coins in prize money, handed over on a cheque that’s far too big.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
+        says(pal, { heinz: 'Will that go in the egg jar? We’ll have to fold it.', mia: 'Can I CARRY the cheque? Can I SURF on it?', kalle: 'I’ll hang that in the window. As a curtain.', enno: 'Good sail, that.', violetta: 'At last, a prop my size.' }, { face: 'smile' }),
+        { who: 'rex', text: 'My place at the Palace is going spare. The qualifier’s on Friday. You’re going.', face: 'focus', shot: 'close' },
+        { who: 'rex', text: 'And first you’re going to see Dr Frost. People have forgotten their own names at that Palace.', face: 'neutral' },
         ...only(
           !isFoe,
-          { who: 'rex', text: 'Und falls du jemanden brauchst, der sich mit großen Bühnen auskennt …', face: 'wink' },
+          { who: 'rex', text: 'And if you happen to need someone who knows his way round a big stage…', face: 'wink' },
           {
             ask: [
-              { text: 'Rex, komm in meine Ecke.', corner: 'rex', then: [{ who: 'rex', text: 'In der Ecke? Ich? Ohne Scheinwerfer? … Gut. Für dich.', face: 'grin' }, says(pal, { heinz: 'Dann nehm ich den Platz mit der Lehne.', mia: 'Dann mach ich die Welle! Ganz allein!', kalle: 'Ich kann eh nicht hinsehen, wenn es knapp wird.', enno: 'Jo. Passt.', violetta: 'Ich überlasse dir die Bühne, mein Lieber. Heute.' }, { face: 'smile' })] },
-              { text: `${NAMES[pal]} bleibt in meiner Ecke.`, corner: pal, then: [says(pal, { heinz: 'Ich hab mir schon ein Sitzkissen gekauft.', mia: 'JA! Rex darf neben mir sitzen!', kalle: 'Im Palast. Ich. Ich muss die Jacke bügeln.', enno: 'Jo.', violetta: 'Der Palast! Ich nehme drei Hüte mit.' }, { face: 'cheer' }), { who: 'rex', text: 'Auch gut. Von der Tribüne sieht man mich sowieso besser.', face: 'smug' }] }
+              { text: 'Rex, get in my corner.', corner: 'rex', then: [{ who: 'rex', text: 'The corner? Me? No spotlight? … All right. For you.', face: 'grin' }, says(pal, { heinz: 'I’ll have the seat with the back on it, then.', mia: 'Then I’ll do the Mexican wave! All on my own!', kalle: 'I can’t watch when it’s close anyway.', enno: 'Aye. Suits.', violetta: 'The stage is yours, my dear. Today.' }, { face: 'smile' })] },
+              { text: `${NAMES[pal]} stays in my corner.`, corner: pal, then: [says(pal, { heinz: 'I’ve already bought myself a seat cushion.', mia: 'YES! Rex can sit next to me!', kalle: 'At the Palace. Me. I’ll have to iron my jacket.', enno: 'Aye.', violetta: 'The Palace! I shall bring three hats.' }, { face: 'cheer' }), { who: 'rex', text: 'Suits me. They can see me better in the stands anyway.', face: 'smug' }] }
             ]
           }
         ),
-        { who: null, text: 'Auf dem Weg nach draußen liegt dein Dartkoffer wieder da. Geprüft und für gut befunden.', shot: 'wide', react: { self: 'squint' } }
+        { who: null, text: 'On your way out, there’s your dart case again. Inspected and passed.', shot: 'wide', react: { self: 'squint' } }
       ]
     };
   }

@@ -500,3 +500,7 @@
     height: 62px;
   }
 }
+
+:lang(en) .slate__say q {
+  quotes: '‘' '’';
+}

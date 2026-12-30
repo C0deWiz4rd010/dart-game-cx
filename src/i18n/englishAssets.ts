@@ -1,2 +1,30 @@
 /** Dateien, die es unter public/assets/en noch einmal mit englischer Schrift gibt. Geschrieben von `tools/blender/build.mjs --en`. */
-export const ENGLISH_ASSETS: ReadonlySet<string> = new Set([]);
+export const ENGLISH_ASSETS: ReadonlySet<string> = new Set([
+  'arcade/flipper-feld.webp',
+  'arcade/flipper-teile.webp',
+  'arcade/flipper.glb',
+  'arcade/greifer-kasten.webp',
+  'arcade/greifer-tiere.webp',
+  'arcade/greifer.glb',
+  'arcade/hockey-bande.webp',
+  'arcade/hockey-feld.webp',
+  'arcade/hockey-teile.webp',
+  'arcade/hockey.glb',
+  'board/edart.glb',
+  'board/nacht.glb',
+  'room/aushang.glb',
+  'room/aushang.webp',
+  'room/edart-kasten.webp',
+  'room/einrichtung-extra.webp',
+  'room/einrichtung.glb',
+  'room/nacht-kasten.webp',
+  'ui/deko-aquarium.webp',
+  'ui/deko-automat.webp',
+  'ui/deko-gurkenglas.webp',
+  'ui/deko-hirsch.webp',
+  'ui/deko-hund.webp',
+  'ui/deko-lichterkette.webp',
+  'ui/deko-pinnwand.webp',
+  'ui/deko-teppich.webp',
+  'ui/deko-urkunde.webp'
+]);

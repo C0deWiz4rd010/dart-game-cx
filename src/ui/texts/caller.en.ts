@@ -4,29 +4,29 @@ import type { CallerId } from '../../game/audio/caller';
 
 /** Der Ansager der großen Turniere. Er selbst spricht nur Englisch. */
 export const callerEn: Text<typeof callerDe> = {
-  title: 'Ansager',
-  note: 'Ruft bei Stadt- und Kronenmeisterschaft auf Englisch aus, was geworfen wurde. Die Stimmen sind künstlich erzeugt.',
-  option: 'Ansager bei großen Turnieren',
-  voice: 'Stimme',
+  title: 'Caller',
+  note: 'Calls out the scores at the Town and Crown Championships. The voices are computer-made.',
+  option: 'Caller at big tournaments',
+  voice: 'Voice',
   voices: {
-    arena: ['Arena', 'Laut, reißt alle mit'],
-    donner: ['Donner', 'Tief und feierlich'],
-    schotte: ['Schotte', 'Fröhlich, langer Atem']
+    arena: ['Arena', 'Loud, gets them going'],
+    donner: ['Thunder', 'Deep and solemn'],
+    schotte: ['Scotsman', 'Cheery, big lungs']
   } satisfies Record<CallerId, [string, string]>,
-  hear: 'Anhören',
-  hearVoice: (name: string) => `${name} anhören`,
-  when: 'Er ruft',
-  whens: { all: 'Jede Aufnahme', big: 'Nur große Momente' },
-  gain: 'Lautstärke',
-  mute: 'Der Ton ist aus. Schalte ihn in den Optionen ein, dann hörst du die Probe.',
-  loading: 'Stimme wird geladen …',
-  failed: 'Die Stimme ließ sich nicht laden. Versuch es mit Internet noch einmal.',
+  hear: 'Listen',
+  hearVoice: (name: string) => `Listen to ${name}`,
+  when: 'He calls',
+  whens: { all: 'Every visit', big: 'Big moments only' },
+  gain: 'Volume',
+  mute: 'The sound’s off. Switch it on in Settings to hear the sample.',
+  loading: 'Loading voice…',
+  failed: 'The voice wouldn’t load. Try again with an internet connection.',
   ask: {
-    title: 'Mit Ansager auf die große Bühne?',
-    text: 'Er ruft die Punkte auf Englisch aus. Die Stimmen sind künstlich erzeugt. Ändern kannst du das in den Optionen.',
-    yes: 'Mit Ansager',
-    no: 'Ohne'
+    title: 'Take a caller onto the big stage?',
+    text: 'He calls out your scores. The voices are computer-made. You can change this in Settings.',
+    yes: 'With caller',
+    no: 'Without'
   },
-  credit: 'Drei erfundene Stimmen',
-  creditText: 'Künstlich erzeugt, kein echter Ansager ist ihr Vorbild.'
+  credit: 'Three made-up voices',
+  creditText: 'Computer-made, not modelled on any real caller.'
 };

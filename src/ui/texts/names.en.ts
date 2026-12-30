@@ -21,7 +21,7 @@ export const namesEn: Text<typeof namesDe> = {
   buchhalter: 'The Accountant',
   kron: 'Victor Crown',
   lotte: 'Lottie',
-  dartomat: 'DART-O-MAT',
+  dartomat: 'DART-O-MATIC',
   /** Ohne eigenen Namen, für die Plätze 1 bis 4. */
   seats: ['You', 'Guest', 'Guest 2', 'Guest 3']
 } as const;

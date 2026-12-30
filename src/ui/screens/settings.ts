@@ -11,7 +11,7 @@ import { callerPart } from './callerPart';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
 import { transferPart } from './transfer';
-import { IS_READY, LANG, switchLang, type Lang } from '../../i18n/lang';
+import { LANG, switchLang, type Lang } from '../../i18n/lang';
 
 /** Jede Sprache heißt so, wie sie sich selbst nennt. */
 const LANGUAGES: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
@@ -48,7 +48,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
       h(
         'div',
         { class: 'stack' },
-        IS_READY && selectField(t.language, LANGUAGES, LANG, (value) => switchLang(value as Lang)),
+        selectField(t.language, LANGUAGES, LANG, (value) => switchLang(value as Lang)),
         h('h2', {}, t.throwing(player.name)),
         selectField(t.assist, Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]])), player.assist, (value) => app.change((save) => void (save[who].assist = value as typeof player.assist))),
         who === 'owner' ? h('p', { class: 'note' }, t.assistNote) : null,

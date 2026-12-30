@@ -6,34 +6,35 @@ import { fieldName } from '../strings.en';
 
 /** Matchkurve auf dem Kneipenzettel. */
 export const storyEn: Text<typeof storyDe> = {
-  chart: (start: number) => `Matchkurve: Reste von ${start} bis null`,
-  pick: 'Aufnahme auswählen',
+  chart: (start: number) => `Match chart: scores from ${start} down to zero`,
+  pick: 'Pick a visit',
   leg: (n: number) => `Leg ${n}`,
-  hint: 'Tipp auf die Kurve für einzelne Aufnahmen',
-  marks: { bust: 'überworfen', chance: 'Finish vergeben' },
+  hint: 'Tap the chart to see each visit',
+  marks: { bust: 'bust', chance: 'finish missed' },
   line: (line: StoryLine, names: readonly string[]): string => {
     switch (line.kind) {
       case 'legs':
-        return `Nach ${line.own}:${line.other} Legs noch gedreht`;
+        return `Turned it round from ${line.own}–${line.other} in legs`;
       case 'turn':
-        return line.score > 0 ? `Die Wende: Aufnahme ${line.no} mit ${line.score} Punkten` : `Die Wende kam in Aufnahme ${line.no}`;
+        return line.score > 0 ? `Turning point: visit ${line.no}, scoring ${line.score}` : `The turning point came in visit ${line.no}`;
       case 'late':
-        return 'Bis zur letzten Aufnahme hinten, dann ausgemacht';
+        return 'Behind until the last visit, then checked out';
       case 'chances':
-        return `${names[line.seat]}: ${line.count} Darts aufs Finish vergeben`;
+        return `${names[line.seat]}: ${line.count === 1 ? '1 dart' : `${line.count} darts`} missed at the finish`;
       case 'close':
-        return `Knapp! Am Ende fehlten nur ${line.rest} Punkte`;
+        return `Close one! Just ${line.rest === 1 ? '1 point' : `${line.rest} points`} short at the end`;
       case 'ahead':
-        return 'Vorn von der ersten bis zur letzten Aufnahme';
+        return 'In front from the first visit to the last';
       case 'top':
-        return `Stärkste Aufnahme: ${line.score} in Aufnahme ${line.no}${names.length > 1 ? ` (${names[line.seat]})` : ''}`;
+        return `Best visit: ${line.score} in visit ${line.no}${names.length > 1 ? ` (${names[line.seat]})` : ''}`;
     }
   },
   visit: ({ no, darts, score, rest, bust, chances }: StoryVisit, name: string, leg: number | null): string => {
-    const where = [name, leg === null ? '' : `Leg ${leg}`, `Aufnahme ${no}`].filter(Boolean).join(', ');
-    const fields = darts.map((id) => (id === 'MISS' ? 'daneben' : fieldName(fieldById(id)))).join(', ');
-    const end = bust ? `überworfen, Rest bleibt ${rest}` : rest === 0 ? `${score} Punkte, Leg gewonnen` : `${score} Punkte, Rest ${rest}`;
-    const missed = !bust && chances > 0 ? `. ${chances === 1 ? 'Ein Dart' : `${chances} Darts`} aufs Finish vergeben` : '';
+    const where = [name, leg === null ? '' : `Leg ${leg}`, `visit ${no}`].filter(Boolean).join(', ');
+    const fields = darts.map((id) => (id === 'MISS' ? 'miss' : fieldName(fieldById(id)))).join(', ');
+    const points = score === 1 ? '1 point' : `${score} points`;
+    const end = bust ? `bust, still ${rest} left` : rest === 0 ? `${points}, leg won` : `${points}, ${rest} left`;
+    const missed = !bust && chances > 0 ? `. ${chances === 1 ? '1 dart' : `${chances} darts`} missed at the finish` : '';
     return `${where}: ${fields}. ${end}${missed}`;
   }
 };

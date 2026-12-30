@@ -6,70 +6,70 @@ type Names = { [K in WearKind]: Record<NonNullable<Wear[K]>, readonly [name: str
 
 const names: Names = {
   band: {
-    leder: ['Lederband', 'Vom Flohmarkt, mit Tasche fürs Kleingeld: 3 Münzen mehr je Sieg'],
-    schweiss: ['Schweißband', 'Frottee, der Streifen hat die Farbe deines Trikots'],
-    mia: ['Freundschaftsband', 'Von Mia geknüpft, bunte Fäden verbinden deine drei Pfeile'],
-    uhr: ['Taschenuhr am Band', 'Von Heinz, sie tickt hörbar, wenn du ausmachen kannst'],
-    bruno: ['Nietenband', 'Aus Brunos Werkstatt, die Nieten klirren beim Jubeln'],
-    rex: ['Glitzerarmband', 'Von Rex, gute Treffer glitzern'],
-    wette: ['Wettband', 'Rot und Gold geflochten, Zeichen für drei gewonnene Wetten am Tresen']
+    leder: ['Leather band', 'A flea market find with a coin pocket: 3 extra coins a win'],
+    schweiss: ['Sweatband', 'Towelling, with a stripe to match your shirt'],
+    mia: ['Friendship band', 'Knotted by Mia. Bright threads tie your three darts together'],
+    uhr: ['Pocket watch strap', 'From Harry. It ticks out loud when you’re on a finish'],
+    bruno: ['Studded cuff', 'From Barney’s forge. The studs rattle when you celebrate'],
+    rex: ['Glitter bangle', 'From Rex. Good hits sparkle'],
+    wette: ['Wager band', 'Plaited red and gold, for three wagers won at the bar']
   },
   sign: {
-    daumen: ['Daumen hoch', 'Schlicht und herzlich'],
-    victory: ['Victory', 'Zwei Finger für die Kamera'],
-    eins: ['Nummer eins', 'Der Zeigefinger sagt alles'],
-    rock: ['Rockhand', 'Laut, auch ohne Ton']
+    daumen: ['Thumbs up', 'Simple and heartfelt'],
+    victory: ['Victory', 'A proud V for the cameras'],
+    eins: ['Number one', 'One finger says it all'],
+    rock: ['Rock horns', 'Loud, even on mute']
   },
   entrance: {
-    gruss: ['Winken', 'Ein Gruß in die Runde'],
-    spot: ['Licht aus, Spot an', 'Der Raum wird dunkel, dann gehört er dir'],
-    neon: ['Neongewitter', 'Alle Lichter pulsieren zu deinem Auftritt'],
-    verbeugung: ['Verbeugung', 'Ganz alte Schule'],
-    konfetti: ['Konfettiregen', 'Feiern, bevor es losgeht']
+    gruss: ['Wave', 'A hello to the room'],
+    spot: ['Lights down, spot on', 'The room goes dark, then it’s all yours'],
+    neon: ['Neon storm', 'Every light pulses as you walk on'],
+    verbeugung: ['Take a bow', 'Proper old school'],
+    konfetti: ['Confetti shower', 'Party before it’s begun']
   },
   glow: {
-    minze: ['Minze', 'Treffer leuchten hellgrün'],
-    rosa: ['Rosa', 'Treffer leuchten rosa'],
-    eis: ['Eis', 'Treffer leuchten eisblau'],
-    violett: ['Violett', 'Treffer leuchten violett'],
-    feuer: ['Feuer', 'Treffer leuchten orange'],
-    regenbogen: ['Regenbogen', 'Treffer leuchten in allen Farben'],
-    bernstein: ['Bernstein', 'Treffer leuchten warm wie Malzbier'],
-    polarlicht: ['Polarlicht', 'Treffer leuchten wie der Himmel im Norden'],
-    mitternacht: ['Mitternacht', 'Treffer leuchten tiefblau']
+    minze: ['Mint', 'Hits glow pale green'],
+    rosa: ['Pink', 'Hits glow pink'],
+    eis: ['Ice', 'Hits glow ice blue'],
+    violett: ['Violet', 'Hits glow violet'],
+    feuer: ['Fire', 'Hits glow orange'],
+    regenbogen: ['Rainbow', 'Hits glow every colour going'],
+    bernstein: ['Amber', 'Hits glow as warm as a mild ale'],
+    polarlicht: ['Aurora', 'Hits glow like the northern sky'],
+    mitternacht: ['Midnight', 'Hits glow deep blue']
   }
 };
 
 /** Was klingt oder etwas bringt. Alles andere sieht man nur. */
-const NOTICED: Record<string, string> = { 'band-leder': 'Bringt Münzen', 'band-uhr': 'Kann man hören', 'band-bruno': 'Kann man hören', 'entrance-spot': 'Kann man hören', 'entrance-neon': 'Kann man hören' };
+const NOTICED: Record<string, string> = { 'band-leder': 'Earns you coins', 'band-uhr': 'You can hear it', 'band-bruno': 'You can hear it', 'entrance-spot': 'You can hear it', 'entrance-neon': 'You can hear it' };
 
 /** Texte zur Stufenleiste, zum Anlegen und zum Aufstieg. */
 export const roadEn: Text<typeof roadDe> = {
-  title: 'Dein Weg',
-  kinds: { band: 'Armband', sign: 'Handzeichen', entrance: 'Auftritt', glow: 'Leuchtfarbe' } as Record<WearKind, string>,
+  title: 'Your road',
+  kinds: { band: 'Wristband', sign: 'Hand sign', entrance: 'Walk-on', glow: 'Glow colour' } as Record<WearKind, string>,
   names,
-  none: { band: 'Ohne', sign: 'Faust', entrance: 'Zurückhaltend', glow: 'Wie immer' } as Record<WearKind, string>,
-  noneText: { band: 'Das Handgelenk bleibt frei', sign: 'Der Klassiker nach einem großen Wurf', entrance: 'Du nickst nur kurz in die Runde', glow: 'Je besser der Treffer, desto wärmer das Licht' } as Record<WearKind, string>,
-  close: 'Fertig',
-  locked: (how: string) => `${how}. Nur zur Ansicht`,
-  worn: 'Das trägst du gerade',
+  none: { band: 'None', sign: 'Fist', entrance: 'Low-key', glow: 'As usual' } as Record<WearKind, string>,
+  noneText: { band: 'Your wrist stays bare', sign: 'The classic after a big throw', entrance: 'Just a quick nod to the room', glow: 'The better the hit, the warmer the light' } as Record<WearKind, string>,
+  close: 'Done',
+  locked: (how: string) => `${how}. Just for a look`,
+  worn: 'You’re wearing this',
   /** Woran man merkt, dass man es trägt. */
-  noticed: (kind: WearKind, id: string | null): string | null => (id === null ? null : NOTICED[`${kind}-${id}`] ?? 'Nur fürs Auge'),
+  noticed: (kind: WearKind, id: string | null): string | null => (id === null ? null : NOTICED[`${kind}-${id}`] ?? 'Just for show'),
   textOf: (reward: Reward): string | null => (reward.kind === 'talent' || reward.kind === 'style' ? null : (names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][1]),
-  fromLevel: (level: number) => `Ab Stufe ${level}`,
-  fromFame: (fame: number) => `Ab ${fame.toLocaleString('en-GB')} Ruhm`,
-  fromGift: (from: string, have: number, wins: number) => `Geschenk von ${from} nach ${wins === 1 ? 'einem Sieg' : `${wins} Siegen`}, bisher ${have}`,
-  next: (kind: string, name: string, level: number) => `${kind}: ${name} ab Stufe ${level}`,
-  gift: (name: string, from: string, have: number, wins: number) => `${name}: ${from} schenkt es dir nach ${wins === 1 ? '1 Sieg' : `${wins} Siegen`}, bisher ${have}`,
+  fromLevel: (level: number) => `From level ${level}`,
+  fromFame: (fame: number) => `From ${fame.toLocaleString('en-GB')} fame`,
+  fromGift: (from: string, have: number, wins: number) => `A present from ${from} after ${wins === 1 ? 'one win' : `${wins} wins`}, ${have} so far`,
+  next: (kind: string, name: string, level: number) => `${kind}: ${name} at level ${level}`,
+  gift: (name: string, from: string, have: number, wins: number) => `${name}: ${from} gives it to you after ${wins === 1 ? 'one win' : `${wins} wins`}, ${have} so far`,
   rewardOf: (reward: Reward): readonly [name: string, kind: string] =>
-    reward.kind === 'talent' ? ['Talentpunkt', 'Für einen Bierdeckel'] : reward.kind === 'style' ? ['Spielstil', 'Wähl ihn bei Lotte'] : [(names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][0], roadEn.kinds[reward.kind]],
+    reward.kind === 'talent' ? ['Talent point', 'For a beer mat'] : reward.kind === 'style' ? ['Playing style', 'Pick it at Lottie’s'] : [(names[reward.kind] as Record<string, readonly [string, string]>)[reward.id][0], roadEn.kinds[reward.kind]],
   up: {
-    kicker: 'Kalle schlägt die Glocke',
-    title: (from: number, to: number) => (to - from > 1 ? `Stufe ${to}, gleich ${to - from} Stufen auf einmal!` : `Stufe ${to}!`),
-    fresh: 'Neu für dich',
-    since: 'Seit der letzten Feier',
-    average: 'Schnitt',
-    from: 'vorher',
-    now: 'jetzt'
+    kicker: 'Charlie rings the bell',
+    title: (from: number, to: number) => (to - from > 1 ? `Level ${to}, that’s ${to - from} levels in one go!` : `Level ${to}!`),
+    fresh: 'New for you',
+    since: 'Since the last do',
+    average: 'Average',
+    from: 'before',
+    now: 'now'
   }
 };

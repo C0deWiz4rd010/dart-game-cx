@@ -3,6 +3,7 @@ import { opponentAt, isOpponent } from '../../game/career/ladder';
 import { createRng, hashInts } from '../../game/rules/rng';
 import type { SaveV2 } from '../../game/save/schema';
 import { assetUrl } from '../../game/three/assets';
+import { LANG } from '../../i18n/lang';
 import { careerText } from '../texts/career';
 import { strings } from '../strings';
 import { paperText } from '../texts/paper';
@@ -25,6 +26,9 @@ const INK = '#1d1812';
 const RED = '#b3211f';
 const SERIF = "Georgia, 'Noto Serif', 'Times New Roman', serif";
 const TIGHT = "'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif";
+
+/** Trennt Ergebnisse: 3:1, auf Englisch 3–1. */
+const COLON = LANG === 'en' ? '–' : ':';
 
 const nameOf = (id: string | undefined): string => (id && isOpponent(id) ? opponentAt(id, 0).name : paperText.others);
 
@@ -50,7 +54,7 @@ export const copyOf = (issue: Issue, name: string): Copy => {
   };
   const t = paperText;
   const story = !won && (kind === 'stadt' || kind === 'krone') ? t.stories.lost[kind] : t.stories.won[kind];
-  const words: Record<string, string> = { n: name, r: nameOf(foe), c: nameOf(champ), l: legs ? legs.join(':') : '2:0' };
+  const words: Record<string, string> = { n: name, r: nameOf(foe), c: nameOf(champ), l: (legs ?? [2, 0]).join(COLON) };
   const fill = (text: string): string => text.replace(/\{(\w)\}/g, (_, key: string) => words[key] ?? '');
   const rounds = kind === 'stadt' || kind === 'krone' ? careerText.cups[kind].rounds : [];
   return {
@@ -59,8 +63,8 @@ export const copyOf = (issue: Issue, name: string): Copy => {
     body: [pick(story.opens), pick(story.middles), pick(story.quotes)].map(fill).join(' '),
     caption: fill(kind === 'liga' ? t.caption.liga : kind === 'pfeil' ? t.caption.pfeil : t.caption[won ? 'won' : 'lost']),
     numbers: [
-      ...(legs && !path ? [[t.rows.result, legs.join(':')] as [string, string]] : []),
-      ...(path ?? []).map(([id, own, his], i): [string, string] => [`${rounds[i] ?? ''}, ${nameOf(id)}`, `${own}:${his}`]),
+      ...(legs && !path ? [[t.rows.result, legs.join(COLON)] as [string, string]] : []),
+      ...(path ?? []).map(([id, own, his], i): [string, string] => [`${rounds[i] ?? ''}, ${nameOf(id)}`, `${own}${COLON}${his}`]),
       ...(avg !== undefined ? [[t.rows.average, strings.number(avg)] as [string, string]] : []),
       ...(big ? [[t.rows.big, String(big)] as [string, string]] : [])
     ],

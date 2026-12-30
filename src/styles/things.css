@@ -1197,3 +1197,19 @@
 .nerves__hearts .nerves__on .icon path:first-child { fill: currentColor; fill-opacity: 0.35; }
 .nerves em { font-style: normal; font-weight: 600; }
 .duel .nerves { justify-content: center; }
+
+:lang(en) .feud blockquote::before {
+  content: '‘';
+}
+
+:lang(en) .feud blockquote::after {
+  content: '’';
+}
+
+/* „Championship“ passt im Querformat sonst nicht in den Zettel. */
+@media (max-height: 480px) {
+  .screen--career .steps strong:lang(en) {
+    font-size: 0.78rem;
+    letter-spacing: -0.01em;
+  }
+}

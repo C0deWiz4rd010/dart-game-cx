@@ -43,7 +43,7 @@ import { taleNow } from '../../game/tale/tale';
 import { taleText } from '../texts/tale';
 import { tipsText } from '../texts/tips';
 import { allFields, ranksOf } from '../../game/career/fieldStats';
-import { IS_READY, OTHER, switchLang } from '../../i18n/lang';
+import { OTHER, switchLang } from '../../i18n/lang';
 
 export const createHome = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const t = strings.home;
@@ -247,7 +247,7 @@ export const createHome = (router: Router, app: AppPort, choice: SetupChoice): F
           ),
           noteBoard(app, refresh),
           // Auf dem ersten Bild steht die andere Sprache gleich dabei, geschrieben für die, die sie lesen.
-          IS_READY && fresh && h('button', { type: 'button', class: 'other-lang', lang: OTHER, onclick: () => switchLang(OTHER) }, OTHER === 'en' ? 'Play in English' : 'Auf Deutsch spielen')
+          fresh && h('button', { type: 'button', class: 'other-lang', lang: OTHER, onclick: () => switchLang(OTHER) }, OTHER === 'en' ? 'Play in English' : 'Auf Deutsch spielen')
         );
       // Wer etwas anderes antippt, meint es ernst mit dem Wischen.
       stack.addEventListener('click', ({ target }) => void (target instanceof Element && !target.closest('.wiped') && settle()), { capture: true });

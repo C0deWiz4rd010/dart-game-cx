@@ -7,48 +7,48 @@ import type { Talk } from '../../game/bar/Chatter';
 export type Question = readonly [ask: string, right: string, wrong: string, wrong2: string, note: string];
 
 const questions: readonly Question[] = [
-  ['Welche Zahl liegt rechts neben der 20?', 'Die 1', 'Die 5', 'Die 18', 'Und links die 5. Deshalb tut danebenwerfen so weh.'],
-  ['Wie viel zählt die Mitte vom Bull?', '50', '25', '100', 'Und der Ring drum herum 25.'],
-  ['Wie viele Punkte sind mit drei Darts höchstens drin?', '180', '170', '150', 'Dreimal Dreifach-20. Mehr geht nicht.'],
-  ['Was ist das höchste Finish mit Doppel-Out?', '170', '180', '167', 'Zweimal Dreifach-20, dann Bull.'],
-  ['Wie weit steht man beim Steeldart von der Scheibe weg?', '2,37 Meter', '2,00 Meter', '3,05 Meter', 'Am E-Dart sind es 2,44 Meter.'],
-  ['Wie hoch hängt die Mitte der Scheibe?', '1,73 Meter', '1,50 Meter', '2,37 Meter', 'Nachgemessen. Mit Heinz als Zollstock.'],
-  ['Wie viele Darts braucht ein perfektes 501?', '9', '12', '6', 'Ein Neundarter. Den rahm ich dir ein.'],
-  ['Welche Zahl steht ganz unten auf der Scheibe?', 'Die 3', 'Die 6', 'Die 19', 'Wer die 3 trifft, hat Gefühl. Für den Boden.'],
-  ['Woraus ist eine gute Steeldartscheibe?', 'Sisal', 'Kork', 'Stroh', 'Pflanzenfasern. Die Löcher gehen fast von allein zu.'],
-  ['Wie viel zählt die Doppel-16?', '32', '16', '48', 'Beliebt, weil man sie so oft halbieren kann.'],
-  ['Du hast noch 40. Womit machst du mit einem Dart aus?', 'Doppel-20', 'Dreifach-20', 'Bull', 'Ganz oben, der schmale Ring außen.'],
-  ['Wie nennt man es, wenn man zu viel wirft?', 'Überworfen', 'Überrundet', 'Übergossen', 'Der alte Rest gilt wieder. Und ich schau weg.'],
-  ['Welche Zahlen zählen beim Cricket?', '15 bis 20 und Bull', '1 bis 6', 'Nur die geraden', 'Der Rest ist Deko.'],
-  ['Wie viel ist eine Dreifach-19?', '57', '38', '59', 'Drei weniger als die Dreifach-20.'],
-  ['Welche Zahl liegt der 20 genau gegenüber?', 'Die 3', 'Die 19', 'Die 17', 'Ganz oben die 20, ganz unten die 3.'],
-  ['Du hast noch 1 Punkt und Doppel-Out. Was nun?', 'Geht nicht, überworfen', 'Einfach-1', 'Bull', 'Weniger als 2 gibt es bei Doppel-Out nicht.'],
-  ['Wie viele Felder hat die Scheibe rundherum?', '20', '18', '24', 'Kann man nachzählen. Hat Selma schon.'],
-  ['Wer darf anfangen, wenn es ums Bull geht?', 'Wer näher dran ist', 'Wer älter ist', 'Wer lauter ist', 'Sonst finge hier immer Bruno an.'],
-  ['Wie viele Darts wirft man in einer Aufnahme?', '3', '5', '2', 'Danach holen. Nicht warten, bis sie von allein kommen.'],
-  ['Wie viel zählen Dreifach-20, Dreifach-20, Dreifach-5?', '135', '125', '140', 'Zweimal 60 und einmal 15.']
+  ['Which number is to the right of the 20?', 'The 1', 'The 5', 'The 18', 'And the 5’s on the left. That’s why missing hurts so much.'],
+  ['What’s the middle of the bull worth?', '50', '25', '100', 'And the ring round it is 25.'],
+  ['What’s the most you can score with three darts?', '180', '170', '150', 'Three treble 20s. There’s no more to be had.'],
+  ['What’s the highest finish on Double out?', '170', '180', '167', 'Two treble 20s, then the bull.'],
+  ['How far from the board do you stand for steel tip?', '2.37 metres', '2.00 metres', '3.05 metres', 'On soft tip it’s 2.44 metres.'],
+  ['How high is the centre of the board?', '1.73 metres', '1.50 metres', '2.37 metres', 'Checked it myself. Used Harry as a ruler.'],
+  ['How many darts make a perfect 501?', '9', '12', '6', 'A nine-darter. I’d frame that for you.'],
+  ['Which number is right at the bottom of the board?', 'The 3', 'The 6', 'The 19', 'Hit the 3 and you’ve got real touch. For the floor.'],
+  ['What’s a good steel tip board made of?', 'Sisal', 'Cork', 'Straw', 'Plant fibres. The holes nearly close up on their own.'],
+  ['What’s a double 16 worth?', '32', '16', '48', 'Popular, because you can halve it so often.'],
+  ['You’ve 40 left. What finishes it in one dart?', 'Double 20', 'Treble 20', 'Bull', 'Right at the top, the thin outer ring.'],
+  ['What’s it called when you score too much?', 'Bust', 'Lapped', 'Drenched', 'You’re back where you were. And I look away.'],
+  ['Which numbers count in Cricket?', '15 to 20 and bull', '1 to 6', 'Only the evens', 'The rest is for show.'],
+  ['What’s a treble 19 worth?', '57', '38', '59', 'Three less than a treble 20.'],
+  ['Which number is directly opposite the 20?', 'The 3', 'The 19', 'The 17', '20 at the very top, 3 at the very bottom.'],
+  ['You’ve 1 left on Double out. What now?', 'Can’t be done, bust', 'Single 1', 'Bull', 'There’s nowt under 2 on Double out.'],
+  ['How many segments go round the board?', '20', '18', '24', 'You can count them. Selma has.'],
+  ['Who goes first after a bull-off?', 'Whoever’s closer', 'Whoever’s older', 'Whoever’s louder', 'Or Barney would go first every time.'],
+  ['How many darts do you throw in one visit?', '3', '5', '2', 'Then go and get them. Don’t wait for them to walk back.'],
+  ['What do treble 20, treble 20 and treble 5 make?', '135', '125', '140', 'Two 60s and a 15.']
 ];
 
 const lines: Record<EveningId, readonly Talk['lines'][]> = {
   strom: [
-    [[0, 'Bei Kerzenlicht siehst du richtig gut aus.'], [1, 'Du siehst mich doch gar nicht.']],
-    [[0, 'Wer hat die Sicherung geklaut?'], [1, 'Der Automat. Der frisst alles.']],
-    [[0, 'Früher war es immer so dunkel.'], [1, 'Früher warst du auch schon alt.']]
+    [[0, 'You look right good by candlelight.'], [1, 'You can’t even see me.']],
+    [[0, 'Who’s had the fuse?'], [1, 'The fruit machine. Eats owt.']],
+    [[0, 'It was always this dark back then.'], [1, 'You were already old back then.']]
   ],
   geburtstag: [
-    [[0, 'Ist noch Torte da?'], [1, 'Definiere Torte.']],
-    [[0, 'Hoch die Gläser, es wird gefeiert!'], [1, 'Auf den Jahrgang!']],
-    [[0, 'Wie viele Kerzen wären es wirklich?'], [1, 'Dafür fehlt uns die Feuerwehr.']]
+    [[0, 'Any cake left?'], [1, 'Define cake.']],
+    [[0, 'Glasses up, it’s party time!'], [1, 'To a fine vintage!']],
+    [[0, 'How many candles should there be?'], [1, 'We’d need the fire brigade.']]
   ],
   quiz: [
-    [[0, 'Ich weiß die Antwort!'], [1, 'Du kennst die Frage noch gar nicht.']],
-    [[0, 'Was ist 3 mal 19?'], [1, 'Knapp daneben.']],
-    [[0, 'Einflüstern gilt nicht.'], [1, 'Ich denke nur laut.']]
+    [[0, 'I know the answer!'], [1, 'You’ve not heard the question.']],
+    [[0, 'What’s 3 times 19?'], [1, 'Nearly right.']],
+    [[0, 'No whispering answers.'], [1, 'Just thinking aloud.']]
   ],
   fernsehen: [
-    [[0, 'Psst, gleich kommt der Matchdart!'], [1, 'Das ist die Werbung.']],
-    [[0, 'Den hätte ich auch getroffen.'], [1, 'Vom Sofa aus trifft jeder.']],
-    [[0, 'Geh mal aus dem Bild!'], [1, 'Ich bin die bessere Hälfte davon.']]
+    [[0, 'Shh, match dart coming up!'], [1, 'That’s the adverts.']],
+    [[0, 'I’d have hit that.'], [1, 'Anyone can, from the settee.']],
+    [[0, 'Shift, you’re in the way!'], [1, 'I’m the best thing on it.']]
   ]
 };
 
@@ -56,26 +56,26 @@ export const eveningsEn: Text<typeof eveningsDe> = {
   lines,
   questions,
   strom: {
-    dark: 'Stockdunkel, nur die Kerzen flackern. Eine Sicherung ist herausgesprungen, die mit dem roten Punkt.',
-    lit: 'Der Strom ist wieder da. Schade eigentlich, bei Kerzenlicht war es gemütlich.',
-    fix: 'Sicherung reindrehen',
-    out: 'Noch einmal Kerzenlicht'
+    dark: 'Pitch black, just the candles flickering. A fuse has tripped, the one with the red dot.',
+    lit: 'Power’s back. Shame, really, it was cosy by candlelight.',
+    fix: 'Screw in fuse',
+    out: 'Candles again'
   },
   geburtstag: {
-    text: (name: string) => `${name} hat heute Geburtstag. Wie viele Jahre es sind, steht nicht auf der Torte. Aus Gründen.`,
-    cheer: 'Alle hochleben lassen',
-    cheered: (name: string) => `Hoch soll ${name} leben! Die Kerzen sind aus, die Torte hält noch genau fünf Minuten.`
+    text: (name: string) => `It’s ${name}’s birthday today. The cake doesn’t say how old. For reasons.`,
+    cheer: 'Three cheers',
+    cheered: (name: string) => `Hip, hip, hooray for ${name}! The candles are out and the cake’s got about five minutes left.`
   },
   quiz: {
-    says: 'Kalle liest vor:',
-    right: (coins: number) => `Richtig! Dafür gibt es ${coins} ${coins === 1 ? 'Münze' : 'Münzen'}.`,
-    wrong: (answer: string) => `Leider nein. Richtig ist: ${answer}.`,
-    done: 'Für heute ist die Frage beantwortet. Beim nächsten Quizabend kommt eine neue.',
-    score: (count: number) => (count === 1 ? 'Eine richtige Antwort bisher' : `${count} richtige Antworten bisher`)
+    says: 'Charlie reads out:',
+    right: (coins: number) => `Correct! That earns you ${coins} ${coins === 1 ? 'coin' : 'coins'}.`,
+    wrong: (answer: string) => `Sorry, no. The right answer is: ${answer}.`,
+    done: 'That’s today’s question done. There’s a new one next quiz night.',
+    score: (count: number) => (count === 1 ? 'One right answer so far' : `${count} right answers so far`)
   },
   fernsehen: {
-    text: (a: string, b: string) => `Übertragung aus dem Kronenpalast: ${a} gegen ${b}. Der Ton ist kaputt, dafür kommentieren alle.`,
-    own: 'Das ist dein Turnier. Morgen reden sie hier über dich.',
-    cheer: 'Mitfiebern'
+    text: (a: string, b: string) => `Live from Crown Palace: ${a} against ${b}. The sound’s broken, so everyone’s commentating.`,
+    own: 'That’s your tournament. Tomorrow they’ll be on about you in here.',
+    cheer: 'Cheer along'
   }
 };

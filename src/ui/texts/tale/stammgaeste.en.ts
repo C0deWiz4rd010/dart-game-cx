@@ -18,44 +18,44 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ],
     beats: () => [
-      { who: null, text: 'Heinz dreht einen alten Fahrschein in den Fingern. Linie 6, einfache Fahrt.', shot: 'wide', react: { heinz: 'smile', kalle: 'neutral' } },
-      { who: 'heinz', text: 'Fünfzig Jahre, sagt sie. Am Samstag. Goldene Hochzeit.', face: 'smile', shot: 'close' },
-      { who: 'kalle', text: 'Und das sagst du mir HEUTE?', face: 'shocked', to: 'heinz' },
-      { who: 'heinz', text: 'Rosi ist damals in meine Bahn gestiegen und an der Endhaltestelle nicht wieder aus.', face: 'smile', shot: 'two' },
-      { who: 'heinz', text: 'Dann hat sie mich an der Scheibe da drüben geschlagen. Und gesagt: „Den nehm ich.“', face: 'wink' },
+      { who: null, text: 'Harry is turning an old bus ticket over in his fingers. Number 6, single.', shot: 'wide', react: { heinz: 'smile', kalle: 'neutral' } },
+      { who: 'heinz', text: 'Fifty years, she says. Saturday. Golden wedding.', face: 'smile', shot: 'close' },
+      { who: 'kalle', text: 'And you’re telling me TODAY?', face: 'shocked', to: 'heinz' },
+      { who: 'heinz', text: 'Rosie got on my bus, and when we reached the last stop she didn’t get off.', face: 'smile', shot: 'two' },
+      { who: 'heinz', text: 'Then she beat me on that board over there. And said, ‘I’ll have him.’', face: 'wink' },
       { ask: [
-        { text: 'Und du hast nie Revanche bekommen?', then: [{ who: 'heinz', text: 'Fünfzig Jahre lang hat sie gesagt: „Später, Heinz.“', face: 'smug' }] },
-        { text: 'Was schenkst du ihr?', then: [{ who: 'heinz', text: 'Tja. Sie will nur eins, sagt sie: dass ich mal ordentlich verliere.', face: 'nervous' }] }
+        { text: 'And you never got a rematch?', then: [{ who: 'heinz', text: 'For fifty years she’s been saying, ‘Later, Harry.’', face: 'smug' }] },
+        { text: 'What are you getting her?', then: [{ who: 'heinz', text: 'Well. She says she only wants one thing: for me to lose properly, just once.', face: 'nervous' }] }
       ] },
-      { who: 'heinz', text: 'Am Samstag spielen wir. Ich muss üben. Heimlich. Hilfst du mir erst mal bei einer Kleinigkeit?', face: 'focus' }
+      { who: 'heinz', text: 'We play Saturday. I need to practise. In secret. Help me out with a little job first?', face: 'focus' }
     ]
   },
   heinz2: {
     ...BAR,
     cast: [KALLE, HEINZ],
     beats: () => [
-      { who: null, text: 'Heinz trägt heute eine Krawatte. Kalle versucht, nicht hinzusehen.', shot: 'wide', react: { heinz: 'smug', kalle: 'squint' } },
-      { who: 'kalle', text: 'Ist das … meine Krawatte?', face: 'squint', to: 'heinz' },
-      { who: 'heinz', text: 'Geliehen. 1998. Du wolltest sie nie zurück.', face: 'grin', to: 'kalle' },
-      { who: 'heinz', text: 'So. Du bist jetzt Rosi. Wirf so gut du kannst, und wenn ich danebenwerfe, sagst du: „Ach, Heinz.“', face: 'focus', shot: 'two' },
+      { who: null, text: 'Harry is wearing a tie today. Charlie is trying not to look.', shot: 'wide', react: { heinz: 'smug', kalle: 'squint' } },
+      { who: 'kalle', text: 'Is that… my tie?', face: 'squint', to: 'heinz' },
+      { who: 'heinz', text: 'Borrowed it. 1998. You never asked for it back.', face: 'grin', to: 'kalle' },
+      { who: 'heinz', text: 'Right. You’re Rosie now. Throw your best, and when I miss, you say, ‘Oh, Harry.’', face: 'focus', shot: 'two' },
       { ask: [
-        { text: 'Ach, Heinz.', then: [{ who: 'heinz', text: 'Unheimlich. Genau so.', face: 'shocked' }] },
-        { text: 'Soll ich dich gewinnen lassen?', then: [{ who: 'heinz', text: 'Untersteh dich. Sie merkt so was. Sie merkt ALLES.', face: 'shocked' }] }
+        { text: 'Oh, Harry.', then: [{ who: 'heinz', text: 'Spooky. That’s her to a T.', face: 'shocked' }] },
+        { text: 'Shall I let you win?', then: [{ who: 'heinz', text: 'Don’t you dare. She notices that sort of thing. She notices EVERYTHING.', face: 'shocked' }] }
       ] },
-      { who: 'kalle', text: 'Ich hol schon mal die gute Tischdecke. Die ohne Brandloch.', face: 'smile', to: 'heinz' }
+      { who: 'kalle', text: 'I’ll dig out the good tablecloth. The one without the burn hole.', face: 'smile', to: 'heinz' }
     ]
   },
   heinz3: {
     ...BAR,
     cast: [KALLE, HEINZ],
     beats: () => [
-      { who: null, text: 'Sonntag. Auf dem Tresen liegt noch Konfetti. Heinz hat ein Foto dabei.', shot: 'wide', react: { heinz: 'smile', kalle: 'smile' } },
-      { who: 'kalle', text: 'Und? UND? Ich musste ja in der Küche stehen!', face: 'nervous', to: 'heinz' },
-      { who: 'heinz', text: 'Fünfzig Jahre geübt. Fünfzig!', face: 'neutral', shot: 'close' },
-      { who: 'heinz', text: 'Sie hat gewonnen. Mit dem letzten Dart. Und dann hat sie gesagt: „Den nehm ich noch mal.“', face: 'smile' },
-      { who: 'kalle', text: 'Ich hab was im Auge.', face: 'sad', clip: 'rub', to: 'heinz' },
-      { who: 'heinz', text: 'Hier. Ein Abzug für dich. Ohne dich hätte ich mich blamiert. So hab ich nur verloren.', face: 'wink', shot: 'two' },
-      { who: null, text: 'Auf dem Foto: zwei alte Leute vor einer Dartscheibe. Beide lachen so sehr, dass es verwackelt ist.', shot: 'wide', react: { self: 'smile', heinz: 'smile' } }
+      { who: null, text: 'Sunday. There’s still confetti on the bar. Harry has brought a photo.', shot: 'wide', react: { heinz: 'smile', kalle: 'smile' } },
+      { who: 'kalle', text: 'Well? WELL? I was stuck in the kitchen the whole time!', face: 'nervous', to: 'heinz' },
+      { who: 'heinz', text: 'Fifty years’ practice. Fifty!', face: 'neutral', shot: 'close' },
+      { who: 'heinz', text: 'She won. With the last dart. And then she said, ‘I’ll have him again.’', face: 'smile' },
+      { who: 'kalle', text: 'I’ve got something in my eye.', face: 'sad', clip: 'rub', to: 'heinz' },
+      { who: 'heinz', text: 'Here. A copy for you. Without you I’d have made a fool of myself. This way I only lost.', face: 'wink', shot: 'two' },
+      { who: null, text: 'In the photo: two old folk in front of a dartboard, both laughing so hard that it’s come out blurred.', shot: 'wide', react: { self: 'smile', heinz: 'smile' } }
     ]
   },
 
@@ -64,30 +64,30 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('mia')],
     beats: () => [
-      { who: null, text: 'Irgendetwas stimmt nicht. Es ist still. Mia sitzt da und macht den Mund auf, aber es kommt nichts.', shot: 'wide', react: { mia: 'sad', kalle: 'nervous', heinz: 'squint' } },
-      { who: 'heinz', text: 'Ist die Musikbox kaputt? Oder ich?', face: 'squint', to: 'kalle' },
-      { who: 'mia', text: '(ein Zettel) STIMME WEG!!!', face: 'shocked', clip: 'bust', shot: 'close' },
-      { who: 'kalle', text: 'Man kann also auch auf Papier brüllen.', face: 'smug', to: 'mia' },
-      { who: 'mia', text: '(noch ein Zettel) Zu laut gejubelt. Arzt sagt: 7 Tage Ruhe. SIEBEN!', face: 'angry' },
+      { who: null, text: 'Something’s not right. It’s quiet. Mia is sitting there opening her mouth, but nothing’s coming out.', shot: 'wide', react: { mia: 'sad', kalle: 'nervous', heinz: 'squint' } },
+      { who: 'heinz', text: 'Is the jukebox broken? Or is it me?', face: 'squint', to: 'kalle' },
+      { who: 'mia', text: '(a note) VOICE GONE!!!', face: 'shocked', clip: 'bust', shot: 'close' },
+      { who: 'kalle', text: 'So you can shout on paper as well.', face: 'smug', to: 'mia' },
+      { who: 'mia', text: '(another note) Cheered too loud. Doctor says: 7 days’ rest. SEVEN!', face: 'angry' },
       { ask: [
-        { text: 'Das schaffst du nie.', then: [{ who: 'mia', text: '(Zettel, dreimal unterstrichen) DOCH!!!', face: 'angry' }] },
-        { text: 'Soll ich für dich jubeln?', then: [{ who: 'mia', text: '(Zettel) Ja bitte. Aber RICHTIG.', face: 'smile' }] }
+        { text: 'You’ll never manage it.', then: [{ who: 'mia', text: '(note, underlined three times) WILL!!!', face: 'angry' }] },
+        { text: 'Shall I cheer for you?', then: [{ who: 'mia', text: '(note) Yes please. But do it PROPERLY.', face: 'smile' }] }
       ] },
-      { who: 'mia', text: '(Zettel) Mir ist langweilig. Tust du mir einen Gefallen? Dann hab ich was zum Zuschauen.', face: 'sad', shot: 'two' }
+      { who: 'mia', text: '(note) I’m bored. Will you do me a favour? Then I’ve got something to watch.', face: 'sad', shot: 'two' }
     ]
   },
   mia2: {
     ...BAR,
     cast: [KALLE, HEINZ, beside('mia')],
     beats: () => [
-      { who: null, text: 'Tag fünf. Mia hat vier Notizblöcke verbraucht.', shot: 'wide', react: { mia: 'focus', kalle: 'relief' } },
-      { who: 'kalle', text: 'Gestern hab ich zum ersten Mal den Kühlschrank gehört. Der singt ja.', face: 'smile', to: 'heinz' },
-      { who: 'mia', text: '(Zettel) Match! Du und ich! Wer lacht oder jubelt, verliert 50 Punkte!', face: 'grin', shot: 'two' },
-      { who: 'heinz', text: 'Das ist unfair. Sie darf ja gar nicht.', face: 'squint', to: 'mia' },
-      { who: 'mia', text: '(Zettel mit einer Zeichnung von Heinz als Frikadelle)', face: 'smug', shot: 'close' },
+      { who: null, text: 'Day five. Mia has got through four notepads.', shot: 'wide', react: { mia: 'focus', kalle: 'relief' } },
+      { who: 'kalle', text: 'Yesterday I heard the fridge for the first time. It sings.', face: 'smile', to: 'heinz' },
+      { who: 'mia', text: '(note) Match! You and me! Anyone who laughs or cheers loses 50 points!', face: 'grin', shot: 'two' },
+      { who: 'heinz', text: 'That’s not fair. She can’t anyway.', face: 'squint', to: 'mia' },
+      { who: 'mia', text: '(a note with a drawing of Harry as a pork pie)', face: 'smug', shot: 'close' },
       { ask: [
-        { text: 'Pff… hahaha!', then: [{ who: 'mia', text: '(Zettel) FÜNFZIG PUNKTE FÜR MICH!', face: 'cheer', clip: 'flex' }] },
-        { text: 'Ich lache nicht. Ich huste.', then: [{ who: 'mia', text: '(Zettel) Husten kostet auch 50.', face: 'smug' }] }
+        { text: 'Pff… hahaha!', then: [{ who: 'mia', text: '(note) FIFTY POINTS TO ME!', face: 'cheer', clip: 'flex' }] },
+        { text: 'Not laughing. Coughing.', then: [{ who: 'mia', text: '(note) Coughing’s 50 as well.', face: 'smug' }] }
       ] }
     ]
   },
@@ -95,14 +95,14 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('mia')],
     beats: () => [
-      { who: null, text: 'Tag sieben. Mia räuspert sich. Kalle stellt vorsichtshalber die Gläser in die Mitte.', shot: 'wide', react: { mia: 'focus', kalle: 'nervous', heinz: 'nervous' } },
-      { who: 'mia', text: 'Hallo.', face: 'neutral', shot: 'close' },
-      { who: 'heinz', text: 'Nanu. Das war ja leise.', face: 'relief', to: 'mia' },
-      { who: 'mia', text: 'HALLOOOO! ICH BIN WIEDER DA! HABT IHR MICH VERMISST?', face: 'cheer', clip: 'win', shot: 'wide', react: { kalle: 'shocked', heinz: 'shocked', self: 'shocked' } },
-      { who: null, text: 'In der Spielhalle nebenan geht ein Alarm los.', shot: 'wide' },
-      { who: 'mia', text: 'Weißt du, was ich gemerkt hab? Wenn man still ist, hört man, wie nett alle sind.', face: 'smile', shot: 'two' },
-      { who: 'mia', text: 'Hier, mein letzter Zettel. Nur für dich. Steht was Leises drauf.', face: 'smile' },
-      { who: null, text: 'Auf dem Zettel steht, ganz klein: „danke“.', shot: 'close', react: { self: 'smile' } }
+      { who: null, text: 'Day seven. Mia clears her throat. Just to be safe, Charlie moves the glasses in from the edge.', shot: 'wide', react: { mia: 'focus', kalle: 'nervous', heinz: 'nervous' } },
+      { who: 'mia', text: 'Hello.', face: 'neutral', shot: 'close' },
+      { who: 'heinz', text: 'Well, I never. That was quiet.', face: 'relief', to: 'mia' },
+      { who: 'mia', text: 'HELLOOOO! I’M BAAACK! DID YOU MISS ME?', face: 'cheer', clip: 'win', shot: 'wide', react: { kalle: 'shocked', heinz: 'shocked', self: 'shocked' } },
+      { who: null, text: 'In the arcade next door, an alarm goes off.', shot: 'wide' },
+      { who: 'mia', text: 'Know what I noticed? When you keep quiet, you can hear how nice everyone is.', face: 'smile', shot: 'two' },
+      { who: 'mia', text: 'Here, my last note. Just for you. It’s got something quiet on it.', face: 'smile' },
+      { who: null, text: 'On the note, in tiny letters, it says: ‘thank you’.', shot: 'close', react: { self: 'smile' } }
     ]
   },
 
@@ -111,28 +111,28 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('uwe')],
     beats: () => [
-      { who: null, text: 'Uwe hat eine Frikadelle liegen lassen. Eine halbe. Das ist noch nie passiert.', shot: 'wide', react: { uwe: 'sad', kalle: 'shocked', heinz: 'shocked' } },
-      { who: 'uwe', text: 'Ich will ja nichts sagen. Aber die schmeckt nach … nichts.', face: 'sad', to: 'kalle' },
-      { who: 'kalle', text: 'Omas Rezept ist weg. Der Zettel klebte seit dreißig Jahren am Kühlschrank.', face: 'sad', shot: 'close' },
-      { who: 'kalle', text: 'Ich mach sie seit Montag aus dem Kopf. Irgendwas fehlt. Etwas Kleines. Oma hat immer gelacht und nie gesagt, was.', face: 'nervous' },
+      { who: null, text: 'Hugh has left a pork pie. Half of one. That has never happened before.', shot: 'wide', react: { uwe: 'sad', kalle: 'shocked', heinz: 'shocked' } },
+      { who: 'uwe', text: 'I don’t like to say owt. But it tastes of… nowt.', face: 'sad', to: 'kalle' },
+      { who: 'kalle', text: 'Nan’s recipe’s gone. That bit of paper’s been stuck on the fridge for thirty years.', face: 'sad', shot: 'close' },
+      { who: 'kalle', text: 'Been doing them from memory since Monday. Something’s missing. Something small. Nan always laughed and never said what.', face: 'nervous' },
       { ask: [
-        { text: 'Vielleicht Muskat?', then: [{ who: 'uwe', text: 'Hab ich auch gesagt. Und Lakritz. Und Senf. Und Liebe.', face: 'squint' }] },
-        { text: 'Vielleicht war es Liebe.', then: [{ who: 'heinz', text: 'Nein, die ist drin. Das schmeckt man. Es fehlt was Saures.', face: 'focus' }] }
+        { text: 'Nutmeg, maybe?', then: [{ who: 'uwe', text: 'I said that. And liquorice. And mustard. And love.', face: 'squint' }] },
+        { text: 'Maybe it was love.', then: [{ who: 'heinz', text: 'No, that’s in. You can taste it. It wants something sour.', face: 'focus' }] }
       ] },
-      { who: 'kalle', text: 'Ich muss in Ruhe nachdenken. Kannst du hier vorn kurz etwas für mich erledigen?', face: 'sad', shot: 'two' }
+      { who: 'kalle', text: 'I need a quiet think. Can you take care of something out front for me?', face: 'sad', shot: 'two' }
     ]
   },
   kalle2: {
     ...BAR,
     cast: [KALLE, HEINZ, beside('uwe')],
     beats: () => [
-      { who: null, text: 'Auf dem Tresen stehen zwölf Teller. Auf jedem liegt eine Frikadelle mit einem Fähnchen.', shot: 'wide', react: { kalle: 'focus', uwe: 'nervous', heinz: 'nervous' } },
-      { who: 'kalle', text: 'Versuch eins bis zwölf. Einer muss probieren. Uwe hat schon.', face: 'focus', shot: 'two' },
-      { who: 'uwe', text: 'Nicht die Sieben. Bitte nicht die Sieben.', face: 'shocked', to: 'self' },
-      { who: 'kalle', text: 'Wir spielen drum. Verlierst du, probierst du alle zwölf. Gewinnst du, probiere ich.', face: 'smug' },
+      { who: null, text: 'There are twelve plates on the bar. On each one sits a pork pie with a little flag.', shot: 'wide', react: { kalle: 'focus', uwe: 'nervous', heinz: 'nervous' } },
+      { who: 'kalle', text: 'Trials one to twelve. Somebody’s got to taste them. Hugh already has.', face: 'focus', shot: 'two' },
+      { who: 'uwe', text: 'Not number seven. Please, not number seven.', face: 'shocked', to: 'self' },
+      { who: 'kalle', text: 'We’ll play for it. You lose, you taste all twelve. You win, I do.', face: 'smug' },
       { ask: [
-        { text: 'Was ist denn in der Sieben?', then: [{ who: 'kalle', text: 'Kaffee.', face: 'neutral' }, { who: 'uwe', text: 'Und Gummibärchen!', face: 'sad', to: 'self' }] },
-        { text: 'Ich gewinne. Aus Angst.', then: [{ who: 'heinz', text: 'Die beste Motivation, die es gibt.', face: 'grin' }] }
+        { text: 'What’s in number seven?', then: [{ who: 'kalle', text: 'Coffee.', face: 'neutral' }, { who: 'uwe', text: 'And jelly babies!', face: 'sad', to: 'self' }] },
+        { text: 'I’ll win. Out of fear.', then: [{ who: 'heinz', text: 'Best motivation there is.', face: 'grin' }] }
       ] }
     ]
   },
@@ -140,18 +140,18 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('uwe')],
     beats: () => [
-      { who: null, text: 'Kalle kaut. Elf Teller sind leer. Er sieht aus wie jemand, der die Sieben gegessen hat.', shot: 'wide', react: { kalle: 'sad', uwe: 'nervous', heinz: 'smile' } },
-      { who: 'kalle', text: 'Nichts. Keine davon. Ich geb auf. Gib mir mal was gegen den Geschmack.', face: 'sad', shot: 'close' },
-      { who: null, text: 'Heinz schiebt ihm das Nächstbeste rüber. Ein Glas Gurkenwasser.', shot: 'wide', react: { heinz: 'neutral' } },
-      { who: 'kalle', text: 'Moment.', face: 'shocked', shot: 'close' },
-      { who: 'kalle', text: 'Das IST es. Oma hat Gurkenwasser in die Frikadellen getan. GURKENWASSER!', face: 'shocked', react: { uwe: 'shocked', heinz: 'grin' } },
-      { who: 'heinz', text: 'Ausgerechnet.', face: 'grin', to: 'kalle' },
+      { who: null, text: 'Charlie is chewing. Eleven plates are empty. He looks like a man who has eaten number seven.', shot: 'wide', react: { kalle: 'sad', uwe: 'nervous', heinz: 'smile' } },
+      { who: 'kalle', text: 'Nothing. Not one of them. I give up. Pass us something to take the taste away.', face: 'sad', shot: 'close' },
+      { who: null, text: 'Harry slides over the nearest thing to hand. A glass of pickle water.', shot: 'wide', react: { heinz: 'neutral' } },
+      { who: 'kalle', text: 'Hang on.', face: 'shocked', shot: 'close' },
+      { who: 'kalle', text: 'That’s IT. Nan put pickle water in the pork pies. PICKLE WATER!', face: 'shocked', react: { uwe: 'shocked', heinz: 'grin' } },
+      { who: 'heinz', text: 'Of all things.', face: 'grin', to: 'kalle' },
       { ask: [
-        { text: 'Das bleibt unter uns.', then: [{ who: 'kalle', text: 'Kein Wort. Zu niemandem. NIEMALS.', face: 'nervous' }] },
-        { text: 'Deine Oma war ein Genie.', then: [{ who: 'kalle', text: 'Und eine Trickserin. Dreißig Jahre hat sie dichtgehalten!', face: 'smile' }] }
+        { text: 'This stays between us.', then: [{ who: 'kalle', text: 'Not a word. To anyone. EVER.', face: 'nervous' }] },
+        { text: 'Your nan was a genius.', then: [{ who: 'kalle', text: 'And a crafty one. Thirty years she kept that quiet!', face: 'smile' }] }
       ] },
-      { who: 'uwe', text: 'Schmeckt wieder wie früher. Ich nehm sechs.', face: 'cheer', clip: 'bellyPat', shot: 'two' },
-      { who: 'kalle', text: 'Hier, das neue Rezept. Die einzige Abschrift. Falls mein Kühlschrank noch mal umzieht.', face: 'smile' }
+      { who: 'uwe', text: 'Tastes like the old days again. I’ll have six.', face: 'cheer', clip: 'bellyPat', shot: 'two' },
+      { who: 'kalle', text: 'Here, the new recipe. The only copy. In case my fridge goes walkabout again.', face: 'smile' }
     ]
   },
 
@@ -160,45 +160,45 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('bruno')],
     beats: () => [
-      { who: null, text: 'Unter Brunos Hocker liegt ein gefaltetes Blatt. Du hebst es auf.', shot: 'wide', react: { bruno: 'neutral' } },
-      { who: 'self', text: '„Du bist mein Amboss, ich bin dein …“', face: 'squint', shot: 'close' },
-      { who: 'bruno', text: 'GIB DAS HER.', face: 'angry', clip: 'bust' },
-      { who: 'bruno', text: 'Das ist … eine Rechnung. Für ein Gartentor.', face: 'nervous', shot: 'two' },
+      { who: null, text: 'There’s a folded sheet of paper under Barney’s stool. You pick it up.', shot: 'wide', react: { bruno: 'neutral' } },
+      { who: 'self', text: '‘You are my anvil, I’m your…’', face: 'squint', shot: 'close' },
+      { who: 'bruno', text: 'GIVE THAT HERE.', face: 'angry', clip: 'bust' },
+      { who: 'bruno', text: 'That’s… an invoice. For a garden gate.', face: 'nervous', shot: 'two' },
       { ask: [
-        { text: 'Eine Rechnung, die sich reimt?', then: [{ who: 'bruno', text: 'Moderne Buchhaltung.', face: 'nervous' }] },
-        { text: 'Bruno. Das ist schön.', then: [{ who: 'bruno', text: 'Findest du? Ich … sag das nicht so laut.', face: 'shocked' }] }
+        { text: 'An invoice that rhymes?', then: [{ who: 'bruno', text: 'Modern bookkeeping.', face: 'nervous' }] },
+        { text: 'Barney. That’s lovely.', then: [{ who: 'bruno', text: 'You think so? I… not so loud.', face: 'shocked' }] }
       ] },
-      { who: 'bruno', text: 'Na gut. Anni hat Geburtstag. Ich will ihr was vorlesen. Vor allen. Mir zittert jetzt schon die Hand.', face: 'sad', shot: 'close' },
-      { who: 'bruno', text: 'Hilf mir erst bei was Einfachem. Dann reden wir über Reime.', face: 'focus' }
+      { who: 'bruno', text: 'All right. It’s Annie’s birthday. I want to read her something. In front of everyone. My hand’s shaking already.', face: 'sad', shot: 'close' },
+      { who: 'bruno', text: 'Help me with something easy first. Then we’ll talk rhymes.', face: 'focus' }
     ]
   },
   bruno2: {
     ...BAR,
     cast: [KALLE, HEINZ, beside('bruno')],
     beats: () => [
-      { who: null, text: 'Bruno steht am Tresen und murmelt. Kalle tut so, als würde er zapfen.', shot: 'wide', react: { bruno: 'nervous', kalle: 'smile', heinz: 'smile' } },
-      { who: 'bruno', text: 'Reimt sich „Schweißnaht“ auf irgendwas?', face: 'squint' },
-      { who: 'heinz', text: '„Leiß war’s“?', face: 'neutral', to: 'bruno' },
-      { who: 'bruno', text: 'Das ist kein Wort, Heinz.', face: 'sad', to: 'heinz' },
+      { who: null, text: 'Barney is stood at the bar, muttering. Charlie is pretending to pull a pint.', shot: 'wide', react: { bruno: 'nervous', kalle: 'smile', heinz: 'smile' } },
+      { who: 'bruno', text: 'Does anything rhyme with ‘anvil’?', face: 'squint' },
+      { who: 'heinz', text: '‘Dan will’?', face: 'neutral', to: 'bruno' },
+      { who: 'bruno', text: 'That’s two words, Harry. And who’s Dan?', face: 'sad', to: 'heinz' },
       { ask: [
-        { text: 'Es muss sich nicht reimen.', then: [{ who: 'bruno', text: 'Nicht? Und das sagt mir keiner? Drei Wochen!', face: 'shocked' }] },
-        { text: 'Lies es, wie du wirfst: einfach loslassen.', then: [{ who: 'bruno', text: 'Beim Doppel lass ich nie los. Das ist ja das Problem.', face: 'sad' }] }
+        { text: 'It doesn’t have to rhyme.', then: [{ who: 'bruno', text: 'It doesn’t? And nobody tells me? Three weeks!', face: 'shocked' }] },
+        { text: 'Read it like you throw: just let go.', then: [{ who: 'bruno', text: 'On a double I never let go. That’s the whole problem.', face: 'sad' }] }
       ] },
-      { who: 'bruno', text: 'Weißt du was? Wir üben. Nur Doppel. Wenn ich das aushalte, halte ich alles aus.', face: 'focus', shot: 'two' }
+      { who: 'bruno', text: 'Know what? We’ll practise. Doubles only. If I can stand that, I can stand anything.', face: 'focus', shot: 'two' }
     ]
   },
   bruno3: {
     ...BAR,
     cast: [KALLE, HEINZ, beside('bruno')],
     beats: () => [
-      { who: null, text: 'Annis Geburtstag. Die Kneipe ist voll. Bruno faltet das Blatt auf. Seine Hand zittert nicht.', shot: 'wide', react: { bruno: 'focus', kalle: 'smile', heinz: 'smile' } },
-      { who: 'bruno', text: '„Ich kann Eisen biegen, bis es bricht.“', face: 'neutral', shot: 'close' },
-      { who: 'bruno', text: '„Nur dich, mein Schatz, dich bieg ich nicht.“', face: 'smile' },
-      { who: 'bruno', text: '„Mein Doppel treff ich, wenn du lachst. Weil du mich gar nicht zittern machst.“', face: 'smile' },
-      { who: null, text: 'Einen Moment lang ist es still. Dann ruft Anni von hinten: „Lauter!“', shot: 'wide', sound: 'applause', react: { kalle: 'relief', heinz: 'cheer', bruno: 'shocked', self: 'cheer' } },
-      { who: 'kalle', text: 'Ich zapfe heute für alle. Schwielen und Reime. Das hätte ich nicht gedacht.', face: 'relief', clip: 'rub', to: 'bruno' },
-      { who: 'bruno', text: 'Hier. Die Reinschrift. Anni hat gesagt, die zweite Abschrift kriegt, wer mir den Mut gemacht hat.', face: 'smile', shot: 'two' },
-      { who: 'bruno', text: 'Und wenn du im Verein was sagst, schmiede ich dir die Tür zu.', face: 'wink' }
+      { who: null, text: 'Annie’s birthday. The pub is packed. Barney unfolds the paper. His hand isn’t shaking.', shot: 'wide', react: { bruno: 'focus', kalle: 'smile', heinz: 'smile' } },
+      { who: 'bruno', text: '‘I’ll bend an iron bar in two,', face: 'neutral', shot: 'close' },
+      { who: 'bruno', text: 'but never, love, would I bend you.', face: 'smile' },
+      { who: 'bruno', text: 'I hit my double when you laugh. You steady me, my better half.’', face: 'smile' },
+      { who: null, text: 'For a moment there’s silence. Then Annie shouts from the back: ‘Louder!’', shot: 'wide', sound: 'applause', react: { kalle: 'relief', heinz: 'cheer', bruno: 'shocked', self: 'cheer' } },
+      { who: 'kalle', text: 'Drinks are on me tonight. Calluses and couplets. Who’d have thought it.', face: 'relief', clip: 'rub', to: 'bruno' },
+      { who: 'bruno', text: 'Here. The best copy. Annie said the second one goes to whoever gave me the courage.', face: 'smile', shot: 'two' },
+      { who: 'bruno', text: 'And breathe a word of it down the club, I’ll weld your door shut.', face: 'wink' }
     ]
   },
 
@@ -207,15 +207,15 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('selma')],
     beats: () => [
-      { who: null, text: 'Dr. Frost hat ihr Wurfbuch aufgeschlagen. Seite 214. Dort steht nur ein Wort: „Zufall?“', shot: 'wide', react: { selma: 'squint' } },
-      { who: 'selma', text: 'Heinz hat dreimal in Folge getroffen, nachdem er auf Holz geklopft hatte. Das ist inakzeptabel.', face: 'squint', clip: 'glasses' },
-      { who: 'heinz', text: 'Es war Eiche. Mit Fichte geht das nicht.', face: 'smug', to: 'selma' },
-      { who: 'selma', text: 'Ich beweise jetzt, dass es kein Glück gibt. Mit einem vierblättrigen Kleeblatt. Im Reagenzglas. Steril.', face: 'focus', shot: 'close' },
+      { who: null, text: 'Dr Frost has her throwing log open. Page 214. It has just one word on it: ‘Luck?’', shot: 'wide', react: { selma: 'squint' } },
+      { who: 'selma', text: 'Harry hit three in a row after touching wood. This is unacceptable.', face: 'squint', clip: 'glasses' },
+      { who: 'heinz', text: 'It was oak. Doesn’t work with pine.', face: 'smug', to: 'selma' },
+      { who: 'selma', text: 'I shall now prove that there is no such thing as luck. With a four-leaf clover. In a test tube. Sterile.', face: 'focus', shot: 'close' },
       { ask: [
-        { text: 'Und wenn es doch wirkt?', then: [{ who: 'selma', text: 'Dann muss ich ein sehr dickes Buch umschreiben.', face: 'nervous' }] },
-        { text: 'Darf ich es mal reiben?', then: [{ who: 'selma', text: 'NICHT ANFASSEN. Sie sind die Kontrollgruppe.', face: 'shocked' }] }
+        { text: 'And what if it does work?', then: [{ who: 'selma', text: 'Then I shall have to rewrite a very thick book.', face: 'nervous' }] },
+        { text: 'Can I give it a rub?', then: [{ who: 'selma', text: 'DO NOT TOUCH. You are the control group.', face: 'shocked' }] }
       ] },
-      { who: 'selma', text: 'Für den Versuch brauche ich Daten. Ich hätte da eine Bitte.', face: 'neutral', shot: 'two' }
+      { who: 'selma', text: 'The experiment requires data. I have a small request.', face: 'neutral', shot: 'two' }
     ]
   },
   selma2: {
@@ -223,31 +223,31 @@ export const scenes: SceneBook = {
     dark: true,
     cast: [KALLE, HEINZ, beside('selma')],
     beats: () => [
-      { who: null, text: 'Auf dem Tresen stehen neun Kerzen im exakt gleichen Abstand.', shot: 'wide', react: { selma: 'focus', kalle: 'squint', heinz: 'neutral' } },
-      { who: 'selma', text: 'Ich habe alle Störquellen entfernt. Licht, Lärm und Heinz.', face: 'focus' },
-      { who: 'heinz', text: 'Ich sitze doch hier.', face: 'neutral', to: 'selma' },
-      { who: 'selma', text: 'Statistisch sitzen Sie im Nebenraum.', face: 'neutral', to: 'heinz' },
+      { who: null, text: 'Nine candles stand on the bar, spaced exactly the same distance apart.', shot: 'wide', react: { selma: 'focus', kalle: 'squint', heinz: 'neutral' } },
+      { who: 'selma', text: 'I have removed all sources of interference. Light, noise and Harry.', face: 'focus' },
+      { who: 'heinz', text: 'I’m sat right here.', face: 'neutral', to: 'selma' },
+      { who: 'selma', text: 'Statistically, you’re sat in the next room.', face: 'neutral', to: 'heinz' },
       { ask: [
-        { text: 'Und wer hat das Kleeblatt?', then: [{ who: 'selma', text: 'Das weiß nicht einmal ich. Es heißt doppelblind. Das macht mich wahnsinnig.', face: 'nervous' }] },
-        { text: 'Bei Kerzenlicht? Sehr romantisch.', then: [{ who: 'selma', text: 'Es sind genormte Kerzen.', face: 'squint' }] }
+        { text: 'So who’s got the clover?', then: [{ who: 'selma', text: 'Not even I know. It’s called double-blind. It is driving me mad.', face: 'nervous' }] },
+        { text: 'Candlelight? Very romantic.', then: [{ who: 'selma', text: 'They are standard candles.', face: 'squint' }] }
       ] },
-      { who: 'selma', text: 'Beginnen wir. Möge das … Entschuldigung. Möge der Mittelwert mit Ihnen sein.', face: 'smile', shot: 'two' }
+      { who: 'selma', text: 'Let us begin. May the luck… Excuse me. May the average be with you.', face: 'smile', shot: 'two' }
     ]
   },
   selma3: {
     ...BAR,
     cast: [KALLE, HEINZ, beside('selma')],
     beats: () => [
-      { who: 'selma', text: 'Das Ergebnis liegt vor. Das Kleeblatt lag die ganze Zeit in MEINER Tasche. Und ich habe verloren.', face: 'neutral', shot: 'two' },
-      { who: 'heinz', text: 'Dann bringt es also kein Glück.', face: 'smug', to: 'selma' },
-      { who: 'selma', text: 'Das dachte ich auch. Dann bin ich nach Hause gegangen und habe an der Haltestelle gelacht. Einfach so. Vier Minuten.', face: 'smile', shot: 'close' },
-      { who: 'selma', text: 'Das ist mir zuletzt 2009 passiert. Es war ein sehr schöner Abend. Mit Ihnen allen.', face: 'relief' },
+      { who: 'selma', text: 'The results are in. The clover was in MY pocket the whole time. And I lost.', face: 'neutral', shot: 'two' },
+      { who: 'heinz', text: 'So it’s not lucky, then.', face: 'smug', to: 'selma' },
+      { who: 'selma', text: 'So I thought. Then I walked home and laughed at the bus stop. For no reason. Four minutes.', face: 'smile', shot: 'close' },
+      { who: 'selma', text: 'That last happened to me in 2009. It was a very lovely evening. With all of you.', face: 'relief' },
       { ask: [
-        { text: 'Klingt nach Glück.', then: [{ who: 'selma', text: 'Es ist nicht auszuschließen.', face: 'smile' }] },
-        { text: 'Kommt das jetzt ins Buch?', then: [{ who: 'selma', text: 'Seite 215. Ein Wort: „Doch.“', face: 'smile' }] }
+        { text: 'Sounds like luck to me.', then: [{ who: 'selma', text: 'It cannot be ruled out.', face: 'smile' }] },
+        { text: 'Is that going in the book?', then: [{ who: 'selma', text: 'Page 215. One word: ‘Yes.’', face: 'smile' }] }
       ] },
-      { who: 'selma', text: 'Behalten Sie das Reagenzglas. Ich brauche es nicht mehr. Ich habe ja den Pfeil.', face: 'smile', shot: 'two' },
-      { who: 'kalle', text: 'Hat sie gerade etwas Nettes gesagt? Heinz, klopf auf Holz!', face: 'shocked', to: 'heinz' }
+      { who: 'selma', text: 'Keep the test tube. I don’t need it any more. I have the Arrow.', face: 'smile', shot: 'two' },
+      { who: 'kalle', text: 'Did she just say something nice? Harry, touch wood!', face: 'shocked', to: 'heinz' }
     ]
   },
 
@@ -256,44 +256,44 @@ export const scenes: SceneBook = {
     ...BAR,
     cast: [KALLE, HEINZ, beside('rex')],
     beats: () => [
-      { who: null, text: 'Rex kommt durch den Hintereingang. In einen Mantel gewickelt. Im Sommer wäre das seltsam. Jetzt auch.', shot: 'wide', react: { rex: 'nervous', kalle: 'squint', heinz: 'squint' } },
-      { who: 'rex', text: 'Keiner lacht.', face: 'angry', shot: 'close' },
-      { who: 'kalle', text: 'Warum sollten wir …', face: 'neutral', to: 'rex' },
-      { who: 'rex', text: 'Ronny wollte mir einen Gefallen tun. Er hat meine Glanzjacke gewaschen. Bei neunzig Grad.', face: 'sad', shot: 'two' },
-      { who: null, text: 'Rex legt die Jacke auf den Tresen. Sie würde einem Teddybären passen. Einem kleinen.', shot: 'wide', react: { kalle: 'shocked', heinz: 'grin', self: 'shocked' } },
+      { who: null, text: 'Rex sneaks in the back way, wrapped up in a big coat. In summer that would be odd. It’s odd now.', shot: 'wide', react: { rex: 'nervous', kalle: 'squint', heinz: 'squint' } },
+      { who: 'rex', text: 'Nobody laughs.', face: 'angry', shot: 'close' },
+      { who: 'kalle', text: 'Why would we…', face: 'neutral', to: 'rex' },
+      { who: 'rex', text: 'Ronnie wanted to do me a favour. He washed my sparkly jacket. At ninety degrees.', face: 'sad', shot: 'two' },
+      { who: null, text: 'Rex lays the jacket on the bar. It would fit a teddy bear. A small one.', shot: 'wide', react: { kalle: 'shocked', heinz: 'grin', self: 'shocked' } },
       { ask: [
-        { text: 'Süß!', then: [{ who: 'rex', text: 'Ich hab gesagt: KEINER.', face: 'angry' }] },
-        { text: 'Hat die nicht deine Oma genäht?', then: [{ who: 'rex', text: 'Drei Wochen lang. Jede Paillette einzeln. Ich kann es ihr nicht sagen.', face: 'sad' }] }
+        { text: 'Aww, cute!', then: [{ who: 'rex', text: 'I said NOBODY.', face: 'angry' }] },
+        { text: 'Didn’t your nan make that?', then: [{ who: 'rex', text: 'Took her three weeks. Every sequin by hand. I can’t tell her.', face: 'sad' }] }
       ] },
-      { who: 'rex', text: 'Am Freitag trete ich auf. Ohne Jacke bin ich einfach nur Reinhold. Lenk mich ab. Ich hab da was für dich zu tun.', face: 'sad', shot: 'close' }
+      { who: 'rex', text: 'I’m on Friday. Without the jacket I’m just plain Reginald. Take my mind off it. I’ve got a job for you.', face: 'sad', shot: 'close' }
     ]
   },
   rex2: {
     ...HALL,
     cast: [{ who: 'ronny', x: -1.05, z: 2.8 }, { who: 'rex', x: 0.5, z: 2.95 }],
     beats: () => [
-      { who: null, text: 'Freitag, Stadthalle. Rex steht im Pullover auf der Bühne. Er ist grau. Der Pullover auch.', shot: 'wide', react: { rex: 'nervous', ronny: 'sad' } },
-      { who: 'ronny', text: 'Es tut mir so leid! Auf dem Zettel stand „30“, und ich dachte, viel hilft viel!', face: 'sad', to: 'rex' },
-      { who: 'rex', text: 'Die Leute kennen mich so nicht. Keiner hat geklatscht. Einer hat mich nach der Toilette gefragt.', face: 'sad', shot: 'close' },
+      { who: null, text: 'Friday, the Town Hall. Rex is on stage in a jumper. He looks grey. So does the jumper.', shot: 'wide', react: { rex: 'nervous', ronny: 'sad' } },
+      { who: 'ronny', text: 'I’m so sorry! The label said ‘30’, and I thought, more’s better!', face: 'sad', to: 'rex' },
+      { who: 'rex', text: 'People don’t know me like this. Nobody clapped. One of them asked me where the toilets were.', face: 'sad', shot: 'close' },
       { ask: [
-        { text: 'Die Jacke wirft nicht. Du wirfst.', then: [{ who: 'rex', text: '… Das hat Oma auch immer gesagt.', face: 'shocked' }] },
-        { text: 'Dann zeig ihnen Reinhold.', then: [{ who: 'rex', text: 'Den kennt hier keiner.', face: 'nervous' }, { who: 'self', text: 'Noch nicht.', face: 'wink' }] }
+        { text: 'Jackets don’t throw. You do.', then: [{ who: 'rex', text: '… That’s what Nan always said.', face: 'shocked' }] },
+        { text: 'Then show them Reginald.', then: [{ who: 'rex', text: 'Nobody here knows him.', face: 'nervous' }, { who: 'self', text: 'Not yet.', face: 'wink' }] }
       ] },
-      { who: 'rex', text: 'Gut. Ein Match. Kein Glitzer, keine Verbeugung. Nur werfen.', face: 'focus', shot: 'two' }
+      { who: 'rex', text: 'All right. One match. No sparkle, no bowing. Just darts.', face: 'focus', shot: 'two' }
     ]
   },
   rex3: {
     ...HALL,
     cast: [{ who: 'ronny', x: -1.05, z: 2.8 }, { who: 'rex', x: 0.5, z: 2.95 }],
     beats: () => [
-      { who: null, text: 'Verloren. Und trotzdem steht die ganze Halle auf. In der dritten Reihe am lautesten eine alte Dame.', shot: 'wide', sound: 'applause', react: { rex: 'shocked', ronny: 'cheer', self: 'cheer' } },
-      { who: 'rex', text: 'Sie rufen „Reinhold“. Hörst du das? Woher wissen die das?', face: 'shocked', shot: 'close' },
-      { who: 'ronny', text: 'Von mir! Ich hab es auf ein Schild geschrieben! Viel hilft viel!', face: 'cheer', to: 'rex' },
-      { who: 'rex', text: 'Oma wusste das mit der Jacke längst. Sie hat gelacht und gesagt: „Die war sowieso zu eng, Junge.“', face: 'smile', shot: 'two' },
-      { who: 'rex', text: 'Die neue ist schon fertig. Mit doppelt so viel Glitzer. Man muss es ja nicht übertreiben mit der Bescheidenheit.', face: 'grin', clip: 'flex' },
+      { who: null, text: 'He’s lost. And still the whole hall gets to its feet. Loudest of all, an old lady in the third row.', shot: 'wide', sound: 'applause', react: { rex: 'shocked', ronny: 'cheer', self: 'cheer' } },
+      { who: 'rex', text: 'They’re shouting ‘Reginald’. Can you hear that? How do they know?', face: 'shocked', shot: 'close' },
+      { who: 'ronny', text: 'From me! I wrote it on a sign! More’s better!', face: 'cheer', to: 'rex' },
+      { who: 'rex', text: 'Nan knew about the jacket all along. She laughed and said, ‘It was too tight anyway, love.’', face: 'smile', shot: 'two' },
+      { who: 'rex', text: 'The new one’s ready. With twice the sparkle. No sense overdoing the modesty.', face: 'grin', clip: 'flex' },
       { ask: [
-        { text: 'Und die kleine?', then: [{ who: 'rex', text: 'Die kriegst du. Damit dich jemand dran erinnert, dass du auch ohne gut bist.', face: 'smile' }] },
-        { text: 'Darf ich Reinhold sagen?', then: [{ who: 'rex', text: 'Einmal im Jahr. Und nimm die kleine Jacke mit, bevor Ronny sie noch mal wäscht.', face: 'wink' }] }
+        { text: 'And the little one?', then: [{ who: 'rex', text: 'It’s yours. So someone can remind you you’re good without it.', face: 'smile' }] },
+        { text: 'Can I call you Reginald?', then: [{ who: 'rex', text: 'Once a year. And take that little jacket before Ronnie washes it again.', face: 'wink' }] }
       ] }
     ]
   },
@@ -303,48 +303,48 @@ export const scenes: SceneBook = {
     ...ARCADE,
     cast: [LOTTE],
     beats: () => [
-      { who: null, text: 'Es rasselt. Lotte hat den Münzwechsler aufgeschraubt und hält etwas ins Neonlicht.', shot: 'wide', react: { lotte: 'squint' } },
-      { who: 'lotte', text: 'Na sieh mal an. Achtzehnhundert Marken, drei Hosenknöpfe und du.', face: 'shocked', shot: 'close' },
-      { who: 'self', text: 'Was ist das?', face: 'squint', shot: 'two' },
-      { who: 'lotte', text: 'Mein vierter Titel. Fast. Finale 1994, hier in der Halle. Wer gewinnt, bekommt die silberne Marke.', face: 'smile' },
-      { who: 'lotte', text: 'Eins zu eins stand es. Letztes Leg. Dann war der Strom weg. In der ganzen Straße.', face: 'neutral' },
+      { who: null, text: 'Something rattles. Lottie has unscrewed the change machine and is holding something up to the neon.', shot: 'wide', react: { lotte: 'squint' } },
+      { who: 'lotte', text: 'Well, look at this. Eighteen hundred tokens, three trouser buttons and you.', face: 'shocked', shot: 'close' },
+      { who: 'self', text: 'What is it?', face: 'squint', shot: 'two' },
+      { who: 'lotte', text: 'My fourth title. Nearly. The 1994 final, right here in the arcade. Winner gets the silver token.', face: 'smile' },
+      { who: 'lotte', text: 'It was one leg all. Last leg. Then the power went. The whole street.', face: 'neutral' },
       { ask: [
-        { text: 'Und wer war der Gegner?', then: [{ who: 'lotte', text: 'Heinz. Der wartet bis heute, dass das Licht wieder angeht.', face: 'grin' }] },
-        { text: 'Warum war der Strom weg?', then: [{ who: 'lotte', text: 'Weil jemand sieben Automaten in eine Steckdose gesteckt hatte. Frag nicht, wer.', face: 'nervous' }] }
+        { text: 'Who were you playing?', then: [{ who: 'lotte', text: 'Harry. He’s still waiting for the lights to come back on.', face: 'grin' }] },
+        { text: 'Why did the power go?', then: [{ who: 'lotte', text: 'Because someone had plugged seven machines into one socket. Don’t ask who.', face: 'nervous' }] }
       ] },
-      { who: 'lotte', text: 'Ich denk drüber nach. Tu mir solange einen Gefallen, ja?', face: 'wink' }
+      { who: 'lotte', text: 'I’ll have a think. Do us a favour in the meantime, will you?', face: 'wink' }
     ]
   },
   lotte2: {
     ...ARCADE,
     cast: [LOTTE, { who: 'heinz', x: -0.2, z: 2.85 }],
     beats: () => [
-      { who: null, text: 'Heinz steht in der Spielhalle. Er blinzelt, als hätte ihn jemand auf einem Raumschiff abgesetzt.', shot: 'wide', react: { heinz: 'squint', lotte: 'grin' } },
-      { who: 'heinz', text: 'Ist der Strom wieder da?', face: 'neutral', to: 'lotte' },
-      { who: 'lotte', text: 'Seit 1994, Heinz.', face: 'smug', to: 'heinz' },
-      { who: 'heinz', text: 'Dann können wir ja weitermachen. Es stand eins zu eins. Ich hatte Anwurf.', face: 'focus', to: 'lotte', shot: 'two' },
-      { who: 'lotte', text: 'Hattest du NICHT. Und meine Schulter macht nicht mehr mit. Du da! Du wirfst für mich.', face: 'angry', to: 'self', shot: 'close' },
+      { who: null, text: 'Harry is standing in the arcade, blinking as if someone’s just dropped him off on a spaceship.', shot: 'wide', react: { heinz: 'squint', lotte: 'grin' } },
+      { who: 'heinz', text: 'Is the power back on?', face: 'neutral', to: 'lotte' },
+      { who: 'lotte', text: 'Since 1994, Harry.', face: 'smug', to: 'heinz' },
+      { who: 'heinz', text: 'Then we can carry on. It was one all. My throw first.', face: 'focus', to: 'lotte', shot: 'two' },
+      { who: 'lotte', text: 'It was NOT. And my shoulder’s had it. You there! You’re throwing for me.', face: 'angry', to: 'self', shot: 'close' },
       { ask: [
-        { text: 'Es ist mir eine Ehre.', then: [{ who: 'lotte', text: 'Das will ich meinen. Verlier nicht. Ich hab ein Gedächtnis wie ein Automat.', face: 'grin' }] },
-        { text: 'Kein Druck, oder?', then: [{ who: 'lotte', text: 'Nur zweiunddreißig Jahre.', face: 'smug' }] }
+        { text: 'It’d be an honour.', then: [{ who: 'lotte', text: 'I should think so. Don’t lose. I’ve got a memory like a machine.', face: 'grin' }] },
+        { text: 'No pressure, then?', then: [{ who: 'lotte', text: 'Only thirty-two years’ worth.', face: 'smug' }] }
       ] },
-      { who: 'heinz', text: 'Ein Leg. Am Automaten. Und diesmal zieht keiner den Stecker.', face: 'wink', shot: 'two' }
+      { who: 'heinz', text: 'One leg. On the machine. And nobody pulls the plug this time.', face: 'wink', shot: 'two' }
     ]
   },
   lotte3: {
     ...ARCADE,
     cast: [LOTTE, { who: 'heinz', x: -0.2, z: 2.85 }],
     beats: () => [
-      { who: null, text: 'Alle Automaten der Halle spielen gleichzeitig ihre Siegesmelodie. Es klingt furchtbar. Es klingt wunderbar.', shot: 'wide', react: { lotte: 'cheer', heinz: 'grin', self: 'cheer' } },
-      { who: 'lotte', text: 'Vier Titel. VIER! Das hat in dieser Stadt noch keine geschafft!', face: 'cheer', clip: 'robot', shot: 'close' },
-      { who: 'heinz', text: 'Glückwunsch, Lotte. Ehrlich verdient. Nur ein bisschen spät.', face: 'smile', to: 'lotte', shot: 'two' },
-      { who: 'lotte', text: 'Weißt du, was komisch ist? Die drei Pokale hab ich eingeschmolzen, ohne mit der Wimper zu zucken.', face: 'smile' },
+      { who: null, text: 'Every machine in the arcade plays its winning jingle at once. It sounds dreadful. It sounds wonderful.', shot: 'wide', react: { lotte: 'cheer', heinz: 'grin', self: 'cheer' } },
+      { who: 'lotte', text: 'Four titles. FOUR! No woman in this town’s ever done that!', face: 'cheer', clip: 'robot', shot: 'close' },
+      { who: 'heinz', text: 'Well done, Lottie. Fair and square. Just a bit late.', face: 'smile', to: 'lotte', shot: 'two' },
+      { who: 'lotte', text: 'Funny thing, though. I melted down the other three trophies without batting an eyelid.', face: 'smile' },
       { ask: [
-        { text: 'Und die Marke?', then: [{ who: 'lotte', text: 'Die nicht. Die steckst du ein. Du hast sie geworfen.', face: 'smile' }] },
-        { text: 'Wird sie jetzt ein Automat?', then: [{ who: 'lotte', text: 'Untersteh dich. Die gehört dir. Ohne dich läge sie noch zwischen den Knöpfen.', face: 'smile' }] }
+        { text: 'And the token?', then: [{ who: 'lotte', text: 'Not this one. You pocket it. You threw for it.', face: 'smile' }] },
+        { text: 'Is it going in the melting pot?', then: [{ who: 'lotte', text: 'Don’t you dare. It’s yours. Without you it’d still be in among the buttons.', face: 'smile' }] }
       ] },
-      { who: 'heinz', text: 'Revanche?', face: 'wink', to: 'lotte' },
-      { who: 'lotte', text: 'In zweiunddreißig Jahren, Heinz. Trag dich ein.', face: 'grin', to: 'heinz', shot: 'close' }
+      { who: 'heinz', text: 'Rematch?', face: 'wink', to: 'lotte' },
+      { who: 'lotte', text: 'In thirty-two years, Harry. Put your name down.', face: 'grin', to: 'heinz', shot: 'close' }
     ]
   }
 };

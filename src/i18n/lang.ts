@@ -4,9 +4,6 @@ export type Lang = 'de' | 'en';
 const KEY = 'dart-strike-sprache';
 const isLang = (value: unknown): value is Lang => value === 'de' || value === 'en';
 
-/** Solange die Übersetzung fehlt, gibt es Englisch nur über `?lang=en`. */
-export const IS_READY = false;
-
 /** Erst die eigene Wahl, dann die liebste Sprache des Geräts. Wer kein Deutsch eingestellt hat, bekommt Englisch. */
 export const pickLang = (chosen: unknown, wished: readonly string[]): Lang => {
   if (isLang(chosen)) return chosen;
@@ -25,7 +22,7 @@ const chosen = (): string | null => {
 };
 
 /** Steht fest, bevor der erste Text gelesen wird. Prüfungen ohne Browser laufen auf Deutsch. */
-export const LANG: Lang = typeof window === 'undefined' || !window.location ? 'de' : pickLang(chosen(), IS_READY ? (navigator.languages ?? [navigator.language]) : ['de']);
+export const LANG: Lang = typeof window === 'undefined' || !window.location ? 'de' : pickLang(chosen(), navigator.languages ?? [navigator.language]);
 
 /** Merkt sich die Wahl und lädt neu. Vorher muss der Spielstand gesichert sein. */
 export const switchLang = (lang: Lang): void => {
@@ -55,7 +52,7 @@ export const choose = <T>(de: T, en: NoInfer<T | Text<T>>): T => (LANG === 'en' 
 export const OTHER: Lang = LANG === 'de' ? 'en' : 'de';
 
 /** Wörtliche Rede in den Anführungszeichen der Sprache. */
-export const quoted = (text: string): string => (LANG === 'en' ? `“${text}”` : `„${text}“`);
+export const quoted = (text: string): string => (LANG === 'en' ? `‘${text}’` : `„${text}“`);
 
 const LOCALE = LANG === 'en' ? 'en-GB' : 'de-DE';
 

@@ -96,6 +96,10 @@ Prüfung: `ONLY=bar,hall npx vitest run tests/english.test.ts` (Dateinamen ohne 
 | Götterspeise, Gurkenglas | jelly, pickled egg jar (*the egg jar*) |
 | Kneipenbuch | the pub book |
 | Kreide, Tafel | chalk, chalkboard |
+| Wurfhilfe: Locker, Normal, Profi, Ruhig | throw assist: Easy, Normal, Pro, Calm |
+| Gurkenwasser | pickle water |
+| Los, Spielmarke (Halle) | ticket, token |
+| Der Kneipenbote | The Pub Gazette |
 | Greif zu!, Luftnummer, Kometenjagd, Turbo 3000 | Grab It!, Air Hockey, Comet Chase, Turbo 3000 |
 | Weltraum, Keksklau, Faustkönig, Blocksturz, Ping | Space, Cookie Heist, Fist King, Block Drop, Ping |
 | Nachtschicht, Unter der Plane | NIGHT SHIFT, Under the tarp |

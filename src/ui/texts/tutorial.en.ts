@@ -7,36 +7,36 @@ type ByInput = Record<InputKind, string>;
 const same = (text: string): ByInput => ({ touch: text, mouse: text, key: text });
 
 export const tutorialEn: Text<typeof tutorialDe> = {
-  tile: 'So wirfst du',
-  tileText: 'Fünf kurze Lektionen mit echten Würfen',
-  start: 'Ausprobieren',
-  skip: 'Überspringen',
-  progress: (n: number, of: number) => `Lektion ${n} von ${of}`,
-  titles: { aim: 'Zielen', throw: 'Werfen', timing: 'Das Timing', field: 'Triff die 20', finish: 'Das Doppel' } as Record<Lesson, string>,
+  tile: 'How to throw',
+  tileText: 'Five short lessons with real throws',
+  start: 'Have a go',
+  skip: 'Skip',
+  progress: (n: number, of: number) => `Lesson ${n} of ${of}`,
+  titles: { aim: 'Aiming', throw: 'Throwing', timing: 'Timing', field: 'Hit the 20', finish: 'The double' } as Record<Lesson, string>,
   texts: {
     aim: {
-      touch: 'Zieh mit dem Finger irgendwo über das Bild, bis das Fadenkreuz auf dem leuchtenden Feld steht.',
-      mouse: 'Zeig mit der Maus auf das leuchtende Feld.',
-      key: 'Bring das Fadenkreuz mit den Pfeiltasten auf das leuchtende Feld. Mit der Umschalttaste geht es feiner.'
+      touch: 'Drag your finger anywhere on the picture until the crosshair sits on the glowing target.',
+      mouse: 'Point your mouse at the glowing target.',
+      key: 'Use the arrow keys to get the crosshair onto the glowing target. Hold Shift for finer moves.'
     },
     throw: {
-      touch: 'Leg den Finger auf und lass ihn ruhen. Du holst aus. Heb ihn ab, dann fliegt der Dart.',
-      mouse: 'Halte die Maustaste gedrückt. Du holst aus. Lass los, dann fliegt der Dart.',
-      key: 'Halte die Leertaste gedrückt. Du holst aus. Lass los, dann fliegt der Dart.'
+      touch: 'Put your finger down and let it rest. You draw back. Lift it off and the dart flies.',
+      mouse: 'Hold the mouse button down. You draw back. Let go and the dart flies.',
+      key: 'Hold down the space bar. You draw back. Let go and the dart flies.'
     },
-    timing: same('Wirf, wenn der Ring das Fadenkreuz berührt und aufleuchtet. Zu früh fliegt der Dart zu hoch, zu spät zu tief.'),
-    field: same('Jetzt mit Ziel: Jedes Feld der 20 zählt, auch das schmale Triple und das Doppel.'),
-    finish: same('Dir fehlen noch 32. Oft muss der letzte Dart in ein Doppel: der schmale Ring ganz außen, hier bei der 16. Du hast drei Darts.')
+    timing: same('Throw when the ring touches the crosshair and lights up. Too early and the dart flies high, too late and it drops low.'),
+    field: same('Now with a target: anywhere in the 20 counts, the skinny treble and double too.'),
+    finish: same('You need 32. Often the last dart has to be a double: the thin ring right on the outside, here by the 16. You’ve got three darts.')
   } as Record<Lesson, ByInput>,
   /** Für „Tippen statt Halten“. */
   pressThrow: {
-    touch: 'Tippe einmal, dann holst du aus. Tippe noch einmal, dann fliegt der Dart.',
-    mouse: 'Klick einmal, dann holst du aus. Klick noch einmal, dann fliegt der Dart.',
-    key: 'Drück die Leertaste, dann holst du aus. Drück sie noch einmal, dann fliegt der Dart.'
+    touch: 'Tap once and you draw back. Tap again and the dart flies.',
+    mouse: 'Click once and you draw back. Click again and the dart flies.',
+    key: 'Press the space bar and you draw back. Press it again and the dart flies.'
   } as ByInput,
-  done: 'Du kannst es!',
-  hit: 'Doppel getroffen. Genau so endet ein Spiel.',
-  missed: 'Doppel sind schwer, das kommt mit der Übung.',
-  first: 'Gegen Heinz spielen',
-  home: 'Fertig'
+  done: 'You’ve got it!',
+  hit: 'Double hit. That’s exactly how a game ends.',
+  missed: 'Doubles are tricky, they come with practice.',
+  first: 'Play Harry',
+  home: 'Done'
 };
