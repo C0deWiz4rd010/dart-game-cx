@@ -339,6 +339,23 @@ input[type='checkbox']:focus-visible {
   }
 }
 
+/* Zahl und Tätigkeit eines Auftrags, auf einen Blick */
+.key {
+  font-weight: 800;
+}
+
+.meet__says .key {
+  color: #a3230f;
+}
+
+.deal__text .key {
+  color: #8c1c0a;
+}
+
+:is(.meet__slate, .slate__words) .key {
+  color: #ffe07a;
+}
+
 /* Quer auf dem Handy zählt jede Zeile. */
 @media (orientation: landscape) and (max-height: 520px) {
   .meet__plate {

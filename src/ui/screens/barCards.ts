@@ -81,6 +81,8 @@ export interface BarCard {
   person?: { role: string; won: number; lost: number };
   /** Was die Person sagt. */
   says?: string;
+  /** In Spruch und Text steckt ein Auftrag: Zahl und Tätigkeit werden fett. */
+  isTask?: boolean;
   text?: string;
   extra?: (Node | null)[];
   /** Statt der Karte geht dieser Automat auf. */
@@ -180,7 +182,8 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
   if (story) fights.unshift({ label: taleText.goals[story] ?? taleText.title, text: taleText.kind, kind: 'tale', picture: 'buch', run: () => void goTale(app, router) });
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
-  const card = { title: name, person: personOf(app, id, strings.rivals[id as keyof typeof strings.rivals].title), says: (ask === id ? feudText.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
+  const other = (ask === id ? feudText.challenge[id] : null) ?? news(app.save, id);
+  const card = { title: name, isTask: errand.text !== undefined || (!other && errand.says !== undefined), person: personOf(app, id, strings.rivals[id as keyof typeof strings.rivals].title), says: other ?? errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle' && app.bar.site === 'kneipe') {
     const { save } = app;
     const fresh = isNewcomer(save);

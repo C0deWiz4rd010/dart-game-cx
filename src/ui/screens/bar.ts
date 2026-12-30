@@ -15,6 +15,7 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { strings } from '../strings';
 import { coinChip, picture } from '../picture';
+import { stressed } from '../stress';
 import { noteBoard } from './errandCard';
 import { extrasText } from '../texts/extras';
 import { barText } from '../texts/bar';
@@ -58,7 +59,7 @@ const actionButton = ({ label, text, kind, picture: image, gain, price, run }: B
     ? h('button', { type: 'button', class: `deal deal--${kind}`, onclick: run },
       image ? picture(image) : h('span', { class: 'call call--errand', 'aria-hidden': 'true' }, '!'),
       h('strong', {}, label),
-      text !== undefined && h('span', { class: 'deal__text' }, text),
+      text !== undefined && h('span', { class: 'deal__text' }, ...(kind === 'errand' ? stressed(text) : [text])),
       gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
     : image && i > 0 ? h('button', { type: 'button', class: 'offer', onclick: run },
       h('span', { class: 'offer__image' }, picture(image), price !== undefined && h('span', { class: 'offer__price' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(price)), h('span', { class: 'sr-only' }, `${careerText.coins(price)}, `))),
@@ -67,14 +68,14 @@ const actionButton = ({ label, text, kind, picture: image, gain, price, run }: B
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
 /** Was jemand sagt, daneben auf Schiefer, wie es zwischen euch steht, darunter, wie er spielt. */
-const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text = ''): (HTMLElement | null)[] => {
+const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text = '', isTask = false): (HTMLElement | null)[] => {
   const score = won + lost > 0 && h('p', { class: 'meet__slate meet__score' },
     h('span', { class: 'sr-only' }, memoryText.tally(won, lost)),
     h('b', { 'aria-hidden': 'true' }, String(won), h('i', {}, memoryText.versus), String(lost)),
     h('small', { 'aria-hidden': 'true' }, memoryText.side(won, lost)));
   return [
-    says || score ? h('div', { class: 'meet__talk' }, says ? h('p', { class: 'meet__says' }, quoted(says)) : null, score) : null,
-    text === '' ? null : h('p', { class: 'meet__slate' }, text)
+    says || score ? h('div', { class: 'meet__talk' }, says ? h('p', { class: 'meet__says' }, h('span', {}, ...(isTask ? stressed(quoted(says)) : [quoted(says)]))) : null, score) : null,
+    text === '' ? null : h('p', { class: 'meet__slate' }, ...(isTask ? stressed(text) : [text]))
   ];
 };
 
@@ -234,7 +235,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     router.cover(hide);
   };
   const openCard = (id: TargetId): void => {
-    const { title, note = '', person, says, text, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
+    const { title, note = '', person, says, text, isTask, extra = [], after = null, actions, isQuiz, machine } = cardOf(id, { app, router, choice, again: () => openCard(id), shop: openShop, goals: openGoals, travel: (site) => leaveFor(() => app.bar.travel(site)), startCup: () => leaveFor(() => app.bar.startCup()), wave: () => {
       close();
       app.bar.wave();
     }, parade: () => {
@@ -252,7 +253,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
-      ...(person ? talk(person, says, text) : [says ? h('p', { class: 'bar__says' }, quoted(says)) : null, text ? h('p', {}, text) : null]),
+      ...(person ? talk(person, says, text, isTask) : [says ? h('p', { class: 'bar__says' }, quoted(says)) : null, text ? h('p', {}, text) : null]),
       ...extra,
       actions.length > 0 ? h(
         'div',
