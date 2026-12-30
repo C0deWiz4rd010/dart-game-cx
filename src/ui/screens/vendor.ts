@@ -6,9 +6,9 @@ import { button, h } from '../dom';
 import { canPicture } from '../hallPicture';
 import { coinChip } from '../picture';
 import type { AppPort } from '../port';
-import { hallDe } from '../texts/hall.de';
+import { hallText } from '../texts/hall';
 
-const t = hallDe.vending;
+const t = hallText.vending;
 /** Klemmt noch, auch wenn man zwischendurch weggeht. */
 let stuck: Draw | null = null;
 
@@ -53,7 +53,7 @@ export const vendor = (app: AppPort): HTMLElement => {
   };
   const paint = (): void => {
     const have = app.save.arcade?.cans ?? {};
-    const [one, two] = out.map((id) => hallDe.cans[id][0]);
+    const [one, two] = out.map((id) => hallText.cans[id][0]);
     const line = stuck ? t.stuck[Math.min(hits, t.stuck.length - 1)] : one ? (two ? t.twice(one, two) : t.out(one)) : t.text;
     const canPay = app.save.wallet.coins >= CAN_PRICE;
     const isHit = hits > 0 && (stuck !== null || out.length > 0);

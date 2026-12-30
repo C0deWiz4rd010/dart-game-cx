@@ -5,21 +5,21 @@ import type { CareerState, CupState } from '../../game/save/schema';
 import { button, centreChecked, h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
+import { strings } from '../strings';
+import { careerText } from '../texts/career';
 import { DAYS, canStartSeason, pointsAt, twistAt } from '../../game/career/season';
-import { seasonDe } from '../texts/season.de';
+import { seasonText } from '../texts/season';
 import { seasonPart } from './season';
 import { feudPart } from './feud';
 import { eveningOf, feudOf } from '../../game/career/feud';
-import { feudDe } from '../texts/feud.de';
+import { feudText } from '../texts/feud';
 import { nerveBadge } from '../hud/nerveBadge';
 import { housePart } from './house';
 import { face } from './face';
 import { coinChip, picture } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
 
-const t = careerDe;
+const t = careerText;
 
 const steps = (career: CareerState): HTMLElement => {
   const state = (tier: TierId): string => {
@@ -136,15 +136,15 @@ export const createCareer = (router: Router, app: AppPort): FramedScreen => {
     const round = career.cup?.round ?? 0;
     const day = career.season?.results.length ?? 0;
     const { duel } = feudOf(career);
-    const title = { cup: `${t.cups[kindOf(career.cup)].rounds[round]}: ${opponent.name}`, season: `${seasonDe.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudDe.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name, tale: opponent.name }[kind];
+    const title = { cup: `${t.cups[kindOf(career.cup)].rounds[round]}: ${opponent.name}`, season: `${seasonText.dayOf(day, DAYS)}: ${opponent.name}`, feud: duel ? `${feudText.evening(eveningOf(duel))}: ${opponent.name}` : opponent.name, ladder: opponent.name, card: opponent.name, tale: opponent.name }[kind];
     const lines = [
       t.opponents[opponent.id] ?? '',
       `${t.strength(opponent.strength)}${opponent.growth > 0 ? `, ${t.growth(opponent.growth)}` : ''}`,
-      kind === 'season' && career.season ? seasonDe.twists[twistAt(career.season.no)][0] : '',
-      t.rules(format.start ?? 0, `${format.in ? `${de.hud.in}, ` : ''}${de.hud.out[format.out ?? 'double']}`, format.legsToWin),
-      kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonDe.finalDay : '',
+      kind === 'season' && career.season ? seasonText.twists[twistAt(career.season.no)][0] : '',
+      t.rules(format.start ?? 0, `${format.in ? `${strings.hud.in}, ` : ''}${strings.hud.out[format.out ?? 'double']}`, format.legsToWin),
+      kind === 'season' && career.season && pointsAt(career.season, day) > 2 ? seasonText.finalDay : '',
       t.reward(matchCoins(app.save, match), COINS.loss) + (payFactor(career, match) < 1 ? `. ${t.worn}` : ''),
-      match.practice ? feudDe.practised[match.practice] : '',
+      match.practice ? feudText.practised[match.practice] : '',
       match.cup && career.cup && roundsLeft(career.cup) === 0 ? t.cup.prize(cupCoins(app.save, match.cup)) : ''
     ];
     return [h('strong', {}, title), ...lines.filter(Boolean).map((line) => h('p', {}, line)), nerveBadge(opponent.baseId)];

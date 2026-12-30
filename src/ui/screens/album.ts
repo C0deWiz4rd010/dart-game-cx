@@ -17,11 +17,11 @@ import { icon } from '../icons';
 import type { AppPort } from '../port';
 import { radar, type StatValues } from '../radar';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { albumDe as t } from '../texts/album.de';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
-import { extrasDe } from '../texts/extras.de';
+import { strings } from '../strings';
+import { albumText as t } from '../texts/album';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
+import { extrasText } from '../texts/extras';
 import { isSide, isSideDone } from '../../game/tale/sides';
 import { keepsake } from '../tale/sideCard';
 import { errandOffer } from './errandCard';
@@ -31,6 +31,7 @@ import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
 import { statistics } from './workshop';
+import { quoted } from '../../i18n/lang';
 
 export type Tab = keyof typeof t.tabs;
 type Filter = keyof typeof t.filters;
@@ -40,7 +41,7 @@ const ALONE = '';
 /** Welcher Reiter beim nächsten Öffnen vorn liegt. */
 export const albumStart: { tab: Tab | null } = { tab: null };
 
-export const mottoOf = (id: string): string => careerDe.opponents[id] ?? de.rivals[id]?.text ?? '';
+export const mottoOf = (id: string): string => careerText.opponents[id] ?? strings.rivals[id]?.text ?? '';
 const isArcade = (id: string): boolean => ARCADE_RIVALS.some((rival) => rival.id === id);
 const setPicture = (id: string): HTMLElement => h('img', { src: assetUrl(`dart/${id}-bild.webp`), alt: '', width: 120, height: 80, loading: 'lazy' });
 
@@ -159,10 +160,10 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       h(
         'tbody',
         {},
-        ...STAT_IDS.map((id) => row(rpgDe.stats[id], a[id], b[id])),
-        row(de.dart.weight, one.stats.weightG, two.stats.weightG, de.dart.grams, false),
+        ...STAT_IDS.map((id) => row(rpgText.stats[id], a[id], b[id])),
+        row(strings.dart.weight, one.stats.weightG, two.stats.weightG, strings.dart.grams, false),
         row(t.set.level, level(one), level(two)),
-        row(de.dart.record.perDart, perDart(one), perDart(two), (n) => (n === 0 ? '–' : de.number(n)))
+        row(strings.dart.record.perDart, perDart(one), perDart(two), (n) => (n === 0 ? '–' : strings.number(n)))
       )
     );
   };
@@ -185,16 +186,16 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       h(
         'div',
         {},
-        h('h3', {}, de.dart.values),
+        h('h3', {}, strings.dart.values),
         radar(valuesOf(set), other ? valuesOf(other) : undefined),
         selectField(t.set.compare, { [ALONE]: t.set.alone, ...Object.fromEntries(DART_SETS.filter((entry) => entry.id !== id).map((entry) => [entry.id, entry.name])) }, other ? against : ALONE, (value) => {
           against = value;
           draw();
           box.querySelector<HTMLSelectElement>('.field select')?.focus({ preventScroll: true });
         }),
-        other ? versus(set, other) : facts([...STAT_IDS.map((stat) => [rpgDe.stats[stat], String(valuesOf(set)[stat])] as const), [de.dart.weight, de.dart.grams(set.stats.weightG)]])
+        other ? versus(set, other) : facts([...STAT_IDS.map((stat) => [rpgText.stats[stat], String(valuesOf(set)[stat])] as const), [strings.dart.weight, strings.dart.grams(set.stats.weightG)]])
       ),
-      got ? h('div', {}, h('h3', {}, de.dart.record.title), statistics(app, set)) : null
+      got ? h('div', {}, h('h3', {}, strings.dart.record.title), statistics(app, set)) : null
     ];
   };
 
@@ -221,7 +222,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       h('p', {}, mottoOf(id)),
       where,
       facts([
-        [r.strength, careerDe.strength(opponent.strength)],
+        [r.strength, careerText.strength(opponent.strength)],
         [r.record, r.won(record.won, record.lost)],
         [r.high, record.high > 0 ? String(record.high) : '–'],
         [r.own, record.own > 0 ? String(record.own) : '–']
@@ -248,7 +249,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
         })
       ),
       isSide(id) && isSideDone(app.save.career, id) ? keepsake(id) : null,
-      errand.text || errand.action ? h('div', { class: 'album__errand' }, h('h3', {}, extrasDe.errands.title), errand.says ? h('p', {}, `„${errand.says}“`) : null, h('p', { class: 'note' }, errand.text ?? errand.action?.text ?? ''), errand.action ? button(errand.action.label, errand.action.run, 'ghost') : null) : null,
+      errand.text || errand.action ? h('div', { class: 'album__errand' }, h('h3', {}, extrasText.errands.title), errand.says ? h('p', {}, quoted(errand.says)) : null, h('p', { class: 'note' }, errand.text ?? errand.action?.text ?? ''), errand.action ? button(errand.action.label, errand.action.run, 'ghost') : null) : null,
       go
     ];
   };
@@ -259,7 +260,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       nameOf: (id) => dartSetById(id).name,
       has: (id) => isCollected(app.save, id),
       share: () => setShare(app.save),
-      look: (id, got) => ({ mark: `sticker--${rarityOf(id)}`, image: setPicture(id), note: got ? rpgDe.level(setLevel(app.save.setStats?.[id]).level) : t.rarity[rarityOf(id)] }),
+      look: (id, got) => ({ mark: `sticker--${rarityOf(id)}`, image: setPicture(id), note: got ? rpgText.level(setLevel(app.save.setStats?.[id]).level) : t.rarity[rarityOf(id)] }),
       page: setPage
     },
     rivals: {
@@ -269,7 +270,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
       share: () => rivalShare(app.save),
       look: (id, got) => {
         const rim = rimOf(recordOf(app.save, id));
-        return { mark: `sticker--rim${rim}`, image: face(got ? cardOpponent(id).portrait : null, cardOpponent(id).name), note: got ? careerDe.strength(cardOpponent(id).strength) : '', spoken: got ? t.rival.rim[rim] : undefined };
+        return { mark: `sticker--rim${rim}`, image: face(got ? cardOpponent(id).portrait : null, cardOpponent(id).name), note: got ? careerText.strength(cardOpponent(id).strength) : '', spoken: got ? t.rival.rim[rim] : undefined };
       },
       page: rivalPage
     },

@@ -5,7 +5,7 @@ import { openDialog } from '../a11y/dialog';
 import { h } from '../dom';
 import { face } from '../screens/face';
 import { prizeView } from '../screens/goods';
-import { betDe as t } from '../texts/bet.de';
+import { betText as t } from '../texts/bet';
 import type { Deed } from './quests';
 import type { WagerView } from './wager';
 

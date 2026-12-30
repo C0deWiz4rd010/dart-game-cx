@@ -4,7 +4,7 @@ import { h } from '../dom';
 import { LedCanvas } from '../hud/ledCanvas';
 import { prefersReducedMotion } from '../../ui/a11y/motion';
 import type { AppPort } from '../port';
-import { cabinetDe } from '../texts/cabinet.de';
+import { cabinetText } from '../texts/cabinet';
 import type { Face } from './face';
 import { FlipperDots } from './flipperDots';
 
@@ -21,7 +21,7 @@ export const openFlipper = async (app: AppPort): Promise<Face | null> => {
   const dots = new FlipperDots();
   dots.calm = view.calm = prefersReducedMotion(app.save.settings.reducedMotion);
   const led = new LedCanvas(dots, 'cab__led');
-  const { flippers } = cabinetDe;
+  const { flippers } = cabinetText;
   const hints = h('div', { class: 'cab__flips', 'aria-hidden': 'true' }, h('span', {}, flippers.left), h('span', {}, flippers.right));
   return {
     sign: led.el,

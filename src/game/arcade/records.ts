@@ -4,11 +4,10 @@ import type { MachineId } from './core';
 import { HOUSE } from './purse';
 
 type Purse = Pick<SaveV2, 'arcade'>;
-const WHO: Record<string, FigureId> = { LOTTE: 'lotte', MIA: 'mia', REX: 'rex', HEINZ: 'heinz', KALLE: 'kalle', BRUNO: 'bruno', 'DR. FROST': 'selma' };
 /** Geräte mit einer Bestenliste. */
 export const RANKED = Object.keys(HOUSE) as MachineId[];
 
-const houseOf = (id: MachineId): { who: FigureId; points: number }[] => (HOUSE[id] ?? []).map(([name, points]) => ({ who: WHO[name], points }));
+const houseOf = (id: MachineId): { who: FigureId; points: number }[] => (HOUSE[id] ?? []).map(([who, points]) => ({ who, points }));
 const bestOf = (save: Purse, id: MachineId): number => save.arcade?.best[id] ?? 0;
 
 /** Wen man mit diesem Ergebnis gerade überholt hat, den Besten zuerst. */

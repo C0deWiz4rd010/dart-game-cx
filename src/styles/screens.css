@@ -4434,3 +4434,17 @@
 .rise__stats .is-better b {
   color: var(--brass);
 }
+
+/* Andere Sprache, nur auf dem allerersten Bild */
+.other-lang {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 1.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft, #c3d3c4);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}

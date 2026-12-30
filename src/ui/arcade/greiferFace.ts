@@ -8,7 +8,7 @@ import { h } from '../dom';
 import { plushPicture } from '../hallPicture';
 import { LedCanvas } from '../hud/ledCanvas';
 import type { AppPort } from '../port';
-import { greiferDe as t } from '../texts/greifer.de';
+import { greiferText as t } from '../texts/greifer';
 import type { Face } from './face';
 import { GreiferDots } from './greiferDots';
 

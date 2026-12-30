@@ -1,6 +1,6 @@
 import type { Hud } from '../ui/hud/Hud';
 import { bpmOf } from '../ui/hud/pulseRing';
-import { pressureDe } from '../ui/texts/pressure.de';
+import { pressureText } from '../ui/texts/pressure';
 import type { AudioBus } from './audio/AudioBus';
 import type { MatchState, Seat } from './flow/matchFlow';
 import { loadOf, type Why } from './flow/pressure';
@@ -96,7 +96,7 @@ export class PulseShow {
 
   private name(why: Why, { seats, seat }: MatchState): string {
     const other = seats.length === 2 ? seats[1 - seat].name : null;
-    return pressureDe.why[why](other);
+    return pressureText.why[why](other);
   }
 
   /** Aufatmen: nach dem Knopf oder einer starken Aufnahme. */

@@ -1,3 +1,4 @@
+import { digits } from '../../i18n/lang';
 import { SCREEN_H, SCREEN_W, type Dot } from '../../game/flow/dotScreen';
 import { GLYPH_H, GLYPH_W, glyphOf, letters, textWidth } from '../../game/flow/pixelFont';
 
@@ -54,7 +55,7 @@ export class DotPainter {
 
   /** Große Zahl in der Mitte. Die Tausenderpunkte brauchen wenig Platz, so passen auch Millionen. */
   number(value: number, y: number, ink: Dot): void {
-    const text = value.toLocaleString('de-DE');
+    const text = digits(value);
     let x = Math.round((SCREEN_W - [...text].reduce((sum, c) => sum + (c === '.' ? 4 : 12), -2)) / 2);
     for (const c of text) {
       if (c === '.') {

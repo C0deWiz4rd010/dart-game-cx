@@ -4,16 +4,20 @@ import { openDialog } from '../a11y/dialog';
 import { button, h, rangeField, selectField, toggleField } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { pressureDe } from '../texts/pressure.de';
+import { strings } from '../strings';
+import { pressureText } from '../texts/pressure';
 import { buzz, canVibrate } from '../../game/systems/haptics';
 import { callerPart } from './callerPart';
 import { createFrame, type FramedScreen } from './frame';
 import { installPart } from './install';
 import { transferPart } from './transfer';
+import { IS_READY, LANG, switchLang, type Lang } from '../../i18n/lang';
+
+/** Jede Sprache heißt so, wie sie sich selbst nennt. */
+const LANGUAGES: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
 
 const fullField = (app: AppPort): HTMLElement => {
-  const t = de.settings;
+  const t = strings.settings;
   const field = toggleField(matchMedia('(pointer: coarse)').matches ? t.fullscreen : t.fullscreenDesk, app.full.shown, (value) => {
     app.change((save) => void (save.settings.fullscreen = value));
     void app.full.set(value);
@@ -23,11 +27,11 @@ const fullField = (app: AppPort): HTMLElement => {
 };
 
 export const createSettings = (router: Router, app: AppPort): FramedScreen => {
-  const t = de.settings;
+  const t = strings.settings;
   const set = <K extends keyof SettingsV2>(key: K) => (value: SettingsV2[K] | string): void =>
     app.change((save) => void (save.settings[key] = value as SettingsV2[K]));
   const reset = async (): Promise<void> => {
-    const { title, text, confirm, cancel } = de.reset;
+    const { title, text, confirm, cancel } = strings.reset;
     const yes = await openDialog({
       title,
       text,
@@ -44,6 +48,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
       h(
         'div',
         { class: 'stack' },
+        IS_READY && selectField(t.language, LANGUAGES, LANG, (value) => switchLang(value as Lang)),
         h('h2', {}, t.throwing(player.name)),
         selectField(t.assist, Object.fromEntries(ASSIST_IDS.map((id) => [id, t.assists[id]])), player.assist, (value) => app.change((save) => void (save[who].assist = value as typeof player.assist))),
         who === 'owner' ? h('p', { class: 'note' }, t.assistNote) : null,
@@ -51,7 +56,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         rangeField(t.aimGain, { min: 0.7, max: 1.3, step: 0.05 }, settings.aimGain, set('aimGain')),
         toggleField(t.pressToThrow, settings.pressToThrow, set('pressToThrow')),
         toggleField(t.holdZoom, settings.holdZoom !== false, (value) => app.change((save) => void (value ? delete save.settings.holdZoom : (save.settings.holdZoom = false)))),
-        toggleField(pressureDe.option, settings.pressure !== false, (value) => app.change((save) => void (value ? delete save.settings.pressure : (save.settings.pressure = false)))),
+        toggleField(pressureText.option, settings.pressure !== false, (value) => app.change((save) => void (value ? delete save.settings.pressure : (save.settings.pressure = false)))),
         selectField(t.finish, t.finishes, settings.finish ?? 'all', (value) => app.change((save) => void (value === 'all' ? delete save.settings.finish : (save.settings.finish = value as 'next' | 'off')))),
         h('h2', {}, t.looking),
         rangeField(t.lookSpeed, { min: 0.5, max: 2, step: 0.1 }, settings.lookSpeed ?? 1, set('lookSpeed')),
@@ -76,7 +81,7 @@ export const createSettings = (router: Router, app: AppPort): FramedScreen => {
         ...callerPart(app, refresh),
         ...installPart(app, refresh),
         ...transferPart(app),
-        button(de.credits.title, () => router.go('credits'), 'ghost'),
+        button(strings.credits.title, () => router.go('credits'), 'ghost'),
         button(t.reset, () => void reset(), 'danger')
       )
     ];

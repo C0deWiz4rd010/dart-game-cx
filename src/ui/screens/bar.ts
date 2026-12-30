@@ -13,22 +13,23 @@ import { button, h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 import { coinChip, picture } from '../picture';
 import { noteBoard } from './errandCard';
-import { extrasDe } from '../texts/extras.de';
-import { barDe } from '../texts/bar.de';
-import { careerDe } from '../texts/career.de';
+import { extrasText } from '../texts/extras';
+import { barText } from '../texts/bar';
+import { careerText } from '../texts/career';
 import { callAt, marksOf } from './callMarks';
 import { cardOf, nameOf, shopItems, tentPlay, type BarAction } from './barCards';
 import { planCard } from './planCard';
-import { planDe } from '../texts/plan.de';
+import { planText } from '../texts/plan';
 import { backOnce, type FramedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
 import { hangCurtain, nowShowing } from '../tale/go';
 import { createPlayer, type ScenePlayer } from '../tale/player';
 import { prefersReducedMotion } from '../a11y/motion';
 import type { SetupChoice } from './setup';
+import { quoted } from '../../i18n/lang';
 
 /** Mit `?bar` geht es ohne Startseite hinein. */
 export const barWanted = (): boolean => new URLSearchParams(window.location.search).has('bar');
@@ -57,7 +58,7 @@ const actionButton = ({ label, text, kind, picture: image, gain, run }: BarActio
       image ? picture(image) : h('span', { class: 'call call--errand', 'aria-hidden': 'true' }, '!'),
       h('strong', {}, label),
       text !== undefined && h('span', { class: 'deal__text' }, text),
-      gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerDe.coins(gain))))
+      gain !== undefined && h('span', { class: 'deal__gain' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, `+${gain}`), h('span', { class: 'sr-only' }, careerText.coins(gain))))
     : h('button', { type: 'button', class: i === 0 ? 'primary' : 'ghost', onclick: run }, h('strong', {}, label), text !== undefined && h('span', {}, text));
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
@@ -72,7 +73,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const panel = h('section', { class: 'card bar__card', role: 'dialog', 'aria-labelledby': 'bar-card', hidden: true, tabIndex: -1 });
   const use = h('button', { type: 'button', class: 'bar__use', hidden: true, onclick: () => useIt() });
   const round = (id: 'gear' | 'help', label: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'round', 'aria-label': label, title: label, onclick: run }, icon(id));
-  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barDe.where);
+  const where = h('button', { type: 'button', class: 'bar__where', onclick: () => ready && !walking && openList() }, barText.where);
   const title = h('h1', { class: 'sr-only' });
   let push: Push = { ahead: 0, side: 0, run: false };
   const stick = createJoystick((next) => {
@@ -83,11 +84,11 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   const top = h(
     'header',
     { class: 'bar__top' },
-    h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => backOnce(router) }, icon('left')),
+    h('button', { type: 'button', class: 'back', 'aria-label': strings.a11y.back, onclick: () => backOnce(router) }, icon('left')),
     title,
     where,
-    round('gear', de.nav.settings, () => router.go('settings')),
-    round('help', de.nav.help, () => router.go('help'))
+    round('gear', strings.nav.settings, () => router.go('settings')),
+    round('help', strings.nav.help, () => router.go('help'))
   );
   const el = h(
     'section',
@@ -186,7 +187,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     app.bar.attend(what);
     quiet();
     panel.replaceChildren(
-      h('button', { type: 'button', class: 'bar__close', 'aria-label': barDe.close, onclick: close }, icon('close')),
+      h('button', { type: 'button', class: 'bar__close', 'aria-label': barText.close, onclick: close }, icon('close')),
       h('h2', { id: 'bar-card' }, softly(title), note !== '' && h('small', {}, note)),
       ...content.filter((node) => node !== null)
     );
@@ -233,7 +234,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     } });
     if (machine) return void openMachine(machine);
     show(id, title, note, [
-      says ? h('p', { class: 'bar__says' }, `„${says}“`) : null,
+      says ? h('p', { class: 'bar__says' }, quoted(says)) : null,
       text ? h('p', {}, text) : null,
       ...extra,
       actions.length > 0 ? h(
@@ -266,8 +267,8 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   };
   /** Schilder und Überschrift gehören zum Ort. In der Halle heißen dieselben Figuren anders. */
   const arrive = (): void => {
-    title.textContent = barDe.sites[app.bar.site];
-    stage.setAttribute('aria-label', `${barDe.sites[app.bar.site]}. ${barDe.stage}`);
+    title.textContent = barText.sites[app.bar.site];
+    stage.setAttribute('aria-label', `${barText.sites[app.bar.site]}. ${barText.stage}`);
     for (const { el: plate } of boards.values()) plate.remove();
     boards.clear();
     // Sonst behielte der Knopf den Namen des vorigen Gegners, wenn der nächste dieselbe Figur hat.
@@ -285,12 +286,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     };
     const buy = (id: DecorId): void => {
       visit(() => app.bar.furnish(id))();
-      say(barDe.shop.done(barDe.shop.decor[id][0]));
+      say(barText.shop.done(barText.shop.decor[id][0]));
     };
-    show('laden', barDe.shop.title, barDe.shop.text, [coinChip(app.save.wallet.coins), shopItems(app, buy, (id) => visit(() => app.bar.look(id))())]);
+    show('laden', barText.shop.title, barText.shop.text, [coinChip(app.save.wallet.coins), shopItems(app, buy, (id) => visit(() => app.bar.look(id))())]);
   };
   /** Kalles Tafel ist groß, darum bekommt sie die ganze Karte. */
-  const openGoals = (): void => show('kalle', extrasDe.errands.board, '', [noteBoard(app, openGoals), button(de.a11y.back, () => openCard('kalle'), 'ghost')]);
+  const openGoals = (): void => show('kalle', extrasText.errands.board, '', [noteBoard(app, openGoals), button(strings.a11y.back, () => openCard('kalle'), 'ghost')]);
   const marksFor = (id: TargetId): Node[] => {
     const call = calls.get(id);
     return call ? marksOf(call) : [];
@@ -299,7 +300,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     listen();
     // Sonst ginge bei der Ankunft eine Karte auf, wo eben noch die Liste war.
     app.bar.halt();
-    show('liste', barDe.where, planDe.text, [planCard({ app, calls, go: (id, now) => {
+    show('liste', barText.where, planText.text, [planCard({ app, calls, go: (id, now) => {
       close();
       if (now) app.bar.visit(id);
       else app.bar.approach(id);
@@ -473,7 +474,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
   app.bar.onDuel = () => {
     hide();
     walking = true;
-    hint.textContent = barDe.skip;
+    hint.textContent = barText.skip;
     hint.classList.add('is-on');
     window.clearTimeout(timer);
     router.cover(() => {
@@ -488,7 +489,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       near = now;
       mat = app.bar.mat;
       cat = app.bar.cat;
-      use.textContent = mat ? barDe.pick : cat ? barDe.pet : now ? nameOf(app, now) : '';
+      use.textContent = mat ? barText.pick : cat ? barText.pet : now ? nameOf(app, now) : '';
       use.classList.toggle('bar__use--mat', mat);
       if (now && !saying) quiet();
     }
@@ -521,7 +522,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
       sizes.observe(stage);
       sizes.observe(panel);
       measure();
-      hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barDe.touch : barDe.mouse;
+      hint.textContent = window.matchMedia('(pointer: coarse)').matches ? barText.touch : barText.mouse;
       window.addEventListener('keydown', onKey);
       window.addEventListener('keyup', onKey);
       window.addEventListener('blur', letGo);

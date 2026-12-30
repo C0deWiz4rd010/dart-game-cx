@@ -8,16 +8,16 @@ import { MedalStage } from '../game/three/MedalStage';
 import { button, h } from './dom';
 import { guardTaps } from './tapGuard';
 import { coasterPicture, medalPicture } from './medalPicture';
-import { coasterDe } from './texts/coasters.de';
-import { careerDe } from './texts/career.de';
-import { medalDe } from './texts/medals.de';
-import { roadDe } from './texts/road.de';
-import { seasonDe } from './texts/season.de';
+import { coasterText } from './texts/coasters';
+import { careerText } from './texts/career';
+import { medalText } from './texts/medals';
+import { roadText } from './texts/road';
+import { seasonText } from './texts/season';
 import { FAME_RANKS } from '../game/rpg/fame';
 import { pennant } from './pennant';
 import { opponentAt } from '../game/career/ladder';
 import { boardLine } from './feudLines';
-import { feudDe } from './texts/feud.de';
+import { feudText } from './texts/feud';
 import { face } from './screens/face';
 import { riseBody } from './screens/road';
 
@@ -43,7 +43,7 @@ export interface LevelUp {
   spec: FigureSpec;
 }
 
-const levelPage = ({ rise, spec }: LevelUp): Page => ({ kicker: roadDe.up.kicker, title: roadDe.up.title(rise.from, rise.to), lines: [], picture: null, medal: null, spec, extra: riseBody(rise) });
+const levelPage = ({ rise, spec }: LevelUp): Page => ({ kicker: roadText.up.kicker, title: roadText.up.title(rise.from, rise.to), lines: [], picture: null, medal: null, spec, extra: riseBody(rise) });
 
 const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
   const medals = items.flatMap((item) => (item.kind === 'medal' ? [item.id] : []));
@@ -51,23 +51,23 @@ const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
   const small = medals.length + coasters.length;
   const crowd = small >= CROWD;
   const withName = (image: HTMLElement, name: string): HTMLElement => (small > NAMED ? image : h('figure', {}, image, h('figcaption', {}, name)));
-  const t = medalDe.award;
+  const t = medalText.award;
   return [
-    ...(crowd ? [{ kicker: medalDe.title, title: coasters.length > 0 ? t.mixed(small) : t.many(small), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map((id) => withName(medalPicture(id), medalDe.list[id][0])), ...coasters.map((id) => withName(coasterPicture(id), coasterDe.nameOf(id)))), medal: null }] : []),
+    ...(crowd ? [{ kicker: medalText.title, title: coasters.length > 0 ? t.mixed(small) : t.many(small), lines: [t.manyText], picture: h('div', { class: 'ceremony__crowd' }, ...medals.map((id) => withName(medalPicture(id), medalText.list[id][0])), ...coasters.map((id) => withName(coasterPicture(id), coasterText.nameOf(id)))), medal: null }] : []),
     ...items.flatMap((item): Page[] => {
       if (item.kind === 'medal') {
-        const [name, text, title] = medalDe.list[item.id];
+        const [name, text, title] = medalText.list[item.id];
         const { metal } = medalById(item.id) ?? { metal: 'bronze' as const };
-        return crowd ? [] : [{ kicker: `${t.medal} · ${medalDe.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
+        return crowd ? [] : [{ kicker: `${t.medal} · ${medalText.metals[metal]}`, title: name, lines: [text, t.grants(title)], picture: null, medal: item.id, metal }];
       }
-      if (item.kind === 'coaster') return crowd ? [] : [{ kicker: coasterDe.found, title: coasterDe.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
+      if (item.kind === 'coaster') return crowd ? [] : [{ kicker: coasterText.found, title: coasterText.nameOf(item.id), lines: [], picture: coasterPicture(item.id), medal: null }];
       if (item.kind === 'season') {
         const { division, place, up, coins, fame } = item.end;
-        const e = seasonDe.end;
+        const e = seasonText.end;
         return [{
-          kicker: `${seasonDe.title} · ${e.kicker}`,
+          kicker: `${seasonText.title} · ${e.kicker}`,
           title: e.title(item.end),
-          lines: [up ? e.up((division + 1) as 1 | 2) : division < 2 ? e.stay(division) : '', place === 1 ? e.pennant : '', [e.fame(fame), coins > 0 ? e.coins(careerDe.coins(coins)) : ''].filter(Boolean).join(' · ')].filter(Boolean),
+          lines: [up ? e.up((division + 1) as 1 | 2) : division < 2 ? e.stay(division) : '', place === 1 ? e.pennant : '', [e.fame(fame), coins > 0 ? e.coins(careerText.coins(coins)) : ''].filter(Boolean).join(' · ')].filter(Boolean),
           picture: h('div', { class: 'ceremony__pennant' }, pennant(division, place)),
           medal: null
         }];
@@ -75,23 +75,23 @@ const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
       if (item.kind === 'feud') {
         const { id, won, stake, fame, seed, series } = item;
         const { name, portrait } = opponentAt(id, 0);
-        const r = feudDe.result;
+        const r = feudText.result;
         const text = r[stake][won ? 'won' : 'lost'];
         const { text: words, sign } = boardLine({ id, mine: !won, seed }, player);
         return [{
           kicker: r.kicker,
           title: won ? r.won(name) : r.lost(name),
-          lines: [typeof text === 'string' ? text : text(name), [r.series(...series), fame > 0 ? seasonDe.end.fame(fame) : ''].filter(Boolean).join(' · ')],
+          lines: [typeof text === 'string' ? text : text(name), [r.series(...series), fame > 0 ? seasonText.end.fame(fame) : ''].filter(Boolean).join(' · ')],
           picture: stake === 'tafel' ? h('div', { class: 'ceremony__chalk' }, h('p', {}, words), h('small', {}, sign)) : h('div', { class: 'ceremony__rival' }, face(portrait, name)),
           medal: null
         }];
       }
       if (item.kind === 'fame') {
         const reward = FAME_RANKS[item.rank - 1];
-        return [{ kicker: seasonDe.fame.kicker, title: seasonDe.fame.name(item.rank), lines: [reward ? seasonDe.fame.reward(reward, (id) => roadDe.names.glow[id as keyof typeof roadDe.names.glow][0]) : seasonDe.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward?.rim ?? 'neon' }, '★'), medal: null }];
+        return [{ kicker: seasonText.fame.kicker, title: seasonText.fame.name(item.rank), lines: [reward ? seasonText.fame.reward(reward, (id) => roadText.names.glow[id as keyof typeof roadText.names.glow][0]) : seasonText.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward?.rim ?? 'neon' }, '★'), medal: null }];
       }
       const { id, unlock, coins } = item.row;
-      return [{ kicker: coasterDe.row, title: coasterDe.rows[id], lines: [coasterDe.prize(unlock ? coasterDe.prizes[unlock] : careerDe.coins(coins))], picture: h('div', { class: 'ceremony__crowd' }, ...picturesOf(id)), medal: null }];
+      return [{ kicker: coasterText.row, title: coasterText.rows[id], lines: [coasterText.prize(unlock ? coasterText.prizes[unlock] : careerText.coins(coins))], picture: h('div', { class: 'ceremony__crowd' }, ...picturesOf(id)), medal: null }];
     })
   ];
 };
@@ -104,7 +104,7 @@ export const showCeremony = (items: readonly Honoured[], player: string, calm: b
     const pages = [...(up ? [levelPage(up)] : []), ...pagesOf(items, player)];
     if (pages.length === 0) return resolve();
     const opener = document.activeElement;
-    const t = medalDe.award;
+    const t = medalText.award;
     const stageHost = h('div', { class: 'ceremony__stage', 'aria-hidden': 'true' });
     const body = h('div', { class: 'ceremony__text', 'aria-live': 'polite' });
     const dialog = h('dialog', { class: 'dialog ceremony', 'aria-labelledby': 'ceremony-title' });

@@ -9,10 +9,11 @@ import { h } from '../dom';
 import { icon } from '../icons';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
-import { careerDe } from '../texts/career.de';
-import { goalsDe as t } from '../texts/goals.de';
+import { careerText } from '../texts/career';
+import { goalsText as t } from '../texts/goals';
 import { face } from './face';
 import { dailyView } from './statsView';
+import { namesText } from '../texts/names';
 
 /** Bild im Stempelfeld. */
 const PICTURES: Record<string, PictureId> = {
@@ -36,7 +37,7 @@ const line = ({ id, title, text, n, target, coins }: Row, action: HTMLElement | 
     h('span', { class: 'slate__art', 'aria-hidden': 'true' }, doodle(id), isDone && bigTick()),
     h('div', { class: 'slate__words' }, h('strong', {}, title), h('span', {}, text),
       isDone ? h('small', { class: 'slate__count' }, h('span', { 'aria-hidden': 'true' }, t.wiped), h('span', { class: 'sr-only' }, t.done)) : h('small', { class: 'slate__count' }, target > 1 && tally(n, target), target > 1 ? t.progress(n, target) : t.open)),
-    h('b', { class: 'slate__pay' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins))), action);
+    h('b', { class: 'slate__pay' }, picture('muenze'), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerText.coins(coins))), action);
 };
 
 /** Kalles Kreidetafel: das große Tagesziel und zwei kleine, darunter sein Senf dazu. */
@@ -44,7 +45,7 @@ const slate = (app: AppPort, goals: GoalState, refresh: () => void): HTMLElement
   const { save } = app;
   const daily = dailyView(save);
   if (!daily) return null;
-  const swap = hasTalent(rpgOf(save), 'nachschlag') && canSwapGoal(save.daily, localDay()) && h('button', { type: 'button', class: 'slate__swap', 'aria-label': `${careerDe.daily.title}: ${careerDe.daily.swap}`, onclick: () => {
+  const swap = hasTalent(rpgOf(save), 'nachschlag') && canSwapGoal(save.daily, localDay()) && h('button', { type: 'button', class: 'slate__swap', 'aria-label': `${careerText.daily.title}: ${careerText.daily.swap}`, onclick: () => {
     app.change((next) => void (next.daily = next.daily && swapGoal(next.daily)));
     refresh();
     // Der Knopf ist weg. Der Fokus geht zum neuen Ziel, so wird es auch vorgelesen.
@@ -59,7 +60,7 @@ const slate = (app: AppPort, goals: GoalState, refresh: () => void): HTMLElement
     h('ul', {},
       line({ id: daily.id, title: t.nick(daily.id), text: daily.text, n: daily.done ? daily.target : daily.progress, target: daily.target, coins: dailyCoins(rpgOf(save)) }, swap, true),
       ...goals.today.map(({ id, n }) => line({ id, title: t.nick(id), text: t.task(id), n, target: goalOf(id)?.target ?? 1, coins: GOAL_PAY.day.coins }))),
-    h('footer', { class: 'slate__say' }, face('kalle', 'Kalle'), h('q', {}, t.say(goals.day, done, all))));
+    h('footer', { class: 'slate__say' }, face('kalle', namesText.kalle), h('q', {}, t.say(goals.day, done, all))));
 };
 
 const field = (entry: GoalEntry, i: number): HTMLElement => {

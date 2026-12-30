@@ -5,14 +5,14 @@ import { cardOpponent } from '../../game/album/rivals';
 import { localDay } from '../../game/systems/day';
 import { button, h } from '../dom';
 import { formatName } from '../hud/matchView';
-import { chronicleDe as t } from '../texts/chronicle.de';
+import { chronicleText as t } from '../texts/chronicle';
 import { face } from './face';
 import { paperChart } from './paperChart';
 import { pressOf } from '../../game/career/press';
 import { openPaper } from '../paper/reader';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
-import { paperDe } from '../texts/paper.de';
+import { paperText } from '../texts/paper';
 
 /** Wenige Wochen sollen nicht über die ganze Breite gezerrt werden. */
 const MIN_SPAN = 5;
@@ -114,5 +114,5 @@ export const chronicleView = (app: AppPort): (Node | null)[] => {
   const { save } = app;
   const { issues } = pressOf(save);
   const chronicle = chronicleOf(save);
-  return [...(issues.length > 0 ? [h('button', { type: 'button', class: 'kiosk', onclick: () => void openPaper(app) }, picture('zeitung'), h('span', {}, paperDe.archive(issues.length)))] : []), h('h2', {}, t.curve), history(chronicle), ...formCard(chronicle), h('h2', {}, t.book), book(chronicle)];
+  return [...(issues.length > 0 ? [h('button', { type: 'button', class: 'kiosk', onclick: () => void openPaper(app) }, picture('zeitung'), h('span', {}, paperText.archive(issues.length)))] : []), h('h2', {}, t.curve), history(chronicle), ...formCard(chronicle), h('h2', {}, t.book), book(chronicle)];
 };

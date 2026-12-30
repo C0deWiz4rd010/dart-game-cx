@@ -8,7 +8,7 @@ import type { FigureId } from '../../game/characters/figures';
 import { h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { taleDe as t } from '../texts/tale.de';
+import { taleText as t } from '../texts/tale';
 import { endScene, type Showing } from './go';
 import { sideCard, sideDone } from './sideCard';
 import { chapterDone, stepCard } from './stepCard';

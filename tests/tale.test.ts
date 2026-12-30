@@ -15,13 +15,13 @@ import { closeOn, twoShot, wideView, type Head, type View } from '../src/game/ta
 import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
 import { isAsk, sceneIn, type Scene, type SceneBook, type Say, type Who } from '../src/game/tale/script';
 import { jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
-import { scenes as heim } from '../src/ui/texts/tale/heim';
-import { scenes as krone } from '../src/ui/texts/tale/krone';
-import { scenes as palast } from '../src/ui/texts/tale/palast';
-import { scenes as wasser } from '../src/ui/texts/tale/wasser';
-import { scenes as zelt } from '../src/ui/texts/tale/zelt';
-import { scenes as stammgaeste } from '../src/ui/texts/tale/stammgaeste';
-import { scenes as runde } from '../src/ui/texts/tale/runde';
+import { scenes as heim } from '../src/ui/texts/tale/heim.de';
+import { scenes as krone } from '../src/ui/texts/tale/krone.de';
+import { scenes as palast } from '../src/ui/texts/tale/palast.de';
+import { scenes as wasser } from '../src/ui/texts/tale/wasser.de';
+import { scenes as zelt } from '../src/ui/texts/tale/zelt.de';
+import { scenes as stammgaeste } from '../src/ui/texts/tale/stammgaeste.de';
+import { scenes as runde } from '../src/ui/texts/tale/runde.de';
 import { taleDe } from '../src/ui/texts/tale.de';
 
 const BOOKS: Partial<Record<ChapterId, SceneBook>> = { runde, wasser, zelt, heim, palast, krone };

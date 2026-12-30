@@ -4,13 +4,13 @@ import { localDay } from '../../game/systems/day';
 import { h } from '../dom';
 import { icon, type IconId } from '../icons';
 import type { AppPort } from '../port';
-import { extrasDe } from '../texts/extras.de';
+import { extrasText } from '../texts/extras';
 import { face } from './face';
 import { goalBoard } from './goalBoard';
 import type { BarAction } from './barCards';
 import { postit, type NoteColor } from './stickies';
 
-const t = extrasDe.errands;
+const t = extrasText.errands;
 
 /** Jeder Gast schreibt auf seiner Farbe. */
 const COLORS: Record<string, NoteColor> = { heinz: 'mint', mia: 'rosa', kalle: 'blau', bruno: 'mint', selma: 'blau', rex: 'rosa', lotte: 'mint' };

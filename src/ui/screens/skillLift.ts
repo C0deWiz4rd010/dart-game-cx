@@ -8,10 +8,10 @@ import { prefersReducedMotion } from '../a11y/motion';
 import { TRIPLE_Y, boardFields } from '../boardPicture';
 import { h } from '../dom';
 import { svg } from '../radar';
-import { rpgDe } from '../texts/rpg.de';
+import { rpgText } from '../texts/rpg';
 import { patch } from './patch';
 
-const t = rpgDe.lift;
+const t = rpgText.lift;
 
 /** Ein bewegtes Bild: das SVG und was es zu einem Zeitpunkt zeigt. */
 interface Scene {
@@ -126,7 +126,7 @@ export const skillValue = (skill: SkillId, effects: LiftEffects): string => t.un
 export const skillLift = (lift: Lift, assist: AssistId, motion: MotionSetting): HTMLElement => {
   const { skill, from, to, before, now, least, most } = lift;
   const scenes = [before, now].map((effects) => SCENES[skill](effects));
-  const name = rpgDe.skills[skill][0];
+  const name = rpgText.skills[skill][0];
   const value = VALUE[skill];
   const side = (i: number, effects: LiftEffects): HTMLElement =>
     h('div', { class: i ? 'lift__side-by is-now' : 'lift__side-by' }, h('strong', {}, `${name} ${i ? to : from}`), scenes[i].el, h('b', {}, t.unit[skill](value(effects))));
@@ -136,8 +136,8 @@ export const skillLift = (lift: Lift, assist: AssistId, motion: MotionSetting): 
     'figure',
     { class: 'lift' },
     h('div', { class: 'lift__pair' }, side(0, before), side(1, now)),
-    h('figcaption', {}, h('p', {}, idle ? rpgDe.lens.idle : t.what[skill]), h('small', {}, t.whole(t.unit[skill](Math.abs(value(most) - value(least)))))),
-    rank > patchRank(from) && h('div', { class: 'lift__patch' }, patch(skill, rank), h('p', {}, h('strong', {}, rpgDe.patches.fresh), h('small', {}, rpgDe.patches.name(name, rank)), h('small', {}, rpgDe.patches.where)))
+    h('figcaption', {}, h('p', {}, idle ? rpgText.lens.idle : t.what[skill]), h('small', {}, t.whole(t.unit[skill](Math.abs(value(most) - value(least)))))),
+    rank > patchRank(from) && h('div', { class: 'lift__patch' }, patch(skill, rank), h('p', {}, h('strong', {}, rpgText.patches.fresh), h('small', {}, rpgText.patches.name(name, rank)), h('small', {}, rpgText.patches.where)))
   );
   if (prefersReducedMotion(motion)) {
     scenes.forEach((scene) => scene.draw(scene.still));

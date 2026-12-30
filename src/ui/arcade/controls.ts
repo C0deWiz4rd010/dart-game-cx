@@ -1,6 +1,6 @@
 import { IDLE, type Pad } from '../../game/arcade/core';
 import { h } from '../dom';
-import { cabinetDe as t } from '../texts/cabinet.de';
+import { cabinetText as t } from '../texts/cabinet';
 import type { Touch } from './face';
 
 type Dir = 'links' | 'rechts' | 'hoch' | 'runter';

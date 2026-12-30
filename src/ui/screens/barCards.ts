@@ -18,27 +18,27 @@ import { h } from '../dom';
 import { coinChip, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 import { isNightOpen } from '../../game/career/night';
-import { nightDe } from '../texts/night.de';
+import { nightText } from '../texts/night';
 import { awayAt, canStartSeason, seasonMatch, startSeason, type Away, type SeasonMatch } from '../../game/career/season';
 import { comingLine, seasonLines, seasonTable } from './season';
-import { seasonDe } from '../texts/season.de';
+import { seasonText } from '../texts/season';
 import { eveningOf, feudMatch, feudOf } from '../../game/career/feud';
 import { pawnLine } from '../feudLines';
-import { feudDe } from '../texts/feud.de';
+import { feudText } from '../texts/feud';
 import { newGoods } from '../../game/career/shop';
-import { shopDe } from '../texts/shop.de';
-import { barDe } from '../texts/bar.de';
-import { harbourDe } from '../texts/harbour.de';
-import { tentDe } from '../texts/tent.de';
+import { shopText } from '../texts/shop';
+import { barText } from '../texts/bar';
+import { harbourText } from '../texts/harbour';
+import { tentText } from '../texts/tent';
 import type { PlanContext } from './planCard';
-import { careerDe } from '../texts/career.de';
-import { extrasDe } from '../texts/extras.de';
-import { medalDe } from '../texts/medals.de';
-import { news, tally } from '../texts/memory.de';
-import { rpgDe } from '../texts/rpg.de';
-import { quips } from '../texts/quips.de';
+import { careerText } from '../texts/career';
+import { extrasText } from '../texts/extras';
+import { medalText } from '../texts/medals';
+import { news, tally } from '../texts/memory';
+import { rpgText } from '../texts/rpg';
+import { quips } from '../texts/quips';
 import { albumStart } from './album';
 import { ARCADE_CARDS, arcadeGuest, lotteSays } from './arcadeCards';
 import { bracket, champion } from './career';
@@ -47,12 +47,12 @@ import { goalStrip } from './goalBoard';
 import { callAt } from './callMarks';
 import { sideAction } from './sideAction';
 import { goTale } from '../tale/go';
-import { taleDe } from '../texts/tale.de';
+import { taleText } from '../texts/tale';
 import { latestGhost } from './ghostList';
 import { windowCard } from './windowCard';
 import { pressOf } from '../../game/career/press';
 import { openPaper } from '../paper/reader';
-import { paperDe } from '../texts/paper.de';
+import { paperText } from '../texts/paper';
 import { EVENING_CARDS } from './eveningCards';
 import { HARBOUR_CARDS } from './harbourCards';
 import { namesOf, requestOf, type SetupChoice } from './setup';
@@ -113,10 +113,10 @@ export interface CardContext {
 /** Wer auf der Bühne unter dieser Figur auftritt. */
 const hallGuest = (app: AppPort, id: FigureId): Opponent | undefined => stageGuest(app.save.career, app.bar.site, id);
 
-export const nameOf = (app: AppPort, id: TargetId): string => (id === 'plane' && isNightOpen(app.save) ? nightDe.name : isPlace(id) ? barDe.places[id] : (hallGuest(app, id) ?? rivalById(id)).name);
+export const nameOf = (app: AppPort, id: TargetId): string => (id === 'plane' && isNightOpen(app.save) ? nightText.name : isPlace(id) ? barText.places[id] : (hallGuest(app, id) ?? rivalById(id)).name);
 /** Bild und Beiname für den Lageplan. */
 export const portraitOf = (app: AppPort, id: FigureId): string => hallGuest(app, id)?.portrait ?? id;
-export const titleOf = (app: AppPort, id: FigureId): string => de.rivals[hallGuest(app, id)?.id ?? id]?.title ?? '';
+export const titleOf = (app: AppPort, id: FigureId): string => strings.rivals[hallGuest(app, id)?.id ?? id]?.title ?? '';
 
 const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
 
@@ -124,9 +124,9 @@ const oneOf = (lines: readonly string[]): string => lines[Math.floor(Math.random
 export const noteOf = (app: AppPort, id: string, title?: string): string => [title, tally(app.save, id)].filter(Boolean).join(' · ');
 
 /** Steht dabei, wenn der Spieltag woanders stattfindet als hier. */
-const awayText = (app: AppPort, away: Away | null): string | false => (away === 'zelt' ? tentDe.away : away !== null && app.bar.site !== away && harbourDe.away);
+const awayText = (app: AppPort, away: Away | null): string | false => (away === 'zelt' ? tentText.away : away !== null && app.bar.site !== away && harbourText.away);
 const seasonAction = (app: AppPort, match: SeasonMatch, { id, opponent } = match): BarCard['actions'][number] => ({
-  label: seasonDe.next(app.save.career.season?.results.length ?? 0, opponent.name), text: [seasonDe.title, awayText(app, awayAt(match)), barDe.guest.level(opponent.strength)].filter(Boolean).join(', '), kind: 'match', picture: 'podest', run: () => app.playCareer(id)
+  label: seasonText.next(app.save.career.season?.results.length ?? 0, opponent.name), text: [seasonText.title, awayText(app, awayAt(match)), barText.guest.level(opponent.strength)].filter(Boolean).join(', '), kind: 'match', picture: 'podest', run: () => app.playCareer(id)
 });
 
 /** Was man vom Stadtplan aus im Festzelt spielen kann. */
@@ -137,7 +137,7 @@ export const tentPlay = ({ app, choice, close }: Pick<CardContext, 'app' | 'choi
     start();
   };
   return {
-    today: match && awayAt(match) === 'zelt' ? { label: seasonDe.next(app.save.career.season?.results.length ?? 0, match.opponent.name), play: run(() => app.playCareer(match.id)) } : null,
+    today: match && awayAt(match) === 'zelt' ? { label: seasonText.next(app.save.career.season?.results.length ?? 0, match.opponent.name), play: run(() => app.playCareer(match.id)) } : null,
     friendly: (id) => run(() => {
       const { format, seats } = requestOf({ ...choice, opponent: id, board: 'steel' }, namesOf(app.save));
       app.play({ format: { ...format, tent: true }, seats });
@@ -146,7 +146,7 @@ export const tentPlay = ({ app, choice, close }: Pick<CardContext, 'app' | 'choi
 };
 
 const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave }: CardContext): BarCard => {
-  const t = barDe.guest;
+  const t = barText.guest;
   const names = namesOf(app.save);
   const friendly = (): void => {
     choice.opponent = id;
@@ -160,8 +160,8 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
   // In der Karriere wird er mit jeder Niederlage stärker, im Freundschaftsspiel gilt die eigene Einstellung.
   const level = t.level(strength + choice.strength);
   const fights: BarAction[] = [
-    ...(ask === id ? [{ label: feudDe.asks(name), text: feudDe.title, kind: 'match' as const, picture: 'duell' as const, run: () => router.go('career') }] : []),
-    ...(duel && series && duel.opponent.id === id ? [{ label: feudDe.next(eveningOf(series), name), text: feudDe.about(series.stake), kind: 'match' as const, picture: 'duell' as const, run: () => app.playCareer(duel.id) }] : []),
+    ...(ask === id ? [{ label: feudText.asks(name), text: feudText.title, kind: 'match' as const, picture: 'duell' as const, run: () => router.go('career') }] : []),
+    ...(duel && series && duel.opponent.id === id ? [{ label: feudText.next(eveningOf(series), name), text: feudText.about(series.stake), kind: 'match' as const, picture: 'duell' as const, run: () => app.playCareer(duel.id) }] : []),
     ...(league?.opponent.id === id ? [seasonAction(app, league)] : []), ...(career
     ? [{ label: t.career, text: t.level(career.opponent.strength), kind: 'match' as const, picture: 'pokal' as const, run: () => app.playCareer(career.id) }, { label: t.friendly, text: level, kind: 'friendly' as const, picture: 'scheibe' as const, run: friendly }]
     : [{ label: t.friendly, text: level, kind: 'friendly' as const, picture: 'scheibe' as const, run: friendly }])
@@ -169,34 +169,34 @@ const guestCard = (id: FigureId, { app, router, choice, shop, goals, again, wave
   const story = callAt(app, id)?.tale;
   fights.unshift(...sideAction(app, router, id));
   // Die Geschichte steht immer zuoberst.
-  if (story) fights.unshift({ label: taleDe.goals[story] ?? taleDe.title, text: taleDe.kind, kind: 'match', picture: 'buch', run: () => void goTale(app, router) });
+  if (story) fights.unshift({ label: taleText.goals[story] ?? taleText.title, text: taleText.kind, kind: 'match', picture: 'buch', run: () => void goTale(app, router) });
   const errand = errandOffer(app, id, again);
   const errands = errand.action ? [errand.action] : [];
-  const card = { title: name, note: noteOf(app, id, de.rivals[id as keyof typeof de.rivals].title), says: (ask === id ? feudDe.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
+  const card = { title: name, note: noteOf(app, id, strings.rivals[id as keyof typeof strings.rivals].title), says: (ask === id ? feudText.challenge[id] : null) ?? news(app.save, id) ?? errand.says ?? oneOf(quips[id].greet) };
   if (id === 'kalle' && app.bar.site === 'kneipe') {
     const { save } = app;
     const fresh = isNewcomer(save);
     const pub = pubRound(save, localDay());
     return {
       ...card,
-      says: fresh ? barDe.host.fresh : card.says,
+      says: fresh ? barText.host.fresh : card.says,
       text: errand.text,
       extra: [coinChip(save.wallet.coins)],
       after: goalStrip(app, goals),
       actions: [
-        ...(fresh ? [{ label: barDe.host.learn, run: () => app.learn() }] : []),
+        ...(fresh ? [{ label: barText.host.learn, run: () => app.learn() }] : []),
         ...fights,
         ...(fresh ? [] : errands),
-        { label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop },
-        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barDe.host.round, text: barDe.host.roundText(careerDe.coins(pub.price), pub.xp, pub.drills), run: () => {
+        { label: barText.host.shop, text: barText.host.shopText(ownedDecor(save.wallet.unlocked).length, decorAt('kneipe').length), run: shop },
+        ...(save.wallet.coins >= pub.price && !fresh ? [{ label: barText.host.round, text: barText.host.roundText(careerText.coins(pub.price), pub.xp, pub.drills), run: () => {
           app.change((next) => void Object.assign(next, payRound(next, localDay())));
           wave();
         } }] : []),
-        ...(rpgOf(save).talents.length > 0 ? [{ label: rpgDe.talents.atKalle, run: () => router.go('profile') }] : [])
+        ...(rpgOf(save).talents.length > 0 ? [{ label: rpgText.talents.atKalle, run: () => router.go('profile') }] : [])
       ]
     };
   }
-  return { ...card, text: errand.text ?? careerDe.opponents[id], actions: [...fights, ...errands] };
+  return { ...card, text: errand.text ?? careerText.opponents[id], actions: [...fights, ...errands] };
 };
 
 /** Das offene Match des Turniers, das auf dieser Bühne läuft. */
@@ -208,30 +208,30 @@ const rivalCard = (id: FigureId, guest: Opponent, { app }: CardContext): BarCard
   const next = cupMatch(app);
   return {
     title: guest.name,
-    note: noteOf(app, guest.id, guest.id === id ? de.rivals[id as keyof typeof de.rivals].title : undefined),
+    note: noteOf(app, guest.id, guest.id === id ? strings.rivals[id as keyof typeof strings.rivals].title : undefined),
     says: news(app.save, guest.id) ?? oneOf(quips[guest.id].greet),
-    text: careerDe.opponents[guest.id],
-    actions: next?.opponent.id === guest.id ? [{ label: careerDe.cups[cupAt(app.bar.site)].rounds[app.save.career.cup?.round ?? 0], text: barDe.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
+    text: careerText.opponents[guest.id],
+    actions: next?.opponent.id === guest.id ? [{ label: careerText.cups[cupAt(app.bar.site)].rounds[app.save.career.cup?.round ?? 0], text: barText.guest.level(guest.strength), run: () => app.playCareer(next.id) }] : []
   };
 };
 
 const warmUp = (app: AppPort): BarCard['actions'][number] => ({
-  label: barDe.board.warmUp, text: barDe.board.warmUpText, run: () => app.play({ format: PRACTICE_FORMAT, seats: [humanSeat(app.save.owner.name, 'owner')] })
+  label: barText.board.warmUp, text: barText.board.warmUpText, run: () => app.play({ format: PRACTICE_FORMAT, seats: [humanSeat(app.save.owner.name, 'owner')] })
 });
 
 /** Nächstes Turniermatch oder ein neues Turnier. */
 const cupActions = ({ app, startCup }: CardContext): BarCard['actions'] => {
   const next = cupMatch(app);
   const kind = cupAt(app.bar.site);
-  const { rounds, start, again } = careerDe.cups[kind];
-  if (next) return [{ label: `${rounds[app.save.career.cup?.round ?? 0]}: ${next.opponent.name}`, text: barDe.guest.level(next.opponent.strength), run: () => app.playCareer(next.id) }];
+  const { rounds, start, again } = careerText.cups[kind];
+  if (next) return [{ label: `${rounds[app.save.career.cup?.round ?? 0]}: ${next.opponent.name}`, text: barText.guest.level(next.opponent.strength), run: () => app.playCareer(next.id) }];
   const { cup } = app.save.career;
-  return canStart(app) ? [{ label: cup && kindOf(cup) === kind ? again : start, text: careerDe.cup.pot(cupCoins(app.save, kind)), run: startCup }] : [];
+  return canStart(app) ? [{ label: cup && kindOf(cup) === kind ? again : start, text: careerText.cup.pot(cupCoins(app.save, kind)), run: startCup }] : [];
 };
 
 const stageCard = (context: CardContext): BarCard => ({
-  title: barDe.places.scheibe,
-  text: cupMatch(context.app) ? undefined : canStart(context.app) ? barDe.hall.ready : barDe.hall.out,
+  title: barText.places.scheibe,
+  text: cupMatch(context.app) ? undefined : canStart(context.app) ? barText.hall.ready : barText.hall.out,
   actions: [...cupActions(context), warmUp(context.app)]
 });
 
@@ -240,28 +240,28 @@ const palaceCard = (context: CardContext): BarCard => {
   const { app, choice } = context;
   const rival = choice.opponent === 'solo' || choice.opponent === 'guest' ? 'kalle' : choice.opponent;
   return {
-    title: barDe.places.scheibe,
-    text: cupMatch(app) ? undefined : canStart(app) ? barDe.palace.ready : barDe.palace.stage,
-    actions: [...cupActions(context), { label: barDe.board.against(rivalById(rival).name), text: barDe.guest.friendly, run: () => app.play(requestOf({ ...choice, opponent: rival, board: 'steel' }, namesOf(app.save))) }, warmUp(app)]
+    title: barText.places.scheibe,
+    text: cupMatch(app) ? undefined : canStart(app) ? barText.palace.ready : barText.palace.stage,
+    actions: [...cupActions(context), { label: barText.board.against(rivalById(rival).name), text: barText.guest.friendly, run: () => app.play(requestOf({ ...choice, opponent: rival, board: 'steel' }, namesOf(app.save))) }, warmUp(app)]
   };
 };
 
 const boardCard = ({ app, router, choice }: CardContext): BarCard => {
-  const t = barDe.board;
-  const rules = `${choice.start} · ${de.hud.out[choice.out]}`;
+  const t = barText.board;
+  const rules = `${choice.start} · ${strings.hud.out[choice.out]}`;
   const rival = choice.opponent === 'solo' || choice.opponent === 'guest' ? 'kalle' : choice.opponent;
   return {
-    title: barDe.places.scheibe,
+    title: barText.places.scheibe,
     actions: [
       ...app.openMatches().map((state) => {
         const match = matchOf(app.save, state.matchId);
         const against = match?.opponent.name ?? state.seats[1]?.name;
-        return { label: de.home.resume, text: against ? `${against}, ${matchTitle(state)}` : matchTitle(state), run: () => app.resume(state.matchId) };
+        return { label: strings.home.resume, text: against ? `${against}, ${matchTitle(state)}` : matchTitle(state), run: () => app.resume(state.matchId) };
       }),
       { label: t.against(rivalById(rival).name), text: rules, run: () => app.play(requestOf({ ...choice, opponent: rival }, namesOf(app.save))) },
       warmUp(app),
       {
-        label: de.home.duo, text: de.home.duoText, run: () => {
+        label: strings.home.duo, text: strings.home.duoText, run: () => {
           choice.opponent = 'guest';
           router.go('opponents');
         }
@@ -278,7 +278,7 @@ const boardCard = ({ app, router, choice }: CardContext): BarCard => {
 
 const ghostActions = (app: AppPort): BarCard['actions'] => {
   const ghost = latestGhost(app);
-  return ghost ? [{ label: extrasDe.ghost.mirror, text: ghost.name, run: () => app.playGhost(ghost.key) }] : [];
+  return ghost ? [{ label: extrasText.ghost.mirror, text: ghost.name, run: () => app.playGhost(ghost.key) }] : [];
 };
 
 const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
@@ -286,18 +286,18 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   ...HARBOUR_CARDS,
   ...EVENING_CARDS,
   scheibe: (context) => (context.app.bar.site === 'halle' ? stageCard(context) : context.app.bar.site === 'palast' ? palaceCard(context) : boardCard(context)),
-  laufsteg: ({ parade }) => ({ title: barDe.places.laufsteg, text: barDe.palace.walk, actions: [{ label: barDe.palace.walkGo, text: barDe.palace.walkText, run: parade }] }),
+  laufsteg: ({ parade }) => ({ title: barText.places.laufsteg, text: barText.palace.walk, actions: [{ label: barText.palace.walkGo, text: barText.palace.walkText, run: parade }] }),
   pokale: ({ app, router }) => {
     const { cupsWon, tier } = app.save.career;
-    const t = barDe.cups;
-    return { title: barDe.places.pokale, text: cupsWon > 0 ? t.won(cupsWon) : tier === 'stadt' ? t.none : t.locked, actions: [{ label: t.go, run: () => router.go('career') }] };
+    const t = barText.cups;
+    return { title: barText.places.pokale, text: cupsWon > 0 ? t.won(cupsWon) : tier === 'stadt' ? t.none : t.locked, actions: [{ label: t.go, run: () => router.go('career') }] };
   },
   orden: ({ app, router }) => {
     const own = MEDALS.filter(({ id }) => hasMedal(app.save, id)).length;
     return {
-      title: medalDe.title,
-      text: own > 0 ? medalDe.caseText(own, MEDALS.length) : medalDe.none,
-      actions: [{ label: medalDe.all, run: () => {
+      title: medalText.title,
+      text: own > 0 ? medalText.caseText(own, MEDALS.length) : medalText.none,
+      actions: [{ label: medalText.all, run: () => {
         albumStart.tab = 'medals';
         router.go('album');
       } }]
@@ -305,12 +305,12 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   },
   tafel: ({ app, router, again }) => {
     const best = bestLeg(app.save);
-    const t = barDe.stats;
+    const t = barText.stats;
     const { save } = app;
     const { season } = save.career;
     const next = seasonMatch(save.career);
-    return { title: season ? `${seasonDe.title}: ${seasonDe.divisions[season.division]}` : barDe.places.tafel, note: season && seasonLines(season).join(' · '), text: [pawnLine(save), best ? t.best(best.start, best.darts) : t.none].filter(Boolean).join(' '), extra: season ? [seasonTable(season)] : [], actions: [
-      ...(next ? [seasonAction(app, next)] : canStartSeason(save) ? [{ label: `${seasonDe.title}: ${season ? seasonDe.again : seasonDe.start}`, text: comingLine(season), run: () => {
+    return { title: season ? `${seasonText.title}: ${seasonText.divisions[season.division]}` : barText.places.tafel, note: season && seasonLines(season).join(' · '), text: [pawnLine(save), best ? t.best(best.start, best.darts) : t.none].filter(Boolean).join(' '), extra: season ? [seasonTable(season)] : [], actions: [
+      ...(next ? [seasonAction(app, next)] : canStartSeason(save) ? [{ label: `${seasonText.title}: ${season ? seasonText.again : seasonText.start}`, text: comingLine(season), run: () => {
         app.change((now) => void (now.career = startSeason(now.career)));
         again();
       } }] : []),
@@ -318,23 +318,23 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
   },
   vitrine: ({ app, router }) => {
     const n = newGoods(app.save).length;
-    return { title: shopDe.title, text: [n > 0 && `${shopDe.news(n)}.`, shopDe.look].filter(Boolean).join(' '), extra: [coinChip(app.save.wallet.coins)], actions: [{ label: shopDe.open, run: () => router.go('shop') }] };
+    return { title: shopText.title, text: [n > 0 && `${shopText.news(n)}.`, shopText.look].filter(Boolean).join(' '), extra: [coinChip(app.save.wallet.coins)], actions: [{ label: shopText.open, run: () => router.go('shop') }] };
   },
-  koffer: ({ router }) => ({ title: barDe.places.koffer, text: barDe.darts.text, actions: [{ label: barDe.darts.go, run: () => router.go('workshop') }] }),
+  koffer: ({ router }) => ({ title: barText.places.koffer, text: barText.darts.text, actions: [{ label: barText.darts.go, run: () => router.go('workshop') }] }),
   fenster: windowCard,
   presse: ({ app }) => {
     const { issues } = pressOf(app.save);
-    const t = paperDe.wall;
+    const t = paperText.wall;
     return issues.length === 0
-      ? { title: barDe.places.presse, text: t.onlyPhotos, actions: [] }
-      : { title: barDe.places.presse, text: t.text, note: t.list(issues.length), actions: [{ label: paperDe.open, run: () => void openPaper(app) }] };
+      ? { title: barText.places.presse, text: t.onlyPhotos, actions: [] }
+      : { title: barText.places.presse, text: t.text, note: t.list(issues.length), actions: [{ label: paperText.open, run: () => void openPaper(app) }] };
   },
-  spiegel: ({ app, router }) => ({ title: barDe.places.spiegel, text: barDe.mirror.text, actions: [...ghostActions(app), { label: barDe.mirror.sheet, text: barDe.mirror.sheetText, run: () => router.go('profile') }, { label: barDe.mirror.go, run: () => router.go('avatar') }] }),
+  spiegel: ({ app, router }) => ({ title: barText.places.spiegel, text: barText.mirror.text, actions: [...ghostActions(app), { label: barText.mirror.sheet, text: barText.mirror.sheetText, run: () => router.go('profile') }, { label: barText.mirror.go, run: () => router.go('avatar') }] }),
   musikbox: ({ app, again }) => {
     const { music, sound } = app.save.settings;
-    const t = barDe.music;
+    const t = barText.music;
     return {
-      title: barDe.places.musikbox,
+      title: barText.places.musikbox,
       text: sound ? (music ? t.on : t.off) : t.silent,
       actions: [{
         label: music ? t.stop : t.start,
@@ -346,12 +346,12 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     };
   },
   tuer: ({ app, router, travel }) => {
-    const t = barDe.door;
+    const t = barText.door;
     const open = tierReached(app.save.career, 'stadt');
     return {
-      title: barDe.places.tuer,
+      title: barText.places.tuer,
       text: open ? t.text : t.locked,
-      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), ...(siteOpen(app.save.career, 'palast') ? [{ label: t.palace, text: t.palaceText, run: () => travel('palast') }] : []), ...(siteOpen(app.save.career, 'hafen') ? [{ label: harbourDe.door[0], text: harbourDe.door[1], run: () => travel('hafen') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
+      actions: [...(open ? [{ label: t.hall, text: t.hallText, run: () => travel('halle') }] : []), ...(siteOpen(app.save.career, 'palast') ? [{ label: t.palace, text: t.palaceText, run: () => travel('palast') }] : []), ...(siteOpen(app.save.career, 'hafen') ? [{ label: harbourText.door[0], text: harbourText.door[1], run: () => travel('hafen') }] : []), { label: t.arcade, text: t.arcadeText, run: () => travel('spielhalle') }, { label: t.go, run: () => router.home() }]
     };
   },
   turnierplan: (context) => {
@@ -361,24 +361,24 @@ const PLACE_CARDS: Record<PlaceId, (context: CardContext) => BarCard> = {
     const kind = cupAt(app.bar.site);
     const here = cup && kindOf(cup) === kind ? cup : null;
     return {
-      title: kind === 'krone' ? careerDe.cups.krone.title : barDe.places.turnierplan,
-      text: here ? champion(career, here) ?? undefined : kind === 'krone' ? barDe.palace.noCup : barDe.hall.noCup,
+      title: kind === 'krone' ? careerText.cups.krone.title : barText.places.turnierplan,
+      text: here ? champion(career, here) ?? undefined : kind === 'krone' ? barText.palace.noCup : barText.hall.noCup,
       extra: [here && !(here.status === 'running' && canStart(app)) ? bracket(career, here) : null],
-      actions: [...cupActions(context), { label: careerDe.toCareer, run: () => router.go('career') }]
+      actions: [...cupActions(context), { label: careerText.toCareer, run: () => router.go('career') }]
     };
   },
   pokal: ({ app, router }) => {
     const { cupsWon, crownsWon = 0 } = app.save.career;
-    if (app.bar.site === 'palast') return { title: barDe.places.pokal, text: crownsWon > 0 ? barDe.palace.won(crownsWon) : barDe.palace.cup, actions: [] };
-    return { title: barDe.places.pokal, text: cupsWon > 0 ? barDe.cups.won(cupsWon) : barDe.hall.cup, actions: [{ label: barDe.cups.go, run: () => router.go('career') }] };
+    if (app.bar.site === 'palast') return { title: barText.places.pokal, text: crownsWon > 0 ? barText.palace.won(crownsWon) : barText.palace.cup, actions: [] };
+    return { title: barText.places.pokal, text: cupsWon > 0 ? barText.cups.won(cupsWon) : barText.hall.cup, actions: [{ label: barText.cups.go, run: () => router.go('career') }] };
   },
-  publikum: ({ wave }) => ({ title: barDe.places.publikum, text: barDe.hall.crowd, actions: [{ label: barDe.hall.wave, run: wave }] }),
-  ausgang: ({ router, travel }) => ({ title: barDe.places.ausgang, actions: [{ label: barDe.door.pub, run: () => travel('kneipe') }, { label: barDe.door.go, run: () => router.home() }] })
+  publikum: ({ wave }) => ({ title: barText.places.publikum, text: barText.hall.crowd, actions: [{ label: barText.hall.wave, run: wave }] }),
+  ausgang: ({ router, travel }) => ({ title: barText.places.ausgang, actions: [{ label: barText.door.pub, run: () => travel('kneipe') }, { label: barText.door.go, run: () => router.home() }] })
 };
 
 /** Liste von Kalle oder Lotte: was es gibt, was es kostet und was noch fehlt. */
 export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: DecorId) => void): HTMLElement => {
-  const t = barDe.shop;
+  const t = barText.shop;
   const { career, wallet } = app.save;
   return h(
     'ul',
@@ -393,10 +393,10 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
       const state = owned
         ? h('button', { type: 'button', class: 'ghost', 'aria-label': `${name}: ${t.look}`, onclick: () => look(id) }, t.look)
         : !open
-          ? h('small', {}, careerDe.shop.needs(unlock.needs))
+          ? h('small', {}, careerText.shop.needs(unlock.needs))
           : missing > 0
-            ? h('small', {}, `${careerDe.coins(price)}. ${t.short(careerDe.coins(missing))}`)
-            : h('button', { type: 'button', 'aria-label': `${name}, ${t.buy(careerDe.coins(price))}`, onclick: () => buy(id) }, t.buy(careerDe.coins(price)));
+            ? h('small', {}, `${careerText.coins(price)}. ${t.short(careerText.coins(missing))}`)
+            : h('button', { type: 'button', 'aria-label': `${name}, ${t.buy(careerText.coins(price))}`, onclick: () => buy(id) }, t.buy(careerText.coins(price)));
       return h('li', { class: owned || (open && missing <= 0) ? undefined : 'is-far' }, h('img', { src: pictureUrl(`deko-${id}`), alt: '', width: 96, height: 66, loading: 'lazy' }), h('div', {}, h('strong', {}, name), h('p', {}, text), state));
     })
   );
@@ -404,7 +404,7 @@ export const shopItems = (app: AppPort, buy: (id: DecorId) => void, look: (id: D
 
 export const cardOf = (id: TargetId, context: CardContext): BarCard => {
   if (isPlace(id)) return PLACE_CARDS[id](context);
-  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, noteOf(context.app, id, de.rivals[id].title), news(context.app.save, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
+  if (context.app.bar.site === 'spielhalle') return arcadeGuest(id, context, noteOf(context.app, id, strings.rivals[id].title), news(context.app.save, id), id === 'lotte' ? lotteSays(!Object.keys(context.app.save.bests).some((key) => key.endsWith(':soft'))) : oneOf(quips[id].greet));
   const guest = hallGuest(context.app, id);
   return guest ? rivalCard(id, guest, context) : guestCard(id, context);
 };

@@ -1,23 +1,24 @@
+import { dateText, digits } from '../../i18n/lang';
 import type { SaveV2 } from '../../game/save/schema';
 import { digestOf, packSave, unpackSave } from '../../game/save/transfer';
 import { openDialog } from '../a11y/dialog';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
-import { careerDe } from '../texts/career.de';
-import { transferDe as t } from '../texts/transfer.de';
+import { careerText } from '../texts/career';
+import { transferText as t } from '../texts/transfer';
 
-const dayOf = (iso: string): string => (Number.isNaN(Date.parse(iso)) ? '–' : new Date(iso).toLocaleString('de', { dateStyle: 'short', timeStyle: 'short' }));
+const dayOf = (iso: string): string => (Number.isNaN(Date.parse(iso)) ? '–' : dateText(new Date(iso), { dateStyle: 'short', timeStyle: 'short' }));
 
 /** Beide Stände nebeneinander, damit niemand den falschen überschreibt. */
 const compare = (here: SaveV2, there: SaveV2): HTMLElement => {
   const [a, b] = [here, there].map(digestOf);
-  const n = (value: number): string => value.toLocaleString('de');
+  const n = (value: number): string => digits(value);
   const rows: [string, string, string][] = [
     [t.rows.name, a.name, b.name],
     [t.rows.level, n(a.level), n(b.level)],
     [t.rows.coins, n(a.coins), n(b.coins)],
     [t.rows.medals, n(a.medals), n(b.medals)],
-    [t.rows.tier, careerDe.tiers[a.tier].name, careerDe.tiers[b.tier].name],
+    [t.rows.tier, careerText.tiers[a.tier].name, careerText.tiers[b.tier].name],
     [t.rows.darts, n(a.darts), n(b.darts)],
     [t.rows.when, dayOf(a.updatedAt), dayOf(b.updatedAt)]
   ];

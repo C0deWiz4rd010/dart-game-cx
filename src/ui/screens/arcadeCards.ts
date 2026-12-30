@@ -11,13 +11,13 @@ import { COUNT_UP_FORMAT, PRACTICE_FORMAT, humanSeat } from '../../game/flow/mat
 import type { MatchFormat } from '../../game/flow/modeEngine';
 import { h } from '../dom';
 import { coinChip, picture } from '../picture';
-import { arcadeDe } from '../texts/arcade.de';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { barDe } from '../texts/bar.de';
-import { hallDe } from '../texts/hall.de';
-import { cabinetDe } from '../texts/cabinet.de';
-import { trainingDe } from '../texts/training.de';
-import { quips } from '../texts/quips.de';
+import { arcadeText } from '../texts/arcade';
+import { arcadeModesText } from '../texts/arcadeModes';
+import { barText } from '../texts/bar';
+import { hallText } from '../texts/hall';
+import { cabinetText } from '../texts/cabinet';
+import { trainingText } from '../texts/training';
+import { quips } from '../texts/quips';
 import type { BarCard, CardContext } from './barCards';
 import { sideAction } from './sideAction';
 import { prizeCounter } from './prizeCounter';
@@ -26,7 +26,7 @@ import { errandOffer } from './errandCard';
 import { strikeCard } from './strikeCard';
 import { nightCard } from './nightCard';
 import { isNightOpen, isNightReady } from '../../game/career/night';
-import { nightDe } from '../texts/night.de';
+import { nightText } from '../texts/night';
 import { tip } from './tip';
 import { arcadeFormat, crewSeats, fairly, namesOf } from './setup';
 
@@ -35,7 +35,7 @@ type Action = BarCard['actions'][number];
 /** Am Automaten gegen eine Figur, mit den zuletzt gewählten Regeln. */
 const against = ({ app, choice }: CardContext, id: string, label: string): Action => ({
   label,
-  text: arcadeDe.level(rivalById(id).strength + choice.strength),
+  text: arcadeText.level(rivalById(id).strength + choice.strength),
   run: () => app.play(fairly({ format: arcadeFormat(choice.arcade), seats: crewSeats({ kind: 'rivals', rivals: [id], people: 2 }, choice.strength, namesOf(app.save)) }, choice))
 });
 
@@ -44,10 +44,10 @@ const alone = ({ app }: CardContext, format: MatchFormat, [label, text]: readonl
 });
 
 const shopAction = ({ app, shop }: CardContext): Action => ({
-  label: barDe.host.shop, text: barDe.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
+  label: barText.host.shop, text: barText.host.shopText(ownedDecor(app.save.wallet.unlocked, 'spielhalle').length, decorAt('spielhalle').length), run: shop
 });
 
-const train = ({ router }: CardContext): Action => ({ label: trainingDe.title, text: trainingDe.tile, run: () => router.go('training') });
+const train = ({ router }: CardContext): Action => ({ label: trainingText.title, text: trainingText.tile, run: () => router.go('training') });
 
 /** Gäste und Lotte in der Spielhalle. */
 export const arcadeGuest = (id: FigureId, context: CardContext, note: string, news: string | null, says: string): BarCard => {
@@ -60,8 +60,8 @@ export const arcadeGuest = (id: FigureId, context: CardContext, note: string, ne
   // Wer in der Liga als Nächstes dran ist, lässt sich gleich hier fordern.
   const step = nextStep(app.save.career);
   const story = sideAction(app, context.router, id);
-  const league = step?.rivalId === id ? [{ label: barDe.calls.league, text: arcadeModesDe.list[step.mode].name, run: () => app.playLeague(step.id) }] : [];
-  if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeDe.guest, actions: [...league, against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge), ...errands] };
+  const league = step?.rivalId === id ? [{ label: barText.calls.league, text: arcadeModesText.list[step.mode].name, run: () => app.playLeague(step.id) }] : [];
+  if (id !== 'lotte') return { ...card, text: errand.text ?? arcadeText.guest, actions: [...league, against(context, id, league.length > 0 ? barText.guest.friendly : barText.guest.challenge), ...errands] };
   return {
     ...card,
     text: errand.text,
@@ -69,17 +69,17 @@ export const arcadeGuest = (id: FigureId, context: CardContext, note: string, ne
     actions: [
       ...story,
       ...league,
-      against(context, id, league.length > 0 ? barDe.guest.friendly : barDe.guest.challenge),
+      against(context, id, league.length > 0 ? barText.guest.friendly : barText.guest.challenge),
       ...errands,
       train(context),
-      { label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') },
+      { label: arcadeText.sets, text: arcadeText.setsText, run: () => context.router.go('workshop') },
       shopAction(context)
     ]
   };
 };
 
 export const lotteSays = (fresh: boolean): string => {
-  const lines = fresh ? arcadeDe.welcome : quips.lotte.greet;
+  const lines = fresh ? arcadeText.welcome : quips.lotte.greet;
   return lines[Math.floor(Math.random() * lines.length)];
 };
 
@@ -87,24 +87,24 @@ export const lotteSays = (fresh: boolean): string => {
 let peeks = 0;
 
 /** Bildschirmautomaten haben keine Karte, sondern gleich ihr eigenes Bild. */
-const machine = (id: MachineId & PlaceId) => (): BarCard => ({ title: barDe.places[id], machine: id, actions: [] });
+const machine = (id: MachineId & PlaceId) => (): BarCard => ({ title: barText.places[id], machine: id, actions: [] });
 
 export const ARCADE_CARDS = {
-  plane: ({ app, choice, unveil }) => isNightOpen(app.save) ? { title: nightDe.name, extra: [nightCard(app, choice)], actions: [] } : isNightReady(app.save) ? {
-    title: barDe.places.plane,
-    text: nightDe.unveil.ready,
+  plane: ({ app, choice, unveil }) => isNightOpen(app.save) ? { title: nightText.name, extra: [nightCard(app, choice)], actions: [] } : isNightReady(app.save) ? {
+    title: barText.places.plane,
+    text: nightText.unveil.ready,
     extra: [picture('plane')],
-    actions: [{ label: nightDe.unveil.pull, text: nightDe.unveil.pullText, kind: 'match', picture: 'plane', run: () => {
+    actions: [{ label: nightText.unveil.pull, text: nightText.unveil.pullText, kind: 'match', picture: 'plane', run: () => {
       unveil();
-      nightDe.unveil.lotte.forEach((line, i) => window.setTimeout(() => app.tell(rivalById('lotte').name, line), 900 + i * 2600));
+      nightText.unveil.lotte.forEach((line, i) => window.setTimeout(() => app.tell(rivalById('lotte').name, line), 900 + i * 2600));
     } }]
   } : ({
-    title: barDe.places.plane,
-    text: cabinetDe.cover.text,
+    title: barText.places.plane,
+    text: cabinetText.cover.text,
     extra: [picture('plane')],
-    actions: [{ label: cabinetDe.cover.peek, text: cabinetDe.cover.peekText, run: () => {
+    actions: [{ label: cabinetText.cover.peek, text: cabinetText.cover.peekText, run: () => {
       app.sound('creak');
-      app.tell(rivalById('lotte').name, cabinetDe.cover.lotte[peeks++ % cabinetDe.cover.lotte.length]);
+      app.tell(rivalById('lotte').name, cabinetText.cover.lotte[peeks++ % cabinetText.cover.lotte.length]);
     } }]
   }),
   flipper: machine('flipper'),
@@ -112,12 +112,12 @@ export const ARCADE_CARDS = {
   hockey: machine('hockey'),
   rennen: machine('rennen'),
   ping: machine('ping'),
-  getraenke: ({ app }) => ({ title: barDe.places.getraenke, extra: [vendor(app)], actions: [] }),
+  getraenke: ({ app }) => ({ title: barText.places.getraenke, extra: [vendor(app)], actions: [] }),
   wechsler: ({ app, again }) => ({
-    title: barDe.places.wechsler,
-    text: hallDe.changer.text,
-    extra: [h('p', { class: 'bar__purse' }, coinChip(app.save.wallet.coins), picture('marke'), h('b', {}, cabinetDe.tokens(app.save.arcade?.tokens ?? 0))), app.save.wallet.coins < ROLL.coins ? h('p', { class: 'prizes__short' }, cabinetDe.poor) : null],
-    actions: app.save.wallet.coins < ROLL.coins ? [] : [{ label: hallDe.changer.swap(ROLL.tokens, ROLL.coins), run: () => {
+    title: barText.places.wechsler,
+    text: hallText.changer.text,
+    extra: [h('p', { class: 'bar__purse' }, coinChip(app.save.wallet.coins), picture('marke'), h('b', {}, cabinetText.tokens(app.save.arcade?.tokens ?? 0))), app.save.wallet.coins < ROLL.coins ? h('p', { class: 'prizes__short' }, cabinetText.poor) : null],
+    actions: app.save.wallet.coins < ROLL.coins ? [] : [{ label: hallText.changer.swap(ROLL.tokens, ROLL.coins), run: () => {
       app.change((save) => void buyRoll(save, localDay()));
       app.sound('coin');
       again();
@@ -127,25 +127,25 @@ export const ARCADE_CARDS = {
   keksklau: machine('keksklau'),
   faust: machine('faust'),
   block: machine('block'),
-  strikeomat: ({ app, router, choice, again, visit }) => ({ title: barDe.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice, () => visit('plane'))], actions: [] }),
+  strikeomat: ({ app, router, choice, again, visit }) => ({ title: barText.places.strikeomat, extra: [tip(app, 'automat', again), strikeCard(app, router, choice, () => visit('plane'))], actions: [] }),
   gewinne: (context) => ({
-    title: barDe.places.gewinne,
-    text: hallDe.prizes.text,
+    title: barText.places.gewinne,
+    text: hallText.prizes.text,
     extra: [prizeCounter(context.app)],
-    actions: [{ label: arcadeDe.sets, text: arcadeDe.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
+    actions: [{ label: arcadeText.sets, text: arcadeText.setsText, run: () => context.router.go('workshop') }, shopAction(context)]
   }),
-  training: (context) => ({ title: barDe.places.training, text: arcadeDe.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeDe.warmUp)] }),
+  training: (context) => ({ title: barText.places.training, text: arcadeText.training, actions: [train(context), alone(context, PRACTICE_FORMAT, arcadeText.warmUp)] }),
   bestenliste: (context) => {
     const { app } = context;
     const best = countUpBest(app.save.bests);
     const rows = highScores(app.save.owner.name, best);
     const place = rows.findIndex(({ own }) => own) + 1;
     return {
-      title: barDe.places.bestenliste,
-      note: arcadeDe.game,
-      text: best ? arcadeDe.rank(place, best) : arcadeDe.unranked,
+      title: barText.places.bestenliste,
+      note: arcadeText.game,
+      text: best ? arcadeText.rank(place, best) : arcadeText.unranked,
       extra: [h('ol', { class: 'bar__scores' }, ...rows.map(({ name, points, own }) => h('li', { class: own ? 'is-own' : undefined }, h('span', {}, name), h('strong', {}, points > 0 ? String(points) : '–'))))],
-      actions: [alone(context, COUNT_UP_FORMAT, arcadeDe.countUp)]
+      actions: [alone(context, COUNT_UP_FORMAT, arcadeText.countUp)]
     };
   }
 } satisfies Partial<Record<PlaceId, (context: CardContext) => BarCard>>;

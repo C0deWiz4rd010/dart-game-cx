@@ -2,9 +2,9 @@ import { openDialog } from '../a11y/dialog';
 import { button, h, tile } from '../dom';
 import type { AppPort } from '../port';
 import { copy } from './transfer';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 
-const t = de.app;
+const t = strings.app;
 
 const run = async (app: AppPort): Promise<void> => {
   if (app.install.way !== 'ios') return void (await app.install.install());
@@ -27,7 +27,7 @@ export const installTile = (app: AppPort, refresh: () => void): HTMLElement | nu
 export const installPart = (app: AppPort, refresh: () => void): (Node | null)[] => {
   const { install } = app;
   const { offline } = install;
-  const status = offline === null ? (install.installed ? t.installed : null) : offline >= 1 ? t.ready : t.loading(de.percent(offline));
+  const status = offline === null ? (install.installed ? t.installed : null) : offline >= 1 ? t.ready : t.loading(strings.percent(offline));
   if (!install.way && !status) return [];
   return [h('h2', {}, t.section), status ? h('p', { class: 'note' }, status) : null, install.way ? button(t.title, () => void run(app).then(refresh), 'primary') : null];
 };

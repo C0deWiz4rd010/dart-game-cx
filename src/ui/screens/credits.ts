@@ -1,10 +1,10 @@
 import { h } from '../dom';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { callerDe } from '../texts/caller.de';
+import { strings } from '../strings';
+import { callerText } from '../texts/caller';
 import { createFrame, type FramedScreen } from './frame';
 
-type Clip = keyof typeof de.credits.list;
+type Clip = keyof typeof strings.credits.list;
 
 const CC_BY = ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'] as const;
 const CC0 = ['CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'] as const;
@@ -22,12 +22,12 @@ const CREDITS: Record<Clip, { title: string; author: string; source: string; lic
 const link = (text: string, href: string, label: string): HTMLElement => h('a', { href, 'aria-label': label, target: '_blank', rel: 'noopener noreferrer' }, text);
 
 export const createCredits = (router: Router): FramedScreen => {
-  const t = de.credits;
+  const t = strings.credits;
   const entry = (id: Clip): HTMLElement => {
     const { title, author, source, licence, looped } = CREDITS[id];
     return h('div', { class: 'step credit' }, h('small', {}, t.list[id]), h('strong', { lang: 'en' }, title), h('span', {}, t.by(author)), h('span', {}, looped ? t.changed : t.trimmed), h('p', {}, link(t.source, source, `${t.source}: ${title}`), link(...licence, `${licence[0]}: ${title}`)));
   };
   return createFrame(router, 'credits', t.title, () => [
-    h('div', { class: 'stack' }, h('h2', {}, t.music), entry('kneipe'), entry('finale'), h('h2', {}, t.sounds), entry('stimmen'), entry('jubel'), entry('glas'), h('div', { class: 'step credit' }, h('small', {}, callerDe.title), h('strong', {}, callerDe.credit), h('span', {}, callerDe.creditText), h('p', {}, link('VoxCPM2', 'https://github.com/OpenBMB/VoxCPM', 'VoxCPM2'), link('Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0', 'Apache 2.0: VoxCPM2'))), h('p', { class: 'note' }, t.rest))
+    h('div', { class: 'stack' }, h('h2', {}, t.music), entry('kneipe'), entry('finale'), h('h2', {}, t.sounds), entry('stimmen'), entry('jubel'), entry('glas'), h('div', { class: 'step credit' }, h('small', {}, callerText.title), h('strong', {}, callerText.credit), h('span', {}, callerText.creditText), h('p', {}, link('VoxCPM2', 'https://github.com/OpenBMB/VoxCPM', 'VoxCPM2'), link('Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0', 'Apache 2.0: VoxCPM2'))), h('p', { class: 'note' }, t.rest))
   ]);
 };

@@ -9,13 +9,14 @@ import { button, h } from '../dom';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { rpgDe } from '../texts/rpg.de';
-import { trainingDe as t } from '../texts/training.de';
+import { rpgText } from '../texts/rpg';
+import { trainingText as t } from '../texts/training';
 import { face } from './face';
 import { styleChoice } from './styleChoice';
 import { skillValue } from './skillLift';
 import { tip } from './tip';
 import { createFrame, type FramedScreen } from './frame';
+import { namesText } from '../texts/names';
 
 const PICTURES: Record<SkillId, PictureId> = { auge: 'dose', ruhe: 'wasserglas', arm: 'ballon', timing: 'metronom', nerven: 'letzter', ausdauer: 'marathon' };
 
@@ -35,10 +36,10 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
 
   const about = (id: SkillId): Node[] => {
     const rpg = rpgOf(app.save);
-    const [skill, effect] = rpgDe.skills[id];
+    const [skill, effect] = rpgText.skills[id];
     const { level, xp, to } = skillProgress(rpg, id);
     const { text } = t.drills[id];
-    const real = idleSkills(app.save.owner.assist).includes(id) ? rpgDe.lens.idle : t.effect(rpgDe.lift.what[id], skillValue(id, effectsAt(app.save, id, level)), level < MAX_SKILL ? skillValue(id, effectsAt(app.save, id, level + 1)) : null, level + 1);
+    const real = idleSkills(app.save.owner.assist).includes(id) ? rpgText.lens.idle : t.effect(rpgText.lift.what[id], skillValue(id, effectsAt(app.save, id, level)), level < MAX_SKILL ? skillValue(id, effectsAt(app.save, id, level + 1)) : null, level + 1);
     return [text, `${t.value(skill, level)}. ${effect}.`, real, level < MAX_SKILL && to !== null ? t.next(to - xp, level + 1) : t.full, `${t.need(DRILLS[id].stars)}. ${t.best(rpg.stars[id])}.`].map((line) => h('p', {}, line));
   };
 
@@ -66,12 +67,12 @@ export const createTraining = (router: Router, app: AppPort): FramedScreen => {
           'span',
           { class: 'league__card' },
           picture(PICTURES[id]),
-          h('span', {}, h('strong', {}, t.drills[id].name), h('small', {}, `${rpgDe.skills[id][0]} ${skillLevel(rpg, id)}${advice?.id === id ? ` · ${t.advice}` : idle.includes(id) ? ` · ${t.idle}` : ''}`)),
+          h('span', {}, h('strong', {}, t.drills[id].name), h('small', {}, `${rpgText.skills[id][0]} ${skillLevel(rpg, id)}${advice?.id === id ? ` · ${t.advice}` : idle.includes(id) ? ` · ${t.idle}` : ''}`)),
           starRow(rpg.stars[id])
         )
       );
     const list = h('fieldset', { class: 'league' }, h('legend', { class: 'sr-only' }, t.title), ...SKILL_IDS.map(row));
     fill();
-    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, idle.length > 0 && advice?.why === 'lowest' ? t.calmHand : adviceText(rpg, assist))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, styleChoice(app), start];
+    return [tip(app, 'training', refresh), h('div', { class: 'coach-says' }, face('lotte', namesText.lotte), h('p', {}, idle.length > 0 && advice?.why === 'lowest' ? t.calmHand : adviceText(rpg, assist))), h('p', { class: 'note' }, t.today(Math.max(left, 0))), list, styleChoice(app), start];
   }, { onEnter: () => app.preview('lotte', undefined, 'soft') });
 };

@@ -9,9 +9,9 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { face } from '../screens/face';
 import { setImage } from '../screens/goods';
-import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
-import { taleDe as t } from '../texts/tale.de';
+import { strings } from '../strings';
+import { careerText } from '../texts/career';
+import { taleText as t } from '../texts/tale';
 import { goTale } from './go';
 
 /** Was an diesem Match anders ist, für Karte und Ansage. */
@@ -30,7 +30,7 @@ export const rulesOf = ({ step, opponent }: Pick<CareerMatch, 'step' | 'opponent
 
 /** Gegner, Startzahl und Besonderheiten als Liste. */
 export const ruleList = (match: CareerMatch): HTMLElement =>
-  h('ul', { class: 'tale__rules' }, ...[`${rivalById(match.opponent.baseId).name}, ${match.format.start}, ${de.hud.out[match.format.out ?? 'double']}`, ...rulesOf(match)].map((text) => h('li', {}, text)));
+  h('ul', { class: 'tale__rules' }, ...[`${rivalById(match.opponent.baseId).name}, ${match.format.start}, ${strings.hud.out[match.format.out ?? 'double']}`, ...rulesOf(match)].map((text) => h('li', {}, text)));
 
 /** Tafel vor dem Match, solange der Gegner hereinkommt. */
 export const taleIntro = (match: CareerMatch): HTMLElement =>
@@ -42,7 +42,7 @@ const PICTURE: Record<Step['kind'], PictureId> = { scene: 'buch', match: 'duell'
 export const gift = (id: string): HTMLElement => {
   const [kind, key] = id.split(':');
   const isSet = kind === 'set';
-  return h('span', { class: 'tale__gift' }, isSet ? h('img', { class: 'is-dart', src: setImage(key), alt: '' }) : h('img', { src: pictureUrl(`deko-${key}`), alt: '' }), h('b', {}, isSet ? dartSetById(key).name : careerDe.unlockName(id)), h('small', {}, isSet ? t.newSet : t.newDecor));
+  return h('span', { class: 'tale__gift' }, isSet ? h('img', { class: 'is-dart', src: setImage(key), alt: '' }) : h('img', { src: pictureUrl(`deko-${key}`), alt: '' }), h('b', {}, isSet ? dartSetById(key).name : careerText.unlockName(id)), h('small', {}, isSet ? t.newSet : t.newDecor));
 };
 
 export const chapterDone = (chapter: Chapter, no: number, gifts: readonly string[] = []): HTMLElement =>

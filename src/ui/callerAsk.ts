@@ -2,9 +2,9 @@ import { CALLER_DEFAULT, type CallerId } from '../game/audio/caller';
 import { openDialog } from './a11y/dialog';
 import type { AppPort } from './port';
 import { voicePicker } from './screens/callerPart';
-import { callerDe } from './texts/caller.de';
+import { callerText } from './texts/caller';
 
-const t = callerDe.ask;
+const t = callerText.ask;
 
 /** Vor dem ersten großen Turnier fragt das Spiel einmal. Die Antwort steht danach in den Optionen. */
 export const askCaller = async (app: AppPort): Promise<void> => {

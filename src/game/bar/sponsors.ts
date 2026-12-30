@@ -1,4 +1,4 @@
-import { sponsorsDe } from '../../ui/texts/sponsors.de';
+import { sponsorsText } from '../../ui/texts/sponsors';
 import type { VenueId } from './sites';
 
 /**
@@ -48,7 +48,7 @@ export const SIGNS: Readonly<Partial<Record<VenueId, readonly Sign[]>>> = { knei
 export type RingSite = Exclude<VenueId, 'spielhalle'>;
 export const hasRing = (site: VenueId): site is RingSite => site !== 'spielhalle';
 /** Werbung gibt es nur im laufenden Turnier und auf dem Fest. Sonst hat das Haus das Wort. */
-export const isSponsored = (site: RingSite, isCup: boolean): site is keyof typeof sponsorsDe.ring => site === 'zelt' || (isCup && (site === 'halle' || site === 'palast'));
+export const isSponsored = (site: RingSite, isCup: boolean): site is keyof typeof sponsorsText.ring => site === 'zelt' || (isCup && (site === 'halle' || site === 'palast'));
 
 /** Laufendes Turnier und Blick auf die Scheibe: bestimmt, was auf dem Ring steht und wo. */
 export interface Occasion {
@@ -77,14 +77,14 @@ export const ringText = (site: RingSite, { seed, round, isCup, wide, left }: Occ
   let sides: readonly string[];
   let spare: string;
   if (isSponsored(site, isCup)) {
-    const [main, second, third] = ringBrands(seed).map((id) => sponsorsDe.brands[id].name);
-    const lines = sponsorsDe.ring[site];
+    const [main, second, third] = ringBrands(seed).map((id) => sponsorsText.brands[id].name);
+    const lines = sponsorsText.ring[site];
     line = site !== 'zelt' ? lines[Math.min(Math.max(round, 0), lines.length - 1)] : pick(lines, seed);
     below = main;
     sides = [second, third];
     spare = second;
   } else {
-    const house = sponsorsDe.house[site as keyof typeof sponsorsDe.house];
+    const house = sponsorsText.house[site as keyof typeof sponsorsText.house];
     line = pick(house.lines, seed);
     below = spare = house.name;
     sides = house.sides;

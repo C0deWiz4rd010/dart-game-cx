@@ -1,7 +1,7 @@
 import { FULL_CHARGE, type StyleId } from '../../game/rpg/style';
 import { h } from '../dom';
 import { icon } from '../icons';
-import { styleDe as t } from '../texts/style.de';
+import { styleText as t } from '../texts/style';
 
 export interface SparkModel {
   style: StyleId;

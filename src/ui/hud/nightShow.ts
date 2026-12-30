@@ -11,7 +11,7 @@ import type { FlixPose } from '../../game/flow/tube/beam';
 import { UV, type TubeFilm } from '../../game/flow/tube/films';
 import type { RimMark, TubeNotice, TubeScreen } from '../../game/flow/tube/tubeScreen';
 import { SEGMENTS, fieldById } from '../../game/rules/board';
-import { nightDe as t } from '../texts/night.de';
+import { nightText as t } from '../texts/night';
 import { calledField } from './arcadeViews';
 import { hudModel, shortField } from './matchView';
 

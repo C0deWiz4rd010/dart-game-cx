@@ -9,7 +9,7 @@ import { isAsk, sceneIn, type Say, type Who } from '../src/game/tale/script';
 import { SIDE_COINS, SIDE_IDS, SIDES, isSideDone, isSideOpen, sideAt, sideMatch, sideNow, sidesDone, type SideId } from '../src/game/tale/sides';
 import { sidesDe } from '../src/ui/texts/sides.de';
 import { taleDe } from '../src/ui/texts/tale.de';
-import { scenes } from '../src/ui/texts/tale/stammgaeste';
+import { scenes } from '../src/ui/texts/tale/stammgaeste.de';
 
 const DAY = '2026-12-28';
 const known = (): SaveV2 => {

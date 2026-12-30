@@ -210,6 +210,8 @@ export const de = {
   },
   settings: {
     title: 'Optionen',
+    /** In beiden Sprachen lesbar, damit man auch wieder zurückfindet. */
+    language: 'Sprache / Language',
     throwing: (name: string) => (name === 'Du' ? 'Werfen' : `Werfen: ${name}`),
     looking: 'Umsehen in den Räumen',
     lookSpeed: 'Tempo der Kamera',

@@ -23,10 +23,10 @@ import { DIZZY_ROUND, spinNumber, type SpinState } from '../../game/flow/modes/n
 import { SEGMENTS, boardOf, fieldById, type FieldId } from '../../game/rules/board';
 import { CLOSED, CRICKET_NUMBERS, type CricketState } from '../../game/rules/cricket';
 import type { ScoredDart } from '../../game/rules/x01';
-import { de, fieldName } from '../strings.de';
-import { arcadeModesDe as t } from '../texts/arcadeModes.de';
-import { leagueDe } from '../texts/league.de';
-import { trainingDe } from '../texts/training.de';
+import { strings, fieldName } from '../strings';
+import { arcadeModesText as t } from '../texts/arcadeModes';
+import { leagueText } from '../texts/league';
+import { trainingText } from '../texts/training';
 import { DRILLS } from '../../game/rpg/drills';
 
 /** Ein Dart, der in der Scheibe steckt. `before` ist der Stand vor dem Wurf. */
@@ -273,19 +273,19 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
   boss: {
     spoken: ({ mode, seat }) => {
       const { lamp, tricks } = bossRound(mode as BossState, seat);
-      return [leagueDe.lamp(lamp), ...(tricks.length > 0 ? tricks.map((id) => leagueDe.tricks[id].tip) : [leagueDe.tip])].join('. ');
+      return [leagueText.lamp(lamp), ...(tricks.length > 0 ? tricks.map((id) => leagueText.tricks[id].tip) : [leagueText.tip])].join('. ');
     },
     info: (state) => {
       const mode = state.mode as BossState;
       const left = state.seats[state.seat].kind === 'human' ? timeLeftMs(state, engineFor('boss')) : null;
-      return [t.round(roundOf(mode.rounds, state.seat), mode.rounds.total), ...(left === null ? [] : [leagueDe.time(Math.ceil(left / 1000))])].join(' · ');
+      return [t.round(roundOf(mode.rounds, state.seat), mode.rounds.total), ...(left === null ? [] : [leagueText.time(Math.ceil(left / 1000))])].join(' · ');
     },
     tip: ({ mode, seat }) => {
       const { tricks } = bossRound(mode as BossState, seat);
-      return tricks.length === 0 ? leagueDe.tip : tricks.map((id) => leagueDe.tricks[id][tricks.length > 1 ? 'short' : 'tip']).join(' · ');
+      return tricks.length === 0 ? leagueText.tip : tricks.map((id) => leagueText.tricks[id][tricks.length > 1 ? 'short' : 'tip']).join(' · ');
     },
     tipForAll: true,
-    dart: ({ dart, hit }) => (hit ? leagueDe.hit(fieldName(fieldById(dart.fieldId)), dart.points) : dart.points > 0 ? t.gain(fieldName(fieldById(dart.fieldId)), dart.points) : null)
+    dart: ({ dart, hit }) => (hit ? leagueText.hit(fieldName(fieldById(dart.fieldId)), dart.points) : dart.points > 0 ? t.gain(fieldName(fieldById(dart.fieldId)), dart.points) : null)
   }
 };
 
@@ -293,7 +293,7 @@ const VIEWS: Record<ArcadeModeId, ModeView> = {
 const drillText = (now: ModeHit): string => {
   const { drill, last } = now.state.mode as DrillState;
   const before = old<DrillState>(now);
-  const say = trainingDe.hits;
+  const say = trainingText.hits;
   switch (drill) {
     case 'auge': return last > 0 ? say.can : say.canMiss;
     case 'arm': return last > 0 ? say.pop : say.popMiss;
@@ -306,24 +306,24 @@ const drillText = (now: ModeHit): string => {
 
 const DRILL_VIEW: ModeView = {
   score: ({ mode }) => (mode as DrillState).score,
-  note: ({ mode }) => ((mode as DrillState).drill === 'ruhe' ? trainingDe.water(Math.round(100 * waterLeft(mode as DrillState))) : ''),
+  note: ({ mode }) => ((mode as DrillState).drill === 'ruhe' ? trainingText.water(Math.round(100 * waterLeft(mode as DrillState))) : ''),
   info: (state) => {
     const { drill, thrown } = state.mode as DrillState;
     const { darts } = DRILLS[drill];
-    return darts === null ? trainingDe.time(Math.ceil((timeLeftMs(state, engineFor('drill')) ?? 0) / 1000)) : trainingDe.dart(Math.min(thrown + 1, darts), darts);
+    return darts === null ? trainingText.time(Math.ceil((timeLeftMs(state, engineFor('drill')) ?? 0) / 1000)) : trainingText.dart(Math.min(thrown + 1, darts), darts);
   },
   tip: ({ mode }) => {
     const state = mode as DrillState;
     if (state.drill === 'nerven') return fieldName(fieldById(drillDouble(state)));
     if (state.drill === 'ausdauer') return String(drillNumber(state));
-    return trainingDe.drills[state.drill].tip;
+    return trainingText.drills[state.drill].tip;
   },
   /** Wo Dosen und Ballons hängen, sieht man sonst nur. */
   spoken: ({ mode, format }) => {
     const state = mode as DrillState;
     const board = boardOf(format);
     const places = spotsOf(state).map(({ x, y }) => fieldName(board.fieldAt({ x, y })));
-    return [trainingDe.drills[state.drill].tip, ...(places.length > 0 ? [trainingDe.at(places)] : [])].join('. ');
+    return [trainingText.drills[state.drill].tip, ...(places.length > 0 ? [trainingText.at(places)] : [])].join('. ');
   },
   dart: drillText,
   loss: drillText,
@@ -379,7 +379,7 @@ export const arcadeDart = (now: ModeHit): string | null => {
   const view = viewOf(now.state);
   if (!view) return null;
   const name = fieldName(fieldById(now.dart.fieldId));
-  return view.dart?.(now) ?? (now.dart.points > 0 && (now.hit || now.state.format.mode === 'highscore') ? t.gain(name, now.dart.points) : de.msg.noCount(name));
+  return view.dart?.(now) ?? (now.dart.points > 0 && (now.hit || now.state.format.mode === 'highscore') ? t.gain(name, now.dart.points) : strings.msg.noCount(name));
 };
 
 /** Nur in Spielen mit Punkten je Dart steht am Einschlag, was er gebracht hat. */

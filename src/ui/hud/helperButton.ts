@@ -1,7 +1,7 @@
 import type { FigureId } from '../../game/characters/figures';
 import { h } from '../dom';
 import { face } from '../screens/face';
-import { taleDe as t } from '../texts/tale.de';
+import { taleText as t } from '../texts/tale';
 
 /** So lange steht der Zuruf da. */
 const SAY_MS = 3200;

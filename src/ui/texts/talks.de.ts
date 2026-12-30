@@ -1,8 +1,7 @@
 import type { Talk } from '../../game/bar/Chatter';
-import type { FigureId } from '../../game/characters/figures';
 
 /** Was die Gäste in der Bar untereinander reden. */
-export const talks: readonly Talk[] = [
+const pub: readonly Talk[] = [
   { who: ['heinz', 'kalle'], lines: [[0, 'Noch eins, Kalle.'], [1, 'Kommt, Heinz. Wie immer.']] },
   { who: ['kalle', 'heinz'], lines: [[0, 'Letzte Runde ist erst, wenn ich das sage.'], [1, 'Das sagst du seit 1987.']] },
   { who: ['mia', 'kalle'], lines: [[0, 'Kalle, mach mal lauter!'], [1, 'Die Musikbox steht da drüben.']] },
@@ -64,7 +63,7 @@ export const talks: readonly Talk[] = [
 ];
 
 /** In der Spielhalle, Lotte ist immer dabei. */
-export const arcadeTalks: readonly Talk[] = [
+const arcade: readonly Talk[] = [
   { who: ['heinz', 'lotte'], lines: [[0, 'Wo ist hier der Knopf für leise?'], [1, 'Der heißt Tür, Heinz.']] },
   { who: ['mia', 'lotte'], lines: [[0, 'Ich hab den Bären fast gehabt!'], [1, 'Fast steht bei mir ganze Regale voll.']] },
   { who: ['bruno', 'lotte'], lines: [[0, 'Der Greifarm ist zu schwach.'], [1, 'Der Arm ist gut. Geduld fehlt.']] },
@@ -83,7 +82,7 @@ export const arcadeTalks: readonly Talk[] = [
 ];
 
 /** In der Hafenkneipe, Enno ist immer dabei. */
-export const harbourTalks: readonly Talk[] = [
+const harbour: readonly Talk[] = [
   { who: ['willi', 'enno'], lines: [[0, 'Schwankt das Haus oder ich?'], [1, 'Ja.']] },
   { who: ['pia', 'enno'], lines: [[0, 'Enno, sag was für den Stream!'], [1, 'Moin.']] },
   { who: ['joerg', 'enno'], lines: [[0, 'Was gibt es heute zu essen?'], [1, 'Fisch. Morgen auch.']] },
@@ -100,7 +99,7 @@ export const harbourTalks: readonly Talk[] = [
 ];
 
 /** Auf der Bühne der Halle stehen wechselnde Figuren, deshalb passen diese Zeilen zu jedem. */
-const HALL_LINES: readonly Talk['lines'][] = [
+const hall: readonly Talk['lines'][] = [
   [[0, 'Volle Halle heute.'], [1, 'Und alle schauen auf deine Hand.']],
   [[0, 'Bist du nervös?'], [1, 'Nein. Meine Knie tanzen nur.']],
   [[0, 'Doppel oder nichts.'], [1, 'Bei dir meistens nichts.']],
@@ -109,9 +108,7 @@ const HALL_LINES: readonly Talk['lines'][] = [
   [[0, 'Hast du trainiert?'], [1, 'Ich habe an Training gedacht. Fest.']]
 ];
 
-/** Reihum reden immer zwei andere miteinander. */
-export const hallTalks = (ids: readonly FigureId[]): Talk[] =>
-  ids.length < 2 ? [] : HALL_LINES.map((lines, i) => ({ who: [ids[i % ids.length], ids[(i + 1) % ids.length]], lines }));
+export const talksDe = { pub, arcade, harbour, hall };
 
 /** Sprüche, wenn zwei Gäste gegeneinander werfen. */
 export const pubGameDe = {

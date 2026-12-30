@@ -4,9 +4,9 @@ import { DOT, seatDot, type Dot, type DotScreen, type Notice, type PitPose, type
 import { planRoute, restOf } from '../../game/flow/rest';
 import { fieldById } from '../../game/rules/board';
 import { bossRound, type BossState } from '../../game/flow/modes/bossMode';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { edartDe } from '../texts/edart.de';
-import { leagueDe } from '../texts/league.de';
+import { arcadeModesText } from '../texts/arcadeModes';
+import { edartText } from '../texts/edart';
+import { leagueText } from '../texts/league';
 import { hudModel, shortField } from './matchView';
 import { countsPoints } from './modeView';
 
@@ -26,7 +26,7 @@ export class ArcadeShow {
     private readonly desk: LightDesk,
     private readonly screen: DotScreen
   ) {
-    screen.advertise(edartDe.slogans);
+    screen.advertise(edartText.slogans);
   }
 
   /** Leerlauf, solange niemand spielt. */
@@ -50,17 +50,17 @@ export class ArcadeShow {
     const { desk } = this;
     switch (effect.t) {
       case 'phase':
-        if (effect.phase === 'intro') this.play('start', edartDe.start, 'jubel', DOT.mint, 1500, 0, { scene: 'vorhang' });
+        if (effect.phase === 'intro') this.play('start', edartText.start, 'jubel', DOT.mint, 1500, 0, { scene: 'vorhang' });
         else if ((effect.phase === 'aiming' || effect.phase === 'botAiming') && state.dartInVisit === 0) {
           if (state.seats.length === 1) return void this.way(state);
           desk.play('change', null, state.seat);
           const tricks = state.format.mode === 'boss' && !state.playoff ? bossRound(state.mode as BossState, state.seat).tricks : [];
-          if (tricks.length > 0) return this.tell(tricks.map((id) => leagueDe.tricks[id].name).join(' + '), 'frech', DOT.red, 2600);
+          if (tricks.length > 0) return this.tell(tricks.map((id) => leagueText.tricks[id].name).join(' + '), 'frech', DOT.red, 2600);
           if (this.way(state)) return;
           const lap = Math.floor(state.visitNo / state.seats.length);
           // Alle paar Runden zeigt ein Wettlauf, wer vorn liegt.
           if (state.format.mode === 'x01' && !state.playoff && lap > 0 && lap % 3 === 0 && state.visitNo % state.seats.length === 0) return this.race(state);
-          this.tell(edartDe.turn(state.seats[state.seat].name), 'ruhe', seatDot(state.seat, desk.colourblind), 1500, { scene: ARRIVALS[state.visitNo % ARRIVALS.length] });
+          this.tell(edartText.turn(state.seats[state.seat].name), 'ruhe', seatDot(state.seat, desk.colourblind), 1500, { scene: ARRIVALS[state.visitNo % ARRIVALS.length] });
         }
         break;
       case 'dartScored':
@@ -68,24 +68,24 @@ export class ArcadeShow {
         break;
       case 'visitClosed':
         if (effect.bust || state.playoff || !countsPoints(state.format.mode)) break;
-        if (effect.score === 180) this.play('max', edartDe.max, 'jubel', DOT.gold, 3200, 0, { scene: 'max' });
+        if (effect.score === 180) this.play('max', edartText.max, 'jubel', DOT.gold, 3200, 0, { scene: 'max' });
         else this.total(effect.score);
         break;
       case 'unitWon':
-        this.play('win', edartDe.leg(state.seats[effect.seat].name), 'jubel', DOT.gold, 2800, effect.seat, { scene: 'pokal' });
+        this.play('win', edartText.leg(state.seats[effect.seat].name), 'jubel', DOT.gold, 2800, effect.seat, { scene: 'pokal' });
         break;
       case 'matchWon':
-        this.play('win', edartDe.win(state.seats[effect.seat].name), 'jubel', DOT.gold, 5200, effect.seat, { scene: 'pokal' });
+        this.play('win', edartText.win(state.seats[effect.seat].name), 'jubel', DOT.gold, 5200, effect.seat, { scene: 'pokal' });
         break;
       case 'playoff':
-        this.play('start', edartDe.playoff, 'staunt', DOT.gold, 2000, 0, { scene: 'vorhang' });
+        this.play('start', edartText.playoff, 'staunt', DOT.gold, 2000, 0, { scene: 'vorhang' });
         break;
       case 'playoffDart':
         desk.play(effect.settled.settled.field.segment === 25 && effect.mm !== null ? 'bull' : 'hit', effect.mm === null ? null : effect.settled.settled.field.id, effect.seat);
-        this.tell(edartDe.fromBull(effect.mm), effect.mm === null ? 'weint' : 'staunt', DOT.mint, 1200);
+        this.tell(edartText.fromBull(effect.mm), effect.mm === null ? 'weint' : 'staunt', DOT.mint, 1200);
         break;
       case 'timeUp':
-        this.tell(edartDe.timeUp, 'weint', DOT.red, 1800, { scene: 'steppe' });
+        this.tell(edartText.timeUp, 'weint', DOT.red, 1800, { scene: 'steppe' });
         break;
       default:
         break;
@@ -102,8 +102,8 @@ export class ArcadeShow {
     const route = state.format.mode === 'x01' && state.seats[state.seat].kind === 'human' ? planRoute(state) : null;
     if (!route || route.length === 0) return false;
     const extra = route.map(shortField).join(' ');
-    if (route.length === 1) this.tell(edartDe.one(extra), 'staunt', DOT.red, 2300, { scene: 'puls' });
-    else this.tell(edartDe.way, 'zeigt', DOT.mint, 2300, { scene: 'weg', extra });
+    if (route.length === 1) this.tell(edartText.one(extra), 'staunt', DOT.red, 2300, { scene: 'puls' });
+    else this.tell(edartText.way, 'zeigt', DOT.mint, 2300, { scene: 'weg', extra });
     return true;
   }
 
@@ -111,39 +111,39 @@ export class ArcadeShow {
     const { sides } = hudModel(state);
     const runners = sides.map(({ name }, i) => ({ name, share: 1 - (shareLeft(state, i) ?? 1), colour: seatDot(i, this.desk.colourblind) }));
     const lead = runners.reduce((best, runner) => (runner.share > best.share ? runner : best));
-    this.tell(edartDe.lead(lead.name), 'staunt', lead.colour, 2200, { scene: 'rennen', runners });
+    this.tell(edartText.lead(lead.name), 'staunt', lead.colour, 2200, { scene: 'rennen', runners });
   }
 
   /** Besondere Aufnahmen bekommen ihren eigenen Auftritt. */
   private total(score: number): void {
-    if (score >= 100) return this.tell(edartDe.visit(score), 'jubel', DOT.gold, 1700, { scene: score % 111 === 0 ? 'schnaps' : 'flammen' });
-    if (score === 26) return this.tell(edartDe.breakfast, 'jubel', DOT.gold, 1700, { scene: 'fruehstueck' });
-    if (score > 0 && score % 11 === 0) return this.tell(edartDe.twins(score), 'frech', DOT.gold, 1600, { scene: 'schnaps' });
-    if (score > 0 && score < 10) this.tell(edartDe.slow(score), 'schlaeft', DOT.amber, 1600, { scene: 'schnecke' });
+    if (score >= 100) return this.tell(edartText.visit(score), 'jubel', DOT.gold, 1700, { scene: score % 111 === 0 ? 'schnaps' : 'flammen' });
+    if (score === 26) return this.tell(edartText.breakfast, 'jubel', DOT.gold, 1700, { scene: 'fruehstueck' });
+    if (score > 0 && score % 11 === 0) return this.tell(edartText.twins(score), 'frech', DOT.gold, 1600, { scene: 'schnaps' });
+    if (score > 0 && score < 10) this.tell(edartText.slow(score), 'schlaeft', DOT.amber, 1600, { scene: 'schnecke' });
   }
 
   private dart({ dart, verdict, seat }: Extract<FlowEffect, { t: 'dartScored' }>, state: MatchState): void {
     const { mode } = state.format;
     if (verdict.kind === 'bust') {
       const lost = state.visitDarts.reduce((sum, { fieldId, bounced }) => sum + (bounced ? 0 : fieldById(fieldId).score), 0);
-      return this.play('bust', edartDe.bust, 'weint', DOT.red, 2000, 0, { scene: 'kruemel', extra: String(lost) });
+      return this.play('bust', edartText.bust, 'weint', DOT.red, 2000, 0, { scene: 'kruemel', extra: String(lost) });
     }
-    if (dart.bounced) return this.play('miss', edartDe.bounce, 'staunt', DOT.red, 1000, 0, { scene: 'autsch' });
+    if (dart.bounced) return this.play('miss', edartText.bounce, 'staunt', DOT.red, 1000, 0, { scene: 'autsch' });
     // Was nicht zählt, bleibt dunkel, etwa vor dem Doppel-In.
-    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(mode === 'x01' ? edartDe.shut : arcadeModesDe.shut, 'frech', DOT.red, 900);
+    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(mode === 'x01' ? edartText.shut : arcadeModesText.shut, 'frech', DOT.red, 900);
     const { ring, segment } = fieldById(dart.fieldId);
     const light = (id: ShowId): void => this.desk.play(id, dart.fieldId, seat);
     switch (ring) {
       case 'miss':
-        return this.play('miss', edartDe.miss, 'staunt', DOT.red, 1200, 0, { scene: 'steppe' });
+        return this.play('miss', edartText.miss, 'staunt', DOT.red, 1200, 0, { scene: 'steppe' });
       case 'bull':
       case 'outerBull':
         light('bull');
-        return this.tell(edartDe.bull, 'jubel', DOT.red, 1300, { scene: 'ringe' });
+        return this.tell(edartText.bull, 'jubel', DOT.red, 1300, { scene: 'ringe' });
       case 'triple':
       case 'double':
         light(ring);
-        return this.tell(edartDe[ring](segment ?? 0), 'jubel', DOT.gold, 1300, { scene: ring === 'triple' ? 'walzen' : 'zwilling' });
+        return this.tell(edartText[ring](segment ?? 0), 'jubel', DOT.gold, 1300, { scene: ring === 'triple' ? 'walzen' : 'zwilling' });
       default:
         // Einfache Treffer stehen schon neben der Punktzahl.
         return light('hit');

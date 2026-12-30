@@ -4,7 +4,7 @@ import { startCup } from '../src/game/career/career';
 import { cupGuests, cupPlan } from '../src/game/career/hall';
 import { opponentOf } from '../src/game/career/ladder';
 import { defaultSave, type CareerState } from '../src/game/save/schema';
-import { hallTalks } from '../src/ui/texts/talks.de';
+import { hallTalks } from '../src/ui/texts/talks';
 
 const fresh = (seedCounter = 3): CareerState => startCup({ ...defaultSave().career, tier: 'stadt', seedCounter });
 const play = (career: CareerState, own: 0 | 2): CareerState => ({

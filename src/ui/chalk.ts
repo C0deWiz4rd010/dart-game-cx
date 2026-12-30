@@ -1,4 +1,5 @@
 import { svg } from './radar';
+import { pixelsText } from './texts/pixels';
 
 /** Reihenfolge der Zahlen auf der Scheibe, oben beginnt die 20. */
 const AROUND = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -103,10 +104,10 @@ export const bigTick = (): SVGElement => sheet(48, 48, 'bigtick', [svg('path', {
 export const kalleStamp = (id: string): SVGElement => {
   const words = svg('text', { class: 'print__words' });
   const path = svg('textPath', { href: `#${id}`, startOffset: '50%', 'text-anchor': 'middle' });
-  path.textContent = 'ZUM PFEIL';
+  path.textContent = pixelsText.sign.pub;
   words.append(path);
   const under = svg('text', { x: 40, y: 65, 'text-anchor': 'middle', class: 'print__words print__words--low' });
-  under.textContent = 'KALLE';
+  under.textContent = pixelsText.sign.host;
   return sheet(80, 80, 'print', [
     svg('path', { id, d: 'M16.5 40a23.5 23.5 0 0 1 47 0', class: 'print__way' }),
     svg('circle', { cx: 40, cy: 40, r: 38, class: 'print__rim' }),

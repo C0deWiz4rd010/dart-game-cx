@@ -4,10 +4,10 @@ import type { AssistId } from '../../game/throw/assist';
 import { effectsOf, idleTrait } from '../../game/throw/dartEffects';
 import type { DartStats } from '../../game/throw/dartStats';
 import { h } from '../dom';
-import { rpgDe } from '../texts/rpg.de';
+import { rpgText } from '../texts/rpg';
 import { spreadPicture, swayPicture, windowPicture } from './statLens';
 
-const t = rpgDe.bench;
+const t = rpgText.bench;
 
 /** Sätze zur Wirkung, `step` 0 vor Set-Stufe 9 und 1 danach. Mit den Werten dieses Pfeils und der eingestellten Wurfhilfe. */
 export const traitLines = (trait: TraitId, stats: DartStats, assist: AssistId, step: 0 | 1): string[] => {

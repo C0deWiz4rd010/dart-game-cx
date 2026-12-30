@@ -10,14 +10,14 @@ import { LedCanvas } from '../hud/ledCanvas';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
 import { face as portrait } from '../screens/face';
-import { hockeyDe as t } from '../texts/hockey.de';
+import { hockeyText as t } from '../texts/hockey';
 import type { Face } from './face';
 import { HockeyDots } from './hockeyDots';
 
 /** Hier duzt man sich. Nur bei Dr. Frost traut sich das niemand. */
-const nameOf = (foe: HockeyFoe): string => (foe === 'duo' ? t.duo : foe === 'selma' ? 'Dr. Frost' : FIGURES[foe].name.replace('Opa ', '').split(' ')[0]);
+const nameOf = (foe: HockeyFoe): string => (foe === 'duo' ? t.duo : foe === 'selma' ? FIGURES.selma.name : FIGURES[foe].name.replace(/^(Opa|Old) /, '').split(' ')[0]);
 /** Auf die Anzeige passen neben dem Spielstand acht Zeichen. */
-const short = (name: string): string => name.replace('Dr. ', '').slice(0, 8).trim().toLocaleUpperCase('de');
+const short = (name: string): string => name.replace(/^Dr\.? /, '').slice(0, 8).trim().toLocaleUpperCase('de');
 
 /** Wahl der Person auf der anderen Seite: blättern, mit Bild und einem Satz dazu. */
 export const foeMenu = (app: AppPort, onChange: () => void): HTMLElement => {

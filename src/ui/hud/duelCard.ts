@@ -1,5 +1,5 @@
 import { BRANDS, type BrandId } from '../../game/bar/sponsors';
-import { sponsorsDe } from '../texts/sponsors.de';
+import { sponsorsText } from '../texts/sponsors';
 import { picture } from '../picture';
 import { recordOf } from '../../game/album/rivals';
 import type { CareerMatch } from '../../game/career/career';
@@ -8,8 +8,8 @@ import { eveningOf, feudOf } from '../../game/career/feud';
 import type { SaveV2 } from '../../game/save/schema';
 import { h } from '../dom';
 import { nerveBadge } from './nerveBadge';
-import { chronicleDe } from '../texts/chronicle.de';
-import { feudDe } from '../texts/feud.de';
+import { chronicleText } from '../texts/chronicle';
+import { feudText } from '../texts/feud';
 
 const LAST = 5;
 
@@ -25,8 +25,8 @@ const inWhole = (n: number | null): string => (n === null ? '–' : String(Math.
 
 export const lastResults = (last: readonly boolean[]): HTMLElement =>
   last.length === 0
-    ? h('span', {}, feudDe.card.none)
-    : h('span', { class: 'form', role: 'img', 'aria-label': chronicleDe.last([...last]) }, ...last.map((won) => h('span', { class: won ? 'form__won' : 'form__lost' }, won ? chronicleDe.won : chronicleDe.lost)));
+    ? h('span', {}, feudText.card.none)
+    : h('span', { class: 'form', role: 'img', 'aria-label': chronicleText.last([...last]) }, ...last.map((won) => h('span', { class: won ? 'form__won' : 'form__lost' }, won ? chronicleText.won : chronicleText.lost)));
 
 /** Karte vor dem Match. `null` beim ersten Treffen, dann gibt es noch nichts zu erzählen. */
 export const duelCard = (save: SaveV2, match: CareerMatch): HTMLElement | null => {
@@ -35,23 +35,23 @@ export const duelCard = (save: SaveV2, match: CareerMatch): HTMLElement | null =
   const { duel } = feudOf(save.career);
   const series = (kind === 'feud' && duel) || null;
   if (won + lost === 0 && !series) return null;
-  const t = feudDe.card;
+  const t = feudText.card;
   const row = (label: string, own: string, other: string): HTMLElement => h('tr', {}, h('td', {}, own), h('th', { scope: 'row' }, label), h('td', {}, other));
   return h(
     'div',
     { class: `duel${series ? ' duel--series' : ''}` },
-    series && h('p', { class: 'duel__head' }, `${feudDe.evening(eveningOf(series))} · ${feudDe.score(series.won, series.lost)}`),
+    series && h('p', { class: 'duel__head' }, `${feudText.evening(eveningOf(series))} · ${feudText.score(series.won, series.lost)}`),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, save.owner.name || t.you), h('td'), h('th', { scope: 'col' }, opponent.name))), h('tbody', {}, row(t.record, String(won), String(lost)), row(t.average, inWhole(average), inWhole(opponent.strength)))),
     h('p', { class: 'duel__last' }, h('span', {}, t.last), lastResults(last)),
     nerveBadge(opponent.baseId),
-    series && h('p', { class: 'duel__stake' }, feudDe.about(series.stake)),
-    practice ? h('p', { class: 'duel__practice' }, feudDe.practised[practice]) : null
+    series && h('p', { class: 'duel__stake' }, feudText.about(series.stake)),
+    practice ? h('p', { class: 'duel__practice' }, feudText.practised[practice]) : null
   );
 };
 
 /** Beim Turnier steht unter der Karte der Sponsor. Beim ersten Treffen gibt es nur ihn. */
 export const presentedBy = (brand: BrandId, card: HTMLElement | null): HTMLElement => {
   const host = card ?? h('div', { class: 'duel duel--cup' });
-  host.append(h('p', { class: 'duel__sponsor' }, picture(BRANDS[brand].picture), h('span', {}, sponsorsDe.presents(sponsorsDe.brands[brand].name))));
+  host.append(h('p', { class: 'duel__sponsor' }, picture(BRANDS[brand].picture), h('span', {}, sponsorsText.presents(sponsorsText.brands[brand].name))));
   return host;
 };

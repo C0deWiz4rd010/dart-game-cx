@@ -1,5 +1,8 @@
 import type { Faustkoenig, FighterId } from '../../game/arcade/faustkoenig';
 import type { Ink, Pen } from './pen';
+import { pixelsText } from '../texts/pixels';
+
+const words = pixelsText.fight;
 
 export const FAUST_W = 160;
 export const FAUST_H = 190;
@@ -12,13 +15,12 @@ interface Body {
   /** Breite der Schultern und Größe insgesamt. */
   wide: number;
   tall: number;
-  name: string;
 }
 const BODIES: Record<FighterId, Body> = {
-  nuss: { skin: '#e7b07e', shade: '#b97a4e', shorts: 'n', glove: 'r', wide: 17, tall: 0.88, name: 'KNACKNUSS' },
-  beton: { skin: '#b9a08c', shade: '#7e6a5c', shorts: 'g', glove: 'b', wide: 27, tall: 1.06, name: 'BETON-BERTA' },
-  haken: { skin: '#8d5a3a', shade: '#5f3823', shorts: 'v', glove: 'o', wide: 19, tall: 1.12, name: 'GRAF HAKEN' },
-  koenig: { skin: '#f0c29a', shade: '#bb8a5e', shorts: 'r', glove: 'y', wide: 25, tall: 1.1, name: 'FAUSTKÖNIG' }
+  nuss: { skin: '#e7b07e', shade: '#b97a4e', shorts: 'n', glove: 'r', wide: 17, tall: 0.88 },
+  beton: { skin: '#b9a08c', shade: '#7e6a5c', shorts: 'g', glove: 'b', wide: 27, tall: 1.06 },
+  haken: { skin: '#8d5a3a', shade: '#5f3823', shorts: 'v', glove: 'o', wide: 19, tall: 1.12 },
+  koenig: { skin: '#f0c29a', shade: '#bb8a5e', shorts: 'r', glove: 'y', wide: 25, tall: 1.1 }
 };
 
 const ring = (pen: Pen): void => {
@@ -208,11 +210,11 @@ export const paintFaustkoenig = (pen: Pen, game: Faustkoenig): void => {
   bar(pen, 4, 12, 58, game.hp / 100, 'n', true);
   bar(pen, 98, 12, 58, foe.left / foe.hp, 'o', false);
   pen.text(String(game.score), 4, 2, 'w');
-  pen.text(BODIES[foe.id].name, 156, 2, 'l', { align: 'right' });
+  pen.text(words.names[foe.id], 156, 2, 'l', { align: 'right' });
   pen.text(String(Math.max(0, Math.ceil(game.clock / 60))), 80, 12, 'y', { align: 'center' });
   for (let i = 0; i < 3; i += 1) pen.text('★', 4 + i * 7, 180, i < game.stars ? 'y' : 'G');
   for (let i = 0; i < Math.min(game.lives ?? 0, 6); i += 1) pen.text('♥', 151 - i * 7, 180, 'r');
-  if (foe.mood === 'taunt' && stance !== 'down' && foe.t < 80) pen.text(foe.t < 45 ? `KAMPF ${game.level}` : 'BOXT!', 80, 40, 'y', { size: 2, align: 'center', shadow: true });
-  if (foe.mood === 'down') pen.text('K.O.!', 80, 40, 'y', { size: 3, align: 'center', shadow: true });
+  if (foe.mood === 'taunt' && stance !== 'down' && foe.t < 80) pen.text(foe.t < 45 ? words.round(game.level) : words.go, 80, 40, 'y', { size: 2, align: 'center', shadow: true });
+  if (foe.mood === 'down') pen.text(words.down, 80, 40, 'y', { size: 3, align: 'center', shadow: true });
   if (stance === 'down') pen.text(String(Math.min(9, 1 + Math.floor(t / 11))), 80, 60, 'w', { size: 4, align: 'center', shadow: true });
 };

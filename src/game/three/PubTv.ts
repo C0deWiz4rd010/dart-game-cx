@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { pictureUrl } from '../../ui/picture';
-import { sponsorsDe } from '../../ui/texts/sponsors.de';
+import { sponsorsText } from '../../ui/texts/sponsors';
 import { BRANDS, BRAND_IDS, type BrandId } from '../bar/sponsors';
+import { pixelsText } from '../../ui/texts/pixels';
 
 const [W, H] = [176, 142];
 /** So oft zeichnet der Fernseher neu. Echte Röhren flimmern auch. */
@@ -68,7 +69,7 @@ export class PubTv {
     if (this.ms >= TURN_MS) {
       const left = this.rest[this.turn] - this.visit;
       if (left <= 60) {
-        this.caption = 'LEG!';
+        this.caption = pixelsText.tv.leg;
         this.rest = [START, START];
         this.onBig();
       } else {
@@ -109,7 +110,7 @@ export class PubTv {
     const { pen: c } = this;
     const brand = BRAND_IDS[this.ad];
     const { ground, band, ink } = BRANDS[brand];
-    const { name, slogan } = sponsorsDe.brands[brand];
+    const { name, slogan } = sponsorsText.brands[brand];
     c.fillStyle = ground;
     c.fillRect(0, 0, W, H);
     // Strahlen wie in alten Werbefilmen
@@ -156,7 +157,7 @@ export class PubTv {
     box('#4a1226', 0, 0, W, H);
     for (let x = 0; x < W; x += 16) box('#5f1a32', x, 0, 8, 100);
     box('#d9a441', 0, 0, W, 15);
-    words('KRONENMEISTERSCHAFT', 11, '#2a0d16', W / 2, 8, 'center', W - 8);
+    words(pixelsText.tv.title, 11, '#2a0d16', W / 2, 8, 'center', W - 8);
     const [bx, by] = [58, 60];
     for (const [r, color] of [[35, '#120d10'], [28, '#e9dcc0'], [27, '#1d1a1c'], [25, '#e9dcc0'], [15, '#b3231c'], [13, '#1d1a1c'], [4, '#17683f'], [2, '#d8302a']] as const) {
       c.beginPath();

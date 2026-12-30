@@ -1,5 +1,7 @@
 /** Texte zum Avatar. Die Reihenfolge der Namen folgt den Nummern im Spielstand. */
 export const avatarDe = {
+  /** Zeichen fürs Shirt. */
+  logos: { pfeil: 'Pfeil', scheibe: 'Scheibe', blitz: 'Blitz', krone: 'Krone', stern: 'Stern', flamme: 'Flamme' } as Record<string, string>,
   title: 'Deine Figur',
   tile: 'Kopf, Frisur, Outfit und Jubel',
   who: 'Wessen Figur?',

@@ -10,9 +10,9 @@ import { isNightOpen } from '../../game/career/night';
 import { h } from '../dom';
 import { picture, pictureUrl, type PictureId } from '../picture';
 import type { AppPort } from '../port';
-import { barDe } from '../texts/bar.de';
-import { planDe } from '../texts/plan.de';
-import { tentDe } from '../texts/tent.de';
+import { barText } from '../texts/bar';
+import { planText } from '../texts/plan';
+import { tentText } from '../texts/tent';
 import { rivalById } from '../../game/ai/roster';
 import { nameOf, portraitOf, titleOf } from './barCards';
 import { callsAt, marksOf, wishesOf } from './callMarks';
@@ -68,7 +68,7 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
   };
 
   const drawRoom = (): void => {
-    backdrop(`plan-${site}`, PLANS[site].ratio, planDe.map(barDe.sites[site]));
+    backdrop(`plan-${site}`, PLANS[site].ratio, planText.map(barText.sites[site]));
     let chosen: TargetId | null = null;
     const ids: TargetId[] = [...app.bar.places, ...spots.guests.map(({ id }) => id)];
     const pins = new Map<TargetId, HTMLElement>();
@@ -76,7 +76,7 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
 
     const waiting = [...calls].filter(([id]) => ids.includes(id)).slice(0, 4);
     const callers = (): Node[] => waiting.length === 0 ? [] : [
-      h('h3', {}, planDe.waiting),
+      h('h3', {}, planText.waiting),
       h('div', { class: 'plan__calls' }, ...waiting.map(([id, call]) => h('button', { type: 'button', class: 'plan__call', onclick: (event: MouseEvent) => choose(id, event) }, h('strong', {}, nameOf(app, id), ...marksOf(call)), h('small', {}, wishesOf(call)[0]))))
     ];
     const choose = (id: TargetId, event: MouseEvent): void => {
@@ -85,12 +85,12 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
       chosen = id;
       pins.forEach((pin, key) => pin.setAttribute('aria-pressed', String(key === id)));
       const call = calls.get(id);
-      const start = button(planDe.go, 'primary', () => go(id, false));
+      const start = button(planText.go, 'primary', () => go(id, false));
       fill(
         h('h3', { class: 'plan__name' }, nameOf(app, id), ...(call ? marksOf(call) : [])),
-        h('p', {}, id === 'plane' && isNightOpen(app.save) ? planDe.night : isPlace(id) ? planDe.places[id] : titleOf(app, id)),
+        h('p', {}, id === 'plane' && isNightOpen(app.save) ? planText.night : isPlace(id) ? planText.places[id] : titleOf(app, id)),
         ...(call ? wishesOf(call).map((text) => h('p', { class: 'plan__wish' }, text)) : []),
-        h('div', { class: 'plan__go' }, start, button(planDe.jump, 'ghost', () => go(id, true))),
+        h('div', { class: 'plan__go' }, start, button(planText.jump, 'ghost', () => go(id, true))),
         waiting.length > 0 && h('div', { class: 'plan__more' }, ...callers())
       );
       layout();
@@ -108,9 +108,9 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
     }
     const mirror = h('canvas', { width: 96, height: 96 });
     app.bar.portrait(mirror);
-    const you = h('div', { class: 'plan__you', role: 'img', 'aria-label': planDe.here }, h('i', {}), mirror);
+    const you = h('div', { class: 'plan__you', role: 'img', 'aria-label': planText.here }, h('i', {}), mirror);
     const list = (label: string, group: TargetId[]): HTMLElement => h('ul', { 'aria-label': label }, ...group.map((id) => h('li', {}, pins.get(id) as HTMLElement)));
-    board.append(lines, list(barDe.things, ids.filter(isPlace)), list(barDe.guests, ids.filter((id) => !isPlace(id))), you);
+    board.append(lines, list(barText.things, ids.filter(isPlace)), list(barText.guests, ids.filter((id) => !isPlace(id))), you);
 
     const placeOf = new Map<TargetId, { x: number; y: number; z: number }>([...SITES[site].places, ...Object.values(EVENING_PLACES), PRESS_PLACE].map(({ id, at }) => [id, at]));
     const layout = (): void => {
@@ -153,28 +153,28 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
     };
     sizes = new ResizeObserver(layout);
     sizes.observe(board);
-    fill(...callers(), h('p', { class: 'plan__note' }, planDe.pick));
+    fill(...callers(), h('p', { class: 'plan__note' }, planText.pick));
   };
 
   const drawTown = (): void => {
-    backdrop('plan-stadt', TOWN.ratio, planDe.townMap);
+    backdrop('plan-stadt', TOWN.ratio, planText.townMap);
     const isOpen = (id: TownId): boolean => siteOpen(app.save.career, id);
     const houses = new Map<TownId, HTMLElement>();
     const choose = (id: TownId, event: MouseEvent): void => {
       houses.forEach((house, key) => house.setAttribute('aria-pressed', String(key === id)));
-      const [name, text] = planDe.town[id];
+      const [name, text] = planText.town[id];
       const here = id === site;
       const inTent = id === 'zelt' && isOpen(id);
-      const plays = inTent ? [...(tent.today ? [button(tent.today.label, 'primary', tent.today.play)] : []), ...TENT_FOLK.map((who, i) => button(tentDe.friendly(rivalById(who).name), i === 0 && !tent.today ? 'primary' : 'ghost', () => tent.friendly(who)))] : [];
-      const start = inTent ? plays[0] : here ? button(planDe.back, 'ghost', () => turn('raum')) : isOpen(id) ? button(planDe.go, 'primary', () => travel(id as SiteId)) : null;
+      const plays = inTent ? [...(tent.today ? [button(tent.today.label, 'primary', tent.today.play)] : []), ...TENT_FOLK.map((who, i) => button(tentText.friendly(rivalById(who).name), i === 0 && !tent.today ? 'primary' : 'ghost', () => tent.friendly(who)))] : [];
+      const start = inTent ? plays[0] : here ? button(planText.back, 'ghost', () => turn('raum')) : isOpen(id) ? button(planText.go, 'primary', () => travel(id as SiteId)) : null;
       const wishes = isOpen(id) && !here && !inTent ? [...callsAt(app, id as SiteId)] : [];
       fill(
         h('h3', { class: 'plan__name' }, name),
         h('p', {}, text),
-        here && h('p', { class: 'plan__wish' }, planDe.here),
-        !isOpen(id) && h('p', { class: 'plan__wish' }, planDe.locked[id as keyof typeof planDe.locked]),
+        here && h('p', { class: 'plan__wish' }, planText.here),
+        !isOpen(id) && h('p', { class: 'plan__wish' }, planText.locked[id as keyof typeof planText.locked]),
         ...wishes.slice(0, 2).map(([who, call]) => h('p', { class: 'plan__wish' }, `${nameOf(app, who)}: ${wishesOf(call)[0]}`)),
-        inTent && h('p', { class: 'plan__wish' }, tentDe.hint),
+        inTent && h('p', { class: 'plan__wish' }, tentText.hint),
         start && h('div', { class: inTent ? 'plan__go plan__go--tent' : 'plan__go' }, ...(inTent ? plays : [start]))
       );
       if (event.detail === 0) start?.focus({ preventScroll: true });
@@ -184,12 +184,12 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
       const open = isOpen(id);
       const waits = open && (id === 'zelt' ? tent.today !== null : id !== site && callsAt(app, id).size > 0);
       const house = h('button', { type: 'button', class: id === site ? 'plan__house is-here' : 'plan__house', 'aria-pressed': 'false', onclick: (event: MouseEvent) => choose(id, event) },
-        id === site && h('small', {}, planDe.here), planDe.town[id][0], waits && h('span', { class: 'call call--errand' }, '!'));
+        id === site && h('small', {}, planText.here), planText.town[id][0], waits && h('span', { class: 'call call--errand' }, '!'));
       houses.set(id, house);
       return h('li', { style: `left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%` }, !open && h('span', { class: 'plan__fog', 'aria-hidden': 'true' }), house);
     });
-    board.append(h('ul', { class: 'plan__town', 'aria-label': planDe.townMap }, ...items));
-    fill(h('p', { class: 'plan__note' }, planDe.pickTown));
+    board.append(h('ul', { class: 'plan__town', 'aria-label': planText.townMap }, ...items));
+    fill(h('p', { class: 'plan__note' }, planText.pickTown));
   };
 
   const turn = (to: 'raum' | 'stadt'): void => {
@@ -198,8 +198,8 @@ export const planCard = ({ app, calls, go, travel, tent }: PlanContext): HTMLEle
     if (page === 'raum') drawRoom();
     else drawTown();
   };
-  const tabs = h('fieldset', { class: 'tabs plan__tabs' }, h('legend', { class: 'sr-only' }, barDe.where), ...(['raum', 'stadt'] as const).map((id) =>
-    h('label', {}, h('input', { type: 'radio', name: 'plan', value: id, checked: id === page, onchange: () => turn(id) }), h('span', {}, planDe.pages[id]))));
+  const tabs = h('fieldset', { class: 'tabs plan__tabs' }, h('legend', { class: 'sr-only' }, barText.where), ...(['raum', 'stadt'] as const).map((id) =>
+    h('label', {}, h('input', { type: 'radio', name: 'plan', value: id, checked: id === page, onchange: () => turn(id) }), h('span', {}, planText.pages[id]))));
   root.append(board, h('div', { class: 'plan__text' }, tabs, side));
   drawRoom();
   return root;

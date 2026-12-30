@@ -5,7 +5,7 @@ import { boardLine } from './feudLines';
 import type { Honours } from '../game/three/BarTrophies';
 import { PENNANT_COLOURS } from './pennant';
 import { entrantName } from './screens/season';
-import { seasonDe } from './texts/season.de';
+import { seasonText } from './texts/season';
 
 /** Was die Liga in der Kneipe zeigt: Tabelle an der Tafel, je Meistertitel einen Wimpel und nach einer verlorenen Wette den Satz des Verlierers. */
 export const leagueSlate = (career: CareerState, player: string): Pick<Honours, 'table' | 'pennants' | 'line'> => {
@@ -15,8 +15,8 @@ export const leagueSlate = (career: CareerState, player: string): Pick<Honours, 
   line: pawn?.kind === 'tafel' ? boardLine(pawn, player) : null,
   table: season
     ? {
-      title: seasonDe.divisions[season.division],
-      note: isOver(season) ? seasonDe.twists[twistAt(season.no)][0] : seasonDe.dayOf(season.results.length, DAYS),
+      title: seasonText.divisions[season.division],
+      note: isOver(season) ? seasonText.twists[twistAt(season.no)][0] : seasonText.dayOf(season.results.length, DAYS),
       rows: tableOf(season).map(({ id, points }) => ({ name: entrantName(id), points, own: id === 'player' }))
     }
     : null,

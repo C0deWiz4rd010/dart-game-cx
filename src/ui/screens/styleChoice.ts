@@ -3,7 +3,7 @@ import { STYLE_IDS, STYLE_LEVEL } from '../../game/rpg/style';
 import { h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
-import { styleDe as t } from '../texts/style.de';
+import { styleText as t } from '../texts/style';
 
 /** Auswahl des Spielstils bei Lotte. Darunter steht, wie der Kniff funktioniert. */
 export const styleChoice = (app: AppPort): HTMLElement => {

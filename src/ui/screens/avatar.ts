@@ -15,8 +15,8 @@ import { button, centreChecked, chips, h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { avatarDe as t } from '../texts/avatar.de';
-import { careerDe } from '../texts/career.de';
+import { avatarText as t } from '../texts/avatar';
+import { careerText } from '../texts/career';
 import { createFrame, type FramedScreen } from './frame';
 import { lockBox } from './lock';
 
@@ -144,7 +144,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         };
         const entries = [
           { id: NONE, text: t.fist, image: 'kopf-0' },
-          ...GESTURE_IDS.map((id) => ({ id, text: careerDe.unlockName(`geste:${id}`) ?? id, image: id, ...(free(id) ? {} : { note: t.locked }) }))
+          ...GESTURE_IDS.map((id) => ({ id, text: careerText.unlockName(`geste:${id}`) ?? id, image: id, ...(free(id) ? {} : { note: t.locked }) }))
         ];
         const lock = gesture && lockBox(router, app, `geste:${gesture}`, () => {
           keep();
@@ -217,7 +217,7 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
               'label',
               { class: 'looks__item' },
               h('input', { type: 'radio', name: 'logo', value: logo?.id ?? NONE, checked: draft.logo === (logo?.id ?? null), onchange: () => set({ logo: logo?.id ?? null }) }),
-              h('span', { class: 'looks__card' }, h('span', { class: 'badge' }, logo && logoIcon(logo.path, logo.cut)), h('strong', {}, logo?.name ?? t.none))
+              h('span', { class: 'looks__card' }, h('span', { class: 'badge' }, logo && logoIcon(logo.path, logo.cut)), h('strong', {}, (logo && t.logos[logo.id]) ?? t.none))
             )
           )
         );

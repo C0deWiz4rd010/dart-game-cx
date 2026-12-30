@@ -2,7 +2,7 @@ import { BRANDS, BRAND_IDS } from '../game/bar/sponsors';
 import { isNativeApp } from '../game/systems/platform';
 import { h } from './dom';
 import { picture } from './picture';
-import { sponsorsDe } from './texts/sponsors.de';
+import { sponsorsText } from './texts/sponsors';
 
 /**
  * Werbeflächen nur für den Browser am großen Bildschirm, in den Maßen, die Werbenetze liefern. Während eines Wurfs gibt es keine.
@@ -24,7 +24,7 @@ const poster = (): HTMLElement => {
   turn = (turn + 1) % BRAND_IDS.length;
   const brand = BRAND_IDS[turn];
   const { picture: art, ground, band, ink } = BRANDS[brand];
-  const { name, trade, slogan, small } = sponsorsDe.brands[brand];
+  const { name, trade, slogan, small } = sponsorsText.brands[brand];
   return h(
     'div',
     { class: 'adwall__poster', style: `--ground:${ground};--band:${band};--ink:${ink}` },
@@ -39,5 +39,5 @@ const poster = (): HTMLElement => {
 export const adWall = (id: AdWallId): HTMLElement | null => {
   const { w, h: high, minWidth, minHeight } = AD_WALLS[id];
   if (isNativeApp() || !window.matchMedia(`(min-width: ${minWidth}px) and (min-height: ${minHeight}px)`).matches) return null;
-  return h('aside', { class: `adwall adwall--${id}`, 'aria-label': sponsorsDe.ad, style: `--w:${w}px;--h:${high}px` }, h('span', { class: 'adwall__tag', 'aria-hidden': 'true' }, sponsorsDe.ad), poster());
+  return h('aside', { class: `adwall adwall--${id}`, 'aria-label': sponsorsText.ad, style: `--w:${w}px;--h:${high}px` }, h('span', { class: 'adwall__tag', 'aria-hidden': 'true' }, sponsorsText.ad), poster());
 };

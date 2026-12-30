@@ -1,5 +1,5 @@
 import { BALL_R, BULL_R, POST, REACH, RING, TRACK_R, type GhostId, type Ping, type PingNews } from '../../game/arcade/ping';
-import { pingDe as t } from '../texts/ping.de';
+import { pingText as t } from '../texts/ping';
 import type { Ink, Pen } from './pen';
 
 /** Seiten des Tisches: unten Grün, oben Pink. */

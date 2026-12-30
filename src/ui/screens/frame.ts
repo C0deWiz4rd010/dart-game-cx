@@ -3,7 +3,7 @@ import { h } from '../dom';
 import { icon } from '../icons';
 import { pictureUrl } from '../picture';
 import type { Router, Screen } from '../router';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 
 export interface FramedScreen extends Screen {
   /** Bereich, den das Menü frei lässt. Dort zeigt die Szene ihr Motiv. */
@@ -30,7 +30,7 @@ export const createFrame = (router: Router, name: string, title: string, build: 
   // Die Startseite trägt ihr Schild über der Bühne statt einer Kopfzeile.
   const head = options.root
     ? h('header', { class: 'marquee' }, h('h1', {}, h('img', { src: pictureUrl('logo'), alt: title, width: 640, height: 660, draggable: false })))
-    : h('header', { class: 'screen__head' }, h('button', { type: 'button', class: 'back', 'aria-label': de.a11y.back, onclick: () => backOnce(router) }, icon('left')), h('h1', {}, title));
+    : h('header', { class: 'screen__head' }, h('button', { type: 'button', class: 'back', 'aria-label': strings.a11y.back, onclick: () => backOnce(router) }, icon('left')), h('h1', {}, title));
   const over = h('div', { class: 'screen__over' });
   const panel = h('div', { class: 'screen__panel' }, !options.root && head, body);
   const el = h('section', { class: `screen screen--${name}` }, view, options.root ? head : null, options.stage ? over : null, panel);

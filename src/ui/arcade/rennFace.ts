@@ -1,3 +1,4 @@
+import { digits } from '../../i18n/lang';
 import { FINISH } from '../../game/arcade/rennStrecke';
 import type { Rennen } from '../../game/arcade/rennen';
 import { arcadeOf } from '../../game/arcade/purse';
@@ -5,8 +6,8 @@ import { localDay } from '../../game/systems/day';
 import { prefersReducedMotion } from '../a11y/motion';
 import { h } from '../dom';
 import type { AppPort } from '../port';
-import { cabinetDe } from '../texts/cabinet.de';
-import { rennenDe as t } from '../texts/rennen.de';
+import { cabinetText } from '../texts/cabinet';
+import { rennenText as t } from '../texts/rennen';
 import type { Face } from './face';
 import { Pen } from './pen';
 import { RennBild } from './rennBild';
@@ -53,11 +54,11 @@ export const openRennen = async (app: AppPort, title: string): Promise<Face | nu
     },
     verdict: (one) => {
       const game = one as Rennen;
-      return [game.at >= FINISH ? t.arrived : isBest ? cabinetDe.best : cabinetDe.over, cabinetDe.points(game.score)];
+      return [game.at >= FINISH ? t.arrived : isBest ? cabinetText.best : cabinetText.over, cabinetText.points(game.score)];
     },
     haul: (one) => {
       const { at } = one as Rennen;
-      const way = at < FINISH && h('p', { class: 'cab__how' }, t.way((at / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })));
+      const way = at < FINISH && h('p', { class: 'cab__how' }, t.way(digits(at / 1000, 0, 1)));
       return isBest ? h('div', {}, way, h('p', { class: 'cab__goal' }, t.chase)) : way || null;
     },
     paint: (one, dtMs, _, isPlaying) => {

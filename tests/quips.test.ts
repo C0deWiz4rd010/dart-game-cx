@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OCCASIONS, QuipPicker, occasionOf, quipMs } from '../src/game/ai/quips';
 import { EVERYONE } from '../src/game/ai/roster';
-import { quips } from '../src/ui/texts/quips.de';
+import { quips } from '../src/ui/texts/quips';
 
 describe('Sprüche', () => {
   it('hat jeder Gegner zu jedem Anlass, und keiner steht doppelt', () => {

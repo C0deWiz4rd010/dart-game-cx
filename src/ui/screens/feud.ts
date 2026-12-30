@@ -3,7 +3,7 @@ import { opponentAt } from '../../game/career/ladder';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
 import { pawnLine } from '../feudLines';
-import { feudDe as t } from '../texts/feud.de';
+import { feudText as t } from '../texts/feud';
 import { face } from './face';
 
 /** Herausforderung mit Einsatz zur Wahl. */

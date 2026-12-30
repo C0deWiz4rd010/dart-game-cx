@@ -5,14 +5,14 @@ import { hasMedal, honourOf, MAX_PINS, MEDALS, withPin, type Honour } from '../.
 import { isOwned, unlockOf, withWear, wornOf } from '../../game/rpg/wear';
 import { assetUrl } from '../../game/three/assets';
 import { betsOf } from '../../game/extras/bet';
-import { betDe } from '../texts/bet.de';
+import { betText } from '../texts/bet';
 import { h } from '../dom';
 import { icon } from '../icons';
 import { medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
-import { medalDe } from '../texts/medals.de';
-import { roadDe as t } from '../texts/road.de';
-import { rpgDe } from '../texts/rpg.de';
+import { medalText } from '../texts/medals';
+import { roadText as t } from '../texts/road';
+import { rpgText } from '../texts/rpg';
 
 /** Was man als Belohnung trägt, dazu Orden und Titel aus dem Album. */
 export type SlotKind = WearKind | 'pins' | 'title';
@@ -50,7 +50,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWor
   const wornId = (kind: WearKind): string | null => wornOf(app.save)[kind] ?? null;
   const how = (kind: WearKind, id: string): string => {
     const need = unlockOf(kind, id);
-    return 'level' in need ? t.fromLevel(need.level) : 'fame' in need ? t.fromFame(need.fame) : 'bets' in need ? betDe.band(betsOf(app.save).won, need.bets) : t.fromGift(rivalById(need.from).name, recordOf(app.save, need.from).won, need.wins);
+    return 'level' in need ? t.fromLevel(need.level) : 'fame' in need ? t.fromFame(need.fame) : 'bets' in need ? betText.band(betsOf(app.save).won, need.bets) : t.fromGift(rivalById(need.from).name, recordOf(app.save, need.from).won, need.wins);
   };
   const line = (kind: WearKind, id: string | null): (Node | string)[] =>
     id === null ? [h('strong', {}, t.none[kind]), ` ${t.noneText[kind]}`] : [h('strong', {}, names(kind)[id][0]), ` ${names(kind)[id][1]} `, h('small', { class: 'kit__mark' }, t.noticed(kind, id) ?? ''), ...(isOwned(app.save, kind, id) ? [] : [h('small', { class: 'kit__how' }, t.locked(how(kind, id)))])];
@@ -59,8 +59,8 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWor
     if (isHonour(kind)) {
       const honour = honourOf(app.save);
       const ids = kind === 'pins' ? honour.pins : honour.title ? [honour.title] : [];
-      const name = ids.length === 0 ? medalDe.noTitle[0] : ids.map(kind === 'pins' ? medalDe.nameOf : medalDe.titleOf).join(', ');
-      return h('button', { type: 'button', class: 'kit__slot', 'aria-expanded': String(open === kind), 'aria-label': `${medalDe.slots[kind]}: ${kind === 'pins' && ids.length === 0 ? '0' : name}`, 'data-kind': kind, onclick: () => toggle(kind) }, medalRound(kind, ids), h('span', { 'aria-hidden': 'true' }, medalDe.slots[kind]));
+      const name = ids.length === 0 ? medalText.noTitle[0] : ids.map(kind === 'pins' ? medalText.nameOf : medalText.titleOf).join(', ');
+      return h('button', { type: 'button', class: 'kit__slot', 'aria-expanded': String(open === kind), 'aria-label': `${medalText.slots[kind]}: ${kind === 'pins' && ids.length === 0 ? '0' : name}`, 'data-kind': kind, onclick: () => toggle(kind) }, medalRound(kind, ids), h('span', { 'aria-hidden': 'true' }, medalText.slots[kind]));
     }
     const id = open === kind && tried ? tried : wornId(kind);
     const name = id ? names(kind)[id][0] : t.none[kind];
@@ -72,9 +72,9 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWor
     const mine = MEDALS.filter(({ id }) => hasMedal(app.save, id)).map(({ id }) => id);
     const say = (id: string | null): (Node | string)[] => {
       const { pins, title } = honourOf(app.save);
-      if (mine.length === 0) return [medalDe.none];
-      if (kind === 'title') return title === null ? [h('strong', {}, medalDe.noTitle[0]), ` ${medalDe.noTitle[1]}`] : [h('strong', {}, medalDe.titleOf(title)), ` ${medalDe.titleText(medalDe.nameOf(title))}`];
-      return [h('strong', {}, id ? medalDe.nameOf(id) : medalDe.slots.pins), ` ${pins.length > 0 ? medalDe.pinned(pins.length, MAX_PINS) : medalDe.pinsHint(MAX_PINS)}`];
+      if (mine.length === 0) return [medalText.none];
+      if (kind === 'title') return title === null ? [h('strong', {}, medalText.noTitle[0]), ` ${medalText.noTitle[1]}`] : [h('strong', {}, medalText.titleOf(title)), ` ${medalText.titleText(medalText.nameOf(title))}`];
+      return [h('strong', {}, id ? medalText.nameOf(id) : medalText.slots.pins), ` ${pins.length > 0 ? medalText.pinned(pins.length, MAX_PINS) : medalText.pinsHint(MAX_PINS)}`];
     };
     const text = h('p', { class: 'kit__text', 'aria-live': 'polite' }, ...say(null));
     const set = (honour: Honour, id: string | null): void => {
@@ -90,11 +90,11 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWor
     const choice = (id: string | null): HTMLElement => {
       const { pins, title } = honourOf(app.save);
       const input = kind === 'pins'
-        ? h('input', { type: 'checkbox', value: id ?? NONE, checked: id !== null && pins.includes(id), 'aria-label': id ? medalDe.nameOf(id) : medalDe.slots.pins, onchange: () => id && set(withPin(honourOf(app.save), id), id) })
-        : h('input', { type: 'radio', name: 'kit-title', value: id ?? NONE, checked: id === title, 'aria-label': id ? medalDe.titleOf(id) : medalDe.noTitle[0], onchange: () => set({ ...honourOf(app.save), title: id }, id) });
+        ? h('input', { type: 'checkbox', value: id ?? NONE, checked: id !== null && pins.includes(id), 'aria-label': id ? medalText.nameOf(id) : medalText.slots.pins, onchange: () => id && set(withPin(honourOf(app.save), id), id) })
+        : h('input', { type: 'radio', name: 'kit-title', value: id ?? NONE, checked: id === title, 'aria-label': id ? medalText.titleOf(id) : medalText.noTitle[0], onchange: () => set({ ...honourOf(app.save), title: id }, id) });
       return h('label', {}, input, medalRound(kind, id ? [id] : []));
     };
-    const row = h('fieldset', { class: 'kit__row' }, h('legend', { class: 'sr-only' }, medalDe.slots[kind]), ...(kind === 'title' && mine.length > 0 ? [null, ...mine] : mine).map(choice));
+    const row = h('fieldset', { class: 'kit__row' }, h('legend', { class: 'sr-only' }, medalText.slots[kind]), ...(kind === 'title' && mine.length > 0 ? [null, ...mine] : mine).map(choice));
     return { row, text };
   };
 
@@ -148,7 +148,7 @@ export const createKit = (app: AppPort, stage: KitStage, look: () => void, onWor
   const sides = SIDES.map(() => h('div', { class: 'kit__side' }));
   const foot = h('div', { class: 'kit__foot' });
   const slots = (): void => sides.forEach((side, i) => side.replaceChildren(...SIDES[i].map(slot)));
-  const change = h('button', { type: 'button', class: 'kit__look', onclick: look }, icon('outfit'), rpgDe.sheet.look);
+  const change = h('button', { type: 'button', class: 'kit__look', onclick: look }, icon('outfit'), rpgText.sheet.look);
 
   const draw = (): void => {
     slots();

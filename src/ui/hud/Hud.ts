@@ -1,6 +1,6 @@
 import { adWall } from '../adWall';
 import { guardTaps } from '../tapGuard';
-import { betDe } from '../texts/bet.de';
+import { betText } from '../texts/bet';
 import { Wager, type WagerView } from './wager';
 import { DeedSlip, QuestSlip, type Deed, type Quest } from './quests';
 import { h } from '../dom';
@@ -11,12 +11,12 @@ import { Plaque } from './plaque';
 import { PulseRing } from './pulseRing';
 import { SparkButton } from './sparkButton';
 import { Strip } from './strip';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 import { newsList, scoreLine, type News } from './resultCard';
 import { medalPicture } from '../medalPicture';
-import { medalDe } from '../texts/medals.de';
-import { playerCardDe } from '../texts/playerCard.de';
-import { tutorialDe } from '../texts/tutorial.de';
+import { medalText } from '../texts/medals';
+import { playerCardText } from '../texts/playerCard';
+import { tutorialText } from '../texts/tutorial';
 import { DotScreen } from '../../game/flow/dotScreen';
 import type { TubeCanvas } from '../../game/three/TubeCanvas';
 import { cssUrl } from '../picture';
@@ -24,6 +24,7 @@ import { face } from '../screens/face';
 import { LedCanvas } from './ledCanvas';
 import type { HitPop, HudModel, HudSide } from './matchView';
 import type { Message } from './messageQueue';
+import { namesText } from '../texts/names';
 
 export interface CardAction {
   label: string;
@@ -196,22 +197,22 @@ export class Hud {
       <p class="voice sr-only" role="status"></p>
       <p class="chatter sr-only" role="status"></p>
       <ol class="tally" hidden></ol>
-      <section class="coach" aria-label="${tutorialDe.tile}" hidden>
+      <section class="coach" aria-label="${tutorialText.tile}" hidden>
         <span class="coach__face" aria-hidden="true"></span>
         <div aria-live="polite"><small></small><strong></strong><p></p></div>
         <ol class="coach__steps" aria-hidden="true"></ol>
-        <button type="button" class="coach__skip"><span>${tutorialDe.skip}</span></button>
+        <button type="button" class="coach__skip"><span>${tutorialText.skip}</span></button>
       </section>
-      <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${de.hud.board}">
+      <div class="stage" data-ui="stage" tabindex="0" role="application" aria-label="${strings.hud.board}">
         <div class="toast" data-ui="toast" aria-hidden="true" hidden><strong></strong><span></span></div>
         <strong class="hit" aria-hidden="true" hidden></strong>
         <span class="knack" aria-hidden="true" hidden></span>
         <p class="bubble" aria-hidden="true" hidden></p>
       </div>
-      <button class="skip" hidden>${de.hud.skip}</button>
+      <button class="skip" hidden>${strings.hud.skip}</button>
       <button type="button" class="bank primary" aria-keyshortcuts="S" hidden></button>
       <section class="card" role="dialog" aria-labelledby="card-title" hidden></section>
-      <aside class="side"><h2>${de.hud.history}</h2><p class="side__hint">${de.hud.historyEmpty}</p><ol class="history"></ol></aside>
+      <aside class="side"><h2>${strings.hud.history}</h2><p class="side__hint">${strings.hud.historyEmpty}</p><ol class="history"></ol></aside>
     `;
     const find = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector(selector) as T;
     this.stage = find<HTMLDivElement>('.stage');
@@ -265,7 +266,7 @@ export class Hud {
     this.rings.forEach((ring, i) => this.sides[i].initial.after(ring.el));
     const back = () => this.stage.focus({ preventScroll: true });
     this.quests = new QuestSlip(back);
-    this.wager = new Wager(back, (who, moment) => betDe.says[moment][who], ({ name, task, prize }) => betDe.spoken(name, task, prize));
+    this.wager = new Wager(back, (who, moment) => betText.says[moment][who], ({ name, task, prize }) => betText.spoken(name, task, prize));
     this.deeds = new DeedSlip(onDeed);
     this.helper.note.after(this.quests.tab, this.wager.el, this.quests.panel, this.deeds.el);
     find('.side').append(this.quests.board);
@@ -347,7 +348,7 @@ export class Hud {
         label.textContent = number;
         const spoken = document.createElement('span');
         spoken.className = 'sr-only';
-        spoken.textContent = marks.map((n, i) => de.hud.marks(sides[i].name, n)).join(', ');
+        spoken.textContent = marks.map((n, i) => strings.hud.marks(sides[i].name, n)).join(', ');
         if (marks.length > 2) {
           const crew = document.createElement('span');
           crew.className = 'tally__crew';
@@ -368,17 +369,17 @@ export class Hud {
     else view.root.removeAttribute('aria-current');
     put(view.initial.firstElementChild as HTMLElement, side.name.slice(0, 1).toUpperCase());
     put(view.name, side.name);
-    view.open.setAttribute('aria-label', playerCardDe.open(side.name));
+    view.open.setAttribute('aria-label', playerCardText.open(side.name));
     put(view.rank, side.rank);
     const pins = side.pins.join();
     if (view.pins.dataset.ids !== pins) {
       view.pins.dataset.ids = pins;
       view.pins.replaceChildren(...side.pins.map(medalPicture));
-      view.pins.title = side.pins.map(medalDe.nameOf).join(', ');
+      view.pins.title = side.pins.map(medalText.nameOf).join(', ');
     }
     put(view.score, side.score);
     put(view.note, side.note);
-    put(view.units, model.unitsToWin > 1 ? de.hud.legs(side.units) : '');
+    put(view.units, model.unitsToWin > 1 ? strings.hud.legs(side.units) : '');
   }
 
   /** Legt ein lebendiges Bild über den Anfangsbuchstaben. Solange es noch leer ist, bleibt der Buchstabe zu sehen. */
@@ -511,12 +512,12 @@ export class Hud {
     if (!content) return;
     const [progress, title, text] = this.coach.querySelectorAll<HTMLElement>('small, strong, p');
     if (text.textContent === content.text) return;
-    put(progress, tutorialDe.progress(content.step, content.of));
+    put(progress, tutorialText.progress(content.step, content.of));
     put(title, content.title);
     put(text, content.text);
     this.coach.querySelector('.coach__steps')?.replaceChildren(...Array.from({ length: content.of }, (_, i) => h('li', { class: i + 1 < content.step ? 'is-done' : i + 1 === content.step ? 'is-now' : undefined })));
     const spot = this.coach.querySelector('.coach__face');
-    if (spot && !spot.firstChild) spot.append(face('lotte', 'Lotte'));
+    if (spot && !spot.firstChild) spot.append(face('lotte', namesText.lotte));
   }
 
   /** `quiet` lässt nur den Tipp auf die Scheibe zu. Für eine kurze Pause lohnt kein Knopf, er würde nur flackern. */
@@ -588,7 +589,7 @@ export class Hud {
       const rest = rows.slice(score ? 1 : open);
       if (rest.length > 0 || content.story) {
         const more = add('details') as HTMLDetailsElement;
-        add('summary', de.card.more, more);
+        add('summary', strings.card.more, more);
         // Am Schreibtisch ist Platz für alles.
         more.open = matchMedia('(min-width: 700px) and (min-height: 700px)').matches;
         if (rest.length > 0) list(rest, !open, more);

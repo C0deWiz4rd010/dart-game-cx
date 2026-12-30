@@ -3,7 +3,8 @@ import { CHAPTERS } from '../../game/arcade/flipper';
 import { SCREEN_H, SCREEN_W, type Dot } from '../../game/flow/dotScreen';
 import { GLYPH_W, letters, textWidth } from '../../game/flow/pixelFont';
 import { DotPainter, RAINBOW, INK as C, sparkle } from './dotPainter';
-import { flipperDe as t } from '../texts/flipper.de';
+import { flipperText as t } from '../texts/flipper';
+import { pixelsText } from '../texts/pixels';
 
 const LETTER_INK: readonly Dot[] = [C.pink, C.gold, C.cyan, C.mint, C.violet];
 /** Ein Film malt höchstens so oft neu. */
@@ -201,7 +202,7 @@ export class FlipperDots extends DotPainter {
       this.text(`${t.need[game.need]} ${game.left}`, 0, 0, C.cyan, 1, 'left');
       this.text(String(game.secondsLeft), SCREEN_W - 1, 0, game.secondsLeft <= 5 ? C.red : C.white, 1, 'right');
     } else if (game.isReady) this.text(t.toBase, 0, 0, Math.floor(this.ms / 350) % 2 ? C.mint : C.white, 1, 'left');
-    else letters('KOMET').forEach((letter, i) => this.text(letter, i * 8, 0, game.letters[i] ? LETTER_INK[i] : C.dim, 1, 'left'));
+    else letters(pixelsText.comet).forEach((letter, i) => this.text(letter, i * 8, 0, game.letters[i] ? LETTER_INK[i] : C.dim, 1, 'left'));
     if (!game.need && !this.ticker) {
       const lives = game.lives ?? 0;
       for (let i = 0; i < lives; i += 1) this.disc(SCREEN_W - 4 - i * 7, 3, 2, i === lives - 1 && Math.floor(this.ms / 500) % 2 ? C.dim : C.white);

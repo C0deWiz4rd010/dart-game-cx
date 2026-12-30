@@ -11,9 +11,9 @@ import { matchTitle } from '../hud/matchView';
 import { chips, h } from '../dom';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
-import { de } from '../strings.de';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { nightDe } from '../texts/night.de';
+import { strings } from '../strings';
+import { arcadeModesText } from '../texts/arcadeModes';
+import { nightText } from '../texts/night';
 import { MODE_PICTURES, guide } from './guide';
 import { crewFor, crewSeats, crewSize, fairly, namesOf, resizeCrew, type Crew, type CrewSize, type SetupChoice } from './setup';
 
@@ -29,7 +29,7 @@ const createTube = (app: AppPort): TubeCanvas => {
   const screen = new TubeScreen();
   screen.calm = document.documentElement.dataset.motion === 'reduced';
   screen.colourblind = app.save.settings.palette === 'colorblind';
-  screen.advertise(nightDe.slogans);
+  screen.advertise(nightText.slogans);
   screen.shuffle(Date.now() / 1000);
   const tube = new TubeCanvas(screen);
   tube.el.className = 'nacht__tube';
@@ -49,7 +49,7 @@ const createTube = (app: AppPort): TubeCanvas => {
 
 /** Karte der NACHTSCHICHT: Bullauge mit Flix, vier Spiele, wer mitspielt und ein großer Startknopf. */
 export const nightCard = (app: AppPort, choice: SetupChoice): HTMLElement => {
-  const t = nightDe.card;
+  const t = nightText.card;
   const { crew } = choice.arcade;
   const { el: glass, screen } = createTube(app);
   const need = () => ARCADE_NEEDS[chosen as keyof typeof ARCADE_NEEDS];
@@ -60,7 +60,7 @@ export const nightCard = (app: AppPort, choice: SetupChoice): HTMLElement => {
   const rules = h('div', { class: 'nacht__rules' });
 
   const others = ({ kind, rivals, people }: Crew): string[] => (kind === 'rivals' ? rivals.map((id) => rivalById(id).name) : kind === 'people' ? GUEST_IDS.slice(0, people - 1).map((id) => app.save[id].name) : []);
-  const title = (): string => arcadeModesDe.list[chosen].name;
+  const title = (): string => arcadeModesText.list[chosen].name;
   const fill = (): void => {
     const now = round();
     const size = crewSize(now);
@@ -94,10 +94,10 @@ export const nightCard = (app: AppPort, choice: SetupChoice): HTMLElement => {
     const best = app.save.bests[scoreKey(arcadeModeFormat(id)) ?? ''];
     return h('label', { class: `nacht__game nacht__game--${id}` },
       h('input', { type: 'radio', name: 'nacht-game', value: id, checked: id === chosen, onchange: () => pick(id) }),
-      h('span', { class: 'nacht__tile' }, picture(MODE_PICTURES[id]), h('strong', {}, arcadeModesDe.list[id].name), h('small', {}, nightDe.short[id]), h('em', {}, best ? t.best(best) : t.noBest)));
+      h('span', { class: 'nacht__tile' }, picture(MODE_PICTURES[id]), h('strong', {}, arcadeModesText.list[id].name), h('small', {}, nightText.short[id]), h('em', {}, best ? t.best(best) : t.noBest)));
   }));
   const open = app.openMatches().filter(({ format }) => isNightMode(format.mode)).map((state) =>
-    h('button', { type: 'button', class: 'nacht__resume', onclick: () => app.resume(state.matchId) }, picture('duell'), h('strong', {}, de.home.resume), h('small', {}, matchTitle(state))));
+    h('button', { type: 'button', class: 'nacht__resume', onclick: () => app.resume(state.matchId) }, picture('duell'), h('strong', {}, strings.home.resume), h('small', {}, matchTitle(state))));
   fill();
   return h('div', { class: 'nacht' }, h('div', { class: 'nacht__head' }, h('span', { class: 'nacht__port' }, glass), h('p', {}, t.greet)), h('div', { class: 'nacht__play' }, ...open, games, table, go, rules));
 };

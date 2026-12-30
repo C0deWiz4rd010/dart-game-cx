@@ -85,20 +85,27 @@
     <div id="laden" role="status">
       <img src="./assets/ui/logo.webp" alt="Dart Strike" width="640" height="660" />
       <progress max="1" value="0" aria-label="Lädt"></progress>
-      <noscript><p>Dart Strike braucht JavaScript. Bitte schalte es im Browser ein.</p></noscript>
+      <noscript><p>Dart Strike braucht JavaScript. Bitte schalte es im Browser ein.</p><p lang="en">Dart Strike needs JavaScript. Please turn it on in your browser.</p></noscript>
     </div>
     <script>
-      // Läuft vor allem anderen und meldet sich, wenn das Spiel gar nicht erst startet.
+      // Läuft vor allem anderen und meldet sich, wenn das Spiel gar nicht erst startet. Die Sprache wählt es wie `src/i18n/lang.ts`.
+      var englisch = (function () {
+        var wahl = new URLSearchParams(location.search).get('lang');
+        try { wahl = wahl || localStorage.getItem('dart-strike-sprache'); } catch (e) { /* gesperrt */ }
+        return wahl === 'en' || (wahl !== 'de' && !/^de\b/i.test((navigator.languages || [navigator.language])[0] || ''));
+      })();
+      document.documentElement.lang = englisch ? 'en' : 'de';
+      if (englisch) document.querySelector('#laden progress').setAttribute('aria-label', 'Loading');
       window.ladefehler = function (text) {
         var box = document.getElementById('laden');
         if (!box || box.dataset.fehler) return;
         box.dataset.fehler = '1';
         box.querySelector('progress').remove();
         var p = document.createElement('p');
-        p.textContent = text || 'Das Spiel konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.';
+        p.textContent = text || (englisch ? 'The game could not be loaded. Check your connection and try again.' : 'Das Spiel konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.');
         var again = document.createElement('button');
         again.type = 'button';
-        again.textContent = 'Erneut versuchen';
+        again.textContent = englisch ? 'Try again' : 'Erneut versuchen';
         again.onclick = function () { location.reload(); };
         box.append(p, again);
       };

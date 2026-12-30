@@ -1,5 +1,8 @@
 import { DART, WELL_H, WELL_W, type Blocksturz, type Stone } from '../../game/arcade/blocksturz';
 import type { Ink, Pen } from './pen';
+import { pixelsText } from '../texts/pixels';
+
+const t = pixelsText.block;
 
 const S = 10;
 const LEFT = 6;
@@ -68,27 +71,27 @@ export const paintBlocksturz = (pen: Pen, game: Blocksturz): void => {
     pen.rect(side, y, 42, h, '#0d0b24');
   };
   box(TOP - 1, 46);
-  pen.text('DANN', side + 21, TOP + 2, 'l', { align: 'center' });
+  pen.text(t.next, side + 21, TOP + 2, 'l', { align: 'center' });
   stoneAt(pen, next, side + 16, TOP + 13);
   box(62, 24);
-  pen.text('PUNKTE', side + 21, 65, 'l', { align: 'center' });
+  pen.text(t.points, side + 21, 65, 'l', { align: 'center' });
   pen.text(String(game.score), side + 21, 75, 'w', { align: 'center' });
   box(92, 24);
-  pen.text('REIHEN', side + 21, 95, 'l', { align: 'center' });
+  pen.text(t.rows, side + 21, 95, 'l', { align: 'center' });
   pen.text(String(game.lines), side + 21, 105, 'c', { align: 'center' });
   box(122, 24);
-  pen.text('STUFE', side + 21, 125, 'l', { align: 'center' });
+  pen.text(t.level, side + 21, 125, 'l', { align: 'center' });
   pen.text(String(game.level), side + 21, 135, 'y', { align: 'center' });
   if (!dart) return;
   // Bonuswurf auf die Leiste
   const [x, y, w] = [8, 74, pen.w - 16];
   pen.rect(x - 4, y - 24, w + 8, 62, 'y');
   pen.rect(x - 3, y - 23, w + 6, 60, 'K');
-  pen.text(dart.bulls > 1 ? `BONUSWURF ${dart.bulls}×` : 'BONUSWURF', pen.w / 2, y - 18, 'y', { align: 'center', shadow: true });
+  pen.text(dart.bulls > 1 ? `${t.bonus} ${dart.bulls}×` : t.bonus, pen.w / 2, y - 18, 'y', { align: 'center', shadow: true });
   for (const [share, ink] of [[1, 'k'], [0.62, 'u'], [0.3, 'r'], [0.09, 'y']] as const) pen.rect(pen.w / 2 - (w / 2) * share, y, w * share, 14, ink);
   const at = pen.w / 2 + (game.pointer * w) / 2;
   pen.rect(at - 1, y - 6, 2, 26, dart.at === null || time % 8 < 4 ? 'w' : 'c');
   pen.rect(at - 3, y - 9, 6, 4, 'c');
   if (dart.at !== null) pen.text(`×${dart.factor}`, pen.w / 2, y + 20, dart.factor >= 5 ? 'y' : 'w', { size: 2, align: 'center', shadow: true });
-  else pen.text('JETZT!', pen.w / 2, y + 23, dart.t % DART.span < 10 ? 'w' : 'l', { align: 'center' });
+  else pen.text(t.now, pen.w / 2, y + 23, dart.t % DART.span < 10 ? 'w' : 'l', { align: 'center' });
 };

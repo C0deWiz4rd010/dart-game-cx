@@ -1,3 +1,4 @@
+import { digits } from '../../i18n/lang';
 import type { SoundId } from '../../game/audio/synth';
 import { IDLE, STEP_S, type Cue, type Game, type MachineId, type Pad } from '../../game/arcade/core';
 import { arcadeOf, bookPlay, buyRoll, canPlay, freeLeft, insert, MARKS, ranking, ROLL, TICKETS_PER_DAY, type Booked } from '../../game/arcade/purse';
@@ -8,10 +9,10 @@ import { localDay } from '../../game/systems/day';
 import { button, h, toggleField } from '../dom';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
-import { cabinetDe as t } from '../texts/cabinet.de';
-import { careerDe } from '../texts/career.de';
-import { extrasDe } from '../texts/extras.de';
-import { recordsDe } from '../texts/records.de';
+import { cabinetText as t } from '../texts/cabinet';
+import { careerText } from '../texts/career';
+import { extrasText } from '../texts/extras';
+import { recordsText } from '../texts/records';
 import { rivalById } from '../../game/ai/roster';
 import { Controls } from './controls';
 import type { Face } from './face';
@@ -84,7 +85,7 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
   const leave = (label: string): HTMLButtonElement => button(label, onLeave);
 
   const scores = (): HTMLElement =>
-    h('ol', { class: 'cab__ranks', 'aria-label': t.ranking }, ...ranking(id, app.save.owner.name, purse().best[id]).map(({ name, points, own }) => h('li', { class: own ? 'is-own' : undefined }, h('span', {}, name), h('b', {}, points > 0 ? points.toLocaleString('de-DE') : '–'))));
+    h('ol', { class: 'cab__ranks', 'aria-label': t.ranking }, ...ranking(id, app.save.owner.name, purse().best[id]).map(({ name, points, own }) => h('li', { class: own ? 'is-own' : undefined }, h('span', {}, name), h('b', {}, points > 0 ? digits(points) : '–'))));
   /** Einwurf mit allem, was man dafür wissen muss. */
   const slot = (label: string): HTMLElement => {
     const state = purse();
@@ -164,8 +165,8 @@ export const openCabinet = (app: AppPort, id: MachineId, host: HTMLElement, onLe
       h('h3', {}, title),
       h('p', { class: 'cab__score' }, line),
       face?.haul?.(game) ?? null,
-      overtaken.length > 0 && h('p', { class: 'cab__passed' }, h('b', {}, t.passed(overtaken.map((who) => rivalById(who).name))), h('span', {}, recordsDe.passed(overtaken[0]))),
-      ...errands.map((done) => h('p', { class: 'cab__passed cab__passed--errand' }, h('b', {}, extrasDe.errands.done), h('span', {}, `${extrasDe.errands.textOf(done.errand.id)} · +${careerDe.coins(done.coins)}`))),
+      overtaken.length > 0 && h('p', { class: 'cab__passed' }, h('b', {}, t.passed(overtaken.map((who) => rivalById(who).name))), h('span', {}, recordsText.passed(overtaken[0]))),
+      ...errands.map((done) => h('p', { class: 'cab__passed cab__passed--errand' }, h('b', {}, extrasText.errands.done), h('span', {}, `${extrasText.errands.textOf(done.errand.id)} · +${careerText.coins(done.coins)}`))),
       booked.tickets > 0 ? h('p', { class: 'cab__tickets' }, t.tickets(booked.tickets)) : booked.state.won >= TICKETS_PER_DAY ? h('p', { class: 'cab__how' }, t.full) : null,
       next !== undefined && !game.forTwo && h('p', { class: 'cab__how' }, t.next(next - game.score)),
       menu() ?? scores()

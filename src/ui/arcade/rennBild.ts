@@ -2,7 +2,7 @@ import type { Rennen, RennNews } from '../../game/arcade/rennen';
 import { KMH, TOP, TURBO_TOP } from '../../game/arcade/rennen';
 import { CANS, FINISH, HALF_M, PIECE, ROADSIDE, SCENES, STAGE, TRACK, heightAt, type PostKind, type Scene } from '../../game/arcade/rennStrecke';
 import { SHOTS, type CellId } from '../../game/arcade/rennBogen';
-import { rennenDe as t } from '../texts/rennen.de';
+import { rennenText as t } from '../texts/rennen';
 import type { Ink, Pen } from './pen';
 
 /** Die Kamera hängt hoch hinter dem Wagen. Bei `FOCUS` Metern ist ein Meter 24 Punkte breit. */

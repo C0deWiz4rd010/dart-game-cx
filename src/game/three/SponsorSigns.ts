@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BRANDS, SIGNS, hasRing, isSponsored, ringText, type BrandId, type Occasion, type RingSite, type Sign, type SignKind } from '../bar/sponsors';
 import type { VenueId } from '../bar/sites';
 import { pictureUrl } from '../../ui/picture';
-import { sponsorsDe } from '../../ui/texts/sponsors.de';
+import { sponsorsText } from '../../ui/texts/sponsors';
 
 const DISPLAY = "'Barlow Condensed', 'Avenir Next Condensed', 'Roboto Condensed', Bahnschrift, 'Arial Narrow', system-ui, sans-serif";
 /** Bildpunkte je Schild. */
@@ -27,7 +27,7 @@ const fit = (pen: Pen, text: string, size: number, wide: number, weight = 700): 
 
 const paintPoster = (pen: Pen, brand: BrandId, art: CanvasImageSource | null, w: number, h: number): void => {
   const { ground, band, ink } = BRANDS[brand];
-  const { name, trade, slogan, small } = sponsorsDe.brands[brand];
+  const { name, trade, slogan, small } = sponsorsText.brands[brand];
   const mid = w / 2;
   pen.fillStyle = ground;
   pen.fillRect(0, 0, w, h);
@@ -59,7 +59,7 @@ const paintPoster = (pen: Pen, brand: BrandId, art: CanvasImageSource | null, w:
 
 const paintBoard = (pen: Pen, brand: BrandId, art: CanvasImageSource | null, w: number, h: number): void => {
   const { ground, band } = BRANDS[brand];
-  const { name, slogan } = sponsorsDe.brands[brand];
+  const { name, slogan } = sponsorsText.brands[brand];
   pen.fillStyle = band;
   pen.fillRect(0, 0, w, h);
   pen.fillStyle = ground;

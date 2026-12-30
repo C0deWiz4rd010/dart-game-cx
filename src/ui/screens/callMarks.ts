@@ -5,11 +5,11 @@ import { callOf, type Call } from '../../game/career/calls';
 import { h } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
-import { barDe } from '../texts/bar.de';
-import { seasonDe } from '../texts/season.de';
-import { feudDe } from '../texts/feud.de';
-import { extrasDe } from '../texts/extras.de';
-import { taleDe } from '../texts/tale.de';
+import { barText } from '../texts/bar';
+import { seasonText } from '../texts/season';
+import { feudText } from '../texts/feud';
+import { extrasText } from '../texts/extras';
+import { taleText } from '../texts/tale';
 import { picture } from '../picture';
 
 /** Was jemand dort will, wo man gerade ist. */
@@ -31,9 +31,9 @@ export const marksOf = ({ match, league, errand, tale, side }: Call): Node[] => 
 
 /** Dasselbe in Worten. */
 export const wishesOf = ({ match, league, errand, tale, side }: Call): string[] => [
-  ...(side ? [`${taleDe.kind}: ${taleDe.goals[side] ?? ''}`] : []),
-  ...(tale ? [`${taleDe.kind}: ${taleDe.goals[tale] ?? taleDe.title}`] : []),
-  ...(match ? [match.kind === 'cup' ? barDe.calls.cup : match.kind === 'season' ? seasonDe.title : match.kind === 'feud' ? feudDe.title : barDe.calls.career] : []),
-  ...(league ? [barDe.calls.league] : []),
-  ...(errand ? [`${extrasDe.errands.textOf(errand.id)}${errand.n === null ? '' : ` (${extrasDe.errands.progress(errand.n, errand.target)})`}`] : [])
+  ...(side ? [`${taleText.kind}: ${taleText.goals[side] ?? ''}`] : []),
+  ...(tale ? [`${taleText.kind}: ${taleText.goals[tale] ?? taleText.title}`] : []),
+  ...(match ? [match.kind === 'cup' ? barText.calls.cup : match.kind === 'season' ? seasonText.title : match.kind === 'feud' ? feudText.title : barText.calls.career] : []),
+  ...(league ? [barText.calls.league] : []),
+  ...(errand ? [`${extrasText.errands.textOf(errand.id)}${errand.n === null ? '' : ` (${extrasText.errands.progress(errand.n, errand.target)})`}`] : [])
 ];

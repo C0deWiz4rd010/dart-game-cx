@@ -1,13 +1,13 @@
 import { nerveLevel } from '../../game/ai/nerves';
 import { h } from '../dom';
 import { icon } from '../icons';
-import { pressureDe } from '../texts/pressure.de';
+import { pressureText } from '../texts/pressure';
 
 const MOST = 5;
 
 /** Wie nervenstark jemand ist: fünf Herzen und ein Satz dazu. */
 export const nerveBadge = (id: string): HTMLElement => {
-  const t = pressureDe.nerves;
+  const t = pressureText.nerves;
   const level = nerveLevel(id);
   return h(
     'p',

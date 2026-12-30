@@ -4,13 +4,13 @@ import { INKS, INK_IDS, MAX_LETTERS, NEON_INKS, NEON_KEY, PRINT_IDS, isPrintId, 
 import { gearFor } from '../../game/rpg/gear';
 import type { SaveV2 } from '../../game/save/schema';
 import { button, h } from '../dom';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
-import { shopDe } from '../texts/shop.de';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
+import { shopText } from '../texts/shop';
 import { change, type Bench } from './bench';
 import { printImage, setImage, softly } from './goods';
 
-const t = rpgDe.print;
+const t = rpgText.print;
 const NONE = 'ohne';
 
 /** Ware zum Muster, `null` für die vier freien. */
@@ -48,7 +48,7 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
           { class: 'good__card' },
           id ? h('span', { class: 'piece' }, h('img', { src: printImage(id), alt: '', width: 120, height: 80 })) : h('span', { class: 'piece piece--flight' }, h('img', { src: setImage(set.id), alt: '', width: 240, height: 160 })),
           h('strong', {}, id ? softly(t.motifs[id]) : t.stock),
-          h('span', { class: 'good__tag' }, !isOwned && good ? careerDe.coins(good.price) : id === (fitted?.motif ?? null) ? rpgDe.bench.isFitted : rpgDe.bench.own)
+          h('span', { class: 'good__tag' }, !isOwned && good ? careerText.coins(good.price) : id === (fitted?.motif ?? null) ? rpgText.bench.isFitted : rpgText.bench.own)
         )
       );
     })
@@ -89,17 +89,17 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
     { class: 'shop__foot', 'aria-live': 'polite' },
     h('h2', {}, name),
     h('p', { class: `shop__status shop__status--${good.state}` },
-      good.state === 'locked' ? `${careerDe.shop.needs(good.needs)}. ${careerDe.coins(good.price)}` : good.state === 'short' ? shopDe.missing(careerDe.coins(good.missing)) : t.tryOn(name)),
+      good.state === 'locked' ? `${careerText.shop.needs(good.needs)}. ${careerText.coins(good.price)}` : good.state === 'short' ? shopText.missing(careerText.coins(good.missing)) : t.tryOn(name)),
     h(
       'div',
       { class: 'shop__buttons' },
       good.state === 'ready'
-        ? button(shopDe.buy(careerDe.coins(good.price)), () => {
+        ? button(shopText.buy(careerText.coins(good.price)), () => {
             app.change((next) => void (next.wallet = buy(next, good.id) ?? next.wallet));
-            app.tell(shopDe.bought(name));
+            app.tell(shopText.bought(name));
             put(shown);
           }, 'primary')
-        : button(good.state === 'short' ? shopDe.earn : careerDe.toCareer, () => router.go('career'))
+        : button(good.state === 'short' ? shopText.earn : careerText.toCareer, () => router.go('career'))
     )
   );
   return [cards, inks('ground'), inks('main'), letters, h('p', { class: 'note' }, t.text), foot || null];

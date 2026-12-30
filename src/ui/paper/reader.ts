@@ -1,7 +1,7 @@
 import { pressOf } from '../../game/career/press';
 import { h } from '../dom';
 import type { AppPort } from '../port';
-import { paperDe as t } from '../texts/paper.de';
+import { paperText as t } from '../texts/paper';
 import { PAGE, copyOf, frontPage, spoken } from './press';
 
 const saveImage = async (app: AppPort, page: HTMLCanvasElement, no: number): Promise<void> => {

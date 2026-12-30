@@ -1,8 +1,8 @@
 import { isArcadeMode } from '../../game/flow/modes/arcadeModes';
 import type { DrillState } from '../../game/flow/modes/drillMode';
-import { medalDe } from '../texts/medals.de';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { trainingDe } from '../texts/training.de';
+import { medalText } from '../texts/medals';
+import { arcadeModesText } from '../texts/arcadeModes';
+import { trainingText } from '../texts/training';
 import type { EchoState } from '../../game/flow/modes/night/echoMode';
 import { arcadeGain, arcadeLoss, calledField, arcadeSpeech, arcadeTip, bankLabel } from './arcadeViews';
 import type { TallyCell } from './modeView';
@@ -12,8 +12,8 @@ import { DARTS_PER_VISIT, type OutRule, type ScoredDart } from '../../game/rules
 import type { FlowEffect, MatchState, Playoff, Seat } from '../../game/flow/matchFlow';
 import { timeLeftMs } from '../../game/flow/matchFlow';
 import { hasRule } from '../../game/career/house';
-import { houseDe } from '../texts/house.de';
-import { taleDe } from '../texts/tale.de';
+import { houseText } from '../texts/house';
+import { taleText } from '../texts/tale';
 import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
 import { engineFor } from '../../game/flow/matchSetup';
 import type { ChallengeState } from '../../game/flow/modes/challengeMode';
@@ -22,10 +22,10 @@ import { fieldById, isDarkSegment, type Field, type FieldId } from '../../game/r
 import { planField, planRoute } from '../../game/flow/rest';
 import { styleAt } from '../../game/flow/spark';
 import { fitsStyle } from '../../game/rpg/style';
-import { styleDe } from '../texts/style.de';
+import { styleText } from '../texts/style';
 import type { SparkModel } from './sparkButton';
 import { setupTarget } from '../../game/rules/checkout';
-import { de, fieldName } from '../strings.de';
+import { strings, fieldName } from '../strings';
 import type { Settled } from '../../game/throw/settleLanding';
 import type { Message } from './messageQueue';
 
@@ -83,7 +83,7 @@ export interface HudModel {
 /** So stehen Felder auf der Tafel: 20, T20, D16, 25, Bull. */
 export const shortField = (id: FieldId): string => {
   if (id === 'D25') return 'Bull';
-  if (id === 'MISS') return de.hud.miss;
+  if (id === 'MISS') return strings.hud.miss;
   return id.startsWith('S') ? id.slice(1) : id;
 };
 
@@ -107,7 +107,7 @@ export const finishTip = (state: MatchState): string => {
   // Mit dem letzten Dart lässt sich noch ein bequemes Finish stellen.
   // Im Finish-Training gibt es keine nächste Aufnahme, dort hilft Stellen nichts.
   const setup = left === 1 && state.format.mode === 'x01' ? setupTarget(aim.rest, aim.out) : null;
-  return setup ? de.hud.setup(shortField(setup)) : '';
+  return setup ? strings.hud.setup(shortField(setup)) : '';
 };
 
 const hudDart = ({ fieldId: hit, bounced, points }: ScoredDart, at: number, state: MatchState): HudDart => {
@@ -115,7 +115,7 @@ const hudDart = ({ fieldId: hit, bounced, points }: ScoredDart, at: number, stat
   const { ring, segment } = fieldById(fieldId);
   const scored = !state.playoff && (countsPoints(state.format.mode) || state.format.mode === 'finish');
   return {
-    text: bounced ? de.hud.bounced : shortField(fieldId),
+    text: bounced ? strings.hud.bounced : shortField(fieldId),
     kind: bounced ? 'bounce' : ring,
     dark: isDarkSegment(segment),
     points: scored && !bounced && points > 0 ? String(points) : ''
@@ -141,29 +141,29 @@ const infoOf = (state: MatchState): string => {
   if (format.mode === 'challenge' && !state.playoff) {
     const left = timeLeftMs(state, engineFor('challenge')) ?? 0;
     const { target, dartsLeft } = state.mode as ChallengeState;
-    return de.hud.challenge(fieldName(fieldById(target)), Math.ceil(left / 1000), dartsLeft);
+    return strings.hud.challenge(fieldName(fieldById(target)), Math.ceil(left / 1000), dartsLeft);
   }
   const own = modeInfo(state);
   if (own !== null) return own;
-  if (state.unitsToWin > 1) return de.hud.leg([...state.unitsWon], state.unitsToWin);
-  return de.hud.visit(Math.floor(state.visitNo / state.seats.length) + 1);
+  if (state.unitsToWin > 1) return strings.hud.leg([...state.unitsWon], state.unitsToWin);
+  return strings.hud.visit(Math.floor(state.visitNo / state.seats.length) + 1);
 };
 
 export const matchTitle = ({ format }: Pick<MatchState, 'format'>): string => {
-  if (format.mode === 'drill') return trainingDe.drills[format.drill ?? 'auge'].name;
-  if (format.mode !== 'x01') return de.modeNames[format.mode];
-  return `${format.board === 'soft' ? 'E-' : ''}${format.start} · ${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[format.out ?? 'double']}`;
+  if (format.mode === 'drill') return trainingText.drills[format.drill ?? 'auge'].name;
+  if (format.mode !== 'x01') return strings.modeNames[format.mode];
+  return `${format.board === 'soft' ? 'E-' : ''}${format.start} · ${format.in ? `${strings.hud.in} · ` : ''}${strings.hud.out[format.out ?? 'double']}`;
 };
 
 const plaqueOf = (state: MatchState): PlaqueModel => {
   const { format, unitsWon, unitsToWin, playoff } = state;
   const { mode } = format;
   const base = { mode, soft: format.board === 'soft', info: infoOf(state), out: null, legs: null, round: null, tag: '' };
-  if (playoff) return { ...base, mode: 'finish', name: de.hud.playoff };
+  if (playoff) return { ...base, mode: 'finish', name: strings.hud.playoff };
   const legs = unitsToWin > 1 ? { won: [...unitsWon], toWin: unitsToWin } : null;
   if (mode !== 'x01') return { ...base, legs, name: matchTitle(state), round: modeRound(state) };
   const out = format.out ?? 'double';
-  return { ...base, legs, out, name: String(format.start), tag: `${format.in ? `${de.hud.in} · ` : ''}${de.hud.out[out]}` };
+  return { ...base, legs, out, name: String(format.start), tag: `${format.in ? `${strings.hud.in} · ` : ''}${strings.hud.out[out]}` };
 };
 
 /** Der Knopf bleibt auch stehen, während andere werfen. */
@@ -177,10 +177,10 @@ const sparkOf = ({ spark, seats, seat, phase, playoff }: MatchState): SparkModel
 export const sparkLabel = (state: MatchState, aimed: Field): string | null => {
   const style = styleAt(state);
   if (!style) return null;
-  const { trick } = styleDe.list[style];
+  const { trick } = styleText.list[style];
   const plan = planField(state);
-  if (style === 'showman') return styleDe.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleDe.bold);
-  return style === 'rechner' && plan !== null ? styleDe.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleDe.only(fieldName(fieldById(plan)))) : trick;
+  if (style === 'showman') return styleText.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleText.bold);
+  return style === 'rechner' && plan !== null ? styleText.armed(trick, fitsStyle(style, aimed, plan) ? fieldName(aimed) : styleText.only(fieldName(fieldById(plan)))) : trick;
 };
 
 export const hudModel = (state: MatchState): HudModel => ({
@@ -190,11 +190,11 @@ export const hudModel = (state: MatchState): HudModel => ({
     return {
       name: seat.name,
       score: scoreOf(state, i),
-      note: sideNote(state, i) ?? (darts > 0 && countsPoints(state.format.mode) ? de.hud.average(threeDartAverage([{ points, dartsThrown: darts }])) : ''),
+      note: sideNote(state, i) ?? (darts > 0 && countsPoints(state.format.mode) ? strings.hud.average(threeDartAverage([{ points, dartsThrown: darts }])) : ''),
       units: state.unitsWon[i],
       rivalId: seat.rivalId,
       pins: seat.honour?.pins ?? [],
-      rank: seat.honour?.title ? medalDe.titleOf(seat.honour.title) : ''
+      rank: seat.honour?.title ? medalText.titleOf(seat.honour.title) : ''
     };
   }),
   active: state.seat,
@@ -220,7 +220,7 @@ export interface HitPop {
 
 /** Was am Einschlag kurz aus der Scheibe springt. Fehlwürfe und Überwerfen erklärt schon die Meldung. */
 export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState): HitPop | null => {
-  if (state.playoff) return kind === 'stuck' ? { text: de.hud.fromBull(Math.hypot(point.x, point.y)), level: field.segment === 25 ? 2 : 0 } : null;
+  if (state.playoff) return kind === 'stuck' ? { text: strings.hud.fromBull(Math.hypot(point.x, point.y)), level: field.segment === 25 ? 2 : 0 } : null;
   if (state.format.mode === 'drill') {
     const { last } = state.mode as DrillState;
     return last > 0 ? { text: `+${last}`, level: last > 2 ? 2 : last > 1 ? 1 : 0 } : null;
@@ -231,15 +231,15 @@ export const hitPop = ({ kind, field, score, point }: Settled, state: MatchState
   const gain = arcadeGain(state, state.visitDarts[state.visitDarts.length - 1]);
   if (gain) return { text: gain, level: Number(gain) >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
   const echo = state.format.mode === 'echo' ? (state.mode as EchoState).echoes[state.seat].find(({ at }) => at === field.segment) : undefined;
-  if (echo && !echo.swarm) return { text: arcadeModesDe.echo.off(echo.steps), level: echo.steps <= 2 ? 1 : 0 };
+  if (echo && !echo.swarm) return { text: arcadeModesText.echo.off(echo.steps), level: echo.steps <= 2 ? 1 : 0 };
   const points = countsPoints(state.format.mode) || state.format.mode === 'finish';
   return { text: points ? String(score) : shortField(field.id), level: score >= 50 ? 2 : field.ring === 'single' ? 0 : 1 };
 };
 
-const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? de.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
+const restText = (state: MatchState, seat: Seat): string => (state.format.mode === 'x01' ? strings.msg.rest(restOf(state, seat)?.rest ?? 0) : '');
 
 /** Allein gibt es keinen Gegner zu besiegen, nur eine Aufgabe zu schaffen. */
-export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (isArcadeMode(format.mode) || format.mode === 'drill' ? arcadeModesDe.solo : format.mode === 'clock' ? de.msg.clockDone : de.msg.legDone(format.start ?? 0));
+export const soloWin = ({ format }: Pick<MatchState, 'format'>): string => (isArcadeMode(format.mode) || format.mode === 'drill' ? arcadeModesText.solo : format.mode === 'clock' ? strings.msg.clockDone : strings.msg.legDone(format.start ?? 0));
 
 /** Übersetzt Ereignisse des Ablaufs in Meldungen. `note` erklärt den eigenen Wurf. */
 export const messageFor = (effect: FlowEffect, state: MatchState, note = '', before: MatchState | null = null): Message | null => {
@@ -248,43 +248,43 @@ export const messageFor = (effect: FlowEffect, state: MatchState, note = '', bef
     case 'phase': {
       const tip = effect.phase === 'aiming' && state.dartInVisit === 0 ? finishTip(state) : '';
       const rest = restOf(state, state.seat)?.rest ?? 0;
-      return tip ? { kind: 'finishChance', text: mode === 'finish' ? de.msg.finishTask(rest) : de.msg.finishChance(rest), sub: tip } : null;
+      return tip ? { kind: 'finishChance', text: mode === 'finish' ? strings.msg.finishTask(rest) : strings.msg.finishChance(rest), sub: tip } : null;
     }
     case 'dartScored': {
       const { verdict, dart } = effect;
-      if (verdict.kind === 'bust') return { kind: 'bust', text: de.msg.bust, sub: de.msg.bustReason[verdict.reason] };
+      if (verdict.kind === 'bust') return { kind: 'bust', text: strings.msg.bust, sub: strings.msg.bustReason[verdict.reason] };
       // Bei x01 folgt der Sieg als eigene Meldung.
-      if (verdict.kind === 'checkout') return mode === 'finish' ? { kind: 'legWin', text: de.msg.finishSolved, sub: de.msg.inDarts(state.visitDarts.length) } : null;
+      if (verdict.kind === 'checkout') return mode === 'finish' ? { kind: 'legWin', text: strings.msg.finishSolved, sub: strings.msg.inDarts(state.visitDarts.length) } : null;
       const lost = dart.bounced || dart.fieldId === 'MISS' ? arcadeLoss({ state, seat: effect.seat, dart, hit: false, before }) : null;
-      if (lost !== null) return { kind: 'dart', text: lost, sub: dart.bounced ? de.msg.bounce : note };
-      if (dart.bounced) return { kind: 'bounceOut', text: de.msg.bounce, sub: note };
-      if (dart.fieldId === 'MISS') return { kind: 'dart', text: effect.settled.settled.kind === 'off' ? de.msg.off : de.msg.miss, sub: note };
+      if (lost !== null) return { kind: 'dart', text: lost, sub: dart.bounced ? strings.msg.bounce : note };
+      if (dart.bounced) return { kind: 'bounceOut', text: strings.msg.bounce, sub: note };
+      if (dart.fieldId === 'MISS') return { kind: 'dart', text: effect.settled.settled.kind === 'off' ? strings.msg.off : strings.msg.miss, sub: note };
       const own = dartText(state, effect.seat, dart, verdict.kind === 'hit', before);
-      if (own !== null) return { kind: 'dart', text: own, sub: mode === 'x01' && verdict.kind === 'miss' ? (state.format.only ? taleDe.rules.only : hasRule(state.format, 'odd', effect.seat) ? houseDe.even : de.msg.shutText) : note };
-      return { kind: 'dart', text: de.msg.points(fieldName(fieldById(dart.fieldId)), dart.points), sub: note };
+      if (own !== null) return { kind: 'dart', text: own, sub: mode === 'x01' && verdict.kind === 'miss' ? (state.format.only ? taleText.rules.only : hasRule(state.format, 'odd', effect.seat) ? houseText.even : strings.msg.shutText) : note };
+      return { kind: 'dart', text: strings.msg.points(fieldName(fieldById(dart.fieldId)), dart.points), sub: note };
     }
     case 'visitClosed':
-      if (mode === 'finish') return effect.bust || state.outcome?.verdict.kind === 'checkout' ? null : { kind: 'visitTotal', text: de.msg.finishMissed, sub: de.msg.rest(restOf(state, effect.seat)?.rest ?? 0) };
+      if (mode === 'finish') return effect.bust || state.outcome?.verdict.kind === 'checkout' ? null : { kind: 'visitTotal', text: strings.msg.finishMissed, sub: strings.msg.rest(restOf(state, effect.seat)?.rest ?? 0) };
       if (effect.bust || !countsPoints(mode) || state.phase === 'result' || state.phase === 'unitEnd') return null;
       return effect.score === 180
         ? { kind: 'oneEighty', text: '180!', sub: restText(state, effect.seat) }
-        : { kind: 'visitTotal', text: de.msg.visit(effect.score), sub: restText(state, effect.seat) };
+        : { kind: 'visitTotal', text: strings.msg.visit(effect.score), sub: restText(state, effect.seat) };
     case 'unitWon':
-      return state.phase === 'unitEnd' ? { kind: 'legWin', text: de.msg.legWon(state.seats[effect.seat].name), sub: de.msg.inDarts(effect.darts) } : null;
+      return state.phase === 'unitEnd' ? { kind: 'legWin', text: strings.msg.legWon(state.seats[effect.seat].name), sub: strings.msg.inDarts(effect.darts) } : null;
     case 'matchWon':
       return {
         kind: 'matchWin',
-        text: state.seats.length > 1 ? de.msg.matchWon(state.seats[effect.seat].name) : soloWin(state),
-        sub: de.msg.inDarts(state.unitDarts[effect.seat])
+        text: state.seats.length > 1 ? strings.msg.matchWon(state.seats[effect.seat].name) : soloWin(state),
+        sub: strings.msg.inDarts(state.unitDarts[effect.seat])
       };
     case 'playoff':
-      return { kind: 'visitTotal', text: effect.round > 1 ? de.msg.playoffAgain : de.msg.playoff, sub: de.msg.playoffText };
+      return { kind: 'visitTotal', text: effect.round > 1 ? strings.msg.playoffAgain : strings.msg.playoff, sub: strings.msg.playoffText };
     case 'playoffDart':
-      return { kind: 'dart', text: de.msg.playoffDart(effect.mm), sub: note };
+      return { kind: 'dart', text: strings.msg.playoffDart(effect.mm), sub: note };
     case 'banked':
-      return { kind: 'visitTotal', text: arcadeModesDe.banked(effect.points) };
+      return { kind: 'visitTotal', text: arcadeModesText.banked(effect.points) };
     case 'timeUp':
-      return { kind: 'dart', text: de.msg.timeUp };
+      return { kind: 'dart', text: strings.msg.timeUp };
     default:
       return null;
   }
@@ -295,7 +295,7 @@ export const formatName = (key: string): string => {
   const all = key.split(':');
   const soft = all.includes('soft');
   const [mode, start, out] = all.filter((part) => part !== 'soft' && part !== 'in');
-  const opening = all.includes('in') ? `${de.hud.in} ` : '';
-  const name = mode === 'x01' ? `${start} ${opening}${de.hud.out[out as OutRule] ?? ''}`.trim() : (de.modeNames[mode] ?? mode);
+  const opening = all.includes('in') ? `${strings.hud.in} ` : '';
+  const name = mode === 'x01' ? `${start} ${opening}${strings.hud.out[out as OutRule] ?? ''}`.trim() : (strings.modeNames[mode] ?? mode);
   return soft && !isArcadeMode(mode) ? `E-Dart ${name}` : name;
 };

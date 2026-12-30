@@ -1,7 +1,7 @@
 import { leadChanges, storyLine, topVisit, type MatchStory, type StoryVisit } from '../../game/flow/matchStory';
 import { h } from '../dom';
 import { svg } from '../radar';
-import { storyDe as t } from '../texts/story.de';
+import { storyText as t } from '../texts/story';
 
 const W = 300;
 const H = 118;

@@ -5,7 +5,7 @@ import { fameFor, fameOf, fameRank } from '../../game/rpg/fame';
 import type { SaveV2, SeasonState } from '../../game/save/schema';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
-import { seasonDe as t } from '../texts/season.de';
+import { seasonText as t } from '../texts/season';
 
 export const entrantName = (id: string): string => (id === PLAYER ? t.you : opponentAt(id, 0).name);
 

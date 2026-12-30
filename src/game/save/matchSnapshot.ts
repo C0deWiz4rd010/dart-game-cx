@@ -11,6 +11,7 @@ import type { KeyValue } from './SaveStore';
 import { isGear } from '../rpg/gear';
 import { isSpark } from '../rpg/style';
 import { asRecord } from './schema';
+import { namesText, profileName } from '../../ui/texts/names';
 
 export const MATCH_KEY = 'dart-strike-match';
 export const CUP_KEY = 'dart-strike-turnier';
@@ -25,6 +26,12 @@ const isPlayoff = (value: unknown, n: number): boolean => {
   const { seats, mm, round } = asRecord(value);
   return Array.isArray(seats) && seats.length > 1 && seats.every((seat) => isCount(seat) && seat < n) && Array.isArray(mm) && mm.length === seats.length && isCount(round);
 };
+
+/** Wer die Sprache wechselt, trifft im offenen Match dieselben Leute unter ihrem anderen Namen. */
+const inLanguage = (state: MatchState): MatchState => ({
+  ...state,
+  seats: state.seats.map((seat) => ({ ...seat, name: seat.kind === 'human' ? profileName(seat.name) : ((namesText as Record<string, unknown>)[seat.rivalId ?? ''] as string | undefined) ?? seat.name }))
+});
 
 /** Grobe Prüfung eines gespeicherten Matches. Im Zweifel beginnt lieber ein neues, als dass ein kaputtes hängt. */
 export const parseMatch = (value: unknown): MatchState | null => {
@@ -57,7 +64,7 @@ export const parseMatch = (value: unknown): MatchState | null => {
     const fresh = asRecord(engineFor(format.mode as never).init(format as never, n, 0));
     const mode = asRecord(raw.mode);
     return Object.entries(fresh).every(([key, sample]) => typeof mode[key] === typeof sample && Array.isArray(mode[key]) === Array.isArray(sample))
-      ? (value as MatchState)
+      ? inLanguage(value as MatchState)
       : null;
   } catch {
     return null;

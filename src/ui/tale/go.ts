@@ -1,19 +1,20 @@
+import { LANG } from '../../i18n/lang';
 import type { ChapterId } from '../../game/tale/chapters';
 import { sceneIn, type Scene, type SceneBook } from '../../game/tale/script';
 import { flagsOf, taleMatch, taleNow, taleOf } from '../../game/tale/tale';
 import { sideMatch, sideNow, type SideId } from '../../game/tale/sides';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { taleDe } from '../texts/tale.de';
+import { taleText } from '../texts/tale';
 
 /** Jedes Kapitel ist eine eigene Datei und kommt erst, wenn man es spielt. */
 const BOOKS: Partial<Record<ChapterId, () => Promise<{ scenes: SceneBook }>>> = {
-  runde: () => import('../texts/tale/runde'),
-  wasser: () => import('../texts/tale/wasser'),
-  zelt: () => import('../texts/tale/zelt'),
-  heim: () => import('../texts/tale/heim'),
-  palast: () => import('../texts/tale/palast'),
-  krone: () => import('../texts/tale/krone')
+  runde: () => (LANG === 'en' ? import('../texts/tale/runde.en') : import('../texts/tale/runde.de')),
+  wasser: () => (LANG === 'en' ? import('../texts/tale/wasser.en') : import('../texts/tale/wasser.de')),
+  zelt: () => (LANG === 'en' ? import('../texts/tale/zelt.en') : import('../texts/tale/zelt.de')),
+  heim: () => (LANG === 'en' ? import('../texts/tale/heim.en') : import('../texts/tale/heim.de')),
+  palast: () => (LANG === 'en' ? import('../texts/tale/palast.en') : import('../texts/tale/palast.de')),
+  krone: () => (LANG === 'en' ? import('../texts/tale/krone.en') : import('../texts/tale/krone.de'))
 };
 
 export interface Showing {
@@ -44,7 +45,7 @@ const open = async (app: AppPort, router: Router, book: Book | undefined, id: st
   const scene = await book?.().then(({ scenes }) => sceneIn(scenes, id, { flags: flagsOf(app.save.career), corner: taleOf(app.save.career).corner }), () => undefined);
   // Wer inzwischen woanders ist, will nicht mehr dorthin.
   if (router.current !== from) return;
-  if (!scene) return app.tell(taleDe.failed);
+  if (!scene) return app.tell(taleText.failed);
   const set = (): void => {
     showing = { id, scene, ...(side && { side }) };
     app.bar.stage(scene);
@@ -57,7 +58,7 @@ const open = async (app: AppPort, router: Router, book: Book | undefined, id: st
 };
 
 export const showScene = (app: AppPort, router: Router, chapter: ChapterId, id: string): Promise<void> => open(app, router, BOOKS[chapter], id);
-export const showSide = (app: AppPort, router: Router, side: SideId, id: string): Promise<void> => open(app, router, () => import('../texts/tale/stammgaeste'), id, side);
+export const showSide = (app: AppPort, router: Router, side: SideId, id: string): Promise<void> => open(app, router, () => (LANG === 'en' ? import('../texts/tale/stammgaeste.en') : import('../texts/tale/stammgaeste.de')), id, side);
 
 /** Wie es bei einem Stammgast weitergeht. Welchen Gefallen er braucht, steht im Kneipenbuch. */
 export const goSide = async (app: AppPort, router: Router, side: SideId): Promise<void> => {

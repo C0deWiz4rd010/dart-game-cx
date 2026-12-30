@@ -8,9 +8,9 @@ import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { errandOffer } from '../screens/errandCard';
 import { face } from '../screens/face';
-import { careerDe } from '../texts/career.de';
-import { sidesDe as t } from '../texts/sides.de';
-import { taleDe } from '../texts/tale.de';
+import { careerText } from '../texts/career';
+import { sidesText as t } from '../texts/sides';
+import { taleText } from '../texts/tale';
 import { goSide, showSide } from './go';
 import { gift, ruleList } from './stepCard';
 
@@ -30,7 +30,7 @@ export const sideDone = (id: SideId, { coins, gifts }: NonNullable<SideBooking['
     h('strong', {}, t.end(t.list[id][0])),
     keepsake(id),
     h('span', {}, picture('muenze'), t.coins(coins)),
-    cheer ? h('span', {}, picture('publikum'), t.cheer(careerDe.unlockName(cheer) ?? '')) : null,
+    cheer ? h('span', {}, picture('publikum'), t.cheer(careerText.unlockName(cheer) ?? '')) : null,
     board ? h('div', { class: 'tale__gifts' }, gift(board)) : h('span', {}, t.hangs)
   );
 };
@@ -44,11 +44,11 @@ export const sideCard = (app: AppPort, router: Router, id: SideId, redraw: () =>
   const match = sideMatch(app.save.career, id);
   const offer = step.kind === 'errand' ? errandOffer(app, id, redraw) : {};
   const isFirst = sideAt(app.save, id) === 0;
-  const act = offer.action ? button(offer.action.label, offer.action.run, 'primary') : step.kind === 'errand' ? null : button(match ? taleDe.play(match.opponent.name) : isFirst ? t.start(name) : t.goOn, () => void goSide(app, router, id), 'primary');
+  const act = offer.action ? button(offer.action.label, offer.action.run, 'primary') : step.kind === 'errand' ? null : button(match ? taleText.play(match.opponent.name) : isFirst ? t.start(name) : t.goOn, () => void goSide(app, router, id), 'primary');
   return h(
     'div',
     { class: 'tale__next' },
-    h('div', { class: 'tale__goal' }, face(match?.opponent.baseId ?? id, name), h('div', {}, h('small', {}, t.list[id][0]), h('strong', {}, step.kind === 'errand' ? t.favour(name) : (taleDe.goals[step.id] ?? '')))),
+    h('div', { class: 'tale__goal' }, face(match?.opponent.baseId ?? id, name), h('div', {}, h('small', {}, t.list[id][0]), h('strong', {}, step.kind === 'errand' ? t.favour(name) : (taleText.goals[step.id] ?? '')))),
     step.kind === 'errand' ? h('p', {}, offer.text ?? offer.action?.text ?? '') : null,
     step.kind === 'errand' ? h('p', {}, t.favourText(name)) : null,
     match ? ruleList(match) : null,
@@ -69,14 +69,14 @@ export const sideList = (app: AppPort, router: Router, redraw: () => void): HTML
     const at = sideAt(app.save, id);
     const step = sideNow(app.save, id);
     const seen = SIDES[id].slice(0, at).filter(({ kind }) => kind === 'scene');
-    const status = !step ? t.done : step.kind === 'errand' ? t.favour(name) : (taleDe.goals[step.id] ?? '');
+    const status = !step ? t.done : step.kind === 'errand' ? t.favour(name) : (taleText.goals[step.id] ?? '');
     const box = h(
       'details',
       { open: opened === id },
       h('summary', { class: 'sides__row' }, isDone ? h('span', { class: 'sides__pin' }, picture(PINS[id])) : face(id, name), h('span', {}, h('strong', {}, title), h('small', {}, `${name}: ${status}`))),
       isDone ? keepsake(id) : h('p', {}, about),
       isDone ? null : sideCard(app, router, id, redraw),
-      seen.length > 0 ? h('div', { class: 'tale__replay' }, ...seen.map((scene) => h('button', { type: 'button', class: 'ghost', onclick: () => void showSide(app, router, id, scene.id) }, `${taleDe.again}: ${taleDe.goals[scene.id] ?? ''}`))) : null
+      seen.length > 0 ? h('div', { class: 'tale__replay' }, ...seen.map((scene) => h('button', { type: 'button', class: 'ghost', onclick: () => void showSide(app, router, id, scene.id) }, `${taleText.again}: ${taleText.goals[scene.id] ?? ''}`))) : null
     );
     box.addEventListener('toggle', () => {
       if (box.open) {

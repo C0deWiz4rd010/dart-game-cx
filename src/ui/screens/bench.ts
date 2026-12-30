@@ -9,10 +9,10 @@ import { idleStats } from '../../game/throw/dartEffects';
 import { h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { rpgDe } from '../texts/rpg.de';
+import { rpgText } from '../texts/rpg';
 import { traitCard } from './traitCard';
 
-const t = rpgDe.bench;
+const t = rpgText.bench;
 
 export interface Bench {
   app: AppPort;
@@ -71,13 +71,13 @@ export const polishTab = (bench: Bench): (Node | null)[] => {
   const rows = STAT_IDS.map((id) => {
     const count = polish.filter((entry) => entry === id).length;
     const idle = idleStats(app.save.owner.assist).includes(id);
-    const name = rpgDe.stats[id];
+    const name = rpgText.stats[id];
     const step = (label: string, text: string, on: boolean, run: () => void): HTMLElement => h('button', { type: 'button', class: 'step-button', 'aria-label': text, disabled: !on, onclick: run }, label);
     const at = polish.lastIndexOf(id);
     return h(
       'li',
       { class: idle ? 'is-idle' : undefined },
-      h('span', {}, name, idle && h('small', {}, rpgDe.lens.idle)),
+      h('span', {}, name, idle && h('small', {}, rpgText.lens.idle)),
       step('−', t.less(name), count > 0, () => put({ polish: polish.filter((_, i) => i !== at) })),
       h('strong', {}, count > 0 ? `+${count}` : '0'),
       step('+', t.more(name), free > 0 && count < MAX_POLISH_PER_STAT, () => put({ polish: [...polish, id] }))

@@ -1,8 +1,9 @@
+import { digits } from '../../i18n/lang';
 import type { Greifer, GreiferNews } from '../../game/arcade/greifer';
 import { TIME } from '../../game/arcade/greifer';
 import { SCREEN_W } from '../../game/flow/dotScreen';
 import { textWidth } from '../../game/flow/pixelFont';
-import { greiferDe as t } from '../texts/greifer.de';
+import { greiferText as t } from '../texts/greifer';
 import { DotPainter, INK, RAINBOW, sparkle } from './dotPainter';
 
 const FRAME_MS = 40;
@@ -53,7 +54,7 @@ export class GreiferDots extends DotPainter {
     for (let i = 0; i < (game.lives ?? 0); i += 1) this.art(i === 0 && Math.floor(this.ms / 400) % 2 ? CLAW_ART.shut : CLAW_ART.open, i * 11, 11, CLAW_INK);
     const isLow = game.secondsLeft <= 5 && game.phase === 'fahren';
     this.text(String(game.secondsLeft), SCREEN_W - 1, 6, isLow && Math.floor(this.ms / 200) % 2 ? INK.red : INK.gold, 2, 'right');
-    this.text(game.score.toLocaleString('de-DE'), 62, 11, INK.white);
+    this.text(digits(game.score), 62, 11, INK.white);
     for (let x = 0; x < SCREEN_W * Math.min(game.secondsLeft / TIME, 1); x += 1) this.dot(x, 25, isLow ? INK.red : INK.violet);
   }
 
@@ -67,7 +68,7 @@ export class GreiferDots extends DotPainter {
       for (let i = 0; i < 6; i += 1) sparkle(this, 8 + ((i * 43) % 98), 4 + ((i * 7) % 13), (ms + 900 - i * 170) % 1000, RAINBOW[i]);
       const [name] = t.toys[news.toy];
       this.text(name, middle, 3, Math.floor(ms / 160) % 2 ? INK.gold : INK.white);
-      this.text(`${news.isNew ? `${t.isNew} ` : ''}+${news.points.toLocaleString('de-DE')}`, middle, 15, INK.mint);
+      this.text(`${news.isNew ? `${t.isNew} ` : ''}+${digits(news.points)}`, middle, 15, INK.mint);
     } else if (news.id === 'slip') {
       // Ein Pünktchen fällt aus dem Greifer.
       this.art(CLAW_ART.shut, 3, 1, CLAW_INK);

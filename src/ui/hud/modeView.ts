@@ -9,7 +9,7 @@ import { FINISH_COUNT, type FinishState } from '../../game/flow/modes/finishMode
 import type { CountUpState } from '../../game/flow/modes/countUpMode';
 import { roundOf } from '../../game/flow/modes/rounds';
 import { isShut, type X01State } from '../../game/flow/modes/x01Mode';
-import { de, fieldName } from '../strings.de';
+import { strings, fieldName } from '../strings';
 import { arcadeDart, arcadeInfo, arcadeNote, arcadeRows, arcadeScore } from './arcadeViews';
 
 /** Eine Zahl der Cricket-Tafel: Marken je Platz, 0 bis 3. */
@@ -23,7 +23,7 @@ export interface TallyCell {
 /** Nur dort ist die Summe der Felder zugleich das Ergebnis. Überall sonst sagen Schnitt und Summe nichts aus. */
 export const countsPoints = (mode: ModeId): boolean => mode === 'x01' || mode === 'practice' || mode === 'countup';
 
-export const numberName = (n: number): string => (n === 25 ? de.hud.bull : String(n));
+export const numberName = (n: number): string => (n === 25 ? strings.hud.bull : String(n));
 
 /** Die nächste verlangte Zahl, leer nach der letzten. */
 export const clockNext = (state: MatchState, seat: number): string => {
@@ -53,11 +53,11 @@ export const tallyOf = (state: MatchState): TallyCell[] | null => {
 export const sideNote = (state: MatchState, seat: number): string | null => {
   switch (state.format.mode) {
     case 'clock':
-      return de.hud.progress((state.mode as ClockState).done[seat], CLOCK_NUMBERS.length);
+      return strings.hud.progress((state.mode as ClockState).done[seat], CLOCK_NUMBERS.length);
     case 'finish':
-      return de.hud.solved((state.mode as FinishState).solved);
+      return strings.hud.solved((state.mode as FinishState).solved);
     case 'cricket':
-      return de.hud.closed((state.mode as CricketState).marks[seat].filter((count) => count >= CLOSED).length, CRICKET_NUMBERS.length);
+      return strings.hud.closed((state.mode as CricketState).marks[seat].filter((count) => count >= CLOSED).length, CRICKET_NUMBERS.length);
     default:
       return arcadeNote(state, seat);
   }
@@ -66,7 +66,7 @@ export const sideNote = (state: MatchState, seat: number): string | null => {
 export const sideScore = (state: MatchState, seat: number): string | null => {
   switch (state.format.mode) {
     case 'clock':
-      return clockNext(state, seat) || de.hud.finished;
+      return clockNext(state, seat) || strings.hud.finished;
     case 'finish':
       return String((state.mode as FinishState).visit.rest);
     case 'cricket':
@@ -79,11 +79,11 @@ export const sideScore = (state: MatchState, seat: number): string | null => {
 };
 
 export const modeInfo = (state: MatchState): string | null => {
-  if (state.playoff) return de.hud.playoffInfo;
-  if (state.format.mode === 'finish') return de.hud.round((state.mode as FinishState).round + 1, FINISH_COUNT);
+  if (state.playoff) return strings.hud.playoffInfo;
+  if (state.format.mode === 'finish') return strings.hud.round((state.mode as FinishState).round + 1, FINISH_COUNT);
   if (state.format.mode !== 'countup') return arcadeInfo(state);
   const { rounds } = state.mode as CountUpState;
-  return de.hud.rounds(roundOf(rounds, state.seat), rounds.total);
+  return strings.hud.rounds(roundOf(rounds, state.seat), rounds.total);
 };
 
 /** Die laufende Runde von allen, sofern der Modus so zählt. */
@@ -100,23 +100,23 @@ export const dartText = (state: MatchState, seat: number, dart: ScoredDart, hit:
   const { mode } = state.format;
   if (mode === 'x01') {
     const { only } = state.mode as X01State;
-    if (only) return dart.isDouble ? null : de.msg.noCount(fieldName(field));
-    if (isShut(state.mode as X01State, seat)) return de.msg.shut(fieldName(field));
-    return hit ? de.msg.opened(fieldName(field), dart.points) : null;
+    if (only) return dart.isDouble ? null : strings.msg.noCount(fieldName(field));
+    if (isShut(state.mode as X01State, seat)) return strings.msg.shut(fieldName(field));
+    return hit ? strings.msg.opened(fieldName(field), dart.points) : null;
   }
-  if (mode === 'challenge') return hit ? de.msg.targetHit : fieldName(field);
+  if (mode === 'challenge') return hit ? strings.msg.targetHit : fieldName(field);
   if (mode === 'clock') {
     const next = clockNext(state, seat);
-    return hit && next ? de.msg.clockHit(numberName(field.segment ?? 0), next) : fieldName(field);
+    return hit && next ? strings.msg.clockHit(numberName(field.segment ?? 0), next) : fieldName(field);
   }
   if (mode !== 'cricket') return arcadeDart({ state, seat, dart, hit, before });
-  if (!hit) return de.msg.noCount(fieldName(field));
+  if (!hit) return strings.msg.noCount(fieldName(field));
   const { marks, points } = state.mode as CricketState;
   const i = CRICKET_NUMBERS.indexOf(field.segment ?? 0);
   const gained = before?.format.mode === 'cricket' ? points[seat] - (before.mode as CricketState).points[seat] : 0;
-  if (gained > 0) return de.msg.cricketPoints(fieldName(field), gained);
+  if (gained > 0) return strings.msg.cricketPoints(fieldName(field), gained);
   const name = numberName(CRICKET_NUMBERS[i]);
-  return marks[seat][i] >= CLOSED ? de.msg.cricketClosed(name) : de.msg.cricketMarks(name, marks[seat][i]);
+  return marks[seat][i] >= CLOSED ? strings.msg.cricketClosed(name) : strings.msg.cricketMarks(name, marks[seat][i]);
 };
 
 /** Verlaufszeile einer Aufnahme: erst was geworfen wurde, dann der neue Stand. */
@@ -134,7 +134,7 @@ export const isStrongVisit = (mode: ModeId, score: number, bust: boolean): boole
 /** Zeilen der Ergebniskarte, die nur dieser Modus hat: Bezeichnung und ein Wert je Platz. */
 export const resultRows = (state: MatchState): string[][] => {
   const each = (label: string, read: (seat: number) => string): string[] => [label, ...state.seats.map((_, i) => read(i))];
-  const { rows } = de.card;
+  const { rows } = strings.card;
   const { playoff } = state;
   if (playoff) {
     const mm = playoff.mm;
@@ -143,16 +143,16 @@ export const resultRows = (state: MatchState): string[][] => {
   }
   switch (state.format.mode) {
     case 'clock':
-      return [each(rows.numbers, (i) => de.hud.progress((state.mode as ClockState).done[i], CLOCK_NUMBERS.length))];
+      return [each(rows.numbers, (i) => strings.hud.progress((state.mode as ClockState).done[i], CLOCK_NUMBERS.length))];
     case 'cricket':
       return [
         each(rows.points, (i) => String((state.mode as CricketState).points[i])),
-        each(rows.closed, (i) => de.hud.progress((state.mode as CricketState).marks[i].filter((count) => count >= CLOSED).length, CRICKET_NUMBERS.length))
+        each(rows.closed, (i) => strings.hud.progress((state.mode as CricketState).marks[i].filter((count) => count >= CLOSED).length, CRICKET_NUMBERS.length))
       ];
     case 'countup':
       return [each(rows.points, (i) => String((state.mode as CountUpState).points[i]))];
     case 'finish':
-      return [each(rows.solved, () => de.hud.progress((state.mode as FinishState).solved, FINISH_COUNT))];
+      return [each(rows.solved, () => strings.hud.progress((state.mode as FinishState).solved, FINISH_COUNT))];
     default:
       return arcadeRows(state) ?? [];
   }

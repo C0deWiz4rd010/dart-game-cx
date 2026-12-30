@@ -38,7 +38,7 @@ import { roomLight, studioLight } from './reflections';
 import { PalaceShow } from './PalaceShow';
 import type { Occasion } from '../bar/sponsors';
 import { mainBrand } from '../bar/sponsors';
-import { sponsorsDe } from '../../ui/texts/sponsors.de';
+import { sponsorsText } from '../../ui/texts/sponsors';
 import { RoomGlow } from './RoomGlow';
 import { StageLight } from './stageLight';
 import { outsideAt, type Outside } from '../bar/outside';
@@ -815,7 +815,7 @@ export class BoardScene {
       this.palace = new PalaceShow();
       this.scene.add(this.palace.group);
     }
-    this.palace.show(name, sponsorsDe.presents(sponsorsDe.brands[mainBrand(this.occasion.seed)].name));
+    this.palace.show(name, sponsorsText.presents(sponsorsText.brands[mainBrand(this.occasion.seed)].name));
   }
 
   /** Spitze des Darts in der Hand des Gegners, genau in diesem Augenblick. */

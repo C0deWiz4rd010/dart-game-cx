@@ -36,7 +36,10 @@ import { isMeasuring } from './game/save/SaveStore';
 import { watchLoading } from './ui/loading';
 import { watchInput } from './ui/a11y/inputKind';
 import { paintSurfaces } from './ui/picture';
-import { de } from './ui/strings.de';
+import { strings } from './ui/strings';
+import { LANG } from './i18n/lang';
+
+document.documentElement.lang = LANG;
 
 const root = document.querySelector<HTMLDivElement>('#app');
 
@@ -52,7 +55,7 @@ const start = (host: HTMLElement): GameApp | null => {
   } catch (error) {
     // Fast immer fehlt WebGL, etwa in sehr alten Browsern.
     console.error(error);
-    window.ladefehler(de.graphics.missing);
+    window.ladefehler(strings.graphics.missing);
     return null;
   }
 };

@@ -6,8 +6,8 @@ import { button, h } from '../dom';
 import { coinChip } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
-import { leagueDe as t } from '../texts/league.de';
+import { arcadeModesText } from '../texts/arcadeModes';
+import { leagueText as t } from '../texts/league';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 
@@ -32,7 +32,7 @@ export const createLeague = (router: Router, app: AppPort): FramedScreen => {
         'span',
         { class: 'league__card' },
         face(step.rivalId, rivalById(step.rivalId).name),
-        h('span', {}, h('strong', {}, stepName(step)), h('small', {}, arcadeModesDe.list[step.mode].name)),
+        h('span', {}, h('strong', {}, stepName(step)), h('small', {}, arcadeModesText.list[step.mode].name)),
         h('span', { class: `league__state${wins > 0 ? ' is-won' : ''}` }, wins > 0 ? '✓' : open ? t.next : '', wins > 0 || !open ? h('span', { class: 'sr-only' }, wins > 0 ? t.won(wins) : t.locked) : null)
       )
     );
@@ -40,7 +40,7 @@ export const createLeague = (router: Router, app: AppPort): FramedScreen => {
 
   const details = (): Node[] => {
     const { career } = app.save;
-    const { name, text } = arcadeModesDe.list[shown.mode];
+    const { name, text } = arcadeModesText.list[shown.mode];
     const wins = leagueWins(career, shown.id);
     const lines = [
       t.says[shown.id],

@@ -32,6 +32,7 @@ import type { AssistRun } from '../throw/assistAdvice';
 import { BARREL_TYPES } from '../throw/dartStats';
 import type { InputKind } from '../throw/timing';
 import { parseChoice, type SetupChoice } from './setupChoice';
+import { namesText, profileName } from '../../ui/texts/names';
 
 export type Handedness = 'left' | 'right';
 export type QualitySetting = 'auto' | 'low' | 'medium' | 'high';
@@ -286,10 +287,10 @@ export const defaultSave = (): SaveV2 => ({
   updatedAt: '',
   settings: { sound: true, music: true, vibration: true, quality: 'auto', aimGain: 1, reducedMotion: 'system', palette: 'classic', pressToThrow: false },
   tutorialVersion: 0,
-  owner: defaultProfile('Du'),
-  guest: defaultProfile('Gast'),
-  guest2: defaultProfile('Gast 2'),
-  guest3: defaultProfile('Gast 3'),
+  owner: defaultProfile(namesText.seats[0]),
+  guest: defaultProfile(namesText.seats[1]),
+  guest2: defaultProfile(namesText.seats[2]),
+  guest3: defaultProfile(namesText.seats[3]),
   bests: {},
   stats: {
     darts: 0, points: 0, legsWon: 0, legsLost: 0, checkoutDarts: 0, checkouts: 0,
@@ -384,7 +385,7 @@ const parseProfile = (value: unknown, base: PlayerProfile): PlayerProfile => {
   const raw = asRecord(value);
   const errors = asRecord(raw.timingErrorsMs);
   return {
-    name: asText(raw.name, 14, base.name),
+    name: profileName(asText(raw.name, 14, base.name)),
     handedness: asOneOf(raw.handedness, ['left', 'right'], base.handedness),
     assist: asOneOf(raw.assist, ASSIST_IDS, base.assist),
     timingErrorsMs: { touch: samples(errors.touch), mouse: samples(errors.mouse), key: samples(errors.key) },

@@ -2,7 +2,7 @@ import type { MatchState } from '../../game/flow/matchFlow';
 import { scoreOf } from '../hud/matchView';
 import { h, tile } from '../dom';
 import { picture } from '../picture';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 
 /** So lange lässt sich ein weggewischtes Spiel zurückholen. */
 export const UNDO_MS = 5000;
@@ -20,12 +20,12 @@ export const openGame = (state: MatchState, text: string, { first, resume, wipe 
   const row = h(
     'div',
     { class: 'split left' },
-    tile(de.home.resume, text, resume, { class: first ? 'tile tile--primary left__tile' : 'tile left__tile' }, chalkMat(state)),
-    h('button', { type: 'button', class: 'wipe', onclick: () => wipe(row) }, picture('schwamm'), h('span', {}, de.home.discard))
+    tile(strings.home.resume, text, resume, { class: first ? 'tile tile--primary left__tile' : 'tile left__tile' }, chalkMat(state)),
+    h('button', { type: 'button', class: 'wipe', onclick: () => wipe(row) }, picture('schwamm'), h('span', {}, strings.home.discard))
   );
   return row;
 };
 
 /** Was nach dem Wischen kurz dasteht. */
 export const wipedGame = (undo: () => void): HTMLElement =>
-  h('div', { class: 'split wiped' }, h('p', { role: 'status' }, picture('bierfilz'), de.home.wiped), h('button', { type: 'button', class: 'wiped__undo', onclick: undo }, de.home.undo));
+  h('div', { class: 'split wiped' }, h('p', { role: 'status' }, picture('bierfilz'), strings.home.wiped), h('button', { type: 'button', class: 'wiped__undo', onclick: undo }, strings.home.undo));

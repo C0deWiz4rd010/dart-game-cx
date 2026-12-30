@@ -5,9 +5,9 @@ import { button, facts, h } from '../dom';
 import { medalPicture } from '../medalPicture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
-import { medalDe } from '../texts/medals.de';
+import { strings } from '../strings';
+import { careerText } from '../texts/career';
+import { medalText } from '../texts/medals';
 import { albumStart } from './album';
 import { noteBoard } from './errandCard';
 import { ghostList } from './ghostList';
@@ -19,13 +19,13 @@ import { bars, counters, gauges } from './gauges';
 import { paperChart } from './paperChart';
 import { bestRows, counterRows, gaugesOf, modeBars, ringBars, trendOf, trendStarts, trendTop, type TrendPoint } from './statsView';
 
-const t = careerDe.stats;
+const t = careerText.stats;
 
 /** Verlauf des Schnitts. Verlorene Legs sind hohl. */
 const chart = (points: TrendPoint[], start: number): HTMLElement =>
   paperChart(
     {
-      points: points.map(({ average, won }, i) => ({ at: i, value: average, hollow: !won, text: t.leg(points.length - 1 - i, de.number(average), won) })),
+      points: points.map(({ average, won }, i) => ({ at: i, value: average, hollow: !won, text: t.leg(points.length - 1 - i, strings.number(average), won) })),
       top: trendTop(points),
       scale: String,
       label: t.trendText(points.map(({ average }) => Math.round(average))),
@@ -107,11 +107,11 @@ export const createStats = (router: Router, app: AppPort): FramedScreen => {
           ...block(t.bests, bestRows(save)),
           ghostList(app),
           ...(modes.length > 0 ? [h('h2', {}, t.modes), bars(modes, modes.some(({ part }) => part) ? t.modesText : undefined)] : []),
-          h('h2', {}, medalDe.title, h('small', {}, medalDe.count(medals.length, MEDALS.length))),
+          h('h2', {}, medalText.title, h('small', {}, medalText.count(medals.length, MEDALS.length))),
           medals.length > 0
-            ? h('ul', { class: 'awards' }, ...medals.slice(0, 4).map(({ id }) => h('li', { class: 'awards__item' }, medalPicture(id), h('strong', {}, medalDe.nameOf(id)), h('small', {}, medalDe.since(save.achievements[id])))))
-            : h('p', { class: 'note' }, medalDe.none),
-          button(medalDe.all, () => {
+            ? h('ul', { class: 'awards' }, ...medals.slice(0, 4).map(({ id }) => h('li', { class: 'awards__item' }, medalPicture(id), h('strong', {}, medalText.nameOf(id)), h('small', {}, medalText.since(save.achievements[id])))))
+            : h('p', { class: 'note' }, medalText.none),
+          button(medalText.all, () => {
             albumStart.tab = 'medals';
             router.go('album');
           })

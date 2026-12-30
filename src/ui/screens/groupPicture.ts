@@ -1,11 +1,13 @@
+import { dateText } from '../../i18n/lang';
 import { ENOUGH_DARTS, findingOf, shapeOf, sizeOf, type Grouping, type Shape } from '../../game/career/grouping';
 import { TRIPLE_Y, tripleView } from '../boardPicture';
 import { h } from '../dom';
 import { svg } from '../radar';
-import { careerDe } from '../texts/career.de';
+import { careerText } from '../texts/career';
 import { face } from './face';
+import { namesText } from '../texts/names';
 
-const t = careerDe.group;
+const t = careerText.group;
 
 const ellipse = ({ mean, axes, angle }: Shape, name: string): SVGElement =>
   svg('ellipse', { rx: axes[0].toFixed(1), ry: axes[1].toFixed(1), transform: `translate(${mean.x.toFixed(1)} ${(TRIPLE_Y - mean.y).toFixed(1)}) rotate(${(-angle).toFixed(1)})`, class: name });
@@ -33,7 +35,7 @@ export const groupCard = (grouping: Grouping | undefined): Node[] => {
   if (!now) return [title, h('p', { class: 'note' }, t.wait(ENOUGH_DARTS - grouping.now.n))];
   const before = fresh ? shapeOf(grouping.before) : null;
   const finding = findingOf(now, before);
-  const month = (id: string): string => new Date(`${id}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long' });
+  const month = (id: string): string => dateText(new Date(`${id}-15T12:00:00`), { month: 'long' });
   const key = (name: string, text: string): HTMLElement => h('li', { class: `group__key--${name}` }, text);
   return [
     title,
@@ -49,6 +51,6 @@ export const groupCard = (grouping: Grouping | undefined): Node[] => {
         h('ul', {}, key('now', t.month(month(fresh || !grouping.before ? grouping.now.month : grouping.before.month), now.n)), before && grouping.before && key('before', t.month(month(grouping.before.month), before.n)))
       )
     ),
-    ...(finding ? [h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, t.says(finding)))] : [])
+    ...(finding ? [h('div', { class: 'coach-says' }, face('lotte', namesText.lotte), h('p', {}, t.says(finding)))] : [])
   ];
 };

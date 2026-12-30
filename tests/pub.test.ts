@@ -15,9 +15,9 @@ import { pubGuests, visitorOf } from '../src/game/career/calls';
 import type { FigureId } from '../src/game/characters/figures';
 import { createRng } from '../src/game/rules/rng';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
-import { eveningTalks, eveningsDe } from '../src/ui/texts/evenings.de';
-import { rumours } from '../src/ui/texts/rumours.de';
-import { talks } from '../src/ui/texts/talks.de';
+import { eveningTalks, eveningsText as eveningsDe } from '../src/ui/texts/evenings';
+import { rumours } from '../src/ui/texts/rumours';
+import { talks } from '../src/ui/texts/talks';
 
 const full = withDecor({ ...PUB, pillars: [...PUB.pillars, ...PLACES.map(footprint)] }, DECOR);
 const CAT_R = 0.13;

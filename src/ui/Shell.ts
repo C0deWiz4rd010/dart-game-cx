@@ -22,10 +22,10 @@ import { createStats } from './screens/stats';
 import { createTale } from './screens/tale';
 import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
-import { de } from './strings.de';
+import { strings } from './strings';
 import { picture, type PictureId } from './picture';
 import { resetZoom, watchZoom } from './zoom';
-import { forgetTalks } from './texts/memory.de';
+import { forgetTalks } from './texts/memory';
 
 const footButton = (id: PictureId, label: string, onclick: () => void): HTMLButtonElement => h('button', { type: 'button', class: `foot__${id}`, onclick }, picture(id), h('span', {}, label));
 
@@ -58,9 +58,9 @@ export class Shell {
   private readonly lost = h(
     'div',
     { class: 'lost', role: 'alert', hidden: true },
-    h('h2', {}, de.graphics.lost),
-    h('p', {}, de.graphics.lostText),
-    button(de.graphics.reload, () => window.location.reload(), 'primary')
+    h('h2', {}, strings.graphics.lost),
+    h('p', {}, strings.graphics.lostText),
+    button(strings.graphics.reload, () => window.location.reload(), 'primary')
   );
 
   private told: HTMLElement | null = null;
@@ -123,7 +123,7 @@ export class Shell {
       ['bar', createBar(router, app, choice)]
     ];
     this.hud.root.append(
-      h('nav', { class: 'foot' }, footButton('tuer', de.nav.menu, () => router.leave()), footButton('zahnrad', de.nav.settings, () => router.go('settings')), footButton('frage', de.nav.help, () => router.go('help')))
+      h('nav', { class: 'foot' }, footButton('tuer', strings.nav.menu, () => router.leave()), footButton('zahnrad', strings.nav.settings, () => router.go('settings')), footButton('frage', strings.nav.help, () => router.go('help')))
     );
     this.root.append(this.canvasHost, this.hud.root, this.lost, chalkGrit());
     router.register('match', { el: this.hud.root, initialFocus: () => this.hud.focusTarget });

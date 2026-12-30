@@ -17,8 +17,8 @@ import { icon } from '../icons';
 import { radar } from '../radar';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { rpgDe } from '../texts/rpg.de';
+import { strings } from '../strings';
+import { rpgText } from '../texts/rpg';
 import { partsTab } from './assembly';
 import { polishTab, type Bench } from './bench';
 import { tryThrow } from './goods';
@@ -28,8 +28,8 @@ import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
 import { lockBox } from './lock';
 
-const t = de.dart;
-type Tab = keyof typeof rpgDe.tabs;
+const t = strings.dart;
+type Tab = keyof typeof rpgText.tabs;
 const lockId = (set: DartSet): string => `set:${set.id}`;
 const signed = (n: number): string => (n === 0 ? '±0' : n > 0 ? `+${n}` : `−${-n}`);
 
@@ -40,7 +40,7 @@ type Sources = Record<StatId, StatSource>;
 
 /** Woher ein Wert kommt, nur was etwas beiträgt. */
 const origin = ({ set, polish, parts, training }: StatSource): string => {
-  const { sources } = rpgDe.bench;
+  const { sources } = rpgText.bench;
   const extra = [[sources.polish, polish], [sources.parts, parts], [sources.training, training]] as const;
   return [`${sources.set} ${set}`, ...extra.filter(([, n]) => n !== 0).map(([name, n]) => `${name} ${signed(n)}`)].join(' · ');
 };
@@ -78,10 +78,10 @@ export const statistics = (app: AppPort, set: DartSet): HTMLElement => {
   const stats = app.save.setStats?.[set.id] ?? emptySetStats();
   if (stats.darts === 0) return h('p', { class: 'note' }, r.empty);
   const quotes = setQuotes(stats);
-  const percent = (value: number | null): string => (value === null ? '–' : de.percent(value));
+  const percent = (value: number | null): string => (value === null ? '–' : strings.percent(value));
   return facts([
     [r.darts, String(stats.darts)],
-    [r.perDart, quotes.pointsPerDart === null ? '–' : de.number(quotes.pointsPerDart)],
+    [r.perDart, quotes.pointsPerDart === null ? '–' : strings.number(quotes.pointsPerDart)],
     [r.trebles, percent(quotes.trebles)],
     [r.doubles, percent(quotes.doubles)],
     [r.bull, percent(quotes.bull)],
@@ -164,20 +164,20 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         const mine = worn();
         const { stats } = shown;
         const [before, versus] = draft
-          ? [totals(statSources(app.save, shown)), rpgDe.lens.fitted]
+          ? [totals(statSources(app.save, shown)), rpgText.lens.fitted]
           : shown === mine
-            ? [stats, rpgDe.lens.stock]
-            : [{ ...mine.stats, ...totals(statSources(app.save, mine)) }, rpgDe.lens.other(mine.name)];
+            ? [stats, rpgText.lens.stock]
+            : [{ ...mine.stats, ...totals(statSources(app.save, mine)) }, rpgText.lens.other(mine.name)];
         return statLens({ now: { ...stats, ...totals(statSources(app.save, shown, gear())) }, before: { ...stats, ...before }, versus, assist: app.save.owner.assist });
       };
       const setTab = (): (Node | null)[] => {
         const mine = worn();
         // Mit den eigenen Darts zählt der Probewurf, mit allen anderen ist er nur zum Ausprobieren.
-        const trial = button(rpgDe.bench.test, () => (shown === mine ? app.play({ format: TEST_FORMAT, seats: [humanSeat(app.save.owner.name, 'owner')] }) : test(shown, gear().parts)));
+        const trial = button(rpgText.bench.test, () => (shown === mine ? app.play({ format: TEST_FORMAT, seats: [humanSeat(app.save.owner.name, 'owner')] }) : test(shown, gear().parts)));
         return [
           h('p', { class: 'note' }, shown.story),
           lockBox(router, app, lockId(shown), again),
-          h('div', { class: 'try' }, trial, h('small', { class: 'note' }, rpgDe.bench.testText)),
+          h('div', { class: 'try' }, trial, h('small', { class: 'note' }, rpgText.bench.testText)),
           h('div', {}, h('h3', {}, t.values), shown !== mine && h('p', { class: 'note' }, t.versus(mine.name)), net(), lens(), values(shown, mine, statSources(app.save, shown), statSources(app.save, mine))),
           h(
             'div',
@@ -189,7 +189,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       };
       const content: Record<Tab, () => (Node | null)[]> = {
         set: setTab,
-        parts: () => [...partsTab(bench()), piece === 'flight' && sheet === 'print' ? null : h('details', { class: 'more' }, h('summary', {}, rpgDe.bench.details), net(), lens())],
+        parts: () => [...partsTab(bench()), piece === 'flight' && sheet === 'print' ? null : h('details', { class: 'more' }, h('summary', {}, rpgText.bench.details), net(), lens())],
         polish: () => [net(), lens(), ...polishTab(bench())],
         record: () => [h('div', {}, h('h3', {}, t.record.title), statistics(app, shown))]
       };
@@ -213,14 +213,14 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
           h(
             'fieldset',
             { class: 'tabs' },
-            h('legend', { class: 'sr-only' }, rpgDe.bench.title),
-            ...(Object.keys(rpgDe.tabs) as Tab[]).map((id) =>
+            h('legend', { class: 'sr-only' }, rpgText.bench.title),
+            ...(Object.keys(rpgText.tabs) as Tab[]).map((id) =>
               h('label', {}, h('input', { type: 'radio', name: 'bank', value: id, checked: id === tab, disabled: !own && (id === 'parts' || id === 'polish'), onchange: () => {
                 tab = id;
                 draft = print = null;
                 redraw();
                 showModel();
-              } }), h('span', {}, rpgDe.tabs[id]))
+              } }), h('span', {}, rpgText.tabs[id]))
             )
           ),
           ...content[tab]().filter((node) => node !== null)

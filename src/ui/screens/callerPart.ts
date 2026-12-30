@@ -2,7 +2,7 @@ import { CALLERS, CALLER_DEFAULT, CALLER_GAIN, type CallerId, type CallerSetting
 import { h, rangeField, selectField, toggleField } from '../dom';
 import { icon } from '../icons';
 import type { AppPort } from '../port';
-import { callerDe as t } from '../texts/caller.de';
+import { callerText as t } from '../texts/caller';
 
 const callerOf = (app: AppPort): CallerSettings => app.save.settings.caller ?? CALLER_DEFAULT;
 

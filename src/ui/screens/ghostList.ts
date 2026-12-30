@@ -2,9 +2,9 @@ import { ghostsOf, type Ghost } from '../../game/extras/ghosts';
 import { h } from '../dom';
 import { formatName } from '../hud/matchView';
 import type { AppPort } from '../port';
-import { extrasDe } from '../texts/extras.de';
+import { extrasText } from '../texts/extras';
 
-const t = extrasDe.ghost;
+const t = extrasText.ghost;
 
 const resultOf = ({ format, throws, score }: Ghost): string => (format.mode === 'countup' ? t.points(score) : t.darts(throws.length));
 

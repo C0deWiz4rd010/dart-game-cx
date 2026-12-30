@@ -1,6 +1,5 @@
 import type { EveningId } from '../../game/bar/evenings';
 import type { Talk } from '../../game/bar/Chatter';
-import type { FigureId } from '../../game/characters/figures';
 
 /** Frage, richtige Antwort, zwei falsche und was Kalle dazu sagt. */
 export type Question = readonly [ask: string, right: string, wrong: string, wrong2: string, note: string];
@@ -50,10 +49,6 @@ const lines: Record<EveningId, readonly Talk['lines'][]> = {
     [[0, 'Geh mal aus dem Bild!'], [1, 'Ich bin die bessere Hälfte davon.']]
   ]
 };
-
-/** Der Anlass ist überall dasselbe Thema, egal wer da ist. */
-export const eveningTalks = (id: EveningId, ids: readonly FigureId[]): Talk[] =>
-  ids.length < 2 ? [] : lines[id].map((entry, i) => ({ who: [ids[(i + 1) % ids.length], ids[(i + 2) % ids.length]] as const, lines: entry, topic: true, ...(id === 'geburtstag' && i === 1 && { toast: true }) }));
 
 export const eveningsDe = {
   lines,

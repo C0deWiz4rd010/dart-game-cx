@@ -5,8 +5,8 @@ import { prefersReducedMotion } from '../a11y/motion';
 import { h } from '../dom';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
-import { cabinetDe } from '../texts/cabinet.de';
-import { pingDe as t } from '../texts/ping.de';
+import { cabinetText } from '../texts/cabinet';
+import { pingText as t } from '../texts/ping';
 import type { Face } from './face';
 import { Pen } from './pen';
 import { PingBild } from './pingBild';
@@ -73,7 +73,7 @@ export const openPing = (app: AppPort, title: string): Face => {
     },
     verdict: (one) => {
       const { forTwo, mine, theirs, score } = one as Ping;
-      return forTwo ? [t.won(mine > theirs ? 'Grün' : 'Pink'), t.result(mine, theirs)] : [score > 0 && score >= (arcadeOf(app.save, localDay()).best.ping ?? 0) ? cabinetDe.best : cabinetDe.over, cabinetDe.points(score)];
+      return forTwo ? [t.won(t.sides[mine > theirs ? 0 : 1]), t.result(mine, theirs)] : [score > 0 && score >= (arcadeOf(app.save, localDay()).best.ping ?? 0) ? cabinetText.best : cabinetText.over, cabinetText.points(score)];
     },
     haul: (one) => {
       const { forTwo, level, ghost } = one as Ping;

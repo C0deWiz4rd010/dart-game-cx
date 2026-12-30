@@ -1,4 +1,4 @@
-import { de } from '../strings.de';
+import { strings } from '../strings';
 
 export type MessageKind =
   | 'matchWin'
@@ -55,7 +55,7 @@ const rule = (message: Message): MessageRule => RULES[message.kind];
 /** Mehrere Erfolge zugleich werden eine Meldung. Auf der Ergebniskarte stehen später alle. */
 const joined = (first: Message, next: Message): Message => {
   const more = (first.more ?? 0) + 1 + (next.more ?? 0);
-  return { ...first, more, sub: de.msg.more(more) };
+  return { ...first, more, sub: strings.msg.more(more) };
 };
 
 /**

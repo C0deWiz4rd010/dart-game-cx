@@ -5,7 +5,7 @@ import { guestsOf } from '../src/game/bar/guests';
 import { FIGURES, type FigureId } from '../src/game/characters/figures';
 import { clipMs, walkPace } from '../src/game/characters/timing';
 import { createRng } from '../src/game/rules/rng';
-import { arcadeTalks, talks } from '../src/ui/texts/talks.de';
+import { arcadeTalks, talks } from '../src/ui/texts/talks';
 
 const listen = (chatter: Chatter, present: readonly FigureId[], ms: number): TalkEvent[] => {
   const heard: TalkEvent[] = [];

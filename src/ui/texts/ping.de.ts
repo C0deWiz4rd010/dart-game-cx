@@ -14,6 +14,7 @@ export const pingDe = {
   beaten: (name: string) => `${name} IST PLATT!`,
   green: 'GRÜN',
   pink: 'PINK',
+  sides: ['Grün', 'Pink'],
   won: (colour: string) => `${colour} gewinnt!`,
   result: (mine: number, theirs: number) => `${mine} : ${theirs}`,
   reached: (level: number, name: string) => `Runde ${level}, gestoppt von ${name}`

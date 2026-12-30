@@ -1,5 +1,6 @@
 import { art, twin, type Pen } from './pen';
 import { H, SHIP_Y, W, type Foe, type GiftKind, type Weltraum } from '../../game/arcade/weltraum';
+import { pixelsText } from '../texts/pixels';
 
 const SHIP = twin('......w ......c .....wc .....wc ....lwc ....lwb r...lwb w..llwb w.lllww wlllglw lllrgll ll.rr.g l......');
 const FOES: Record<Foe['kind'], readonly [ReturnType<typeof art>, ReturnType<typeof art>]> = {
@@ -96,5 +97,5 @@ export const paintWeltraum = (pen: Pen, game: Weltraum): void => {
   pen.text(String(game.score).padStart(6, '0'), 3, 3, 'w', { shadow: true });
   if (game.factor > 1) pen.text(`×${game.factor}`, W / 2, 3, 'y', { align: 'center', shadow: true });
   for (let i = 0; i < Math.min(game.lives ?? 0, 6); i += 1) pen.sprite(LIFE, W - 7 - i * 9, 6);
-  if (game.foes.length > 0 && time % 6 < 5 && game.foes.every(({ t, mode }) => mode === 'enter' && t < 30)) pen.text(game.boss ? 'WARNUNG' : `WELLE ${level}`, W / 2, 96, game.boss ? 'r' : 'c', { size: 2, align: 'center', shadow: true });
+  if (game.foes.length > 0 && time % 6 < 5 && game.foes.every(({ t, mode }) => mode === 'enter' && t < 30)) pen.text(game.boss ? pixelsText.space.boss : pixelsText.space.wave(level), W / 2, 96, game.boss ? 'r' : 'c', { size: 2, align: 'center', shadow: true });
 };

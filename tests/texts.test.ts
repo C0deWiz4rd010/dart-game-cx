@@ -25,7 +25,7 @@ const findWrong = (value: unknown, path: string, found: string[]): void => {
 
 describe('Texte', () => {
   it('beugen die Einzahl richtig', async () => {
-    const files = ['../src/ui/strings.de.ts', ...readdirSync('src/ui/texts').filter((file) => file.endsWith('.ts')).map((file) => `../src/ui/texts/${file}`)];
+    const files = ['../src/ui/strings.de.ts', ...readdirSync('src/ui/texts').filter((file) => file.endsWith('.de.ts')).map((file) => `../src/ui/texts/${file}`)];
     const found: string[] = [];
     for (const file of files) findWrong(await import(file), file.replace(/^.*\//, ''), found);
     expect([...new Set(found)].filter((line) => !NEVER_ONE.test(line))).toEqual([]);

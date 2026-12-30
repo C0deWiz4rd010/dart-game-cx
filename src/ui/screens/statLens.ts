@@ -6,9 +6,9 @@ import { swayAt } from '../../game/throw/sway';
 import { TRIPLE_Y, tripleView } from '../boardPicture';
 import { h } from '../dom';
 import { svg } from '../radar';
-import { rpgDe } from '../texts/rpg.de';
+import { rpgText } from '../texts/rpg';
 
-const t = rpgDe.lens;
+const t = rpgText.lens;
 const REACH = 13;
 
 /** Spur des Zielpunkts über drei Sekunden, immer dieselbe, damit nur die Größe wechselt. */
@@ -73,13 +73,13 @@ export const statLens = ({ now, before, versus, assist }: LensContent): HTMLElem
   big.append(circle(a.spreadMm, 'group__now'), ...(same ? [] : [circle(b.spreadMm, 'group__before')]), svg('circle', { cy: TRIPLE_Y, r: 0.5, class: 'group__mean' }));
   const cell = (id: StatId, picture: SVGElement, text: string): HTMLElement => {
     const off = idle.includes(id);
-    return h('li', { class: off ? 'lens__cell lens__cell--idle' : 'lens__cell' }, picture, h('strong', {}, rpgDe.stats[id]), h('small', {}, off ? t.idle : text));
+    return h('li', { class: off ? 'lens__cell lens__cell--idle' : 'lens__cell' }, picture, h('strong', {}, rpgText.stats[id]), h('small', {}, off ? t.idle : text));
   };
   return h(
     'figure',
     { class: 'lens' },
     big,
-    h('figcaption', {}, h('strong', {}, rpgDe.stats.precision), h('span', {}, t.spread(a.spreadMm, b.spreadMm)), h('small', {}, t.explain), !same && h('small', { class: 'lens__key' }, versus)),
+    h('figcaption', {}, h('strong', {}, rpgText.stats.precision), h('span', {}, t.spread(a.spreadMm, b.spreadMm)), h('small', {}, t.explain), !same && h('small', { class: 'lens__key' }, versus)),
     h('ul', {}, cell('stability', sway(a, b), t.sway(a.swayMm, b.swayMm)), cell('forgiveness', time(a, b), t.window(a.windowMs, b.windowMs)), cell('speed', speed(a, b), t.slip(a.slipMm, b.slipMm)))
   );
 };

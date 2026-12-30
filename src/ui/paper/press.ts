@@ -3,9 +3,9 @@ import { opponentAt, isOpponent } from '../../game/career/ladder';
 import { createRng, hashInts } from '../../game/rules/rng';
 import type { SaveV2 } from '../../game/save/schema';
 import { assetUrl } from '../../game/three/assets';
-import { careerDe } from '../texts/career.de';
-import { de } from '../strings.de';
-import { paperDe } from '../texts/paper.de';
+import { careerText } from '../texts/career';
+import { strings } from '../strings';
+import { paperText } from '../texts/paper';
 
 /** Was der Fotograf aufnehmen soll. */
 export type Snap = PhotoId | Issue;
@@ -26,7 +26,7 @@ const RED = '#b3211f';
 const SERIF = "Georgia, 'Noto Serif', 'Times New Roman', serif";
 const TIGHT = "'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif";
 
-const nameOf = (id: string | undefined): string => (id && isOpponent(id) ? opponentAt(id, 0).name : 'die Konkurrenz');
+const nameOf = (id: string | undefined): string => (id && isOpponent(id) ? opponentAt(id, 0).name : paperText.others);
 
 /** Alle Worte einer Ausgabe. Dieselbe Nummer liest sich immer gleich. */
 export interface Copy {
@@ -48,11 +48,11 @@ export const copyOf = (issue: Issue, name: string): Copy => {
     const pool = [...list];
     return Array.from({ length: n }, () => pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
   };
-  const t = paperDe;
+  const t = paperText;
   const story = !won && (kind === 'stadt' || kind === 'krone') ? t.stories.lost[kind] : t.stories.won[kind];
   const words: Record<string, string> = { n: name, r: nameOf(foe), c: nameOf(champ), l: legs ? legs.join(':') : '2:0' };
   const fill = (text: string): string => text.replace(/\{(\w)\}/g, (_, key: string) => words[key] ?? '');
-  const rounds = kind === 'stadt' || kind === 'krone' ? careerDe.cups[kind].rounds : [];
+  const rounds = kind === 'stadt' || kind === 'krone' ? careerText.cups[kind].rounds : [];
   return {
     head: fill(pick(story.heads)),
     sub: fill(pick(story.subs)),
@@ -61,7 +61,7 @@ export const copyOf = (issue: Issue, name: string): Copy => {
     numbers: [
       ...(legs && !path ? [[t.rows.result, legs.join(':')] as [string, string]] : []),
       ...(path ?? []).map(([id, own, his], i): [string, string] => [`${rounds[i] ?? ''}, ${nameOf(id)}`, `${own}:${his}`]),
-      ...(avg !== undefined ? [[t.rows.average, de.number(avg)] as [string, string]] : []),
+      ...(avg !== undefined ? [[t.rows.average, strings.number(avg)] as [string, string]] : []),
       ...(big ? [[t.rows.big, String(big)] as [string, string]] : [])
     ],
     // Gedruckt wird, was unten noch Platz hat.
@@ -73,7 +73,7 @@ export const copyOf = (issue: Issue, name: string): Copy => {
 
 /** Für Vorleser: die ganze Seite als Text. */
 export const spoken = ({ head, sub, body, caption, numbers, gossip, ads }: Copy): string =>
-  [head, sub, body, caption, numbers.map((row) => row.join(': ')).join('. '), paperDe.rumours, ...gossip, paperDe.ads, ...ads].join(' · ');
+  [head, sub, body, caption, numbers.map((row) => row.join(': ')).join('. '), paperText.rumours, ...gossip, paperText.ads, ...ads].join(' · ');
 
 type Ink = CanvasRenderingContext2D;
 
@@ -218,7 +218,7 @@ const paint = (issue: Issue, name: string, photo: HTMLCanvasElement | null, pape
   [canvas.width, canvas.height] = [PAGE.w * FINE, PAGE.h * FINE];
   const ink = canvas.getContext('2d') as Ink;
   const copy = copyOf(issue, name);
-  const t = paperDe;
+  const t = paperText;
   const { w, h } = PAGE;
   ink.scale(FINE, FINE);
   ink.fillStyle = '#efe5cd';
@@ -427,7 +427,7 @@ const polaroid = (photo: HTMLCanvasElement | null, id: PhotoId, no: number): HTM
   ink.fillStyle = '#2b2a55';
   ink.font = "600 40px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive";
   ink.textAlign = 'center';
-  ink.fillText(paperDe.photos[id], card.width / 2, 322, 330);
+  ink.fillText(paperText.photos[id], card.width / 2, 322, 330);
   return card;
 };
 
@@ -440,7 +440,7 @@ const note = (): HTMLCanvasElement => {
   ink.fillRect(0, 0, card.width, card.height);
   ink.fillStyle = '#4a2a10';
   ink.textAlign = 'center';
-  paperDe.room.forEach((line, i) => {
+  paperText.room.forEach((line, i) => {
     ink.font = `600 ${i === 2 ? 34 : 46}px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive`;
     ink.fillText(line, i === 2 ? 270 : 180, 112 + i * 68, 330);
   });

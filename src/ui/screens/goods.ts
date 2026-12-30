@@ -10,8 +10,8 @@ import { assetUrl } from '../../game/three/assets';
 import { h } from '../dom';
 import { picture, pictureUrl } from '../picture';
 import type { AppPort } from '../port';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
 
 // Was Laden und Werkbank gemeinsam haben.
 
@@ -31,12 +31,12 @@ export const imageOf = ({ id, shelf, key }: Good): string =>
     deko: () => pictureUrl(`deko-${key}`)
   })[shelf]();
 
-export const titleOf = ({ id, shelf, key }: Good): string => (shelf === 'set' ? dartSetById(key).name : (careerDe.unlockName(id) ?? key));
+export const titleOf = ({ id, shelf, key }: Good): string => (shelf === 'set' ? dartSetById(key).name : (careerText.unlockName(id) ?? key));
 
 /** Bild und Name eines Preises. */
 export const prizeView = (save: SaveV2, prize: { coins: number } | { good: string }): { art: HTMLElement; name: string } => {
   const unlock = 'good' in prize ? UNLOCKS.find(({ id }) => id === prize.good) : undefined;
-  if (!unlock) return { art: picture('muenze'), name: careerDe.coins('coins' in prize ? prize.coins : 0) };
+  if (!unlock) return { art: picture('muenze'), name: careerText.coins('coins' in prize ? prize.coins : 0) };
   const good = goodOf(save, unlock);
   return { art: h('img', { class: 'picture', src: imageOf(good), alt: '', width: 112, height: 112 }), name: titleOf(good) };
 };
@@ -51,7 +51,7 @@ export const statChips = (now: Record<StatId, number>, before: Record<StatId, nu
     { class: 'shop__stats' },
     ...STAT_IDS.map((id) => {
       const change = now[id] - before[id];
-      return h('li', {}, h('span', {}, rpgDe.stats[id]), h('b', {}, String(now[id])), change !== 0 && h('small', { class: change > 0 ? 'up' : 'down' }, signed(change)));
+      return h('li', {}, h('span', {}, rpgText.stats[id]), h('b', {}, String(now[id])), change !== 0 && h('small', { class: change > 0 ? 'up' : 'down' }, signed(change)));
     })
   );
 

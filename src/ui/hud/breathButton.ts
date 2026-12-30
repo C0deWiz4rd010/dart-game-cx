@@ -1,6 +1,6 @@
 import { h } from '../dom';
 import { icon } from '../icons';
-import { pressureDe as t } from '../texts/pressure.de';
+import { pressureText as t } from '../texts/pressure';
 
 /** So lange dauert ein tiefer Atemzug. */
 const BREATH_MS = 750;

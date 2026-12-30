@@ -5,6 +5,8 @@ import { parseGhost } from './rennen';
 import { HOCKEY_RIVALS } from './hockeyRivals';
 import { parseShelf, type PlushId, type Shelf } from './plush';
 import { parseFridge, type Fridge } from './vending';
+import { loud } from '../../i18n/lang';
+import { namesText } from '../../ui/texts/names';
 
 /** Marken, Lose und Rekorde der Spielhalle. Die Geräte zahlen nie Münzen aus, sonst wäre Dart Nebensache. */
 export interface ArcadeState {
@@ -55,17 +57,18 @@ export const MARKS: Partial<Record<MachineId, readonly [number, number, number]>
 };
 const TICKETS = [1, 3, 5, 8] as const;
 
+type RankedId = 'heinz' | 'mia' | 'kalle' | 'bruno' | 'selma' | 'rex' | 'lotte';
 /** Wer in der Halle die Bestenlisten anführt. */
-export const HOUSE: Partial<Record<MachineId, readonly (readonly [string, number])[]>> = {
-  weltraum: [['LOTTE', 32000], ['MIA', 21000], ['REX', 13500], ['HEINZ', 4200]],
-  keksklau: [['MIA', 28000], ['LOTTE', 19500], ['KALLE', 11000], ['BRUNO', 3800]],
-  faust: [['BRUNO', 52000], ['LOTTE', 27000], ['REX', 15500], ['HEINZ', 2900]],
-  block: [['DR. FROST', 88000], ['LOTTE', 41000], ['MIA', 16000], ['KALLE', 3100]],
-  hockey: [['LOTTE', 13500], ['DR. FROST', 9600], ['MIA', 6200], ['HEINZ', 700]],
-  ping: [['MIA', 19200], ['LOTTE', 14600], ['KALLE', 4200], ['HEINZ', 1300]],
-  rennen: [['REX', 27400], ['LOTTE', 23800], ['MIA', 15200], ['HEINZ', 4100]],
-  greifer: [['LOTTE', 12500], ['MIA', 8000], ['KALLE', 4500], ['REX', 1000]],
-  flipper: [['LOTTE', 2_604_800], ['REX', 1_048_520], ['MIA', 640_300], ['KALLE', 212_900]]
+export const HOUSE: Partial<Record<MachineId, readonly (readonly [RankedId, number])[]>> = {
+  weltraum: [['lotte', 32000], ['mia', 21000], ['rex', 13500], ['heinz', 4200]],
+  keksklau: [['mia', 28000], ['lotte', 19500], ['kalle', 11000], ['bruno', 3800]],
+  faust: [['bruno', 52000], ['lotte', 27000], ['rex', 15500], ['heinz', 2900]],
+  block: [['selma', 88000], ['lotte', 41000], ['mia', 16000], ['kalle', 3100]],
+  hockey: [['lotte', 13500], ['selma', 9600], ['mia', 6200], ['heinz', 700]],
+  ping: [['mia', 19200], ['lotte', 14600], ['kalle', 4200], ['heinz', 1300]],
+  rennen: [['rex', 27400], ['lotte', 23800], ['mia', 15200], ['heinz', 4100]],
+  greifer: [['lotte', 12500], ['mia', 8000], ['kalle', 4500], ['rex', 1000]],
+  flipper: [['lotte', 2_604_800], ['rex', 1_048_520], ['mia', 640_300], ['kalle', 212_900]]
 };
 
 const EMPTY: ArcadeState = { tokens: 0, day: '', free: 0, won: 0, tickets: 0, best: {}, plays: 0 };
@@ -134,7 +137,7 @@ export interface Place {
 }
 /** Bestenliste eines Geräts, Platz 1 zuerst. Bei Gleichstand steht der eigene Name vorn. */
 export const ranking = (id: MachineId, name: string, best: number | undefined): Place[] =>
-  [...(HOUSE[id] ?? []).map(([who, points]) => ({ name: who, points, own: false })), { name: name.toLocaleUpperCase('de'), points: best ?? 0, own: true }].sort((a, b) => b.points - a.points || Number(b.own) - Number(a.own));
+  [...(HOUSE[id] ?? []).map(([who, points]) => ({ name: loud(namesText[who]), points, own: false })), { name: loud(name), points: best ?? 0, own: true }].sort((a, b) => b.points - a.points || Number(b.own) - Number(a.own));
 
 const whole = (value: unknown, max: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), max) : 0);
 const IDS: readonly MachineId[] = ['weltraum', 'keksklau', 'faust', 'block', 'flipper', 'greifer', 'rennen', 'hockey', 'ping'];

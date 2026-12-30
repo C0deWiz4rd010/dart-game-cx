@@ -8,7 +8,7 @@ import type { Router } from '../router';
 import { showScene } from '../tale/go';
 import { sideList } from '../tale/sideCard';
 import { stepCard } from '../tale/stepCard';
-import { taleDe as t } from '../texts/tale.de';
+import { taleText as t } from '../texts/tale';
 import { face } from './face';
 import { createFrame, type FramedScreen } from './frame';
 

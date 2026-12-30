@@ -12,11 +12,11 @@ import { button, h } from '../dom';
 import { medalPicture } from '../medalPicture';
 import { mottoOf } from '../screens/album';
 import { setImage, softly, statChips } from '../screens/goods';
-import { de } from '../strings.de';
-import { albumDe } from '../texts/album.de';
-import { medalDe } from '../texts/medals.de';
-import { playerCardDe as t } from '../texts/playerCard.de';
-import { rpgDe } from '../texts/rpg.de';
+import { strings } from '../strings';
+import { albumText } from '../texts/album';
+import { medalText } from '../texts/medals';
+import { playerCardText as t } from '../texts/playerCard';
+import { rpgText } from '../texts/rpg';
 import { duelFacts, lastResults } from './duelCard';
 import { countsPoints } from './modeView';
 import { nerveBadge } from './nerveBadge';
@@ -50,7 +50,7 @@ const thisMatch = ({ match, seat, visits }: PlayerCardInput): (HTMLElement | nul
   return [
     h('h3', {}, t.match),
     facts([
-      ...(scored ? [[t.facts.average, darts > 0 ? de.number(threeDartAverage([{ points, dartsThrown: darts }])) : '–'] as const, [t.facts.best, visits.length > 0 ? String(Math.max(...visits)) : '–'] as const] : []),
+      ...(scored ? [[t.facts.average, darts > 0 ? strings.number(threeDartAverage([{ points, dartsThrown: darts }])) : '–'] as const, [t.facts.best, visits.length > 0 ? String(Math.max(...visits)) : '–'] as const] : []),
       [t.facts.darts, String(darts)],
       ...(match.format.mode === 'x01' ? [[t.facts.busts, String(busts)] as const] : []),
       ...(bounces > 0 ? [[t.facts.bounces, String(bounces)] as const] : [])
@@ -69,7 +69,7 @@ const aboutRival = ({ save, rivalId, match, seat }: PlayerCardInput): (HTMLEleme
     won + lost > 0 ? h('p', { class: 'player__duel' }, h('strong', {}, t.record(won, lost)), last.length > 0 && lastResults(last)) : h('p', { class: 'note' }, t.first),
     nerveBadge(baseId),
     inAlbum && h('h3', {}, t.quirks),
-    inAlbum && (knowledge(recordOf(save, rivalId)) >= 2 ? h('ul', { class: 'quirks' }, ...quirksOf(rivalId).map((quirk) => h('li', {}, albumDe.quirks[quirk]))) : h('p', { class: 'note' }, t.quirksOpen))
+    inAlbum && (knowledge(recordOf(save, rivalId)) >= 2 ? h('ul', { class: 'quirks' }, ...quirksOf(rivalId).map((quirk) => h('li', {}, albumText.quirks[quirk]))) : h('p', { class: 'note' }, t.quirksOpen))
   ].map((node) => node || null);
 };
 
@@ -78,7 +78,7 @@ const aboutOwner = ({ save }: PlayerCardInput): HTMLElement[] => {
   return [
     h('h3', {}, t.career),
     facts([
-      [t.careerFacts.average, darts > 0 ? de.number(threeDartAverage([{ points, dartsThrown: darts }])) : '–'],
+      [t.careerFacts.average, darts > 0 ? strings.number(threeDartAverage([{ points, dartsThrown: darts }])) : '–'],
       [t.careerFacts.count180, String(count180)],
       [t.careerFacts.finish, highestCheckout > 0 ? String(highestCheckout) : '–']
     ])
@@ -103,7 +103,7 @@ const swapPart = (input: PlayerCardInput, again: (setId: string) => void): HTMLE
     h('ul', {}, ...sets.map((set) => {
       const { stats } = gearWith(save, profile, set.id, fair);
       const isHeld = set.id === dart.id;
-      const notes = profile === 'owner' ? [rpgDe.level(setLevel(save.setStats?.[set.id]).level), !isStock(dressedSet(save, set.id)) && t.built].filter(Boolean).join(' · ') : '';
+      const notes = profile === 'owner' ? [rpgText.level(setLevel(save.setStats?.[set.id]).level), !isStock(dressedSet(save, set.id)) && t.built].filter(Boolean).join(' · ') : '';
       const take = button(t.take, () => again(set.id), 'primary');
       take.disabled = !free;
       take.setAttribute('aria-label', `${set.name}: ${t.take}`);
@@ -124,13 +124,13 @@ export const playerCard = (input: PlayerCardInput, redraw: (setId: string) => vo
   const { save, match, seat, portrait, strip, dart, strength } = input;
   const { name, profile, rivalId, honour, gear } = match.seats[seat];
   const pins = honour?.pins ?? [];
-  const title = honour?.title ? medalDe.titleOf(honour.title) : rivalId ? mottoOf(input.rivalId ?? rivalId) || (de.rivals[rivalId]?.title ?? '') : '';
+  const title = honour?.title ? medalText.titleOf(honour.title) : rivalId ? mottoOf(input.rivalId ?? rivalId) || (strings.rivals[rivalId]?.title ?? '') : '';
   const badge = profile === 'owner' ? t.level(playerLevel(rpgOf(save)).level) : strength !== null ? t.strength(strength) : null;
   const stock = dartSetById(dart.id).stats;
   return h(
     'div',
     { class: 'player' },
-    h('div', { class: 'player__side' }, h('header', { class: 'player__head' }, h('span', { class: 'player__photo', 'aria-hidden': 'true' }, name.slice(0, 1), portrait), h('div', {}, badge && h('span', { class: 'player__badge' }, badge), title !== '' && h('p', {}, title), pins.length > 0 && h('ul', { class: 'player__pins' }, ...pins.map((id) => h('li', { title: medalDe.nameOf(id) }, medalPicture(id), h('span', {}, medalDe.nameOf(id))))))),
+    h('div', { class: 'player__side' }, h('header', { class: 'player__head' }, h('span', { class: 'player__photo', 'aria-hidden': 'true' }, name.slice(0, 1), portrait), h('div', {}, badge && h('span', { class: 'player__badge' }, badge), title !== '' && h('p', {}, title), pins.length > 0 && h('ul', { class: 'player__pins' }, ...pins.map((id) => h('li', { title: medalText.nameOf(id) }, medalPicture(id), h('span', {}, medalText.nameOf(id))))))),
       ...[...thisMatch(input), ...(rivalId ? aboutRival(input) : profile === 'owner' ? aboutOwner(input) : [])].filter((node): node is HTMLElement => node !== null)),
     h('div', { class: 'player__side' }, h('h3', {}, profile ? t.ownDart : t.dart),
     h('div', { class: 'player__dart' }, h('img', { src: strip, alt: '', width: 168, height: 72 }), h('strong', {}, dart.name), statChips(Object.fromEntries(STAT_IDS.map((id) => [id, (gear?.stats ?? dart.stats)[id]])) as Record<(typeof STAT_IDS)[number], number>, profile ? stock : dart.stats)),

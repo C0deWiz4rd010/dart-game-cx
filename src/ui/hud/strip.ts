@@ -1,6 +1,6 @@
 import { fieldById, isDarkSegment, type FieldId } from '../../game/rules/board';
 import { h } from '../dom';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 import { shortField, type HudDart, type HudModel } from './matchView';
 
 const SLOTS = 3;
@@ -30,7 +30,7 @@ export class Strip {
   });
   private readonly sum = h('span', { class: 'strip__sum' });
   private readonly tip = h('span', { class: 'strip__tip', 'aria-hidden': 'true' });
-  readonly root = h('div', { class: 'strip' }, ...this.slots.map(({ root }) => root), h('span', { class: 'sr-only' }, de.hud.sum), this.sum, this.tip);
+  readonly root = h('div', { class: 'strip' }, ...this.slots.map(({ root }) => root), h('span', { class: 'sr-only' }, strings.hud.sum), this.sum, this.tip);
   private image = '';
   private shown = '';
 

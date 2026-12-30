@@ -4,9 +4,9 @@ import { progressIn } from '../../game/rpg/setLevel';
 import type { Highlight } from '../../game/extras/highlights';
 import { button, h } from '../dom';
 import { picture } from '../picture';
-import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
+import { strings } from '../strings';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
 
 const COUNT_MS = 1100;
 
@@ -46,7 +46,7 @@ export const createSlip = ({ coins, sources, xp, hits, knack, highlights, points
   const show = (k: number): void => {
     count.textContent = `+${countAt(0, coins, k)}`;
     const now = progressIn(PLAYER_LEVELS, countAt(xp.from, xp.to, k));
-    level.textContent = rpgDe.level(now.level);
+    level.textContent = rpgText.level(now.level);
     bar.style.setProperty('--full', String(share(now)));
   };
   const parts = sources.filter(([, n]) => n > 0);
@@ -58,11 +58,11 @@ export const createSlip = ({ coins, sources, xp, hits, knack, highlights, points
     h(
       'div',
       { class: 'slip__gain' },
-      coins > 0 && h('p', { class: 'slip__coins' }, picture('muenze'), count, h('span', { class: 'sr-only' }, careerDe.earned(coins))),
+      coins > 0 && h('p', { class: 'slip__coins' }, picture('muenze'), count, h('span', { class: 'sr-only' }, careerText.earned(coins))),
       coins > 0 && parts.length > 1 && h('small', {}, parts.map(([name, n]) => `${name} ${n}`).join(' · ')),
-      gained > 0 && h('div', { class: 'slip__level' }, level, h('span', { class: 'slip__bar', 'aria-hidden': 'true' }, bar), h('small', {}, last.level >= MAX_LEVEL ? rpgDe.top : rpgDe.gain(gained, last))),
+      gained > 0 && h('div', { class: 'slip__level' }, level, h('span', { class: 'slip__bar', 'aria-hidden': 'true' }, bar), h('small', {}, last.level >= MAX_LEVEL ? rpgText.top : rpgText.gain(gained, last))),
       best.length > 0 && h('ul', { class: 'slip__best' }, ...best.map(({ id, value }) => {
-        const [figure, meaning] = de.card.highlights[id](value);
+        const [figure, meaning] = strings.card.highlights[id](value);
         return h('li', {}, h('b', {}, figure), h('span', {}, meaning));
       })),
       !!knack && h('small', { class: 'slip__knack' }, knack)

@@ -1,5 +1,6 @@
 import type { Dot } from '../dotScenes';
 import type { Beam } from './beam';
+import { pixelsText } from '../../../ui/texts/pixels';
 
 export const UV = {
   violet: [168, 96, 255], pink: [255, 70, 214], mint: [60, 255, 180], cyan: [70, 214, 255], gold: [255, 206, 70], red: [255, 60, 92], white: [240, 232, 255], dim: [92, 62, 160]
@@ -213,7 +214,7 @@ const FILMS: Record<TubeFilm | NightFilm, Film> = {
     const shut = ms % 2600 < 160;
     for (const s of [-1, 1]) if (shut) beam.line([x + s * 0.1 - 0.05, y, x + s * 0.1 + 0.05, y], UV.cyan); else beam.ring(x + s * 0.1, y, 0.05, UV.cyan, 1.1, 8);
     beam.ring(x, y + 0.16, 0.045, UV.pink, 0.9, 8);
-    beam.text('Buh', x + 0.52, y - 0.3, 0.13, UV.pink, ms % 2400 < 900 ? 1 : 0);
+    beam.text(pixelsText.boo, x + 0.52, y - 0.3, 0.13, UV.pink, ms % 2400 < 900 ? 1 : 0);
   },
   /** Der Mond, vor dem ab und zu jemand vorbeifliegt. */
   mond: (beam, ms) => {

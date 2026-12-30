@@ -6,12 +6,12 @@ import { button, h } from '../dom';
 import { plushPicture } from '../hallPicture';
 import { picture, type PictureId } from '../picture';
 import type { AppPort } from '../port';
-import { cabinetDe } from '../texts/cabinet.de';
-import { hallDe } from '../texts/hall.de';
+import { cabinetText } from '../texts/cabinet';
+import { hallText } from '../texts/hall';
 import { assetUrl } from '../../game/three/assets';
 import { printImage, softly } from './goods';
 
-const t = hallDe.prizes;
+const t = hallText.prizes;
 type Row = PrizeId | 'tier' | 'rolle';
 const ROWS: readonly Row[] = [...PRIZES.map(({ id }) => id), 'tier', 'rolle'];
 
@@ -53,7 +53,7 @@ export const prizeCounter = (app: AppPort): HTMLElement => {
         h('span', { class: 'good__card' },
           h('span', { class: 'prizes__art' }, art(id, toy ?? 'drache')),
           h('strong', {}, softly(id === 'rolle' ? t.roll(ROLL.tokens) : id === 'tier' ? t.wish : t.list[id][0])),
-          h('span', { class: 'good__tag' }, isOwned ? t.got : id === 'tier' ? t.from(WISH_TICKETS[0]) : hallDe.lots(cost))));
+          h('span', { class: 'good__tag' }, isOwned ? t.got : id === 'tier' ? t.from(WISH_TICKETS[0]) : hallText.lots(cost))));
     };
     const trade = (): void => {
       if (!swap) return;
@@ -61,18 +61,18 @@ export const prizeCounter = (app: AppPort): HTMLElement => {
       app.change((save) => void (ok = redeem(save, swap, localDay())));
       if (!ok) return;
       app.sound('jackpot');
-      const what = swap === 'rolle' ? t.roll(ROLL.tokens) : 'toy' in swap ? hallDe.toy(swap.toy) : t.list[swap.prize][0];
+      const what = swap === 'rolle' ? t.roll(ROLL.tokens) : 'toy' in swap ? hallText.toy(swap.toy) : t.list[swap.prize][0];
       news = `${t.done(what)}${swap !== 'rolle' && 'prize' in swap ? ` ${t.where[swap.prize]}` : ''}`;
       draw('.prizes__swap button, input:checked');
     };
     el.replaceChildren(
-      h('p', { class: 'bar__purse' }, picture('los'), h('b', {}, hallDe.lots(held)), picture('marke'), h('b', {}, cabinetDe.tokens(app.save.arcade?.tokens ?? 0))),
+      h('p', { class: 'bar__purse' }, picture('los'), h('b', {}, hallText.lots(held)), picture('marke'), h('b', {}, cabinetText.tokens(app.save.arcade?.tokens ?? 0))),
       h('fieldset', { class: 'shop__goods' }, h('legend', { class: 'sr-only' }, t.pick), ...ROWS.map(card)),
       h('div', { class: 'prizes__swap', 'aria-live': 'polite' },
         h('h3', {}, name),
         h('p', {}, news || text),
         row === 'tier' && open.length > 0 && h('div', { class: 'prizes__toys', role: 'group', 'aria-label': t.wish }, ...open.map((id) =>
-          h('button', { type: 'button', 'aria-pressed': String(id === toy), 'aria-label': `${hallDe.toy(id)}, ${hallDe.lots(ticketsOf({ toy: id }))}`, 'data-toy': id, onclick: () => {
+          h('button', { type: 'button', 'aria-pressed': String(id === toy), 'aria-label': `${hallText.toy(id)}, ${hallText.lots(ticketsOf({ toy: id }))}`, 'data-toy': id, onclick: () => {
             toy = id;
             news = '';
             draw(`[data-toy="${id}"]`);

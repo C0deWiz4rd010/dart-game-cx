@@ -2,13 +2,13 @@ import { knownRivals } from '../../game/album/rivals';
 import { GUEST_IDS } from '../../game/save/schema';
 import { chips, h, textField } from '../dom';
 import type { AppPort } from '../port';
-import { de } from '../strings.de';
+import { strings } from '../strings';
 import { face } from './face';
 import { MAX_RIVALS, crewFor, type Crew, type CrewNeed } from './setup';
 
 /** Allein, gegen bis zu drei Gegner oder zu zweit bis viert an einem Gerät. `onChange` meldet jede Änderung an der Runde. Was `need` ausschließt, fehlt in der Auswahl. */
 export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?: CrewNeed): HTMLElement => {
-  const t = de.modes;
+  const t = strings.modes;
   const box = h('div', { class: 'stack' });
 
   const rivals = (): HTMLElement =>
@@ -33,7 +33,7 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?
 
   const names = (): HTMLElement[] =>
     (['owner', ...GUEST_IDS] as const).slice(0, crew.people).map((id, i) =>
-      textField(i === 0 ? de.setup.ownName : de.setup.guestName(i + 1), app.save[id].name, 14, (name) => app.change((save) => void (save[id].name = name || save[id].name)))
+      textField(i === 0 ? strings.setup.ownName : strings.setup.guestName(i + 1), app.save[id].name, 14, (name) => app.change((save) => void (save[id].name = name || save[id].name)))
     );
 
   const fill = (): void => {
@@ -42,7 +42,7 @@ export const crewPicker = (app: AppPort, crew: Crew, onChange: () => void, need?
     const kinds = chips(
       'crew-kind',
       t.crew,
-      [...(need === 'duel' ? [] : [['solo', de.setup.solo] as [string, string]]), ...(need === 'team' ? [] : [['rivals', t.rivals] as [string, string]]), ...t.together.map((label, i): [string, string] => [`people${i + 2}`, label])],
+      [...(need === 'duel' ? [] : [['solo', strings.setup.solo] as [string, string]]), ...(need === 'team' ? [] : [['rivals', t.rivals] as [string, string]]), ...t.together.map((label, i): [string, string] => [`people${i + 2}`, label])],
       value,
       (id) => {
         crew.kind = id.startsWith('people') ? 'people' : (id as 'solo' | 'rivals');

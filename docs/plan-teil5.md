@@ -75,7 +75,7 @@ Dazu: was es ungefähr bringt (mit Quellen und Vorbehalt), welche Pflichten komm
 
 ---
 
-## F. Sprachwerk
+## F. Sprachwerk ✅
 
 1. Neue Datei `src/i18n/`: gespeicherte Wahl, sonst Sprache des Handys, bei allem außer Deutsch Englisch.
 2. Zu jeder `x.de.ts` kommt eine `x.en.ts` mit gleichem Typ und eine Auswahl davor. Fehlt ein Text, meldet das schon die Typprüfung.

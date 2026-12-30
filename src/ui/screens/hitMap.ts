@@ -4,8 +4,9 @@ import { wedge } from '../boardPicture';
 import { button, h } from '../dom';
 import type { AppPort } from '../port';
 import { svg } from '../radar';
-import { fieldsDe as t } from '../texts/fields.de';
+import { fieldsText as t } from '../texts/fields';
 import { face } from './face';
+import { namesText } from '../texts/names';
 
 /** Von „nie“ bis „ständig“: ein Farbton, der nur heller wird. So hilft er auch ohne Farbensehen. */
 export const HEAT = ['#17211d', '#4a3718', '#7d571c', '#b07a20', '#e0a02a', '#ffd873'] as const;
@@ -155,7 +156,7 @@ export const hitMap = (app: AppPort): HTMLElement => {
       h('fieldset', { class: 'sr-only' }, h('legend', {}, t.pick), ...NUMBERS.map((n) => h('label', {}, h('input', { type: 'radio', name: 'nummer', value: String(n), checked: n === look.number, onchange: () => choose(n) }), t.number(n)))),
       about(stats(), all, look.number),
       h('p', { class: 'note' }, look.view === 'hits' ? t.heat : t.quotes(QUOTE_FROM)),
-      ...(advice ? [h('div', { class: 'coach-says' }, face('lotte', 'Lotte'), h('p', {}, t.advice(advice)))] : []),
+      ...(advice ? [h('div', { class: 'coach-says' }, face('lotte', namesText.lotte), h('p', {}, t.advice(advice)))] : []),
       ...(look.board === 'steel'
         ? [button(look.onBoard ? t.hide : t.show, () => {
             look.onBoard = !look.onBoard;

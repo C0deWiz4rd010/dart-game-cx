@@ -7,8 +7,8 @@ import { button, centreChecked, chips, h } from '../dom';
 import { picture } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { de } from '../strings.de';
-import { arcadeModesDe } from '../texts/arcadeModes.de';
+import { strings } from '../strings';
+import { arcadeModesText } from '../texts/arcadeModes';
 import { crewPicker } from './crew';
 import { createFrame, type FramedScreen } from './frame';
 import { leagueTile } from './league';
@@ -25,9 +25,9 @@ type Entry = Exclude<ModeId, 'boss' | 'drill' | NightModeId>;
 const ENTRIES: Record<BoardId, readonly (readonly [string, readonly Entry[]])[]> = {
   steel: [['', ['cricket', 'clock', 'finish', 'challenge', 'practice']]],
   soft: [
-    [arcadeModesDe.groups.classic, ['x01', 'countup', 'cricket', 'cutthroat', 'shanghai', 'split', 'killer', 'highscore', 'clock', 'practice']],
-    [arcadeModesDe.groups.light, ['runner', 'memory', 'territory', 'tictac']],
-    [arcadeModesDe.groups.party, ['bomb', 'jackpot', 'lucky', 'ladder']]
+    [arcadeModesText.groups.classic, ['x01', 'countup', 'cricket', 'cutthroat', 'shanghai', 'split', 'killer', 'highscore', 'clock', 'practice']],
+    [arcadeModesText.groups.light, ['runner', 'memory', 'territory', 'tictac']],
+    [arcadeModesText.groups.party, ['bomb', 'jackpot', 'lucky', 'ladder']]
   ]
 };
 /** An der Steelscheibe: Cricket braucht jemanden, der Zahlen offen lässt. Die übrigen Modi sind für einen allein. */
@@ -35,7 +35,7 @@ const AGAINST: Partial<Record<Entry, { solo: boolean }>> = { cricket: { solo: fa
 
 export const createModes = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
   const chosen: Record<BoardId, Entry> = { steel: 'cricket', soft: 'x01' };
-  const t = de.modes;
+  const t = strings.modes;
   const isSoft = (): boolean => choice.board === 'soft';
   const mode = (): Entry => chosen[choice.board];
   const need = (): CrewNeed => ARCADE_NEEDS[mode() as keyof typeof ARCADE_NEEDS];
@@ -68,7 +68,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
     app.play(fairly({ format: formatOf(), seats }, choice));
   };
   const strengthChips = (): HTMLElement =>
-    chips('strength', de.setup.strength, Object.entries(de.setup.strengths), String(choice.strength), (value) => void (choice.strength = Number(value)));
+    chips('strength', strings.setup.strength, Object.entries(strings.setup.strengths), String(choice.strength), (value) => void (choice.strength = Number(value)));
 
   return createFrame(
     router,
@@ -88,7 +88,7 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
         centreChecked(box.querySelector<HTMLElement>('.rivals'));
       };
       const fillSoft = (): void => {
-        const { out } = de.hud;
+        const { out } = strings.hud;
         const strength = h('div', { class: 'stack' });
         const people = (): number => {
           const crew = crewFor(choice.arcade.crew, need());
@@ -101,10 +101,10 @@ export const createModes = (router: Router, app: AppPort, choice: SetupChoice): 
         };
         fillStrength();
         const rules = [
-          chips('start', de.setup.start, [['301', '301'], ['501', '501'], ['701', '701']], String(choice.arcade.start), (value) => void (choice.arcade.start = Number(value) as typeof choice.arcade.start)),
+          chips('start', strings.setup.start, [['301', '301'], ['501', '501'], ['701', '701']], String(choice.arcade.start), (value) => void (choice.arcade.start = Number(value) as typeof choice.arcade.start)),
           chips('in', t.opening, [['straight', t.openings.straight], ['double', t.openings.double]], choice.arcade.doubleIn ? 'double' : 'straight', (value) => void (choice.arcade.doubleIn = value === 'double')),
-          chips('out', de.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], choice.arcade.out, (value) => void (choice.arcade.out = value)),
-          chips('legs', de.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(choice.arcade.legs), (value) => void (choice.arcade.legs = Number(value)))
+          chips('out', strings.setup.out, [['single', out.single], ['double', out.double], ['master', out.master]], choice.arcade.out, (value) => void (choice.arcade.out = value)),
+          chips('legs', strings.setup.legs, [['1', '1'], ['2', '2'], ['3', '3']], String(choice.arcade.legs), (value) => void (choice.arcade.legs = Number(value)))
         ];
         box.replaceChildren(...(mode() === 'practice' ? [] : [crewPicker(app, choice.arcade.crew, crewChanged, need())]), strength, ...(mode() === 'x01' ? rules : []), guide(mode()));
       };

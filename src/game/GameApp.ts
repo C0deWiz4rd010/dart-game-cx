@@ -6,7 +6,7 @@ import { HitCloud } from '../ui/debug/HitCloud';
 import type { MeasurePort } from '../ui/debug/measure';
 import type { CardAction, CardContent, HistoryEntry } from '../ui/hud/Hud';
 import { albumOf, cardById, cardMatch, isCardId, withMeeting, withVisit, type Stage } from './album/rivals';
-import { albumDe } from '../ui/texts/album.de';
+import { albumText } from '../ui/texts/album';
 import { albumLines, careerNews, defeatLine } from '../ui/hud/careerCard';
 import { newsOf, type News } from '../ui/hud/resultCard';
 import { TraitWatch } from './rpg/traitWatch';
@@ -24,22 +24,22 @@ import { highlightsOf } from './extras/highlights';
 import { createSlip } from '../ui/hud/slip';
 import { drillStrain, drillView, heldMs, type DrillState } from './flow/modes/drillMode';
 import type { PracticeState } from './flow/modes/practiceMode';
-import { trainingDe } from '../ui/texts/training.de';
+import { trainingText } from '../ui/texts/training';
 import { h } from '../ui/dom';
 import { skillLift } from '../ui/screens/skillLift';
 import { starRow } from '../ui/screens/training';
 import { starsFor, withFault } from './rpg/drills';
-import { shopDe } from '../ui/texts/shop.de';
+import { shopText } from '../ui/texts/shop';
 import type { Parts } from './rpg/parts';
-import { rpgDe } from '../ui/texts/rpg.de';
+import { rpgText } from '../ui/texts/rpg';
 import { stepName } from '../ui/screens/league';
-import { leagueDe } from '../ui/texts/league.de';
+import { leagueText } from '../ui/texts/league';
 import { LEAGUE, MACHINE, isLeagueId, isOpenStep, leagueConfig, nextStep, stepByMatch, stepOf, type LeagueStep } from './career/league';
 import { barWanted } from '../ui/screens/bar';
 import { bestLeg } from '../ui/screens/statsView';
 import { openDialog } from '../ui/a11y/dialog';
-import { arcadeDe } from '../ui/texts/arcade.de';
-import { barDe } from '../ui/texts/bar.de';
+import { arcadeText } from '../ui/texts/arcade';
+import { barText } from '../ui/texts/bar';
 import { finishMarks } from './flow/finishMarks';
 import { hitPop, hudModel, matchTitle, messageFor, shortField, soloWin, sparkLabel } from '../ui/hud/matchView';
 import { arcadeTip, lightsOf } from '../ui/hud/arcadeViews';
@@ -50,9 +50,9 @@ import { MessageQueue, type MessageKind } from '../ui/hud/messageQueue';
 import { dailyDeed, deedOf, goalDeed, houseQuests, questsOf } from '../ui/hud/quests';
 import { ThrowInput } from '../ui/input/ThrowInput';
 import type { MatchRequest } from '../ui/screens/setup';
-import { de } from '../ui/strings.de';
-import { careerDe } from '../ui/texts/career.de';
-import { seasonDe } from '../ui/texts/season.de';
+import { strings } from '../ui/strings';
+import { careerText } from '../ui/texts/career';
+import { seasonText } from '../ui/texts/season';
 import { leagueSlate } from '../ui/leagueSlate';
 import { duelCard, presentedBy } from '../ui/hud/duelCard';
 import { mainBrand } from './bar/sponsors';
@@ -60,29 +60,29 @@ import { playerCard } from '../ui/hud/playerCard';
 import { crest, filmFrame, goArt, mirror } from '../ui/hud/finale';
 import { face } from '../ui/screens/face';
 import { askBet, betDeed, wagerView } from '../ui/hud/betCard';
-import { betDe } from '../ui/texts/bet.de';
+import { betText } from '../ui/texts/bet';
 import { goalsFor } from './extras/goals';
 import { answerBet, isBetNear, judgeBet, offerBet, openBet, settleBet, type BetPrize } from './extras/bet';
-import { playerCardDe } from '../ui/texts/playerCard.de';
-import { feudDe } from '../ui/texts/feud.de';
+import { playerCardText } from '../ui/texts/playerCard';
+import { feudText } from '../ui/texts/feud';
 import { feudOf, eveningOf, type FeudResult } from './career/feud';
 import { inPawn, ownAvatar } from './characters/jersey';
-import { coasterDe } from '../ui/texts/coasters.de';
-import { medalDe } from '../ui/texts/medals.de';
+import { coasterText } from '../ui/texts/coasters';
+import { medalText } from '../ui/texts/medals';
 import { showCeremony } from '../ui/ceremony';
 import { settle, withCoaster, type Award, type Honoured } from './album/award';
 import type { AlbumState } from './album/state';
 import { hiddenAt } from './album/coasters';
 import { pubOf } from './bar/pub';
 import { hasMedal, honourOf, MEDALS } from './album/medals';
-import { transferDe } from '../ui/texts/transfer.de';
+import { transferText } from '../ui/texts/transfer';
 import { onThisDevice } from './save/transfer';
-import { remark } from '../ui/texts/memory.de';
-import { quips } from '../ui/texts/quips.de';
-import { recordTalk } from '../ui/texts/records.de';
-import { rumours } from '../ui/texts/rumours.de';
-import { arcadeTalks, hallTalks, harbourTalks, pubGameDe, talks } from '../ui/texts/talks.de';
-import { tutorialDe } from '../ui/texts/tutorial.de';
+import { remark } from '../ui/texts/memory';
+import { quips } from '../ui/texts/quips';
+import { recordTalk } from '../ui/texts/records';
+import { rumours } from '../ui/texts/rumours';
+import { arcadeTalks, hallTalks, harbourTalks, pubGameText, talks } from '../ui/texts/talks';
+import { tutorialText } from '../ui/texts/tutorial';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
 import { Shell } from '../ui/Shell';
@@ -96,12 +96,12 @@ import { impactSounds, isStrong } from './audio/impact';
 import { isStoryId, bookById, bookRecord, buy, canStartCrown, canStartCup, careerConfig, forfeit, isRankedId, matchById, matchOf, nextMatch, nextUp, openMatches, seatsToday, startCup, venueOf, type CareerBooking, type CareerMatch, dailyCoins, withDaily } from './career/career';
 import { cupPlan } from './career/hall';
 import { hasRule, houseOf, onHouse, takesHouse, withHouse } from './career/house';
-import { houseDe } from '../ui/texts/house.de';
+import { houseText } from '../ui/texts/house';
 import { kindOf, roundsLeft } from './career/cup';
 import { seasonMatch } from './career/season';
 import { noseAtDoor, outsideAt, type Outside } from './bar/outside';
 import { EVENINGS, birthdayOf, eveningAt, type Evening } from './bar/evenings';
-import { eveningTalks } from '../ui/texts/evenings.de';
+import { eveningTalks } from '../ui/texts/evenings';
 import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
@@ -144,7 +144,7 @@ import { askCaller } from '../ui/callerAsk';
 import type { CallerId } from './audio/caller';
 import { goSide, goTale } from '../ui/tale/go';
 import { taleIntro } from '../ui/tale/stepCard';
-import { taleDe } from '../ui/texts/tale.de';
+import { taleText } from '../ui/texts/tale';
 import { localDay } from './systems/day';
 import { browserFull } from '../fullscreen';
 import { ExtrasKeeper } from './extras/keeper';
@@ -156,12 +156,12 @@ import { cupIssue, hasPressWall, pressOf, taleIssue, withIssue, type Issue } fro
 import { createNewsroom } from '../ui/paper/newsroom';
 import { WALL, paintWall, wallKey } from '../ui/paper/press';
 import { openPaper } from '../ui/paper/reader';
-import { paperDe } from '../ui/texts/paper.de';
+import { paperText } from '../ui/texts/paper';
 import { stampOf } from './career/stamp';
 import { storyCard } from '../ui/hud/storyCard';
 import { startStory, tellStory, type MatchStory } from './flow/matchStory';
-import { fieldsDe } from '../ui/texts/fields.de';
-import { extrasDe } from '../ui/texts/extras.de';
+import { fieldsText } from '../ui/texts/fields';
+import { extrasText } from '../ui/texts/extras';
 import { buzz } from './systems/haptics';
 import { QualityGovernor } from './systems/QualityGovernor';
 import { rememberTier, rememberedTier } from './systems/deviceTier';
@@ -200,12 +200,12 @@ import { nervesOf } from './ai/nerves';
 import { CornerShow, PHOTO_WAIT_MS } from './cornerShow';
 import { pressureFor } from './career/stage';
 import { PulseShow } from './pulseShow';
-import { pressureDe } from '../ui/texts/pressure.de';
-import { harbourDe } from '../ui/texts/harbour.de';
-import { tentDe } from '../ui/texts/tent.de';
+import { pressureText } from '../ui/texts/pressure';
+import { harbourText } from '../ui/texts/harbour';
+import { tentText } from '../ui/texts/tent';
 import { isSwell, onSwell, swellBegins } from './flow/swell';
 import { tentMood, type TentMood } from './flow/tent';
-import { styleDe } from '../ui/texts/style.de';
+import { styleText } from '../ui/texts/style';
 import { explainThrow, leftOf, meantPoint, resolveThrow, type ThrowBreakdown } from './throw/resolveThrow';
 import { settleLanding, type SettledThrow } from './throw/settleLanding';
 import { swayAt, swayPhases, swayTrail, type SwayPhases } from './throw/sway';
@@ -707,7 +707,7 @@ export class GameApp {
       onSkip: () => this.skip(),
       onAbort: (reason) => {
         this.probe?.onAbort(reason);
-        this.notice(reason === 'early' ? de.msg.early : de.msg.released, de.msg.ready);
+        this.notice(reason === 'early' ? strings.msg.early : strings.msg.released, strings.msg.ready);
       }
     });
     this.keys.push({
@@ -927,7 +927,7 @@ export class GameApp {
       body.replaceChildren(card);
     };
     draw();
-    await openDialog({ title: this.match.seats[seat].name, text: '', body: [body], actions: [{ label: playerCardDe.close, value: null, kind: 'primary' }], cancelValue: null, kind: 'player' });
+    await openDialog({ title: this.match.seats[seat].name, text: '', body: [body], actions: [{ label: playerCardText.close, value: null, kind: 'primary' }], cancelValue: null, kind: 'player' });
     this.clock.resume('card');
   }
 
@@ -989,14 +989,14 @@ export class GameApp {
     else if (barWanted()) this.ui.router.go('bar');
     this.install.onChange(() => this.ui.refreshInstall());
     // Die Tafel im Match ist hier noch nicht zu sehen.
-    if (this.saveStatus !== 'ok') this.ui.tell(de.msg[this.saveStatus]);
+    if (this.saveStatus !== 'ok') this.ui.tell(strings.msg[this.saveStatus]);
     this.offline = setupOffline((apply) => {
       this.newVersion = apply;
       if (this.ui.router.current === 'home') this.ui.refreshHome();
     }, this.install);
     this.store.onLost = () => {
       this.isSaveLost = true;
-      this.ui.tell(de.trouble.lost.title);
+      this.ui.tell(strings.trouble.lost.title);
     };
     runLoop((now) => this.tick(now), () => void tellBroken());
   }
@@ -1175,14 +1175,14 @@ export class GameApp {
     this.closeMatch();
     this.keepHonours();
     const status = this.store.replace(onThisDevice(next, this.save), this.saved.list());
-    if (status === 'newerVersion' || status === 'full') return this.ui.tell(status === 'full' ? transferDe.full : de.msg.newerVersion);
+    if (status === 'newerVersion' || status === 'full') return this.ui.tell(status === 'full' ? transferText.full : strings.msg.newerVersion);
     this.saved.restore(matches);
     this.honours = [...(this.save.unseen ?? [])];
     this.freshRival = null;
     this.ui.forget();
     this.applySave();
     this.ui.router.home();
-    this.ui.tell(transferDe.done, status === 'ok' ? '' : transferDe.failed);
+    this.ui.tell(transferText.done, status === 'ok' ? '' : transferText.failed);
   }
 
   private notice(text: string, sub = ''): void {
@@ -1341,7 +1341,7 @@ export class GameApp {
     const { bests, owner, stats } = this.save;
     const guests = this.seat('spielhalle', guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
     this.seated.spielhalle = guests;
-    const { scores: title, game } = arcadeDe;
+    const { scores: title, game } = arcadeText;
     return {
       guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: this.decorAt('spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
@@ -1379,7 +1379,7 @@ export class GameApp {
   private pubHonours(): Honours {
     const { career } = this.save;
     const best = bestLeg(this.save);
-    return { cups: career.cupsWon, crowns: career.crownsWon, best: best && barDe.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) };
+    return { cups: career.cupsWon, crowns: career.crownsWon, best: best && barText.slate(best.start, best.darts), ...leagueSlate(career, this.playerName) };
   }
 
   private pubCall(): BarCall {
@@ -1391,7 +1391,7 @@ export class GameApp {
       talks: [...rumours(this.save, ['kalle', ...guests], (id) => rivalById(id)?.name ?? id), ...(this.evening ? eveningTalks(this.evening.id, ['kalle', ...guests.slice(0, this.visible)]) : []), ...talks],
       evening: this.evening,
       ...this.greeters(['kalle', ...guests]),
-      game: pubGameDe,
+      game: pubGameText,
       honours: this.pubHonours(),
       press: hasPressWall(this.save) ? { key: wallKey(this.save, this.newsroom), ...WALL, paint: (ink) => paintWall(ink, this.newsroom, this.save) } : null,
       medals: this.ownMedals(),
@@ -1418,8 +1418,8 @@ export class GameApp {
       return { id, spec: guestSpec(inPawn(this.save, opponent)) ?? FIGURES[id] };
     });
     const kind = cupAt(site);
-    const { title, rounds } = careerDe.cups[kind];
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerDe.cup.you, kind), empty: kind === 'krone' ? barDe.palace.noCup : barDe.hall.noCup }, scores: null };
+    const { title, rounds } = careerText.cups[kind];
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerText.cup.you, kind), empty: kind === 'krone' ? barText.palace.noCup : barText.hall.noCup }, scores: null };
   }
 
   /** Die Sicherung ist wieder drin, oder jemand dreht sie zum Spaß noch einmal heraus. */
@@ -1518,7 +1518,7 @@ export class GameApp {
   }
 
   private get playerName(): string {
-    return this.save.owner.name || feudDe.card.you;
+    return this.save.owner.name || feudText.card.you;
   }
 
   private resume(matchId: string): void {
@@ -1540,7 +1540,7 @@ export class GameApp {
   private async unlessOpen(start: () => void, apart: boolean): Promise<void> {
     const open = this.saved.list().find(({ matchId }) => !isRankedId(matchId));
     if (apart || !open) return start();
-    const { title, text, resume, fresh, cancel } = de.overwrite;
+    const { title, text, resume, fresh, cancel } = strings.overwrite;
     const choice = await openDialog<'resume' | 'fresh' | null>({
       title,
       text: text(lineUp(open), matchTitle(open)),
@@ -1582,7 +1582,7 @@ export class GameApp {
     this.audio.play('ui');
     this.showLesson();
     if (!this.lessonsOver) return;
-    const t = tutorialDe;
+    const t = tutorialText;
     this.input.cancel(true);
     this.messages.clear();
     this.ui.hud.setCoach(null);
@@ -1615,8 +1615,8 @@ export class GameApp {
     this.scene.setTarget(this.tutorial ? lessonTarget(this.tutorial) : null);
     if (!this.tutorial || !lesson) return void this.ui.hud.setCoach(null);
     const { device } = this.input;
-    const text = lesson === 'throw' && this.save.settings.pressToThrow ? tutorialDe.pressThrow : tutorialDe.texts[lesson];
-    this.ui.hud.setCoach({ step: this.tutorial.index + 1, of: LESSONS.length, title: tutorialDe.titles[lesson], text: text[device] });
+    const text = lesson === 'throw' && this.save.settings.pressToThrow ? tutorialText.pressThrow : tutorialText.texts[lesson];
+    this.ui.hud.setCoach({ step: this.tutorial.index + 1, of: LESSONS.length, title: tutorialText.titles[lesson], text: text[device] });
   }
 
   private playCareer(match: CareerMatch | null): void {
@@ -1645,7 +1645,7 @@ export class GameApp {
   /** Der Geist wirft genau so, wie man damals geworfen hat. */
   private playGhost(key: string): void {
     const ghost = ghostsOf(this.save)[key];
-    if (ghost) this.play({ format: ghost.format, seats: [humanSeat(this.save.owner.name, 'owner'), ghostSeat(extrasDe.ghost.seat, ghost)] });
+    if (ghost) this.play({ format: ghost.format, seats: [humanSeat(this.save.owner.name, 'owner'), ghostSeat(extrasText.ghost.seat, ghost)] });
   }
 
   private closeMatch(): void {
@@ -1711,7 +1711,7 @@ export class GameApp {
     } catch (error) {
       console.error(error);
       this.closeMatch();
-      const { title, text, close } = de.failed;
+      const { title, text, close } = strings.failed;
       void openDialog({ title, text, actions: [{ label: close, value: null, kind: 'primary' }], cancelValue: null });
       return false;
     }
@@ -1845,9 +1845,9 @@ export class GameApp {
       const daily = booking.dailyDone ? dailyCoins(rpgOf(save)) : 0;
       this.featCoins += booking.coins - daily;
       this.announce(booking.achievements, daily, [
-        ...newsOf('podest', booking.levelUp ? [booking.levelUp === STYLE_LEVEL ? styleDe.open(booking.levelUp) : rpgDe.levelUp(booking.levelUp)] : []),
-        ...newsOf('pfeile', booking.setUp ? [rpgDe.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : []),
-        ...newsOf('scheibe', booking.ranks.length > 0 ? [fieldsDe.up(booking.ranks)] : [])
+        ...newsOf('podest', booking.levelUp ? [booking.levelUp === STYLE_LEVEL ? styleText.open(booking.levelUp) : rpgText.levelUp(booking.levelUp)] : []),
+        ...newsOf('pfeile', booking.setUp ? [rpgText.setUp(dartSetById(booking.setUp.set).name, booking.setUp.level)] : []),
+        ...newsOf('scheibe', booking.ranks.length > 0 ? [fieldsText.up(booking.ranks)] : [])
       ], booking.levelUp ? 1 : 0);
       Object.assign(save, booking.save);
       if (booking.levelUp) this.audio.prepareFeast();
@@ -1887,7 +1887,7 @@ export class GameApp {
   private honourAward(award: Award): void {
     const rows: Honoured[] = [...award.rows.map((row) => ({ kind: 'row' as const, row })), ...(award.fame === null ? [] : [{ kind: 'fame' as const, rank: award.fame }])];
     if (this.runner) {
-      this.announce(award.medals, 0, newsOf('deckel', award.coasters.length > 0 ? [coasterDe.fresh(award.coasters.map(coasterDe.nameOf))] : []));
+      this.announce(award.medals, 0, newsOf('deckel', award.coasters.length > 0 ? [coasterText.fresh(award.coasters.map(coasterText.nameOf))] : []));
       this.honours.push(...rows);
       this.keepHonours();
       return;
@@ -1935,13 +1935,13 @@ export class GameApp {
 
   /** Mitten im Match melden sich nur Orden und die ersten `loud` Neuigkeiten. Alles steht nachher auf der Ergebniskarte. */
   private announce(achievements: readonly string[], dailyCoins = 0, ups: readonly News[] = [], loud = 0): void {
-    const lines = [...achievements.map(medalDe.unlocked), ...ups.slice(0, loud).map(({ text }) => text)];
+    const lines = [...achievements.map(medalText.unlocked), ...ups.slice(0, loud).map(({ text }) => text)];
     for (const text of lines) this.messages.push({ kind: 'feat', text }, this.clock.nowMs);
     if (lines.length > 0) this.audio.play('ui');
     // Auf der Ergebniskarte stehen alle Orden in einer Zeile. Verliehen werden sie danach.
     this.feats.push(...achievements);
     this.honours.push(...achievements.map((id) => ({ kind: 'medal' as const, id })));
-    this.news.push(...newsOf('stempel', dailyCoins > 0 ? [careerDe.daily.reached(dailyCoins)] : []), ...ups);
+    this.news.push(...newsOf('stempel', dailyCoins > 0 ? [careerText.daily.reached(dailyCoins)] : []), ...ups);
     // Das Tagesziel bekommt seinen eigenen Zettel.
     if (dailyCoins > 0 && this.save.daily) this.ui.hud.showDeed(dailyDeed(this.save.daily.goalId, dailyCoins));
   }
@@ -1952,7 +1952,7 @@ export class GameApp {
     this.store.update((save) => {
       this.booking = bookById(save, matchId, [unitsWon[0], unitsWon[1]], localDay(), format.house?.rules);
       if (!this.booking) return;
-      if (this.booking.house) this.news.push(...newsOf('muenze', [houseDe.paid(this.booking.house)]));
+      if (this.booking.house) this.news.push(...newsOf('muenze', [houseText.paid(this.booking.house)]));
       this.announce(this.booking.achievements, 0, albumLines(save, this.booking.save));
       Object.assign(save, this.booking.save);
       if (this.booking.cupWon) this.rockets = 2;
@@ -2051,10 +2051,10 @@ export class GameApp {
       save.rpg = rpg;
       if (raised !== null) this.lift = liftOf(save, drill, was);
       const { level } = playerLevel(rpg);
-      const [name] = rpgDe.skills[drill];
-      this.announce([], 0, [...newsOf('ziel', raised !== null ? [trainingDe.raised(name, raised)] : []), ...newsOf('podest', level > before ? [rpgDe.levelUp(level)] : [])], 2);
+      const [name] = rpgText.skills[drill];
+      this.announce([], 0, [...newsOf('ziel', raised !== null ? [trainingText.raised(name, raised)] : []), ...newsOf('podest', level > before ? [rpgText.levelUp(level)] : [])], 2);
       const { xp, to, level: skill } = skillProgress(rpg, drill);
-      this.lead = points === 0 ? trainingDe.none : raised === null && to !== null ? trainingDe.onward(name, points, to - xp, skill + 1) : trainingDe.points(name, points);
+      this.lead = points === 0 ? trainingText.none : raised === null && to !== null ? trainingText.onward(name, points, to - xp, skill + 1) : trainingText.points(name, points);
     });
   }
 
@@ -2070,7 +2070,7 @@ export class GameApp {
       save.rpg = { ...rpg, ...(iced && { iced: (rpg.iced ?? 0) + 1, skills: { ...rpg.skills, nerven: rpg.skills.nerven + 1 } }), faults: withFault(rpg.faults, breakdown, { finishing: finishing && verdict.kind !== 'checkout', tired: heldMs(settled) > tiredMs }) };
       save.grouping = withOffset(save.grouping, offTarget(breakdown), localDay());
     });
-    if (iced) this.ui.hud.flashKnack(pressureDe.iced);
+    if (iced) this.ui.hud.flashKnack(pressureText.iced);
   }
 
   private noteHit({ settled, breakdown }: SettledThrow): void {
@@ -2153,11 +2153,11 @@ export class GameApp {
       // Jede Buchung für sich. Scheitert eine, kommen die übrigen und die Ergebniskarte trotzdem.
       safely(() => this.extras.follow(effect, state).forEach((news) => {
         if (news.t === 'goal') {
-          this.news.push(...newsOf('stempel', extrasDe.news(news)));
+          this.news.push(...newsOf('stempel', extrasText.news(news)));
           return this.ui.hud.showDeed(goalDeed(this.save, news.news));
         }
-        if (news.t !== 'errand') return this.announce([], 0, newsOf('strikeomat', extrasDe.news(news)), 1);
-        this.news.push(...newsOf('zettel', extrasDe.news(news)));
+        if (news.t !== 'errand') return this.announce([], 0, newsOf('strikeomat', extrasText.news(news)), 1);
+        this.news.push(...newsOf('zettel', extrasText.news(news)));
         this.ui.hud.showDeed(deedOf(news.done));
       }));
       safely(() => this.followBet(effect, state));
@@ -2183,7 +2183,7 @@ export class GameApp {
         });
         this.soundDrill(state);
         if (this.visit.closed) this.visit = { fields: [], hits: 0, closed: false };
-        this.visit.fields.push(effect.dart.bounced ? de.hud.bounced : shortField(effect.dart.fieldId));
+        this.visit.fields.push(effect.dart.bounced ? strings.hud.bounced : shortField(effect.dart.fieldId));
         if (effect.verdict.kind === 'hit') this.visit.hits += 1;
         this.teach({ t: 'throw', aim: effect.settled.aim, fieldId: effect.dart.fieldId, offMs: effect.settled.breakdown?.timing.errorMs ?? 0 });
         break;
@@ -2255,7 +2255,7 @@ export class GameApp {
   /** Eine getroffene Ansage bejubelt der ganze Raum, die anderen Kniffe bekommen ein leises Lob. */
   private onSparked({ style, hit }: Extract<FlowEffect, { t: 'sparked' }>): void {
     if (!hit) return;
-    this.ui.hud.flashKnack(styleDe.hit(styleDe.list[style].trick));
+    this.ui.hud.flashKnack(styleText.hit(styleText.list[style].trick));
     if (style === 'showman') this.crowd(0.8);
     this.audio.play('good', { gain: 0.6 });
   }
@@ -2263,18 +2263,18 @@ export class GameApp {
   /** Vor dem ersten eigenen Dart erinnert eine Meldung an die gewählten Hausregeln. */
   private tellHouse({ format: { house }, seat, stats }: MatchState): void {
     if (house?.seat !== seat || stats[seat].darts > 0) return;
-    this.messages.push({ kind: 'strain', text: houseDe.start(house.rules), sub: house.rules.map((id) => houseDe.rules[id][0]).join(', ') }, this.clock.nowMs);
+    this.messages.push({ kind: 'strain', text: houseText.start(house.rules), sub: house.rules.map((id) => houseText.rules[id][0]).join(', ') }, this.clock.nowMs);
   }
 
   /** Zu Beginn der eigenen Aufnahme steht kurz da, was nervös macht. */
   private tellPulse(state: MatchState): void {
     const text = this.nerves.reason(state);
-    if (text) this.messages.push({ kind: 'strain', text, sub: pressureDe.rising }, this.clock.nowMs);
+    if (text) this.messages.push({ kind: 'strain', text, sub: pressureText.rising }, this.clock.nowMs);
   }
 
   /** Eine Welle rollt heran. Das Holz knarrt, und einmal je Runde steht es auch da. */
   private tellSwell(): void {
-    this.messages.push({ kind: 'strain', text: harbourDe.swell, sub: harbourDe.swellSub }, this.clock.nowMs);
+    this.messages.push({ kind: 'strain', text: harbourText.swell, sub: harbourText.swellSub }, this.clock.nowMs);
     this.audio.play('creak', { gain: 0.8 });
     this.clock.after(2300, () => this.scene.swell && this.audio.play('creak', { gain: 0.5, rate: 0.82, pan: -0.5 }));
   }
@@ -2289,7 +2289,7 @@ export class GameApp {
     if (!carries && !(mood < 0 && was >= 0)) return false;
     // Allein vor dem Gerät heißt es „du“, sonst steht der Name dabei.
     const name = seats[seat].kind === 'human' && seats.filter(({ kind }) => kind === 'human').length === 1 ? null : seats[seat].name;
-    this.messages.push({ kind: 'strain', text: carries ? tentDe.carries(name) : tentDe.boos(name), sub: name ? undefined : carries ? tentDe.carriesSub : tentDe.boosSub }, this.clock.nowMs);
+    this.messages.push({ kind: 'strain', text: carries ? tentText.carries(name) : tentText.boos(name), sub: name ? undefined : carries ? tentText.carriesSub : tentText.boosSub }, this.clock.nowMs);
     if (carries) this.audio.play('applause', { gain: 0.5, rate: 0.9 });
     else this.audio.play('pfiffe', { gain: name ? 0.35 : 0.6 });
     return true;
@@ -2324,10 +2324,10 @@ export class GameApp {
           if (!this.isCalm) this.show.next(whoOf(state, state.seat));
         });
         hud.showCard(`wechsel-${state.unitNo}-${state.visitNo}`, {
-          title: de.card.ready(name),
-          lines: [de.card.readyText],
+          title: strings.card.ready(name),
+          lines: [strings.card.readyText],
           low: true,
-          actions: [{ label: de.card.go, primary: true, run: () => this.next('handover') }]
+          actions: [{ label: strings.card.go, primary: true, run: () => this.next('handover') }]
         });
         break;
       }
@@ -2446,7 +2446,7 @@ export class GameApp {
   private speak(state: MatchState, occasion: Occasion | null): void {
     const { rivalId, practice } = state.seats[this.castSeat] ?? {};
     // Der Erzrivale sagt zur Begrüßung, was er geübt hat.
-    const lines = occasion === 'greet' && practice ? feudDe.practice[practice] : occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
+    const lines = occasion === 'greet' && practice ? feudText.practice[practice] : occasion && rivalId ? quips[this.career?.opponent.id ?? rivalId]?.[occasion] : undefined;
     if (!lines || !occasion) return;
     this.quips ??= new QuipPicker(state.seed);
     const choice = this.quips.pick(occasion, state.unitNo * 1000 + state.visitNo, lines.length);
@@ -2515,7 +2515,7 @@ export class GameApp {
     this.ui.hud.setSkippable(true);
     if (facts) {
       // Name und Bilanz stehen schon auf der Karte.
-    } else if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerDe.opponents[career.opponent.id] ? careerDe.opponents[career.opponent.id] : de.rivals[rival.rivalId]?.title);
+    } else if (rival?.rivalId && state.seats.length === 2) this.notice(rival.name, career && careerText.opponents[career.opponent.id] ? careerText.opponents[career.opponent.id] : strings.rivals[rival.rivalId]?.title);
     else this.notice(lineUp(state));
     this.speak(state, 'greet');
     this.pace(ms, () => this.begin());
@@ -2526,7 +2526,7 @@ export class GameApp {
     const names = { rival: rival.name, self: this.playerName };
     return this.show.march(names, (who) => {
       this.crowd(1);
-      this.notice(names[who], who === 'self' ? barDe.palace.home : rival.rivalId ? de.rivals[rival.rivalId]?.title : undefined);
+      this.notice(names[who], who === 'self' ? barText.palace.home : rival.rivalId ? strings.rivals[rival.rivalId]?.title : undefined);
       this.clock.after(1900, () => this.match?.phase === 'intro' && this.crowd(0.6));
     });
   }
@@ -2604,7 +2604,7 @@ export class GameApp {
     this.hush();
     this.scene.lowerArm();
     const { advised } = this;
-    const { advice } = de.settings;
+    const { advice } = strings.settings;
     const hint = advised && (ASSISTS[advised].coins > ASSISTS[this.save.owner.assist].coins ? advice.normal : advice.easier(advice.names[advised]));
     const values = (read: (i: number) => string): string[] => seats.map((_, i) => read(i));
     const tried = format.mode === 'practice' ? (state.mode as PracticeState) : null;
@@ -2619,21 +2619,21 @@ export class GameApp {
         mood: winner === null ? (stars > 0 ? 'sieg' : 'leise') : seats[winner].kind === 'bot' && seats.some(({ kind }) => kind === 'human') ? 'leise' : 'sieg'
       }),
       title: drill
-        ? trainingDe.result[stars]
+        ? trainingText.result[stars]
         : winner === null
-          ? de.card.over
+          ? strings.card.over
           : duel
-            ? de.msg.matchWon(seats[winner].name)
+            ? strings.msg.matchWon(seats[winner].name)
             : soloWin(state),
       lines: [
-        ...(format.mode === 'challenge' ? [de.card.streak((state.mode as ChallengeState).streak)] : []),
+        ...(format.mode === 'challenge' ? [strings.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(this.lead ? [this.lead] : []),
         ...defeatLine(this.booking)
       ],
       news: [
-        ...newsOf('krone', best ? [de.card.best] : []),
+        ...newsOf('krone', best ? [strings.card.best] : []),
         ...careerNews(this.booking),
-        ...newsOf('orden', this.feats.length > 0 ? [medalDe.summary(this.feats)] : []),
+        ...newsOf('orden', this.feats.length > 0 ? [medalText.summary(this.feats)] : []),
         ...this.news,
         ...newsOf('frage', hint ? [hint] : [])
       ],
@@ -2644,16 +2644,16 @@ export class GameApp {
       table: {
         head: values((i) => (duel ? seats[i].name : '')),
         rows: [
-          ...(state.unitsToWin > 1 ? [[de.card.rows.legs, ...values((i) => String(state.unitsWon[i]))]] : []),
+          ...(state.unitsToWin > 1 ? [[strings.card.rows.legs, ...values((i) => String(state.unitsWon[i]))]] : []),
           ...resultRows(state),
-          ...(countsPoints(format.mode) ? [[de.card.rows.average, ...values((i) => de.number(threeDartAverage([{ points: stats[i].points, dartsThrown: stats[i].darts }])))]] : []),
-          [de.card.rows.darts, ...values((i) => String(stats[i].darts))],
-          ...(format.mode === 'x01' ? [[de.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
+          ...(countsPoints(format.mode) ? [[strings.card.rows.average, ...values((i) => strings.number(threeDartAverage([{ points: stats[i].points, dartsThrown: stats[i].darts }])))]] : []),
+          [strings.card.rows.darts, ...values((i) => String(stats[i].darts))],
+          ...(format.mode === 'x01' ? [[strings.card.rows.busts, ...values((i) => String(stats[i].busts))]] : [])
         ]
       },
       actions: this.career ? this.careerActions(this.career) : isLeagueId(state.matchId) ? this.leagueActions(state) : [
         {
-          label: duel ? de.card.rematch : de.card.again,
+          label: duel ? strings.card.rematch : strings.card.again,
           primary: true,
           art: goArt(duel ? 'duell' : 'pfeile'),
           run: () => {
@@ -2661,7 +2661,7 @@ export class GameApp {
             this.open(format, seats, (runner) => runner.start(this.equipped(rematchConfig(state, newMatchSeed()))));
           }
         },
-        drill ? { label: trainingDe.back, art: goArt('ziel'), run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? this.toShelf() : tried ? { label: rpgDe.bench.back, art: goArt('pfeile'), run: () => this.ui.router.backTo('workshop') } : { label: de.card.modes, art: goArt('scheibe'), run: () => this.ui.router.leave() }
+        drill ? { label: trainingText.back, art: goArt('ziel'), run: () => this.ui.router.backTo('training') } : seats.some(({ trial }) => trial) ? this.toShelf() : tried ? { label: rpgText.bench.back, art: goArt('pfeile'), run: () => this.ui.router.backTo('workshop') } : { label: strings.card.modes, art: goArt('scheibe'), run: () => this.ui.router.leave() }
       ]
     };
     const again = this.againAction(state);
@@ -2686,7 +2686,7 @@ export class GameApp {
       card.actions.push(take);
     }
     const { freshIssue } = this;
-    if (freshIssue !== null && this.booking) card.actions.splice(1, 0, { label: paperDe.fresh, look: 'news', art: goArt('zeitung'), run: () => void openPaper(this.port, freshIssue) });
+    if (freshIssue !== null && this.booking) card.actions.splice(1, 0, { label: paperText.fresh, look: 'news', art: goArt('zeitung'), run: () => void openPaper(this.port, freshIssue) });
     const watch = drill ? null : this.watchAction(state, () => this.ui.hud.showCard(`ergebnis-${state.matchId}`, card));
     if (watch) card.actions.push(watch);
     this.ui.hud.showCard(`ergebnis-${state.matchId}`, card);
@@ -2704,7 +2704,7 @@ export class GameApp {
 
   private get knackName(): string | null {
     const trait = this.match?.seats.find(({ profile }) => profile === 'owner')?.gear?.trait;
-    return trait ? rpgDe.bench.traits[trait][0] : null;
+    return trait ? rpgText.bench.traits[trait][0] : null;
   }
 
   private slip({ format, seats }: MatchState): HTMLElement | undefined {
@@ -2718,7 +2718,7 @@ export class GameApp {
     const polish = freePolish(save, setId);
     const hits = format.mode === 'drill' || !this.ownHits?.length ? null : hitPicture(this.ownHits, format.board);
     if (coins === 0 && grown === 0 && !hits) return undefined;
-    const { match, feats, other } = de.card.sources;
+    const { match, feats, other } = strings.card.sources;
     const won = booking?.coins ?? 0;
     return createSlip({
       coins,
@@ -2726,10 +2726,10 @@ export class GameApp {
       xp: { from: Math.max(0, xp - grown), to: xp },
       hits,
       highlights: (limit) => highlightsOf(this.ownHits ?? [], this.history.flatMap(({ seat, points }) => (seats[seat].profile === 'owner' && points !== null ? [points] : [])), format.board, limit),
-      knack: this.knackName && this.knack.count > 0 ? rpgDe.knack.count(this.knackName, this.knack.count) : null,
+      knack: this.knackName && this.knack.count > 0 ? rpgText.knack.count(this.knackName, this.knack.count) : null,
       points: [
-        ...(talents > 0 ? [{ label: rpgDe.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
-        ...(polish > 0 ? [{ label: rpgDe.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
+        ...(talents > 0 ? [{ label: rpgText.points.talent(talents), run: () => this.ui.router.backTo('profile') }] : []),
+        ...(polish > 0 ? [{ label: rpgText.points.polish(polish), run: () => this.ui.router.backTo('workshop') }] : [])
       ]
     }, prefersReducedMotion(save.settings.reducedMotion));
   }
@@ -2738,13 +2738,13 @@ export class GameApp {
   /** Nach einem Probewurf mit Ware: dorthin, wo man sie in der Hand hatte. */
   private toShelf(): CardAction {
     const from = this.ui.router.latest('shop', 'workshop');
-    return { label: from === 'shop' ? shopDe.back : rpgDe.bench.back, art: goArt(from === 'shop' ? 'laden' : 'pfeile'), run: () => this.ui.router.backTo(from) };
+    return { label: from === 'shop' ? shopText.back : rpgText.bench.back, art: goArt(from === 'shop' ? 'laden' : 'pfeile'), run: () => this.ui.router.backTo(from) };
   }
 
   private againAction({ matchId, seats, format }: MatchState): CardAction | null {
-    if (isWeeklyId(matchId)) return { label: extrasDe.weekly.again, primary: true, art: goArt('strikeomat'), run: () => this.playWeekly() };
+    if (isWeeklyId(matchId)) return { label: extrasText.weekly.again, primary: true, art: goArt('strikeomat'), run: () => this.playWeekly() };
     const key = seats.some(({ ghost }) => ghost) ? ghostKey(format) : null;
-    return key ? { label: extrasDe.ghost.again, primary: true, art: goArt('spiegel'), run: () => this.playGhost(key) } : null;
+    return key ? { label: extrasText.ghost.again, primary: true, art: goArt('spiegel'), run: () => this.playGhost(key) } : null;
   }
 
   /** Zeitlupe vom schönsten Wurf des Tages, sofern er auf dieser Scheibe steckte. */
@@ -2754,7 +2754,7 @@ export class GameApp {
     const { runner } = this;
     const { hud } = this.ui;
     return {
-      label: extrasDe.best.button,
+      label: extrasText.best.button,
       look: 'film',
       art: filmFrame(bestThrow),
       run: () => {
@@ -2762,7 +2762,7 @@ export class GameApp {
         this.scene.setConfetti(false);
         hud.hideCard();
         hud.setSkippable(true);
-        this.notice(extrasDe.best.watch(bestThrow.field));
+        this.notice(extrasText.best.watch(bestThrow.field));
         this.audio.play('whoosh', { rate: 0.5 });
         const point = { x: bestThrow.x, y: bestThrow.y };
         const set = dressedSet(this.save, bestThrow.set || this.save.owner.dart.barrelId);
@@ -2792,38 +2792,38 @@ export class GameApp {
     const old = Number(played.id.split(':')[2]) as Stage;
     const stage = this.booking?.won && old < 3 ? ((old + 1) as Stage) : old;
     const next = cardMatch(this.save, id, stage);
-    const back: CardAction = { label: albumDe.rival.back, art: goArt('album'), run: () => this.ui.router.backTo('album') };
+    const back: CardAction = { label: albumText.rival.back, art: goArt('album'), run: () => this.ui.router.backTo('album') };
     if (!next) return [{ ...back, primary: true }];
-    return [{ label: stage === old ? careerDe.rematch : albumDe.rival.goOn(stage), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
+    return [{ label: stage === old ? careerText.rematch : albumText.rival.goOn(stage), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
   }
 
   /** Nach einem Sieg geht die Geschichte weiter, sonst versucht man es noch einmal. */
   private taleActions(played: CareerMatch): CardAction[] {
     const next = nextMatch(this.save.career, played);
-    const book: CardAction = { label: taleDe.toBook, art: goArt('buch'), run: () => this.ui.router.backTo('tale') };
-    if (this.booking?.won !== false || !next) return [{ label: taleDe.goOn, primary: true, art: goArt('buch'), run: () => void (played.side ? goSide(this.port, this.ui.router, played.side) : goTale(this.port, this.ui.router)) }, book];
-    return [{ label: taleDe.retry, primary: true, look: 'again', art: faceOf(next), run: () => this.playCareer(next) }, book];
+    const book: CardAction = { label: taleText.toBook, art: goArt('buch'), run: () => this.ui.router.backTo('tale') };
+    if (this.booking?.won !== false || !next) return [{ label: taleText.goOn, primary: true, art: goArt('buch'), run: () => void (played.side ? goSide(this.port, this.ui.router, played.side) : goTale(this.port, this.ui.router)) }, book];
+    return [{ label: taleText.retry, primary: true, look: 'again', art: faceOf(next), run: () => this.playCareer(next) }, book];
   }
 
   private careerActions(played: CareerMatch): CardAction[] {
     if (played.kind === 'card') return this.cardActions(played);
     const { booking } = this;
     if (played.kind === 'tale') return this.taleActions(played);
-    const back: CardAction = { label: careerDe.toCareer, art: goArt('leiter'), run: () => this.ui.router.backTo('career') };
+    const back: CardAction = { label: careerText.toCareer, art: goArt('leiter'), run: () => this.ui.router.backTo('career') };
     // Die Herausforderung wartet in der Karriere.
-    if (booking?.asks) return [{ ...back, label: feudDe.asks(opponentAt(booking.asks, 0).name), primary: true }];
+    if (booking?.asks) return [{ ...back, label: feudText.asks(opponentAt(booking.asks, 0).name), primary: true }];
     // Nach einem Aufstieg gibt es dort Neues zu sehen.
     const next = booking?.tierUp ? null : nextMatch(this.save.career, played);
     if (!next) return [{ ...back, primary: true }];
     const duel = next.kind === 'feud' ? feudOf(this.save.career).duel : null;
-    if (duel) return [{ label: feudDe.next(eveningOf(duel), next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
+    if (duel) return [{ label: feudText.next(eveningOf(duel), next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
     // Nach einem Duellabend geht es in Liga oder Leiter weiter.
-    if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerDe.onTo(next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
-    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonDe.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerDe.cup.next(careerDe.cups[next.cup ?? 'stadt'].rounds[this.save.career.cup?.round ?? 0]), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
+    if (played.kind === 'feud' && next.kind === 'ladder') return [{ label: careerText.onTo(next.opponent.name), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
+    if (next.kind !== 'ladder') return [{ label: next.kind === 'season' ? seasonText.next(this.save.career.season?.results.length ?? 0, next.opponent.name) : careerText.cup.next(careerText.cups[next.cup ?? 'stadt'].rounds[this.save.career.cup?.round ?? 0]), primary: true, art: faceOf(next), run: () => this.playCareer(next) }, back];
     // Nach einem Sieg geht es zum Nächsten, wer verloren hat, will erst die Revanche.
     const ahead = booking?.won ? nextUp(this.save.career) : null;
-    const rematch: CardAction = { label: careerDe.rematch, primary: !ahead, look: 'again', art: ahead ? goArt('duell') : faceOf(next), run: () => this.playCareer(next) };
-    return ahead ? [{ label: careerDe.onTo(ahead.opponent.name), primary: true, art: faceOf(ahead), run: () => this.playCareer(ahead) }, rematch, back] : [rematch, back];
+    const rematch: CardAction = { label: careerText.rematch, primary: !ahead, look: 'again', art: ahead ? goArt('duell') : faceOf(next), run: () => this.playCareer(next) };
+    return ahead ? [{ label: careerText.onTo(ahead.opponent.name), primary: true, art: faceOf(ahead), run: () => this.playCareer(ahead) }, rematch, back] : [rematch, back];
   }
 
   /** Nach einem Sieg geht es zum Nächsten, sonst gibt es Revanche. */
@@ -2832,9 +2832,9 @@ export class GameApp {
     const played = stepOf(matchId);
     const fresh = winner === 0 ? nextStep(career) : null;
     const step = fresh ?? played;
-    const back: CardAction = { label: leagueDe.back, art: goArt('lauflicht'), run: () => this.ui.router.backTo('league') };
+    const back: CardAction = { label: leagueText.back, art: goArt('lauflicht'), run: () => this.ui.router.backTo('league') };
     if (!step) return [{ ...back, primary: true }];
-    return [{ label: fresh ? leagueDe.goOn(stepName(fresh)) : leagueDe.again, primary: true, art: face(step.rivalId, stepName(step)), run: () => this.playLeague(step) }, back];
+    return [{ label: fresh ? leagueText.goOn(stepName(fresh)) : leagueText.again, primary: true, art: face(step.rivalId, stepName(step)), run: () => this.playLeague(step) }, back];
   }
 
   /** Platz, dessen Figur gerade an der Linie steht, -1 ohne Gegenüber. */
@@ -3180,7 +3180,7 @@ export class GameApp {
     const bet = openBet(this.save, state.matchId);
     const verdict = bet && judgeBet(bet, effect, state);
     if (!bet || !verdict) return;
-    this.ui.hud.closeWager(betDe.says[verdict][bet.from]);
+    this.ui.hud.closeWager(betText.says[verdict][bet.from]);
     let prize: BetPrize | null = null;
     this.store.update((save) => void (prize = settleBet(save, verdict)));
     if (prize) {
@@ -3196,6 +3196,6 @@ const ownerThrows = ({ seats, seat }: MatchState): boolean => seats[seat].profil
 
 const noteFor = (breakdown: ThrowBreakdown): string => {
   const note = explainThrow(breakdown);
-  if (note.key === 'timing') return note.high ? de.throwNote.early(note.ms) : de.throwNote.late(note.ms);
-  return de.throwNote[note.key];
+  if (note.key === 'timing') return note.high ? strings.throwNote.early(note.ms) : strings.throwNote.late(note.ms);
+  return strings.throwNote[note.key];
 };

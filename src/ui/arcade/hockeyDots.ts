@@ -1,7 +1,7 @@
 import { GOALS, HOLD_S, type Hockey, type HockeyNews } from '../../game/arcade/hockey';
 import { SCREEN_W, type Dot } from '../../game/flow/dotScreen';
 import { textWidth } from '../../game/flow/pixelFont';
-import { hockeyDe as t } from '../texts/hockey.de';
+import { hockeyText as t } from '../texts/hockey';
 import { DotPainter, INK, RAINBOW, sparkle } from './dotPainter';
 
 const FRAME_MS = 40;

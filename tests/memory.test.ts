@@ -7,7 +7,7 @@ import { bookMatch, openMatches, startCup } from '../src/game/career/career';
 import { pubGuests } from '../src/game/career/calls';
 import { defaultSave, parseSave } from '../src/game/save/schema';
 import { accept } from '../src/game/extras/errands';
-import { forgetTalks, memories, news, remark, remember, tally } from '../src/ui/texts/memory.de';
+import { forgetTalks, memoryText, news, remark, remember, tally } from '../src/ui/texts/memory';
 
 const after = (id: string, ...results: boolean[]) => {
   const save = defaultSave();
@@ -45,14 +45,14 @@ describe('Gäste erinnern sich', () => {
   it('sagt nichts zweimal und kennt, wer schon einen Auftrag hat', () => {
     forgetTalks();
     const save = after('heinz', true);
-    expect(news(save, 'heinz', () => 0)).toBe(memories.heinz.beaten[0]);
+    expect(news(save, 'heinz', () => 0)).toBe(memoryText.lines.heinz.beaten[0]);
     expect(news(save, 'heinz', () => 0)).toBeNull();
-    expect(memories.heinz.beaten).not.toContain(remark(save, 'heinz', () => 0));
-    expect(news(save, 'mia', () => 0)).toBe(memories.mia.first[0]);
+    expect(memoryText.lines.heinz.beaten).not.toContain(remark(save, 'heinz', () => 0));
+    expect(news(save, 'mia', () => 0)).toBe(memoryText.lines.mia.first[0]);
     // Ein weiteres Match macht aus Mia keine Fremde.
     save.album = withMeeting(albumOf(save), 'heinz', false);
     expect(news(save, 'mia', () => 0)).toBeNull();
-    expect(news(save, 'heinz', () => 0)).toBe(memories.heinz.won[0]);
+    expect(news(save, 'heinz', () => 0)).toBe(memoryText.lines.heinz.won[0]);
     save.errands = { open: [], done: { bruno: 1 } };
     expect(memoryOf(save, 'bruno')).toBeNull();
     save.errands = accept(save, 'rex');
@@ -70,7 +70,7 @@ describe('Gäste erinnern sich', () => {
   });
 
   it('hat für jeden in der Bar zu jedem Anlass etwas zu sagen', () => {
-    for (const [id, set] of Object.entries(memories)) for (const [memory, list] of Object.entries(set)) {
+    for (const [id, set] of Object.entries(memoryText.lines)) for (const [memory, list] of Object.entries(set)) {
       expect(list.length, `${id} ${memory}`).toBeGreaterThanOrEqual(2);
       for (const text of list) {
         expect(text.length, text).toBeLessThanOrEqual(90);

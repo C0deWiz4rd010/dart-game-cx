@@ -5,8 +5,8 @@ import { localDay } from '../../game/systems/day';
 import { button, h } from '../dom';
 import { icon, type IconId } from '../icons';
 import type { AppPort } from '../port';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
 
 const ICONS: Record<TalentId, IconId> = {
   auftragsbuch: 'auftragsbuch', umtausch: 'umtausch', rabatt: 'rabatt', spendierhosen: 'spendierhosen', tagwerk: 'tagwerk', nachschlag: 'dice', anschreiben: 'anschreiben', lauf: 'lauf',
@@ -16,7 +16,7 @@ const ICONS: Record<TalentId, IconId> = {
 
 /** Zehn Bierdeckel an der Holzwand. Antippen dreht einen um, darunter nimmt man die Seite, die gerade oben liegt. */
 export const createTalentWall = (app: AppPort): ((refresh: () => void) => HTMLElement) => {
-  const t = rpgDe.talents;
+  const t = rpgText.talents;
   /** Umgedrehte Deckel bleiben auch nach dem Neuzeichnen so liegen. */
   const up = new Map<TalentPair, TalentId>();
 
@@ -46,7 +46,7 @@ export const createTalentWall = (app: AppPort): ((refresh: () => void) => HTMLEl
       const { price } = pubRound(app.save, localDay());
       const relearn = act(t.relearn(price), id, () => app.change((save) => void Object.assign(save, payRelearn(save, id, localDay()))));
       relearn.disabled = app.save.wallet.coins < price;
-      relearn.title = relearn.disabled ? careerDe.shop.tooExpensive(price - app.save.wallet.coins) : t.relearnText;
+      relearn.title = relearn.disabled ? careerText.shop.tooExpensive(price - app.save.wallet.coins) : t.relearnText;
       return relearn;
     };
     const turn = (id: TalentId): void => {

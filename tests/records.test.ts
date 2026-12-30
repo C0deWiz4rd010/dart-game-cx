@@ -4,7 +4,7 @@ import { arcadeOf, HOUSE, MARKS } from '../src/game/arcade/purse';
 import { bookArcadeErrands, ERRANDS } from '../src/game/extras/errands';
 import { settle } from '../src/game/album/award';
 import { defaultSave, type SaveV2 } from '../src/game/save/schema';
-import { recordsDe, recordTalk } from '../src/ui/texts/records.de';
+import { recordsText as recordsDe, recordTalk } from '../src/ui/texts/records';
 
 const DAY = '2026-12-28';
 const withBest = (best: Partial<Record<string, number>>): SaveV2 => {

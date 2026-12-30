@@ -17,10 +17,10 @@ import { button, h, seal } from '../dom';
 import { coinChip } from '../picture';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
-import { barDe } from '../texts/bar.de';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
-import { shopDe as t } from '../texts/shop.de';
+import { barText } from '../texts/bar';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
+import { shopText as t } from '../texts/shop';
 import { createFrame, type FramedScreen } from './frame';
 import { isPrintGood } from './printSheet';
 import { imageOf, softly, statChips, titleOf, tryThrow } from './goods';
@@ -120,9 +120,9 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
         statChips(after, before)
       ];
     }
-    if (isPrintGood(good)) return [h('p', {}, rpgDe.print.onShop)];
+    if (isPrintGood(good)) return [h('p', {}, rpgText.print.onShop)];
     if (good.shelf === 'deko') {
-      const [, says] = barDe.shop.decor[good.key as DecorId];
+      const [, says] = barText.shop.decor[good.key as DecorId];
       return [h('p', {}, says), h('p', {}, DECOR.find(({ id }) => id === good.key)?.site ? t.arcade : t.pub)];
     }
     return [h('p', {}, good.shelf === 'outfit' ? t.outfit : t.gesture)];
@@ -136,7 +136,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       const goods = shelf(app.save, at);
       if (!goods.some(({ id }) => id === shown)) shown = goods[0].id;
       const tag = (good: Good): string =>
-        good.state === 'owned' ? t.owned : good.isPrize ? t.prize : careerDe.coins(good.price);
+        good.state === 'owned' ? t.owned : good.isPrize ? t.prize : careerText.coins(good.price);
       const foot = h('section', { class: 'shop__foot', 'aria-live': 'polite' });
       /** Nach Kauf oder Anlegen neu, der Fokus bleibt auf dem nächsten Knopf. */
       const again = (): void => {
@@ -150,7 +150,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
         const good = goodNow();
         const part = partOf(good);
         const name = titleOf(good);
-        const price = careerDe.coins(good.price);
+        const price = careerText.coins(good.price);
         const main =
           good.state === 'ready'
             ? button(t.buy(price), () => {
@@ -167,11 +167,11 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
                     take(good);
                     if (good.shelf !== 'deko') again();
                   }, 'primary')
-              : button(good.state === 'short' ? t.earn : careerDe.toCareer, () => router.go('career'));
+              : button(good.state === 'short' ? t.earn : careerText.toCareer, () => router.go('career'));
         const status =
           good.state === 'owned' ? (isUsed(good) ? t.inUse[good.shelf] : t.owned)
-            : good.state === 'locked' ? `${careerDe.shop.needs(good.needs)}. ${good.isPrize ? t.prizeText : price}`
-              : good.state === 'short' ? `${price}. ${t.missing(careerDe.coins(good.missing))}` : '';
+            : good.state === 'locked' ? `${careerText.shop.needs(good.needs)}. ${good.isPrize ? t.prizeText : price}`
+              : good.state === 'short' ? `${price}. ${t.missing(careerText.coins(good.missing))}` : '';
         const test = good.shelf === 'set' || part ? button(t.test, () => {
           const set = part ? worn().id : good.key;
           const parts = part ? partsWith(part) : gearFor(app.save, set).parts;
@@ -191,7 +191,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
           h('span', {}, t.atOnce[good.shelf])
         );
         foot.replaceChildren(
-          h('h2', {}, name, part && h('small', {}, rpgDe.bench.shift(rpgDe.stats[part.up], rpgDe.stats[part.down], PART_SHIFT))),
+          h('h2', {}, name, part && h('small', {}, rpgText.bench.shift(rpgText.stats[part.up], rpgText.stats[part.down], PART_SHIFT))),
           ...effect(good).filter((node) => node !== null),
           ...(status ? [h('p', { class: `shop__status shop__status--${good.state}` }, status)] : []),
           ...(atOnce ? [atOnce] : []),

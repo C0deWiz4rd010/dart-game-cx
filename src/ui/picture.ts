@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { careerDe } from './texts/career.de';
+import { careerText } from './texts/career';
 
 /** Gerenderte Stillleben für Menüs, gebaut von tools/blender/icons.py. */
 export type PictureId =
@@ -43,5 +43,5 @@ export const coinChip = (coins: number, image: PictureId = 'muenze'): HTMLElemen
   // Baut sich der Bildschirm gleich noch einmal auf, fliegen sie weiter.
   const more = now - gainAt < FLY_MS;
   const flying = more ? [0, 1, 2].map(() => Object.assign(picture('muenze'), { className: 'picture coins__fly' })) : [];
-  return h('span', { class: more ? 'coins coins--more' : 'coins' }, ...flying, picture(image), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerDe.coins(coins)));
+  return h('span', { class: more ? 'coins coins--more' : 'coins' }, ...flying, picture(image), h('span', { 'aria-hidden': 'true' }, String(coins)), h('span', { class: 'sr-only' }, careerText.coins(coins)));
 };

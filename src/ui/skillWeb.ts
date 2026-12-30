@@ -2,7 +2,7 @@ import { MAX_SKILL, skillProgress } from '../game/rpg/player';
 import { PATCH_AT } from '../game/rpg/lift';
 import { SKILL_IDS, type RpgState, type SkillId } from '../game/rpg/state';
 import { svg } from './radar';
-import { rpgDe } from './texts/rpg.de';
+import { rpgText } from './texts/rpg';
 
 const R = 78;
 /** Ganz innen bleibt ein kleiner Rest, sonst wäre Stufe 0 nicht zu sehen. */
@@ -20,7 +20,7 @@ export const practised = (rpg: RpgState, id: SkillId): number => {
 /** Sechs Fertigkeiten als Netz. Die drei kräftigen Ringe sind die Aufnäher in Bronze, Silber und Gold. */
 export const skillWeb = (rpg: RpgState): SVGElement => {
   const levels = SKILL_IDS.map((id) => skillProgress(rpg, id).level);
-  const names = SKILL_IDS.map((id) => rpgDe.skills[id][0]);
+  const names = SKILL_IDS.map((id) => rpgText.skills[id][0]);
   const chart = svg('svg', { viewBox: '-150 -108 300 216', class: 'radar web', role: 'img', 'aria-label': names.map((name, i) => `${name} ${levels[i]}`).join(', ') });
   for (let level = MAX_SKILL; level > 0; level -= 1) {
     const rank = (PATCH_AT as readonly number[]).indexOf(level) + 1;

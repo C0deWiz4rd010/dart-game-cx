@@ -1,5 +1,6 @@
 // Alle Dart-Sets als reine Daten. Formen in Metern ab der Spitze wie in `three/dartShape.ts`, gezeichnet wird anderswo.
 import { BARREL_PROFILES, BARREL_RADIUS, FLIGHT_OUTLINES, type Profile } from '../three/dartShape';
+import { dartsText } from '../../ui/texts/darts';
 import type { DartStats } from '../throw/dartStats';
 
 /** Radien als Vielfaches des üblichen Barrels. */
@@ -127,8 +128,7 @@ const stats = (weightG: number, precision: number, stability: number, speed: num
 export const DART_SETS: readonly DartSet[] = [
   {
     id: 'stammgast',
-    name: 'Stammgast',
-    story: 'Steckt seit Jahren im Glas neben dem Zapfhahn und kennt jeden im Lokal.',
+    ...dartsText.stammgast,
     barrel: { outline: 'straight', surface: BRASS },
     grip: { pattern: 'ring', surface: BRASS, zones: [[0.0375, 0.078]] },
     tip: { shape: 'classic', surface: TUNGSTEN },
@@ -138,8 +138,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'nadeloehr',
-    name: 'Nadelöhr',
-    story: 'Ein Uhrmacher schliff ihn für eine Wette. Er hat sie gewonnen.',
+    ...dartsText.nadeloehr,
     barrel: { outline: 'tapered', surface: TUNGSTEN },
     grip: { pattern: 'micro', surface: TUNGSTEN, zones: [[0.046, 0.078]] },
     tip: { shape: 'needle', surface: TUNGSTEN },
@@ -149,8 +148,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'ankerwache',
-    name: 'Ankerwache',
-    story: 'Liegt so ruhig in der Hand wie ein Kutter im Hafen, auch bei Seegang.',
+    ...dartsText.ankerwache,
     barrel: { outline: 'torpedo', surface: COPPER },
     grip: { pattern: 'grooves', surface: COPPER, zones: [[0.041, 0.06]] },
     tip: { shape: 'grip', surface: BLACK_OXIDE },
@@ -160,8 +158,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'blitzpost',
-    name: 'Blitzpost',
-    story: 'Kaum losgelassen, schon zugestellt. Der Donner kommt später.',
+    ...dartsText.blitzpost,
     barrel: { outline: 'pencil', surface: BLACK_OXIDE },
     grip: { pattern: 'spiral', surface: enamel('#ffd21f'), zones: [[0.042, 0.052], [0.06, 0.07]] },
     tip: { shape: 'needle', surface: BLACK_OXIDE },
@@ -171,8 +168,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'brummbaer',
-    name: 'Brummbär',
-    story: 'Dick, gemütlich und nie lange böse, wenn der Wurf danebengeht.',
+    ...dartsText.brummbaer,
     barrel: { outline: 'bomb', surface: BRASS },
     grip: { pattern: 'knurl', surface: BLACK_OXIDE, zones: [[0.04, 0.06]] },
     tip: { shape: 'classic', surface: BLACK_OXIDE },
@@ -182,8 +178,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'uhrwerk',
-    name: 'Uhrwerk',
-    story: 'Tick, Tack, Triple. Jeder Wurf läuft ab wie der vorige.',
+    ...dartsText.uhrwerk,
     barrel: { outline: 'ringed', surface: TUNGSTEN },
     grip: { pattern: 'micro', surface: BRASS, zones: [[0.045, 0.0475], [0.059, 0.0615], [0.073, 0.0755]] },
     tip: { shape: 'classic', surface: BRASS },
@@ -193,8 +188,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'haifischbecken',
-    name: 'Haifischbecken',
-    story: 'Die Kerben greifen wie Zähne. Wer ihn hält, lässt nur mit Absicht los.',
+    ...dartsText.haifischbecken,
     barrel: { outline: 'fin', surface: BLACK_OXIDE },
     grip: { pattern: 'shark', surface: TUNGSTEN, zones: [[0.0425, 0.0525], [0.056, 0.076]] },
     tip: { shape: 'grip', surface: TUNGSTEN },
@@ -204,8 +198,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'drachenglut',
-    name: 'Drachenglut',
-    story: 'Frisch aus der Esse und angeblich noch warm. Bitte nicht anpusten.',
+    ...dartsText.drachenglut,
     barrel: { outline: 'scalloped', surface: enamel('#b3171c') },
     grip: { pattern: 'grooves', surface: TITAN_GOLD, zones: [[0.0415, 0.0455], [0.0495, 0.0535], [0.0575, 0.0615], [0.0655, 0.0695]] },
     tip: { shape: 'classic', surface: TITAN_GOLD },
@@ -215,8 +208,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'nordlicht',
-    name: 'Nordlicht',
-    story: 'Zieht still seine Bahn und leuchtet erst, wenn es ganz ruhig wird.',
+    ...dartsText.nordlicht,
     barrel: { outline: 'reversed', surface: enamel('#12303a') },
     grip: { pattern: 'spiral', surface: enamel('#49e0a5'), zones: [[0.044, 0.074]] },
     tip: { shape: 'needle', surface: TUNGSTEN },
@@ -226,8 +218,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'mitternacht',
-    name: 'Mitternacht',
-    story: 'Für das letzte Leg des Abends, wenn alle anderen schon müde sind.',
+    ...dartsText.mitternacht,
     barrel: { outline: 'waisted', surface: BLACK_OXIDE },
     grip: { pattern: 'ring', surface: BLACK_OXIDE, zones: [[0.0375, 0.0465], [0.0665, 0.077]] },
     tip: { shape: 'classic', surface: BLACK_OXIDE },
@@ -237,8 +228,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'thronfolger',
-    name: 'Thronfolger',
-    story: 'Trägt die Krone schon auf dem Flight. Den Titel musst du noch holen.',
+    ...dartsText.thronfolger,
     barrel: { outline: 'royal', surface: TITAN_GOLD },
     grip: { pattern: 'knurl', surface: TITAN_GOLD, zones: [[0.0415, 0.073]] },
     tip: { shape: 'classic', surface: TITAN_GOLD },
@@ -248,8 +238,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'waldlaeufer',
-    name: 'Waldläufer',
-    story: 'Findet auf jedem Pfad zurück, auch wenn der Arm mal falsch abbiegt.',
+    ...dartsText.waldlaeufer,
     barrel: { outline: 'teardrop', surface: COPPER },
     grip: { pattern: 'ring', surface: enamel('#2f5a34'), zones: [[0.0385, 0.0585]] },
     tip: { shape: 'grip', surface: COPPER },
@@ -259,8 +248,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'neonregen',
-    name: 'Neonregen',
-    story: 'Aus einer Spielhalle, die nur bei Regen geöffnet hat.',
+    ...dartsText.neonregen,
     barrel: { outline: 'hourglass', surface: enamel('#ff2f92') },
     grip: { pattern: 'micro', surface: BLACK_OXIDE, zones: [[0.0425, 0.0695]] },
     tip: { shape: 'needle', surface: BLACK_OXIDE },
@@ -270,8 +258,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'bergkristall',
-    name: 'Bergkristall',
-    story: 'Stufe für Stufe gedreht, kühl im Griff und klar in der Linie.',
+    ...dartsText.bergkristall,
     barrel: { outline: 'stepped', surface: TUNGSTEN },
     grip: { pattern: 'grooves', surface: enamel('#8fd3ea'), zones: [[0.0465, 0.057], [0.0585, 0.069]] },
     tip: { shape: 'needle', surface: TUNGSTEN },
@@ -281,8 +268,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'federleicht',
-    name: 'Federleicht',
-    story: 'Achtzehn Gramm Übermut. Man wirft ihn nicht, man lässt ihn gehen.',
+    ...dartsText.federleicht,
     barrel: { outline: 'quill', surface: enamel('#f4efe4') },
     grip: { pattern: 'smooth', surface: COPPER, zones: [[0.0465, 0.0545]] },
     tip: { shape: 'classic', surface: COPPER },
@@ -292,8 +278,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'dampfhammer',
-    name: 'Dampfhammer',
-    story: 'Achtundzwanzig Gramm aus der alten Schmiede. Die Scheibe hört ihn kommen.',
+    ...dartsText.dampfhammer,
     barrel: { outline: 'hammer', surface: BLACK_OXIDE },
     grip: { pattern: 'knurl', surface: COPPER, zones: [[0.0355, 0.0475], [0.0625, 0.068]] },
     tip: { shape: 'grip', surface: TUNGSTEN },
@@ -303,8 +288,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'pixelpfeil',
-    name: 'Pixelpfeil',
-    story: 'Aus genau 1.024 Punkten gebaut. Einer fehlt, und niemand weiß, welcher.',
+    ...dartsText.pixelpfeil,
     barrel: { outline: 'pixel', surface: enamel('#2b2f6b') },
     grip: { pattern: 'grooves', surface: enamel('#46ffb4'), zones: [[0.0415, 0.05], [0.0615, 0.07]] },
     tip: { shape: 'classic', surface: TUNGSTEN },
@@ -314,8 +298,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'gluehwurm',
-    name: 'Glühwurm',
-    story: 'Findet den Weg zur Scheibe auch bei Stromausfall. Im Juli ist er kaum zu halten.',
+    ...dartsText.gluehwurm,
     barrel: { outline: 'lantern', surface: BLACK_OXIDE },
     grip: { pattern: 'micro', surface: enamel('#c8ff5a'), zones: [[0.0635, 0.0715]] },
     tip: { shape: 'needle', surface: BLACK_OXIDE },
@@ -325,8 +308,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'highscore',
-    name: 'Highscore',
-    story: 'Steht seit 1987 auf Platz eins. Unter drei Buchstaben, die keiner mehr kennt.',
+    ...dartsText.highscore,
     barrel: { outline: 'trophy', surface: TITAN_GOLD },
     grip: { pattern: 'ring', surface: TITAN_GOLD, zones: [[0.0365, 0.044], [0.0665, 0.0745]] },
     tip: { shape: 'grip', surface: TUNGSTEN },
@@ -336,8 +318,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'zuckerwatte',
-    name: 'Zuckerwatte',
-    story: 'Riecht nach Rummelplatz und klebt an der Scheibe. Fingerabdrücke inklusive.',
+    ...dartsText.zuckerwatte,
     barrel: { outline: 'candy', surface: enamel('#ff9fcf') },
     grip: { pattern: 'spiral', surface: enamel('#fff2f8'), zones: [[0.036, 0.0625]] },
     tip: { shape: 'classic', surface: TUNGSTEN },
@@ -347,8 +328,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'muenzfresser',
-    name: 'Münzfresser',
-    story: 'Fiel hinter den Automaten und kam mit sieben Mark fünfzig wieder hervor.',
+    ...dartsText.muenzfresser,
     barrel: { outline: 'coins', surface: BRASS },
     grip: { pattern: 'knurl', surface: BRASS, zones: [[0.0375, 0.041], [0.0475, 0.051], [0.0575, 0.061]] },
     tip: { shape: 'grip', surface: BLACK_OXIDE },
@@ -358,8 +338,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'laserlicht',
-    name: 'Laserlicht',
-    story: 'Ein gerader Strich von der Hand bis ins Ziel. Der Rest ist Nebelmaschine.',
+    ...dartsText.laserlicht,
     barrel: { outline: 'beam', surface: TUNGSTEN },
     grip: { pattern: 'shark', surface: enamel('#ff2f92'), zones: [[0.0375, 0.0525], [0.0585, 0.072]] },
     tip: { shape: 'needle', surface: TITAN_GOLD },
@@ -369,8 +348,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'klabauter',
-    name: 'Klabauter',
-    story: 'Aus dem Fass, das bei Sturm als Einziges an Bord blieb. Klopft nachts dreimal.',
+    ...dartsText.klabauter,
     barrel: { outline: 'keg', surface: { material: 'copper', color: '#8f5a34', metalness: 0.55, roughness: 0.42 } },
     grip: { pattern: 'ring', surface: BRASS, zones: [[0.0405, 0.0465], [0.0525, 0.0585]] },
     tip: { shape: 'grip', surface: BLACK_OXIDE },
@@ -380,8 +358,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'lebkuchenherz',
-    name: 'Lebkuchenherz',
-    story: 'Auf der Rückseite steht „Bist a Depp, aber triffst“. Der Zuckerguss hält seit drei Sommern.',
+    ...dartsText.lebkuchenherz,
     barrel: { outline: 'bauble', surface: enamel('#8c4a22') },
     grip: { pattern: 'spiral', surface: enamel('#fff4e2'), zones: [[0.0385, 0.0455], [0.053, 0.06]] },
     tip: { shape: 'classic', surface: TITAN_GOLD },
@@ -391,8 +368,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'kronjuwel',
-    name: 'Kronjuwel',
-    story: 'Liegt sonst hinter Panzerglas im Kronenpalast. Fass ihn an, solange keiner guckt.',
+    ...dartsText.kronjuwel,
     barrel: { outline: 'sceptre', surface: TITAN_GOLD },
     grip: { pattern: 'shark', surface: enamel('#1c3fa8'), zones: [[0.0435, 0.0665]] },
     tip: { shape: 'needle', surface: TITAN_GOLD },
@@ -402,8 +378,7 @@ export const DART_SETS: readonly DartSet[] = [
   },
   {
     id: 'letzterunde',
-    name: 'Letzte Runde',
-    story: 'Aus dem alten Zapfhahn vom Pfeil gedreht. Trägt neun kleine Kerben, eine für jeden Dart von 1994.',
+    ...dartsText.letzterunde,
     barrel: { outline: 'tap', surface: BRASS },
     grip: { pattern: 'grooves', surface: enamel('#4a2415'), zones: [[0.0425, 0.0685]] },
     tip: { shape: 'classic', surface: BRASS },

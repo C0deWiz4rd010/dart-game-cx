@@ -70,6 +70,8 @@ const lost: Record<'stadt' | 'krone', Story> = {
 };
 
 export const paperDe = {
+  /** Wenn niemand Bestimmtes gemeint ist. */
+  others: 'die Konkurrenz',
   name: 'Der Kneipenbote',
   motto: 'Unabhängig · Überparteilich · Meist nüchtern',
   number: (no: number): string => `Nr. ${no}`,

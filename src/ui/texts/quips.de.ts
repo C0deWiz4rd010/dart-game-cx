@@ -3,7 +3,7 @@ import type { Occasion } from '../../game/ai/quips';
 type Lines = Record<Occasion, readonly string[]>;
 
 /** Sprüche der Gegner, jeder in seinem eigenen Ton. Frech ist erlaubt, verletzend nicht. */
-export const quips: Record<string, Lines> = {
+export const quipsDe: Record<string, Lines> = {
   heinz: {
     greet: ['Na dann. Eilt ja nicht.', 'Setz dich ruhig, das dauert.'],
     good: ['Geht doch noch.', 'Da staunt die Schulter.'],

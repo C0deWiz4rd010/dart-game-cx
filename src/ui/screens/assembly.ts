@@ -5,16 +5,16 @@ import { PIECES, type PieceId } from '../../game/darts/assembly';
 import { gearFor, statSources, totals } from '../../game/rpg/gear';
 import { NO_PARTS, PARTS, PART_KINDS, PART_SHIFT, partById, partKey, type PartKind, type Parts } from '../../game/rpg/parts';
 import { button, h } from '../dom';
-import { de } from '../strings.de';
-import { careerDe } from '../texts/career.de';
-import { rpgDe } from '../texts/rpg.de';
-import { shopDe } from '../texts/shop.de';
+import { strings } from '../strings';
+import { careerText } from '../texts/career';
+import { rpgText } from '../texts/rpg';
+import { shopText } from '../texts/shop';
 import { change, type Bench } from './bench';
 import { partImage, printImage, setImage, softly, statChips } from './goods';
 import { printSheet, sheetSwitch } from './printSheet';
 import { shopStart } from './shop';
 
-const t = rpgDe.bench;
+const t = rpgText.bench;
 const NONE = 'ohne';
 
 /** Bild des Teils. Das eigene Teil eines Sets ist ein Ausschnitt aus dessen Bild. */
@@ -51,7 +51,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
         'label',
         {},
         h('input', { type: 'radio', name: 'platz', value: id, checked: id === piece, onchange: () => bench.setPiece(id) }),
-        h('span', {}, picture(set.id, id, part, id === 'flight' ? print : null), h('strong', {}, t.pieces[id]), h('small', {}, id === 'barrel' ? set.name : id === 'flight' && print && !part ? rpgDe.print.motifs[print.motif] : nameOf(part)))
+        h('span', {}, picture(set.id, id, part, id === 'flight' ? print : null), h('strong', {}, t.pieces[id]), h('small', {}, id === 'barrel' ? set.name : id === 'flight' && print && !part ? rpgText.print.motifs[print.motif] : nameOf(part)))
       );
     })
   );
@@ -65,7 +65,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
     ...[null, ...PARTS.filter((part) => part.kind === kind)].map((part) => {
       const id = part?.id ?? null;
       const good = id ? goodFor(id) : null;
-      const tag = good && good.state !== 'owned' ? careerDe.coins(good.price) : id === gear.parts[kind] ? t.isFitted : t.own;
+      const tag = good && good.state !== 'owned' ? careerText.coins(good.price) : id === gear.parts[kind] ? t.isFitted : t.own;
       return h(
         'label',
         { class: `good good--${good?.state ?? 'owned'}` },
@@ -74,7 +74,7 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
           'span',
           { class: 'good__card' },
           picture(set.id, kind, id),
-          h('span', { class: 'good__name' }, h('strong', {}, softly(nameOf(id))), h('small', {}, part ? t.shift(rpgDe.stats[part.up], rpgDe.stats[part.down], PART_SHIFT) : t.stock)),
+          h('span', { class: 'good__name' }, h('strong', {}, softly(nameOf(id))), h('small', {}, part ? t.shift(rpgText.stats[part.up], rpgText.stats[part.down], PART_SHIFT) : t.stock)),
           h('span', { class: 'good__tag' }, tag)
         )
       );
@@ -87,16 +87,16 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
   const before = totals(statSources(save, set, { ...gear, parts: other }));
   const missing = PART_KINDS.map((id) => shown[id]).find((id) => !owned(id)) ?? null;
   const good = missing ? goodFor(missing) : null;
-  const price = good ? careerDe.coins(good.price) : '';
+  const price = good ? careerText.coins(good.price) : '';
   const main = good && missing
     ? good.state === 'ready'
-      ? button(shopDe.buy(price), () => {
+      ? button(shopText.buy(price), () => {
           app.change((next) => void (next.wallet = buy(next, good.id) ?? next.wallet));
-          app.tell(shopDe.bought(nameOf(missing)));
+          app.tell(shopText.bought(nameOf(missing)));
           fit(shown, partById(missing)?.kind ?? null);
         }, 'primary')
-      : button(good.state === 'short' ? shopDe.earn : careerDe.toCareer, () => router.go('career'))
-    : button(shopDe.open, () => {
+      : button(good.state === 'short' ? shopText.earn : careerText.toCareer, () => router.go('career'))
+    : button(shopText.open, () => {
         shopStart.shelf = piece === 'flight' ? 'flight' : 'teil';
         router.go('shop');
       });
@@ -105,11 +105,11 @@ export const partsTab = (bench: Bench): (Node | null)[] => {
     'section',
     { class: 'shop__foot', 'aria-live': 'polite' },
     h('h2', {}, kind ? nameOf(fitted) : set.name),
-    h('p', {}, kind ? (part || draft ? t.versus(draft ? nameOf(gear.parts[kind]) : t.original) : t.originalText) : t.barrelText(de.dart.grips[set.grip.pattern], de.dart.grams(set.stats.weightG))),
+    h('p', {}, kind ? (part || draft ? t.versus(draft ? nameOf(gear.parts[kind]) : t.original) : t.originalText) : t.barrelText(strings.dart.grips[set.grip.pattern], strings.dart.grams(set.stats.weightG))),
     statChips(now, before),
     good && h('p', { class: `shop__status shop__status--${good.state}` },
-      good.state === 'locked' ? `${careerDe.shop.needs(good.needs)}. ${price}` : good.state === 'short' ? `${price}. ${shopDe.missing(careerDe.coins(good.missing))}` : t.tryOn(nameOf(missing))),
-    h('div', { class: 'shop__buttons' }, main, button(shopDe.test, () => bench.test(shown), 'ghost'))
+      good.state === 'locked' ? `${careerText.shop.needs(good.needs)}. ${price}` : good.state === 'short' ? `${price}. ${shopText.missing(careerText.coins(good.missing))}` : t.tryOn(nameOf(missing))),
+    h('div', { class: 'shop__buttons' }, main, button(shopText.test, () => bench.test(shown), 'ghost'))
   );
 
   if (piece === 'flight' && bench.sheet === 'print') return [slots, sheetSwitch(bench), ...printSheet(bench)];
