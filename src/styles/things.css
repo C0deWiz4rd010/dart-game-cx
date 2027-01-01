@@ -52,8 +52,7 @@
   text-shadow: 0 1px 2px rgba(30, 6, 0, 0.75);
 }
 
-/* Der große Startknopf klebt schon am unteren Rand. */
-:is(button.primary:not(.sticky), .tile--primary, .poster, .pick),
+:is(button.primary, .tile--primary, .poster, .pick),
 .screen--home :is(.tile:not(.tile--bar), .rules) {
   position: relative;
 }
@@ -369,10 +368,6 @@
 .screen--career :is(.cup, .purse) button.ghost {
   --top: #6b3b1d;
   --foot: #3a1d0c;
-}
-
-.screen--career .sticky {
-  --under: #54301a;
 }
 
 /* Im Querformat am Handy rücken die Zettel zusammen. */
@@ -1180,15 +1175,6 @@
 
 :is(.screen--league, .screen--training) button.primary:active:not(:disabled) {
   box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 1px 0 #4d0a2c, 0 0 0 4px #0b0615, 0 0 14px 2px rgba(255, 79, 158, 0.55);
-}
-
-/* Am unteren Rand verdeckt der Knopf zusätzlich, was unter ihm durchläuft. */
-:is(.screen--league, .screen--training) button.primary.sticky {
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 4px 0 #4d0a2c, 0 0 0 4px #0b0615, 0 0 22px 4px rgba(255, 79, 158, 0.55), 0 0 0 1rem var(--under, #0b0615), 0 1.3rem 0 1rem var(--under, #0b0615);
-}
-
-:is(.screen--league, .screen--training) button.primary.sticky:active:not(:disabled) {
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.28), 0 1px 0 #4d0a2c, 0 0 0 4px #0b0615, 0 0 14px 2px rgba(255, 79, 158, 0.55), 0 0 0 1rem var(--under, #0b0615), 0 1.3rem 0 1rem var(--under, #0b0615);
 }
 
 :is(.screen--league, .screen--training) .screen__panel {

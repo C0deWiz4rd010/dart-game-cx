@@ -336,6 +336,7 @@ export const createAlbum = (router: Router, app: AppPort): FramedScreen => {
     screen.el.classList.toggle('album--model', tab === 'sets' || tab === 'medals');
     screen.el.classList.toggle('album--flat', tab === 'coasters' || tab === 'finds');
     box.replaceChildren(...(open === null ? overview() : page(open)));
+    screen.dock();
     void preview();
   };
 

@@ -604,3 +604,5 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 13C | Pfeile lassen sich nach Werten ordnen, statt welche auszublenden | So sieht man auch, worauf man sparen kann. „Nur meine“ blendet trotzdem aus | `src/game/rpg/sift.ts` | |
 | 13D | Zufallspfeil nur aus eigenem Besitz, „Doch nicht“ stellt alles wieder her | Der Würfel soll nie etwas kosten oder verstellen | `src/game/rpg/roll.ts` | |
 | 13E | Matches der Geschichte haben einen eigenen Speicherplatz | Sie löschten sonst ein offenes Spiel ohne Nachfrage | `src/game/save/matchSnapshot.ts` | Fund aus dem Spieltest vom 01.01.2027 |
+| 13F | Der große Startknopf liegt fest unter der Liste, nicht mehr klebend darauf | Er brauchte sonst einen einfarbigen Kasten um sich, der auf Filz und Kork auffiel | `src/ui/screens/frame.ts` | |
+| 13G | Die Seite richtet sich nach der wirklich sichtbaren Höhe, und vor dem Sprachwechsel endet erst das Vollbild | John sah auf dem S26 nach mehrmaligem Sprachwechsel nur noch den Rand des Startknopfs. Am PC nicht nachstellbar, vermutet wird eine veraltete Höhe in Chrome | `src/ui/seenHeight.ts`, `src/i18n/lang.ts` | John prüft am S26 |

@@ -345,3 +345,10 @@
     -webkit-line-clamp: 3;
   }
 }
+
+/* Der Startknopf kommt quer mit weniger Rand aus. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen__foot {
+    padding-block: 0.25rem calc(0.7rem + var(--safe-b));
+  }
+}

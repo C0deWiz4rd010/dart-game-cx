@@ -4,7 +4,7 @@ import { button, h } from './dom';
 import { Hud } from './hud/Hud';
 import type { AppPort } from './port';
 import { Router, browserHistory, type ScreenId } from './router';
-import type { FramedScreen } from './screens/frame';
+import type { FramedScreen, StagedScreen } from './screens/frame';
 import { createAlbum } from './screens/album';
 import { createAvatar } from './screens/avatar';
 import { createBar } from './screens/bar';
@@ -25,6 +25,7 @@ import { createTraining } from './screens/training';
 import { createWorkshop } from './screens/workshop';
 import { strings } from './strings';
 import { picture, type PictureId } from './picture';
+import { watchHeight } from './seenHeight';
 import { resetZoom, watchZoom } from './zoom';
 import { forgetTalks } from './texts/memory';
 
@@ -108,7 +109,7 @@ export class Shell {
     setupBack(closeTop);
     const { router } = this;
     this.home = createHome(router, app, choice);
-    const screens: [ScreenId, FramedScreen][] = [
+    const screens: [ScreenId, StagedScreen][] = [
       ['home', this.home],
       ['opponents', createOpponents(router, app, choice)],
       ['modes', createModes(router, app, choice)],
@@ -141,6 +142,7 @@ export class Shell {
     window.addEventListener('pointerdown', () => void (this.isPressed = true), { capture: true, passive: true });
     for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => void (this.isPressed = false), { capture: true, passive: true });
     watchZoom(this.root);
+    watchHeight(this.root);
   }
 
   setHand(hand: 'left' | 'right'): void {

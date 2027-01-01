@@ -25,7 +25,7 @@
 
 .screen__panel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   position: relative;
   border-top: 14px solid transparent;
@@ -497,26 +497,32 @@
   font-size: 1.2rem;
 }
 
-/* Der Startknopf bleibt beim Blättern erreichbar. */
-.sticky {
-  position: sticky;
-  bottom: 0;
-  width: 100%;
-  min-height: 52px;
-  margin-top: 1rem;
-  font-size: 1.35rem;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 4px var(--foot), 0 0 0 1rem var(--under, #11301f), 0 1.3rem 0 1rem var(--under, #11301f);
+/* Der Startknopf liegt fest unter der Liste, direkt auf der Tafel. So ist er immer ganz da und braucht keinen Kasten um sich. */
+.screen__foot {
+  padding: 0.35rem 1rem calc(1rem + var(--safe-b));
 }
 
-/* Gesperrt heißt hier gedämpft, nicht durchsichtig: Darunter läuft die Liste weiter. */
+.screen__foot[hidden] {
+  display: none;
+}
+
+/* Die Liste läuft darüber weich aus. */
+.screen__body:has(+ .screen__foot:not([hidden])) {
+  padding-bottom: 1.6rem;
+  mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+}
+
+.sticky {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.35rem;
+}
+
+/* Gesperrt heißt hier gedämpft, nicht durchsichtig, sonst läse man die Schrift schlecht. */
 button.sticky:disabled {
   opacity: 1;
   filter: grayscale(0.85) brightness(0.62);
   color: #fff;
-}
-
-.sticky:active:not(:disabled) {
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 1px var(--foot), 0 0 0 1rem var(--under, #11301f), 0 1.3rem 0 1rem var(--under, #11301f);
 }
 
 /* Gegnerleiste */
@@ -1219,7 +1225,6 @@ button.sticky:disabled {
 
   .screen--career .sticky {
     min-height: 46px;
-    margin-top: 0.6rem;
   }
 }
 
@@ -4340,7 +4345,7 @@ button.sticky:disabled {
     font-size: 1.3rem;
   }
 
-  .screen__body {
+  :is(.screen__body, .screen__foot) {
     padding-inline: 0.6rem;
   }
 

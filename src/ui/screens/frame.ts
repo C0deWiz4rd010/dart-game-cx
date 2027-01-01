@@ -5,9 +5,14 @@ import { pictureUrl } from '../picture';
 import type { Router, Screen } from '../router';
 import { strings } from '../strings';
 
-export interface FramedScreen extends Screen {
+export interface StagedScreen extends Screen {
   /** Bereich, den das Menü frei lässt. Dort zeigt die Szene ihr Motiv. */
   readonly view: HTMLElement;
+}
+
+export interface FramedScreen extends StagedScreen {
+  /** Legt den großen Startknopf (`sticky`) fest unter die Liste. Nötig nur, wenn sich der Inhalt außerhalb von `build` ändert. */
+  dock(): void;
 }
 
 const DOUBLE_TAP_MS = 400;
@@ -32,12 +37,19 @@ export const createFrame = (router: Router, name: string, title: string, build: 
     ? h('header', { class: 'marquee' }, h('h1', {}, h('img', { src: pictureUrl('logo'), alt: title, width: 640, height: 660, draggable: false })))
     : h('header', { class: 'screen__head' }, h('button', { type: 'button', class: 'back', 'aria-label': strings.a11y.back, onclick: () => backOnce(router) }, icon('left')), h('h1', {}, title));
   const over = h('div', { class: 'screen__over' });
-  const panel = h('div', { class: 'screen__panel' }, !options.root && head, body);
+  const foot = h('div', { class: 'screen__foot', hidden: true });
+  const panel = h('div', { class: 'screen__panel' }, !options.root && head, body, !options.root && foot);
   const el = h('section', { class: `screen screen--${name}` }, view, options.root ? head : null, options.stage ? over : null, panel);
   let end: Node | null = null;
   let wall: HTMLElement | null = null;
+  const dock = (): void => {
+    const start = body.querySelector('.sticky');
+    foot.replaceChildren(...(start ? [start] : []));
+    foot.hidden = !start;
+  };
   const refresh = (): void => {
     body.replaceChildren(...build(refresh).filter((node): node is Node => node !== null));
+    dock();
     if (options.stage) over.replaceChildren(...options.stage(refresh));
     // Rechts in der Kopfzeile, z. B. der Münzstand.
     end?.parentNode?.removeChild(end);
@@ -47,6 +59,7 @@ export const createFrame = (router: Router, name: string, title: string, build: 
   return {
     el,
     view,
+    dock,
     enter: () => {
       refresh();
       if (IDLE_STAGE.has(name)) {

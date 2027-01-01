@@ -34,7 +34,12 @@ export const switchLang = (lang: Lang): void => {
   const url = new URL(window.location.href);
   url.searchParams.delete('lang');
   if (window.localStorage?.getItem(KEY) !== lang) url.searchParams.set('lang', lang);
-  const reload = (): void => window.location.replace(url);
+  const replace = (): void => window.location.replace(url);
+  // Das Vollbild endet beim Neuladen ohnehin. Erst sauber hinaus, sonst rechnet Chrome auf der neuen Seite noch mit der Höhe ohne Leisten.
+  const reload = (): void => {
+    if (!document.fullscreenElement) return replace();
+    void Promise.race([document.exitFullscreen().catch(() => undefined), new Promise((done) => window.setTimeout(done, 500))]).then(replace);
+  };
   // Erst zurück zum ersten Eintrag. Sonst läge der alte Startbildschirm noch unter dem neuen, und „Zurück“ lüde das Spiel noch einmal.
   const depth = Number((window.history.state as { depth?: number } | null)?.depth ?? 0);
   if (!(depth > 0)) return reload();

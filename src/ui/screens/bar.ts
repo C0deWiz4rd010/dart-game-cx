@@ -25,7 +25,7 @@ import { memoryText } from '../texts/memory';
 import { cardOf, nameOf, shopItems, tentPlay, type BarAction, type BarCard } from './barCards';
 import { planCard } from './planCard';
 import { planText } from '../texts/plan';
-import { backOnce, type FramedScreen } from './frame';
+import { backOnce, type StagedScreen } from './frame';
 import { createJoystick, type Push } from './joystick';
 import { hangCurtain, nowShowing } from '../tale/go';
 import { createPlayer, type ScenePlayer } from '../tale/player';
@@ -91,7 +91,7 @@ const talk = ({ won, lost }: NonNullable<BarCard['person']>, says?: string, text
 };
 
 /** Bildschirm der begehbaren Bar: oben die Leiste, unten die Karte zu dem, wovor man steht, der Rest gehört dem Raum. */
-export const createBar = (router: Router, app: AppPort, choice: SetupChoice): FramedScreen => {
+export const createBar = (router: Router, app: AppPort, choice: SetupChoice): StagedScreen => {
   const gesture = new TapGesture();
   const held = new Set<string>();
   const stage = h('div', { class: 'bar__stage', tabindex: '0', role: 'application' });

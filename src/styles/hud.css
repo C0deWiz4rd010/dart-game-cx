@@ -1,7 +1,19 @@
 .shell {
   position: relative;
-  height: 100dvh;
+  /* `--seen` setzt ui/seenHeight.ts, wenn der Browser weniger zeigt, als er angibt. */
+  height: min(100dvh, var(--seen, 100dvh));
   overflow: hidden;
+}
+
+/* Misst, wie hoch der Browser die Seite anlegt. */
+.ruler {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100dvh;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Die Leinwand füllt das ganze Fenster. Die Kamera rückt die Scheibe in den Bereich von .stage. */
