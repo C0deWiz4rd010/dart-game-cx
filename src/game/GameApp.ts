@@ -1476,7 +1476,11 @@ export class GameApp {
 
   /** Durch die Tür in die Halle oder zurück. Der Bildschirm ist dabei dunkel. */
   private travel(site: SiteId): void {
-    if (!this.barGovernor) return;
+    // Von draußen, etwa aus dem Laden, steht damit nur fest, wohin der nächste Besuch führt.
+    if (!this.barGovernor) {
+      this.site = site;
+      return;
+    }
     const isWelcome = site === 'halle' && this.site !== site;
     this.site = site;
     this.barVisit += 1;

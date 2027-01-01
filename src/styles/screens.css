@@ -4630,3 +4630,14 @@ button.sticky:disabled {
 .privacy p {
   margin: 0;
 }
+
+/* „Two players“ ist länger als „Zu zweit“ und liefe auf schmalen Handys ins Bild. */
+@container (max-width: 345px) {
+  .poster {
+    --bild: clamp(30px, 11cqi, 54px);
+  }
+
+  .poster strong {
+    font-size: clamp(0.9rem, 5.3cqi, 1.25rem);
+  }
+}

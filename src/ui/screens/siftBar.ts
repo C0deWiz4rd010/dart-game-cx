@@ -21,6 +21,14 @@ const chip = (text: string, isOn: boolean, run: () => void, kind = ''): HTMLElem
 /** Eine Zeile zum Ordnen der Pfeile. Noch einmal antippen hebt die Wahl auf. `mine` zeigt den Knopf für die eigenen. */
 export const siftBar = (change: () => void, mine: boolean): HTMLElement => {
   const bar = h('div', { class: 'sift', role: 'group', 'aria-label': rpgText.sift.title });
+  /** Die gewählte Marke steht immer ganz im Bild. */
+  const reveal = (): void => {
+    const on = bar.querySelector<HTMLElement>('[aria-pressed="true"]:not(.sift__chip--mine)');
+    if (!on) return;
+    const frame = bar.getBoundingClientRect();
+    const mark = on.getBoundingClientRect();
+    bar.scrollLeft += Math.min(0, mark.left - frame.left - 8) + Math.max(0, mark.right - frame.right + 8);
+  };
   const draw = (focus = -1): void => {
     const { scrollLeft } = bar;
     bar.replaceChildren(
@@ -36,8 +44,11 @@ export const siftBar = (change: () => void, mine: boolean): HTMLElement => {
       }))
     );
     bar.scrollLeft = scrollLeft;
+    reveal();
     if (focus >= 0) (bar.children[focus] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
   draw();
+  // Meldet sich, sobald die Reihe im Bild steht, und wieder nach jedem Drehen.
+  new ResizeObserver(reveal).observe(bar);
   return bar;
 };

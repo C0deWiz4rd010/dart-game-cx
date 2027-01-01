@@ -519,6 +519,8 @@
   .coach strong { font-size: 1.1rem; }
   .coach p { font-size: 0.86rem; line-height: 1.25; }
   .coach__steps { grid-column: 1; }
+  .coach button.coach__skip { right: 0; padding-inline: 0.25rem; }
+  .coach__skip span { padding-inline: 0.45rem; }
 }
 
 @media (orientation: portrait) and (max-height: 640px) {

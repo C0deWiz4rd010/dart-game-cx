@@ -53,8 +53,8 @@ export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(hamm
 /** Wo es das gibt, was man noch nicht hat. */
 export const wayTo = (router: Router, app: AppPort, { state, needs }: Good): HTMLElement => {
   const visit = (site: SiteId) => () => {
+    app.bar.travel(site);
     router.go('bar');
-    if (app.bar.site !== site) app.bar.travel(site);
   };
   if (state !== 'short') {
     if (needs === 'lose') return button(shopText.toHall, visit('spielhalle'));

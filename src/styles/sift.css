@@ -76,8 +76,10 @@
   font-weight: 700;
 }
 
+/* Im Laden steht der Wert auf dunklem Holz. */
 .good__stat {
   display: block;
+  color: #ffd27a;
   font-size: 0.8rem;
 }
 

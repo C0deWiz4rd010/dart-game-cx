@@ -2311,6 +2311,11 @@
     left: auto;
   }
 
+  .tally__cell:last-child strong {
+    font-size: 0.82em;
+    letter-spacing: -0.03em;
+  }
+
   /* Vier Marken je Zahl passen nur klein in die schmale Spalte. */
   .tally__crew {
     gap: 0 2px;

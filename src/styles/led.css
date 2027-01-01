@@ -36,3 +36,28 @@
     margin: 4px 0;
   }
 }
+
+/* Cricket braucht unten eine Zeile mehr. Auf flachen Handys wird die Anzeige dafür kleiner, auf ganz flachen macht sie Platz. */
+@media (orientation: landscape) and (max-height: 389px) {
+  .hud[data-led='spalte'].hud--tally > .led {
+    width: 124px;
+    margin: 1px 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 349px) {
+  .hud[data-led='spalte'].hud--tally > .led {
+    display: none;
+  }
+}
+
+/* Mit der linken Hand liegt die Spalte rechts. */
+@media (orientation: landscape) and (max-height: 560px) {
+  [data-handedness='left'] .hud[data-led='spalte'] {
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage led' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+  }
+
+  [data-handedness='left'] .hud[data-led='spalte']:is(.hud--coach, .hud--tally) {
+    grid-template: 'stage bar' auto 'stage strip' minmax(var(--strip-h), auto) 'stage led' auto 'stage tally' auto 'stage foot' minmax(0, 1fr) / minmax(0, 1fr) 200px;
+  }
+}

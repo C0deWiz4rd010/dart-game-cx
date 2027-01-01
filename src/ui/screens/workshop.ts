@@ -284,6 +284,8 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         const nameOf = (node: HTMLElement): string => node.getAttribute('aria-label') ?? node.innerText;
         const label = activeElement instanceof HTMLButtonElement && box.contains(activeElement) ? nameOf(activeElement) : null;
         box.replaceChildren(...details());
+        // Teile und Schliff ändern die Werte, nach denen die Karten geordnet sind.
+        if (sift.by && !strip.contains(activeElement)) fill();
         strip.hidden = sieve.hidden = tab === 'parts';
         showModel(fitted);
         if (input) box.querySelector<HTMLInputElement>(input)?.focus({ preventScroll: true });

@@ -800,6 +800,42 @@
   }
 }
 
+/* Auf schmalen Handys quer steht die Trefferscheibe unter den Zahlen, nebeneinander reicht die Breite nicht. */
+@media (max-height: 480px) and (max-width: 739px) {
+  .card.card--finale:not([hidden]) {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+  }
+
+  .slip--hits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slip .hits {
+    width: 84px;
+  }
+}
+
+/* Der Siegername bleibt auf dem Band, kurze Namen stehen ganz da. */
+@media (min-height: 481px) and (max-width: 699px) {
+  .card .crest h2 {
+    padding-block: 0.2rem 0.7rem;
+    font-size: 1.08rem;
+    line-height: 1;
+  }
+
+  .card .crest .score--duel {
+    column-gap: 0.3rem;
+  }
+
+  .card .crest .score b {
+    font-size: 1.2rem;
+  }
+
+  .card .crest .score span {
+    font-size: 0.9rem;
+  }
+}
+
 /* Ohne Münzen und Erfahrung steht die Trefferscheibe in der Mitte. */
 .slip--hits:has(> .slip__gain:empty) {
   grid-template-columns: minmax(0, 1fr);

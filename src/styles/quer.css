@@ -71,7 +71,6 @@
     display: -webkit-box;
     max-width: none;
     overflow: hidden;
-    padding-right: 2.1rem;
     font-size: 0.76rem;
     line-height: 1.25;
     -webkit-box-orient: vertical;
@@ -82,12 +81,30 @@
     background: linear-gradient(90deg, rgba(27, 16, 10, 0.92) 40%, rgba(27, 16, 10, 0.5) 72%, rgba(27, 16, 10, 0.1)), var(--picture) right center / cover no-repeat #1b100a;
   }
 
+  /* Der Text braucht die ganze Breite, das Bild steht blass dahinter. */
+  .screen--home .stack > .tile--tale {
+    isolation: isolate;
+    padding-inline: 0.8rem;
+  }
+
   .screen--home .stack > .tile--tale .picture {
     position: absolute;
-    right: 0.55rem;
-    bottom: 0.55rem;
-    width: 30px;
-    height: 30px;
+    right: 0.4rem;
+    bottom: 0.45rem;
+    z-index: -1;
+    width: 42px;
+    height: 42px;
+    opacity: 0.3;
+  }
+
+  .screen--home .poster {
+    --bild: 32px;
+
+    padding: 0.35rem 2.2rem 0.35rem 0.6rem;
+  }
+
+  .screen--home .poster strong {
+    font-size: clamp(0.92rem, 5.6cqi, 1.25rem);
   }
 
   .screen--home .picks {
@@ -319,5 +336,12 @@
   .sift__chip {
     min-height: 32px;
     font-size: 0.86rem;
+  }
+}
+
+/* Auf schmalen Handys quer brauchen die zwei halben Schilder eine Zeile mehr. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 719px) {
+  .screen--home .stack > :is(.tile--tale, .tile--bar:has(+ .tile--tale)) span {
+    -webkit-line-clamp: 3;
   }
 }

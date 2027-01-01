@@ -463,3 +463,8 @@
     font-size: 0.88rem;
   }
 }
+
+/* Der feste Schatten unter dem Zettel verdeckt die Liste dahinter. Was darunter folgt, hält Abstand. */
+.screen--workshop .shop__foot + * {
+  margin-top: 1.5rem;
+}
