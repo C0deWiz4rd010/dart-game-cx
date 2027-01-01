@@ -165,6 +165,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     app.bar.call(new Set(calls.keys()));
   };
 
+  /** Liegt unten noch etwas, läuft die Karte dort weich aus. */
+  const hintMore = (): void => void panel.classList.toggle('has-more', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 12 && panel.querySelector('.meet__plate') !== null);
+  panel.addEventListener('scroll', hintMore, { passive: true });
   /** Maße des Bildes und was die Karte davon verdeckt. Nach dem Drehen des Handys gilt beides neu. */
   const measure = (): void => {
     Object.assign(view, { w: stage.clientWidth, h: stage.clientHeight, top: top.offsetTop + top.offsetHeight + 6 });
@@ -172,6 +175,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): Fr
     if (!shown || shown === 'liste') app.bar.cover(0, 0);
     else if (view.w > view.h) app.bar.cover(panel.offsetWidth, 0);
     else app.bar.cover(0, panel.offsetHeight);
+    hintMore();
   };
   const sizes = new ResizeObserver(measure);
   let shownAt = -Infinity;

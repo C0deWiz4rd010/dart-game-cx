@@ -16,6 +16,7 @@ import { feudText } from '../texts/feud';
 import { nerveBadge } from '../hud/nerveBadge';
 import { housePart } from './house';
 import { face } from './face';
+import { softTier } from './goods';
 import { coinChip, picture } from '../picture';
 import { createFrame, type FramedScreen } from './frame';
 
@@ -30,8 +31,6 @@ const steps = (career: CareerState): HTMLElement => {
   };
   const crowns = career.crownsWon ?? 0;
   const isNear = career.cupsWon > 0;
-  // Weiche Trennstelle, in schmalen Spalten passt das Wort nicht in eine Zeile.
-  const soft = (name: string): string => name.replace('meisterschaft', '\u00admeister\u00adschaft').replace('Championship', 'Champion\u00adship');
   return h(
     'ol',
     { class: 'steps', 'aria-label': t.steps },
@@ -39,11 +38,11 @@ const steps = (career: CareerState): HTMLElement => {
       h(
         'li',
         { class: tierReached(career, tier) ? undefined : 'steps__ahead', 'aria-current': tier === career.tier && !isNear ? 'step' : undefined },
-        h('strong', {}, soft(t.tiers[tier].name)),
+        h('strong', {}, softTier(t.tiers[tier].name)),
         h('small', {}, state(tier))
       )
     ),
-    h('li', { class: isNear ? undefined : 'steps__ahead', 'aria-current': isNear ? 'step' : undefined }, h('strong', {}, soft(t.cups.krone.title)), h('small', {}, isNear ? t.cups.krone.trophies(crowns) : t.crownAhead))
+    h('li', { class: isNear ? undefined : 'steps__ahead', 'aria-current': isNear ? 'step' : undefined }, h('strong', {}, softTier(t.cups.krone.title)), h('small', {}, isNear ? t.cups.krone.trophies(crowns) : t.crownAhead))
   );
 };
 

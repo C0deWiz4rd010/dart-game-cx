@@ -5,7 +5,7 @@ const times = (n: number, single: string, many: string): string => (n === 1 ? si
 
 /** Spielerkarte im Match, ein Tipp auf ein Porträt öffnet sie. */
 export const playerCardEn: Text<typeof playerCardDe> = {
-  open: (name: string) => `${name}’s player card`,
+  open: (name: string) => (name === 'You' ? 'Your player card' : `${name}’s player card`),
   close: 'Back to it',
   level: (n: number) => `Player level ${n}`,
   strength: (n: number) => `Strength ${n}`,

@@ -101,7 +101,7 @@ export const paperEn: Text<typeof paperDe> = {
   ],
   caption: { won: 'Our picture: {n} with the silverware. Our photographer kept well back.', liga: 'Our picture: {n} and that top-of-the-table feeling.', pfeil: 'Our picture: {n} and Charlie. The beer was held by whoever still could.', lost: 'Our picture: {c} rejoicing, {n} applauding bravely.' },
   open: 'Read paper',
-  fresh: 'Hot off the press: read the paper',
+  fresh: 'Read the paper',
   close: 'Fold up',
   save: 'Save as picture',
   saved: 'Saved',

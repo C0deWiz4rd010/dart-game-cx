@@ -26,6 +26,12 @@ export const rpgEn: Text<typeof rpgDe> = {
   gain: (n: number, { level, xp, to }: LevelProgress) => `+${n} XP, ${to === null ? 'top level reached' : `${(to - xp).toLocaleString('en-GB')} to go until level ${level + 1}`}`,
   stats: { precision: 'Accuracy', stability: 'Steadiness', speed: 'Speed', forgiveness: 'Forgiveness' } as Record<StatId, string>,
 
+  /** Reihe zum Ordnen der Pfeile, dazu kommen die vier Werte von oben. */
+  sift: { title: 'Sort darts by', mine: 'Only mine', light: 'Light', heavy: 'Heavy' },
+
+  /** Ein Pfeil aus allem, was man besitzt. */
+  roll: { go: 'Random dart', more: 'Roll again', text: 'From everything you own', back: 'Undo' },
+
   /** Punkte, die noch zu vergeben sind. */
   points: {
     talent: (n: number) => (n === 1 ? '1 talent point to spend' : `${n} talent points to spend`),

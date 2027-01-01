@@ -14,6 +14,10 @@ export const shopDe = {
   buy: (price: string) => `Kaufen: ${price}`,
   bought: (name: string) => `${name} gehört jetzt dir`,
   earn: 'Münzen verdienen',
+  toHall: 'In die Spielhalle',
+  toPub: 'In die Kneipe',
+  toTale: 'Zum Kneipenbuch',
+  toLeague: 'Zur Arcade-Liga',
   test: 'Probewurf',
   back: 'Zum Laden',
   /** Vergleich mit den eigenen Darts. */

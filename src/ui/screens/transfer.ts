@@ -7,6 +7,7 @@ import type { AppPort } from '../port';
 import { handOver } from '../share';
 import { careerText } from '../texts/career';
 import { transferText as t } from '../texts/transfer';
+import { softTier } from './goods';
 
 const dayOf = (iso: string): string => (Number.isNaN(Date.parse(iso)) ? '–' : dateText(new Date(iso), { dateStyle: 'short', timeStyle: 'short' }));
 
@@ -19,7 +20,7 @@ const compare = (here: SaveV2, there: SaveV2): HTMLElement => {
     [t.rows.level, n(a.level), n(b.level)],
     [t.rows.coins, n(a.coins), n(b.coins)],
     [t.rows.medals, n(a.medals), n(b.medals)],
-    [t.rows.tier, careerText.tiers[a.tier].name, careerText.tiers[b.tier].name],
+    [t.rows.tier, softTier(careerText.tiers[a.tier].name), softTier(careerText.tiers[b.tier].name)],
     [t.rows.darts, n(a.darts), n(b.darts)],
     [t.rows.when, dayOf(a.updatedAt), dayOf(b.updatedAt)]
   ];

@@ -16,7 +16,7 @@ export const edartDe = {
   /** Der Weg auf null in dieser Aufnahme. */
   way: 'So geht’s!',
   one: (field: string) => `Nur noch ${field}`,
-  lead: (name: string) => `${name} führt`,
+  lead: (name: string) => (name === 'Du' ? 'Du führst' : `${name} führt`),
   breakfast: 'Frühstück!',
   twins: (points: number) => `Schnaps! ${points}`,
   slow: (points: number) => `Nur ${points}?`,

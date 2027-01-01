@@ -714,11 +714,12 @@
   grid-area: stage;
   align-self: end;
   justify-self: center;
+  /* Über der Wurffläche, sonst schluckt die den Druck. */
+  z-index: 1;
   margin-bottom: 0.8rem;
 }
 
 .bank {
-  z-index: 1;
   min-width: 9rem;
   min-height: 48px;
 }
@@ -2297,6 +2298,42 @@
 @media (orientation: landscape) and (max-width: 1099px) {
   .hud--quests .toast {
     top: 4.1rem;
+  }
+
+  /* Der Stand zum Auftrag geht neben dem Zettel auf, darunter steht die Meldung. */
+  .quests__news {
+    top: 0;
+    left: calc(100% + 0.4rem);
+  }
+
+  [data-handedness='left'] .hud .quests__news {
+    right: calc(100% + 0.4rem);
+    left: auto;
+  }
+
+  /* Vier Marken je Zahl passen nur klein in die schmale Spalte. */
+  .tally__crew {
+    gap: 0 2px;
+  }
+
+  .tally__crew svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .side-card__note {
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .hud--nacht .quests__news {
+    top: calc(100% + 5px);
+    left: 0;
+  }
+
+  /* Oben links hängt die runde Anzeige der Nachtschicht. */
+  .hud--nacht :is(.bubble, .toast) {
+    left: calc(var(--led-w, 0px) + 1.5rem);
   }
 }
 

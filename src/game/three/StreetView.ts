@@ -323,9 +323,9 @@ void main() {
   vec3 milk = haze * 0.9 + vec3(0.12, 0.1, 0.08);
   colour = mix(colour, milk, mist * 0.6);
   if (breath.x > 0.0 && breath.z == side) {
-    vec2 b = pane - vec2(-0.24, -0.25);
+    vec2 b = pane - vec2(-0.35, -0.27);
     float spot = smoothstep(0.36, 0.14, length(b * vec2(0.8, 1.0)) + 0.07 * cloud(here * 14.0));
-    colour = mix(colour, milk * 1.5 + 0.05, spot * breath.x * 0.72 * (1.0 - 0.92 * finger(pane - vec2(-0.18, -0.25), breath.y)));
+    colour = mix(colour, milk * 1.5 + 0.05, spot * breath.x * 0.72 * (1.0 - 0.92 * finger(pane - vec2(-0.35, -0.27), breath.y)));
   }
   colour += wet * (0.018 + 0.03 * lamps) * vec3(0.8, 0.9, 1.0);
   float sheen = smoothstep(0.12, 0.0, abs(fract(pane.x * 0.7 + pane.y * 0.55 + cameraPosition.z * 0.12) - 0.5) - 0.06);
@@ -437,7 +437,8 @@ export class StreetView {
 
   /** Anhauchen und etwas hineinmalen. */
   breathe(side: -1 | 1, motif: number): void {
-    this.breathS = 0;
+    // Erst beugt man sich vor.
+    this.breathS = -0.45;
     this.material.uniforms.breath.value.set(0, motif, side);
   }
 

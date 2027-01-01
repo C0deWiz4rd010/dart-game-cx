@@ -56,7 +56,7 @@ export const careerDe = {
   poster: { kneipe: 'In der Kneipe', verein: 'Im Verein', stadt: 'Stadtpokal' } as Record<TierId, string>,
   against: (name: string) => `Karriere gegen ${name}`,
   steps: 'Stufen',
-  progress: (n: number, all: number) => `${n} von ${all} geschlagen`,
+  progress: (n: number, all: number) => `${n} von ${all} ge\u00adschla\u00adgen`,
   passed: 'Geschafft',
   ahead: 'Noch nicht erreicht',
   opponent: 'Gegner',

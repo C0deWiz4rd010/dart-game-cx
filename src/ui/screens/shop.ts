@@ -3,6 +3,7 @@ import { rpgOf } from '../../game/rpg/player';
 import { DECOR, type DecorId } from '../../game/bar/decor';
 import { UNLOCKS, buy } from '../../game/career/career';
 import { SHELF_IDS, goodOf, newGoods, seenShelf, shelf, type Good, type ShelfId } from '../../game/career/shop';
+import { siftBy } from '../../game/rpg/sift';
 import { avatarOf, avatarSpec } from '../../game/characters/avatar';
 import { winClip } from '../../game/characters/gestures';
 import { dartSetById } from '../../game/darts/catalogue';
@@ -22,8 +23,12 @@ import { careerText } from '../texts/career';
 import { rpgText } from '../texts/rpg';
 import { shopText as t } from '../texts/shop';
 import { createFrame, type FramedScreen } from './frame';
+import { sift, siftBar, siftNote } from './siftBar';
 import { isPrintGood } from './printSheet';
-import { imageOf, softly, statChips, titleOf, tryThrow } from './goods';
+import { imageOf, softly, statChips, titleOf, tryThrow, wayTo } from './goods';
+
+/** Farbe für eigene Muster. Benutzt wird sie an der Werkbank. */
+const isInk = ({ id }: Good): boolean => id.startsWith('farbe:');
 
 /** Wo der Laden aufgeht, z. B. am Regal mit den Teilen. */
 export const shopStart: { shelf: ShelfId | null } = { shelf: null };
@@ -103,7 +108,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       else if (print) save.rpg = withGear(save, worn().id, { print: printOf(print) });
       else if (part) save.rpg = withGear(save, worn().id, { parts: partsWith(part) });
       else if (kind === 'outfit') save.owner.avatar = { ...structuredClone(avatarOf('owner', save.owner.avatar)), outfit: Number(key) };
-      else save.owner.gesture = key;
+      else if (kind === 'geste') save.owner.gesture = key;
     });
   };
 
@@ -120,7 +125,7 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
         statChips(after, before)
       ];
     }
-    if (isPrintGood(good)) return [h('p', {}, rpgText.print.onShop)];
+    if (isPrintGood(good) || isInk(good)) return [h('p', {}, rpgText.print.onShop)];
     if (good.shelf === 'deko') {
       const [, says] = barText.shop.decor[good.key as DecorId];
       return [h('p', {}, says), h('p', {}, DECOR.find(({ id }) => id === good.key)?.site ? t.arcade : t.pub)];
@@ -133,7 +138,8 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
     'shop',
     t.title,
     (refresh) => {
-      const goods = shelf(app.save, at);
+      const onShelf = (): Good[] => (at === 'set' ? siftBy(shelf(app.save, at), ({ key }) => dartSetById(key), app.save, sift.by) : shelf(app.save, at));
+      const goods = onShelf();
       if (!goods.some(({ id }) => id === shown)) shown = goods[0].id;
       const tag = (good: Good): string =>
         good.state === 'owned' ? t.owned : good.isPrize ? t.prize : careerText.coins(good.price);
@@ -156,21 +162,23 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
             ? button(t.buy(price), () => {
                 app.change((save) => void (save.wallet = buy(save, good.id) ?? save.wallet));
                 const isWorn = app.save.wearBought === true && good.shelf !== 'deko';
-                if (isWorn) take(good);
+                if (isWorn && !isInk(good)) take(good);
                 app.tell(isWorn ? t.boughtAndUsed(name) : t.bought(name));
                 again();
               }, 'primary')
             : good.state === 'owned'
-              ? isUsed(good)
+              ? isInk(good)
+                ? button(t.bench, () => router.go('workshop'), 'primary')
+                : isUsed(good)
                 ? part || isPrintGood(good) ? button(t.bench, () => router.go('workshop')) : null
                 : button(t.use[good.shelf], () => {
                     take(good);
                     if (good.shelf !== 'deko') again();
                   }, 'primary')
-              : button(good.state === 'short' ? t.earn : careerText.toCareer, () => router.go('career'));
+              : wayTo(router, app, good);
         const status =
           good.state === 'owned' ? (isUsed(good) ? t.inUse[good.shelf] : t.owned)
-            : good.state === 'locked' ? `${careerText.shop.needs(good.needs)}. ${good.isPrize ? t.prizeText : price}`
+            : good.state === 'locked' ? `${careerText.shop.needs(good.needs)}.${good.needs === 'lose' ? '' : ` ${good.isPrize ? t.prizeText : price}`}`
               : good.state === 'short' ? `${price}. ${t.missing(careerText.coins(good.missing))}` : '';
         const test = good.shelf === 'set' || part ? button(t.test, () => {
           const set = part ? worn().id : good.key;
@@ -216,8 +224,11 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
       const grid = h(
         'fieldset',
         { class: `shop__goods shop__goods--${at}` },
-        h('legend', { class: 'sr-only' }, t.goods),
-        ...goods.map((good) =>
+        h('legend', { class: 'sr-only' }, t.goods)
+      );
+      const fill = (list: readonly Good[]): void => grid.replaceChildren(
+        grid.children[0],
+        ...list.map((good) =>
           h(
             'label',
             { class: `good good--${good.state}` },
@@ -231,15 +242,25 @@ export const createShop = (router: Router, app: AppPort): FramedScreen => {
               { class: 'good__card' },
               h('img', { src: imageOf(good), alt: '', width: 120, height: 80, loading: 'lazy' }),
               h('strong', {}, softly(titleOf(good))),
+              at === 'set' && sift.by && h('small', { class: 'good__stat' }, siftNote(app.save, dartSetById(good.key), sift.by)),
               h('span', { class: 'good__tag' }, tag(good)),
               fresh.has(good.id) && good.state !== 'owned' && h('i', { class: 'good__new' }, t.isNew)
             )
           )
         )
       );
+      fill(goods);
+      /** Nach dem Ordnen liegt das Beste vorn und gleich in der Auslage. */
+      const sieve = at === 'set' ? siftBar(() => {
+        const list = onShelf();
+        shown = list[0].id;
+        fill(list);
+        describe();
+        present(goodNow());
+      }, false) : null;
       describe();
       present(goodNow());
-      return [tabs, grid, foot];
+      return [tabs, sieve, grid, foot];
     },
     {
       headEnd: () => coinChip(app.save.wallet.coins),

@@ -99,7 +99,7 @@ export const paperDe = {
   ],
   caption: { won: 'Unser Bild: {n} mit dem guten Stück. Der Fotograf hielt Abstand.', liga: 'Unser Bild: {n} und das Gefühl, oben zu stehen.', pfeil: 'Unser Bild: {n} und Kalle. Das Bier hielt, wer noch konnte.', lost: 'Unser Bild: {c} jubelt, {n} übt das Gratulieren.' },
   open: 'Zeitung lesen',
-  fresh: 'Frisch gedruckt: Zeitung lesen',
+  fresh: 'Zeitung lesen',
   close: 'Zuklappen',
   save: 'Als Bild speichern',
   saved: 'Gespeichert',

@@ -53,7 +53,7 @@ export const arcadeModesDe = {
   },
   fuse: { lit: (n: number) => `Noch ${one(n, 'Lampe', 'Lampen')} an`, out: (n: number, points: number) => `${n} ist aus · +${points}`, last: (points: number) => `Letzte Lampe! +${points}`, shock: (points: number) => (points > 0 ? `Bzzt! −${points}` : 'Bzzt! Hier war schon dunkel'), woken: (n: number) => (n === 0 ? 'Alles leuchtet noch' : `${one(n, 'Lampe', 'Lampen')} wieder an`) },
   bite: {
-    tip: (necks: readonly number[]) => `Rot: ${necks.join(', ')}`, dawn: (necks: readonly number[]) => `Es dämmert · Rot: ${necks.join(', ')}`, bitten: (name: string, points: number) => `${name} gebissen! +${points}`, dry: 'Hier gibt es nichts zu saugen', garlic: 'Knoblauch! Bis zur nächsten Aufnahme sicher', safe: 'Knoblauch', prey: (name: string) => `Beute: ${name}`
+    tip: (necks: readonly number[]) => `Rot: ${necks.join(', ')}`, dawn: (necks: readonly number[]) => `Es dämmert · Rot: ${necks.join(', ')}`, bitten: (name: string, points: number) => `${you(name) ? 'Dich' : name} gebissen! +${points}`, dry: 'Hier gibt es nichts zu saugen', garlic: 'Knoblauch! Bis zur nächsten Aufnahme sicher', safe: 'Knoblauch', prey: (name: string) => `Beute: ${name}`
   },
   spin: { tip: (n: number) => (n === 20 ? 'Die 20 steht oben' : `Oben steht die ${n}`), dizzy: 'Dreht sich nach jedem Dart' },
   highscore: { tip: 'Deine drei besten zählen' },

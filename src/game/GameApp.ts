@@ -275,7 +275,7 @@ const HEAVE_MS = 7500;
 /** Wer auf diesem Platz sitzt: man selbst oder das Gegenüber, also Gegner oder Gast. */
 const whoOf = ({ seats }: MatchState, seat: number): Who => (seats[seat].profile === 'owner' ? 'self' : 'rival');
 
-const lineUp = ({ seats }: MatchState): string => seats.map(({ name }) => name).join(seats.length > 2 ? ', ' : ' gegen ');
+const lineUp = ({ seats }: MatchState): string => seats.map(({ name }) => name).join(seats.length > 2 ? ', ' : strings.against);
 
 /** Standbild für alle, die gerade nicht an der Linie stehen. */
 const stillOf = ({ rivalId }: SeatConfig): HTMLElement | null => {
@@ -423,7 +423,7 @@ export class GameApp {
       learn: () => this.learn(),
       playCareer: (matchId) => {
         const match = matchOf(this.save, matchId);
-        void this.unlessOpen(() => this.withRival(this.scenery || (match && venueOf(match) !== this.site) ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId) || isStoryId(matchId));
+        void this.unlessOpen(() => this.withRival(this.scenery || (match && venueOf(match) !== this.site) ? null : this.site === 'halle' ? match?.opponent.baseId : match?.opponent.id, () => this.playCareer(match)), isRankedId(matchId), isStoryId(matchId) ? matchId : null);
       },
       playLeague: (stepId) => {
         const step = LEAGUE.find(({ id }) => id === stepId);
@@ -457,6 +457,7 @@ export class GameApp {
         tune: () => this.audio.prepareTable(),
         figure: (id) => this.scene.figure(this.look(id)),
         paint: (guest) => this.scene.paintGuest(guest),
+        folk: (site) => this.folk(site),
         get tonight() {
           return app.tonight();
         },
@@ -504,6 +505,7 @@ export class GameApp {
           return app.outside;
         },
         breathe: (motif) => {
+          this.scene.bar.leanToGlass();
           this.scene.street?.breathe(1, motif);
           this.audio.play('exhale', { gain: 0.6 });
           this.change((save) => void (save.pub = { ...pubOf(save), breaths: pubOf(save).breaths + 1 }));
@@ -893,7 +895,9 @@ export class GameApp {
 
   /** Alle Darts, die in diesem Match fliegen werden. */
   private dartsIn({ seats }: MatchState): { set: DartSet; own: boolean }[] {
-    return seats.map(({ profile, gear, rivalId, trial }) => {
+    return seats.map(({ profile, gear, rivalId, trial, ghost }) => {
+      // Der Geist warf mit den eigenen Pfeilen.
+      if (ghost) return { set: this.dressed(this.save.owner.dart.barrelId), own: false };
       if (!profile) return { set: dartSetById(this.career?.opponent.dart ?? rivalById(rivalId ?? '').dart), own: false };
       const id = gear?.set ?? this.save[profile].dart.barrelId;
       return { set: profile === 'owner' ? this.dressed(id, trial) : dartSetById(id), own: true };
@@ -1352,6 +1356,19 @@ export class GameApp {
     return ['kalle', ...this.seat('kneipe', pubGuests(this.save)).slice(0, this.visible)];
   }
 
+  /** Wen man an einem Ort heute antrifft, auch ohne dort zu sein. */
+  private folk(site: SiteId): FigureId[] {
+    if (site === 'kneipe') return this.tonight();
+    if (site === 'hafen') return ['enno', ...this.seat(site, harbourGuests(this.save)).slice(0, this.visible)];
+    return site === 'spielhalle' ? ['lotte', ...this.seat(site, this.hallGuests()).slice(0, this.visible)] : [];
+  }
+
+  /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
+  private hallGuests(): FigureId[] {
+    const { legsWon, legsLost } = this.save.stats;
+    return guestsOf(legsWon + legsLost + 3, null, this.save.album?.last?.id);
+  }
+
   /** Wer im Vorbeigehen etwas sagt und wer gleich beim Eintreten. In der Halle stehen die Turniergegner in fremder Haut. */
   private greeters(present: readonly FigureId[]): Pick<BarCall, 'remark' | 'welcome'> {
     const who = (id: FigureId): string => stageGuest(this.save.career, this.site, id)?.id ?? id;
@@ -1359,10 +1376,9 @@ export class GameApp {
     return { remark: (id) => (this.site === 'spielhalle' && Math.random() < 0.6 ? recordTalk(this.save, id) : null) ?? remark(this.save, who(id)), welcome: present.find((id) => who(id) === rival) ?? (this.site === 'spielhalle' && rival === 'lotte' ? 'lotte' : null) };
   }
 
-  /** Wer heute nicht vorn in der Kneipe steht, ist hier. */
   private arcadeCall(): BarCall {
-    const { bests, owner, stats } = this.save;
-    const guests = this.seat('spielhalle', guestsOf(stats.legsWon + stats.legsLost + 3, null, this.save.album?.last?.id));
+    const { bests, owner } = this.save;
+    const guests = this.seat('spielhalle', this.hallGuests());
     this.seated.spielhalle = guests;
     const { scores: title, game } = arcadeText;
     return {
@@ -1559,9 +1575,9 @@ export class GameApp {
     if (state.phase === 'flight' && state.pending) this.launch(state.throwId, state.pending, state.seats[state.seat].kind === 'bot');
   }
 
-  /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht. */
-  private async unlessOpen(start: () => void, apart: boolean): Promise<void> {
-    const open = this.saved.list().find(({ matchId }) => !isRankedId(matchId));
+  /** Ein offenes Spiel geht nie still verloren. Turnier und freies Werfen brauchen seinen Platz nicht, Geschichten (`tale`) verdrängen nur einander. */
+  private async unlessOpen(start: () => void, apart: boolean, tale: string | null = null): Promise<void> {
+    const open = this.openMatches().find(({ matchId }) => (tale ? isStoryId(matchId) && matchId !== tale : !isRankedId(matchId) && !isStoryId(matchId)));
     if (apart || !open) return start();
     const { title, text, resume, fresh, cancel } = strings.overwrite;
     const choice = await openDialog<'resume' | 'fresh' | null>({
@@ -2757,13 +2773,13 @@ export class GameApp {
     }, prefersReducedMotion(save.settings.reducedMotion));
   }
 
-  /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */
   /** Nach einem Probewurf mit Ware: dorthin, wo man sie in der Hand hatte. */
   private toShelf(): CardAction {
     const from = this.ui.router.latest('shop', 'workshop');
     return { label: from === 'shop' ? shopText.back : rpgText.bench.back, art: goArt(from === 'shop' ? 'laden' : 'pfeile'), run: () => this.ui.router.backTo(from) };
   }
 
+  /** Der Automat der Woche und der Geist beginnen von vorn, statt eine gewöhnliche Revanche zu geben. */
   private againAction({ matchId, seats, format }: MatchState): CardAction | null {
     if (isWeeklyId(matchId)) return { label: extrasText.weekly.again, primary: true, art: goArt('strikeomat'), run: () => this.playWeekly() };
     const key = seats.some(({ ghost }) => ghost) ? ghostKey(format) : null;

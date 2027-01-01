@@ -19,7 +19,11 @@ export const callAt = (app: AppPort, id: TargetId): Call | null => callOf(app.sa
 export const callsAt = (app: AppPort, site: SiteId): Map<TargetId, Call> =>
   new Map([...(Object.keys(FIGURES) as FigureId[]), ...SITES[site].places.map(({ id }) => id)].flatMap((id): [TargetId, Call][] => {
     const call = callOf(app.save, site, id);
-    return call ? [[id, call]] : [];
+    if (!call) return [];
+    // Einen Auftrag vergibt nur, wer auch da ist.
+    const isThere = !(id in FIGURES) || app.bar.folk(site).includes(id as FigureId);
+    if (isThere || !call.errand) return [[id, call]];
+    return call.match || call.league || call.tale || call.side ? [[id, { ...call, errand: null }]] : [];
   }));
 
 /** Marken fürs Schild: ein roter Dart für ein Match, ein Bierdeckel für einen Auftrag, mit Ausrufezeichen oder Stand. */

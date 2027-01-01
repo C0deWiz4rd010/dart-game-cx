@@ -27,7 +27,7 @@ export const hallDe = {
     got: 'Gehört dir',
     from: (n: number) => `ab ${lots(n)}`,
     where: { 'farbe:neon': 'Zu finden an der Werkbank unter Flight und Druck.', 'druck:pixel': 'Zu finden an der Werkbank unter Flight und Druck.', 'geste:lotte': 'Zu finden bei deiner Figur unter Haltung.', 'deko:pluesch': 'Schau mal in der Kneipe vorbei.' } satisfies Record<PrizeId, string>,
-    done: (name: string) => `${name}: gehört jetzt dir!`,
+    done: (name: string) => `Eingetauscht: ${name}`,
     /** Hängt im Laden an dem, was es nur hier gibt. */
     only: 'Gibt es für Lose an Lottes Gewinntheke'
   },

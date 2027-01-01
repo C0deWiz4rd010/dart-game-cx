@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
+import { WindowGaze, windowDistance } from '../bar/gaze';
 import { PUB, untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
 import { withDecor, type Decor, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
@@ -163,6 +164,7 @@ export class BarStage {
   private readonly stroll = new Stroll(SITES.kneipe.plan, START.at, START.heading);
   private readonly walker = this.stroll.walker;
   private readonly look = this.stroll.look;
+  private readonly gaze = new WindowGaze();
   private readonly shadow = createFootShadow();
   private readonly lamp = new THREE.DirectionalLight('#ffffff', LAMP_POWER);
   private readonly sky = new THREE.HemisphereLight();
@@ -624,8 +626,14 @@ export class BarStage {
     if (goal) this.look.aim(headingTo(this.walker.at, goal.at));
     // Der Fernseher hängt hoch.
     if (id === 'fernseher') this.look.peek(true, 0.36);
-    else this.look.peek(id === 'fenster');
+    else this.look.peek(false);
+    this.gaze.look(id === 'fenster');
     if (id === this.welcome) this.welcome = null;
+  }
+
+  /** Nah an die Scheibe, um sie anzuhauchen. */
+  leanToGlass(): void {
+    this.gaze.lean();
   }
 
   /** Ein stehender Gast kommt mit zur Scheibe. Liefert `false`, wenn es gleich losgehen kann. */
@@ -1109,7 +1117,13 @@ export class BarStage {
       const ahead = camera.getWorldDirection(point);
       return this.aimLamp(camera.position, { x: camera.position.x + ahead.x, z: camera.position.z + ahead.z });
     }
-    const { eye, target, showsSelf } = this.look.place(walker.at, this.headY, camera.aspect, dtMs);
+    const usual = this.look.place(walker.at, this.headY, camera.aspect, dtMs);
+    this.gaze.step(dtMs, this.calm);
+    const { size, shifted, gaze } = this;
+    const free = { w: 1 - (2 * Math.abs(shifted.x)) / size.w, h: 1 - (2 * Math.abs(shifted.y)) / size.h };
+    const { eye, target } = gaze.blend(usual, windowDistance(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), camera.aspect, free));
+    // Aus dem Fenster schaut man mit eigenen Augen.
+    const showsSelf = usual.showsSelf && gaze.amount < 0.15;
     camera.position.set(eye.x, eye.y, eye.z);
     camera.lookAt(target.x, target.y, target.z);
     camera.rotateZ(this.roll);

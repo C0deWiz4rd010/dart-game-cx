@@ -599,3 +599,8 @@ Alle Schritte A bis Z werden ohne Halt umgesetzt. Mit [DU] markierte Punkte sind
 | 12C | Zielstufe Android 37 statt 36 wie im Plan | Capacitor 9 setzt sie voraus. Google verlangt seit dem 31.08.2026 mindestens 36 | `android/variables.gradle` | |
 | 12D | Der Schlüssel liegt außerhalb des Projekts, das Passwort wird bei jedem Bauen gefragt und nirgends gespeichert | Das Repo ist öffentlich | `tools/android/schluessel.mjs` | Zwei Sicherungen macht John |
 | 12E | Zielgruppe im Store ab 16 | Kneipe und Bier. Mit Kindern als Zielgruppe gälten strenge Zusatzregeln | `docs/playstore/anleitung.pdf` | Altersfreigabe entscheiden die Prüfstellen |
+| 13A | Am Fenster erst das ganze Fenster, beim Hauchen nah an die linke untere Scheibe | Der Hauch lag neben der Bildmitte, das Motiv halb hinter der Sprosse | `src/game/bar/gaze.ts` | |
+| 13B | Querformat am Handy eigens aufgeteilt: Schild über der Theke, Gesprächskarte zweispaltig, Spielleiste über die ganze Höhe, Warenzettel neben dem Regal | Dort ist die Höhe knapp und die Breite da | `src/styles/quer.css` | |
+| 13C | Pfeile lassen sich nach Werten ordnen, statt welche auszublenden | So sieht man auch, worauf man sparen kann. „Nur meine“ blendet trotzdem aus | `src/game/rpg/sift.ts` | |
+| 13D | Zufallspfeil nur aus eigenem Besitz, „Doch nicht“ stellt alles wieder her | Der Würfel soll nie etwas kosten oder verstellen | `src/game/rpg/roll.ts` | |
+| 13E | Matches der Geschichte haben einen eigenen Speicherplatz | Sie löschten sonst ein offenes Spiel ohne Nachfrage | `src/game/save/matchSnapshot.ts` | Fund aus dem Spieltest vom 01.01.2027 |

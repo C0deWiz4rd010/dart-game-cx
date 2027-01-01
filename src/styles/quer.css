@@ -1,0 +1,323 @@
+/* Das quer gehaltene Handy: Hier ist die Höhe knapp und die Breite da. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* --- Startseite: Das Kneipenschild hängt über der Theke, die Tafel gehört ganz den Knöpfen ------------ */
+  .screen--home .marquee {
+    position: relative;
+    grid-area: over;
+    align-self: start;
+    z-index: 2;
+    padding-top: 1.5rem;
+  }
+
+  /* Zwei Kettchen zur Messingstange */
+  .screen--home .marquee::before {
+    content: '';
+    position: absolute;
+    top: 1.05rem;
+    right: 22%;
+    left: 22%;
+    height: 1rem;
+    background: radial-gradient(circle, transparent 1.2px, #e8b455 1.6px 2.6px, transparent 3px) 0 0 / 6px 6px repeat-y, radial-gradient(circle, transparent 1.2px, #e8b455 1.6px 2.6px, transparent 3px) 100% 0 / 6px 6px repeat-y;
+  }
+
+  /* Schatten an der Wand, sonst schimmert die Leuchtschrift durch. */
+  .screen--home .marquee::after {
+    content: '';
+    position: absolute;
+    inset: 22% -26% -14%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(24, 14, 8, 0.95) 55%, rgba(24, 14, 8, 0));
+  }
+
+  .screen--home .marquee img {
+    height: clamp(72px, 24dvh, 96px);
+  }
+
+  .screen--home .screen__panel {
+    align-content: center;
+    padding-top: 0;
+  }
+
+  .screen--home .screen__body {
+    padding-block: 0.55rem;
+  }
+
+  .screen--home .stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .screen--home .stack > * {
+    grid-column: 1 / -1;
+  }
+
+  .screen--home .stack > .tile--tale,
+  .screen--home .stack > .tile--bar:has(+ .tile--tale) {
+    grid-column: auto;
+    min-height: 64px;
+  }
+
+  .screen--home :is(.tile--bar, .tile--tale) {
+    padding-inline: 0.8rem;
+  }
+
+  .screen--home :is(.tile--bar, .tile--tale) strong {
+    font-size: clamp(0.94rem, 2.35vw, 1.1rem);
+    white-space: nowrap;
+  }
+
+  /* Zwei Zeilen sagen genug, der Rest steht dahinter. */
+  .screen--home .stack > :is(.tile--tale, .tile--bar:has(+ .tile--tale)) span {
+    display: -webkit-box;
+    max-width: none;
+    overflow: hidden;
+    padding-right: 2.1rem;
+    font-size: 0.76rem;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .screen--home .stack > .tile--bar:has(+ .tile--tale) {
+    background: linear-gradient(90deg, rgba(27, 16, 10, 0.92) 40%, rgba(27, 16, 10, 0.5) 72%, rgba(27, 16, 10, 0.1)), var(--picture) right center / cover no-repeat #1b100a;
+  }
+
+  .screen--home .stack > .tile--tale .picture {
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    width: 30px;
+    height: 30px;
+  }
+
+  .screen--home .picks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .screen--home .pick {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    min-height: 62px;
+    padding: 0.2rem 0.1rem 0.4rem;
+    text-align: center;
+  }
+
+  .screen--home .pick .picture {
+    width: 32px;
+  }
+
+  .screen--home .pick strong {
+    font-size: clamp(0.62rem, 3.25cqi, 0.86rem);
+    letter-spacing: -0.02em;
+  }
+
+  /* --- Im Gespräch: breitere Karte, zwei Schilder nebeneinander ----------------------------------------- */
+  .bar__card:has(.meet__plate) {
+    width: min(470px, 56%);
+  }
+
+  .bar__card .meet__plate {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: 0.6rem;
+    min-width: 0;
+    max-width: calc(100% - 5.2rem);
+    padding-inline: 1.7rem;
+  }
+
+  .bar__card .meet__plate h2 {
+    flex: none;
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal:not(.deal--errand) {
+    grid-column: auto;
+  }
+
+  /* Bleibt in einer Reihe eines allein, bekommt es sie ganz. */
+  .bar__card:has(.meet__plate) .bar__actions > .deal:nth-child(odd):is(:last-child, :has(+ .deal--errand)),
+  .bar__card:has(.meet__plate) .bar__actions > .offer:nth-child(odd of .offer):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal {
+    column-gap: 0.45rem;
+    padding-inline: 0.7rem 0.6rem;
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal:not(.deal--errand) {
+    grid-template-columns: clamp(1.5rem, 3.4vw, 1.8rem) minmax(0, 1fr);
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal > .picture {
+    width: clamp(1.5rem, 3.4vw, 1.8rem);
+    height: clamp(1.5rem, 3.4vw, 1.8rem);
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal > strong {
+    font-size: clamp(0.84rem, 1.85vw, 1rem);
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions .deal > .deal__text {
+    font-size: 0.8rem;
+  }
+
+  /* --- Im Spiel: oben das Schild, unten die Knöpfe, dazwischen teilen sich Punkte und Pfeile den Platz --- */
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) {
+    grid-template: 'bar stage' minmax(0, 1fr) 'strip stage' minmax(var(--strip-h), auto) 'foot stage' auto / 200px minmax(0, 1fr);
+  }
+
+  .hud[data-led='spalte']:not(.hud--crew, .hud--coach, .hud--tally) {
+    grid-template: 'bar stage' minmax(0, 1fr) 'strip stage' minmax(var(--strip-h), auto) 'led stage' auto 'foot stage' auto / 200px minmax(0, 1fr);
+  }
+
+  [data-handedness='left'] .hud:not(.hud--crew, .hud--coach, .hud--tally) {
+    grid-template: 'stage bar' minmax(0, 1fr) 'stage strip' minmax(var(--strip-h), auto) 'stage foot' auto / minmax(0, 1fr) 200px;
+  }
+
+  [data-handedness='left'] .hud[data-led='spalte']:not(.hud--crew, .hud--coach, .hud--tally) {
+    grid-template: 'stage bar' minmax(0, 1fr) 'stage strip' minmax(var(--strip-h), auto) 'stage led' auto 'stage foot' auto / minmax(0, 1fr) 200px;
+  }
+
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .bar {
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(0, 1fr);
+    padding-block: 0.35rem 0.5rem;
+  }
+
+  /* Name und Legs in einer Zeile, darunter groß die Punkte. */
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .side-card {
+    grid-template: 'portrait name note' auto 'portrait score score' auto / auto minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+    text-align: left;
+  }
+
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .side-card__name {
+    font-size: 0.95rem;
+  }
+
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .side-card__score {
+    justify-self: start;
+    min-width: 2.4em;
+    font-size: 2.2rem;
+  }
+
+  /* Die Sprechblase gehört zum Gegner, der jetzt tiefer steht. */
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .bubble {
+    top: max(44dvh, var(--told, 0px) + 0.6rem);
+  }
+}
+
+/* Auf dem kleinsten Handy ist neben Bierdeckel und Münzen kein Platz fürs Schild. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 619px) {
+  .screen--home .marquee {
+    opacity: 0;
+  }
+
+  .bar__card:has(.meet__plate) .bar__actions > :is(.deal, .offer) {
+    grid-column: 1 / -1;
+  }
+
+  .bar__card .meet__plate {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+/* Mit der Punktanzeige des Automaten reicht die Höhe dort nur für die flachen Karten. */
+@media (orientation: landscape) and (max-height: 349px) {
+  .hud[data-led='spalte']:not(.hud--crew, .hud--coach, .hud--tally) .side-card {
+    grid-template: 'portrait score name' auto 'portrait score note' auto / auto auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+}
+
+/* Mit etwas mehr Höhe wird alles einen Schritt größer. */
+@media (orientation: landscape) and (min-height: 350px) and (max-height: 520px) {
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .portrait {
+    width: 54px;
+    height: 54px;
+  }
+
+  .hud:not(.hud--crew, .hud--coach, .hud--tally, [data-led='spalte']) .side-card__score {
+    font-size: 2.8rem;
+  }
+
+  .hud:not(.hud--crew, .hud--coach, .hud--tally) .foot button {
+    min-height: 52px;
+  }
+}
+
+/* Geht es in der Karte unten weiter, läuft sie weich aus, statt einen Knopf durchzuschneiden. */
+.bar__card.has-more::after {
+  content: '';
+  position: sticky;
+  z-index: 2;
+  bottom: -1rem;
+  height: 2.6rem;
+  margin: -3rem -0.9rem 0;
+  background: linear-gradient(rgba(15, 52, 37, 0), rgba(15, 52, 37, 0.94) 78%);
+  pointer-events: none;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar__card.has-more::after {
+    bottom: -0.6rem;
+    margin-inline: -0.7rem;
+  }
+}
+
+/* Auf schmalen Handys braucht „Freundschaftsspiel“ etwas mehr Karte. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 620px) and (max-width: 719px) {
+  .bar__card:has(.meet__plate) {
+    width: 61%;
+  }
+}
+
+/* --- Alle Menüseiten: mehr Tafel, die Figur daneben hat immer noch genug Platz -------------------------- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  .screen:is(.screen--opponents, .screen--modes, .screen--career, .screen--league, .screen--training, .screen--workshop, .screen--avatar, .screen--album, .screen--stats, .screen--settings, .screen--help, .screen--tale, .screen--credits) {
+    grid-template-columns: min(56vw, 490px) minmax(0, 1fr);
+  }
+}
+
+/* --- Laden und Werkbank: Der Zettel zur Ware liegt neben dem Regal unter der Bühne, das Regal bleibt frei -- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  :is(.screen--shop, .screen--workshop) {
+    --tafel: min(56vw, 490px);
+
+    grid-template-columns: var(--tafel) minmax(0, 1fr);
+  }
+
+  :is(.screen--shop, .screen--workshop) .shop__foot {
+    position: fixed;
+    right: calc(var(--safe-r, 0px) + 0.8rem);
+    bottom: calc(var(--safe-b, 0px) + 0.6rem);
+    left: calc(var(--tafel) + 0.8rem);
+    margin: 0 auto;
+    max-width: 430px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Hier ist Platz für den Satz dazu, außer die Werte sagen schon alles. */
+  .screen--shop .shop__foot > p:not(.shop__status, :has(+ .shop__stats)) {
+    display: block;
+  }
+
+  /* Die Ware steht darüber und wird nicht verdeckt. */
+  .screen--shop .shop__stage {
+    bottom: 7.4rem;
+  }
+
+  .sift__chip {
+    min-height: 32px;
+    font-size: 0.86rem;
+  }
+}

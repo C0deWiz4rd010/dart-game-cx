@@ -24,6 +24,12 @@ export const rpgDe = {
   gain: (n: number, { level, xp, to }: LevelProgress) => `+${n} Erfahrung, ${to === null ? 'höchste Stufe erreicht' : `noch ${(to - xp).toLocaleString('de')} bis Stufe ${level + 1}`}`,
   stats: { precision: 'Präzision', stability: 'Ruhe', speed: 'Tempo', forgiveness: 'Nachsicht' } as Record<StatId, string>,
 
+  /** Reihe zum Ordnen der Pfeile, dazu kommen die vier Werte von oben. */
+  sift: { title: 'Pfeile ordnen nach', mine: 'Nur meine', light: 'Leicht', heavy: 'Schwer' },
+
+  /** Ein Pfeil aus allem, was man besitzt. */
+  roll: { go: 'Zufallspfeil', more: 'Nochmal würfeln', text: 'Aus allem, was dir gehört', back: 'Doch nicht' },
+
   /** Punkte, die noch zu vergeben sind. */
   points: {
     talent: (n: number) => (n === 1 ? '1 Talentpunkt frei' : `${n} Talentpunkte frei`),

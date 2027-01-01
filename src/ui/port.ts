@@ -158,6 +158,8 @@ export interface BarPort {
   wave(): void;
   /** Wer heute da ist. */
   readonly present: readonly FigureId[];
+  /** Wen man an diesem Ort heute antrifft. Bei Turnieren zählt nur, wer einen erwartet. */
+  folk(site: SiteId): readonly FigureId[];
   /** Wen man heute in der Kneipe trifft, auch ohne schon dort zu sein. */
   readonly tonight: readonly FigureId[];
   turn(yaw: number, pitch: number): void;

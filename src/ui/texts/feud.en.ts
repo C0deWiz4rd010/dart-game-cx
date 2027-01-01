@@ -10,24 +10,24 @@ export const feudEn: Text<typeof feudDe> = {
   intro: 'Three nights, and two wins take the series. Saying no costs nothing.',
   /** So fordert jede Figur heraus. */
   challenge: {
-    heinz: 'That’s two close ones now. I’d like to know where I stand. Three nights, you and me.',
+    heinz: 'Another close one. I’d like to know where I stand. Three nights, you and me.',
     mia: 'SO close again! I can’t cope! Three nights, yeah? Please!',
     kalle: 'I’m not leaving that hanging in my own pub. Three nights. Loser wipes down the bar.',
-    bruno: 'Two times I wobbled. Third time, no wobbling. Three nights, deal?',
+    bruno: 'Always that wobble at the end. I want one without. Three nights, deal?',
     selma: 'The data is unsatisfactory. I propose a series of trials over three nights.',
-    rex: 'Twice you’ve got too close to me. We’ll settle it with an audience. Three nights.',
-    paul: 'Both of those were luck, that. Yours or mine, let’s find out.',
-    jule: 'Two nail-biters aren’t enough. I want the whole box set.',
+    rex: 'You keep getting too close to me. We’ll settle it with an audience. Three nights.',
+    paul: 'That was luck, every time. Yours or mine, let’s find out.',
+    jule: 'Single nail-biters aren’t enough any more. I want the whole box set.',
     uwe: 'I can’t knock off with it like this. Three nights, then I’ll rest.',
     joerg: 'You don’t get a piano upstairs in one go either. Three nights.',
     gerda: 'A near miss is still a miss, they say. I want it three times over.',
     ronny: 'People are already talking about us. Let’s give them three nights.',
     willi: 'At my age you don’t hang about for a rematch. Three nights, and soon.',
     pia: 'The chat’s going wild! This is a series. Three episodes, you and me!',
-    enno: 'Two draws at sea means you sail on. Three nights.',
-    violetta: 'Two performances, both very nearly sold out. I want the trilogy.',
-    buchhalter: 'Twice there was a remainder. I dislike remainders. Three nights, and it balances.',
-    kron: 'You’ve come close twice. That doesn’t usually happen. Three nights.'
+    enno: 'Neck and neck at sea means you sail on. Three nights.',
+    violetta: 'Every performance very nearly sold out. I want the trilogy.',
+    buchhalter: 'There is always a remainder. I dislike remainders. Three nights, and it balances.',
+    kron: 'You came close again. That doesn’t usually happen. Three nights.'
   } as Record<string, string>,
   stake: 'What’s at stake?',
   stakes: {

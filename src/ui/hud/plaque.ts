@@ -26,9 +26,9 @@ export interface PlaqueModel {
 
 /** So viele Lichter passen nebeneinander. */
 const MOST_LEGS = 5;
-const MOST_ROUNDS = 12;
+const MOST_ROUNDS = 8;
 /** Längere Wörter brauchen auf dem Handy kleinere Schrift. */
-const LONG_WORD = 9;
+const LONG_WORD = 7;
 
 /** Kleine Scheibe, auf der leuchtet, womit das Leg enden darf. */
 const dial = (out: OutRule): SVGElement => {

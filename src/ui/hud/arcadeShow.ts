@@ -130,7 +130,7 @@ export class ArcadeShow {
     }
     if (dart.bounced) return this.play('miss', edartText.bounce, 'staunt', DOT.red, 1000, 0, { scene: 'autsch' });
     // Was nicht zählt, bleibt dunkel, etwa vor dem Doppel-In.
-    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(mode === 'x01' ? edartText.shut : arcadeModesText.shut, 'frech', DOT.red, 900);
+    if (verdict.kind === 'miss' && dart.points === 0 && dart.fieldId !== 'MISS') return this.tell(mode === 'x01' ? edartText.shut : arcadeModesText.shut, 'frech', DOT.red, 1800);
     const { ring, segment } = fieldById(dart.fieldId);
     const light = (id: ShowId): void => this.desk.play(id, dart.fieldId, seat);
     switch (ring) {

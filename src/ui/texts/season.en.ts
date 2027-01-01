@@ -21,6 +21,8 @@ export const seasonEn: Text<typeof seasonDe> = {
     fair: ['Level playing field', 'Training, polish, parts and talents are off.'],
     lang: ['Long night', 'First to three legs.']
   } as Record<Twist, readonly [name: string, text: string]>,
+  /** Kurz auf dem Wimpel. */
+  flag: ordinal,
   season: (no: number) => `Season ${no + 1}`,
   day: (day: number) => `Matchday ${day + 1}`,
   dayOf: (day: number, all: number) => `Matchday ${day + 1} of ${all}`,

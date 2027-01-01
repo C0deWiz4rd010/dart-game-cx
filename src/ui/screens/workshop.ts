@@ -6,6 +6,8 @@ import { TEST_FORMAT, humanSeat } from '../../game/flow/matchSetup';
 import { freePolish, dressedSet, gearFor, statSources, totals, type StatSource } from '../../game/rpg/gear';
 import type { PartKind, Parts } from '../../game/rpg/parts';
 import { setLevel } from '../../game/rpg/setLevel';
+import { siftBy } from '../../game/rpg/sift';
+import { canUndo, rollDart, undoRoll, wearRoll, type Before } from '../../game/rpg/roll';
 import type { StatId } from '../../game/rpg/state';
 import { assetUrl } from '../../game/three/assets';
 import type { PieceId } from '../../game/darts/assembly';
@@ -18,11 +20,13 @@ import { radar } from '../radar';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
 import { strings } from '../strings';
+import { picture } from '../picture';
 import { rpgText } from '../texts/rpg';
 import { partsTab } from './assembly';
 import { polishTab, type Bench } from './bench';
 import { tryThrow } from './goods';
 import { tip } from './tip';
+import { sift, siftBar, siftNote } from './siftBar';
 import { statLens } from './statLens';
 import { createFrame, type FramedScreen } from './frame';
 import { levelBar } from './levelBar';
@@ -30,6 +34,8 @@ import { lockBox } from './lock';
 
 const t = strings.dart;
 type Tab = keyof typeof rpgText.tabs;
+/** So lange rollt der Würfel. */
+const ROLL_MS = 420;
 const lockId = (set: DartSet): string => `set:${set.id}`;
 const signed = (n: number): string => (n === 0 ? '±0' : n > 0 ? `+${n}` : `−${-n}`);
 
@@ -106,6 +112,8 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
   let piece: PieceId = 'flight';
   /** Gerade beim Probewurf. Danach liegt dasselbe wieder auf der Bank. */
   let isTrying = false;
+  /** Der Pfeil von vor dem Würfeln. */
+  let before: Before | null = null;
   const test = (set: DartSet, parts: Parts): void => {
     isTrying = true;
     tryThrow(app, set.id, parts);
@@ -193,6 +201,47 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         polish: () => [net(), lens(), ...polishTab(bench())],
         record: () => [h('div', {}, h('h3', {}, t.record.title), statistics(app, shown))]
       };
+      /** Würfelt einen ganzen Pfeil aus dem eigenen Besitz. Mehrmals hintereinander zählt immer nur der letzte Wurf. */
+      const dice = (): HTMLElement => {
+        const t = rpgText.roll;
+        const isFresh = before !== null && before.set === shown.id && canUndo(app.save, before);
+        const settle = (focus: string): void => {
+          shown = worn();
+          draft = print = null;
+          refresh();
+          centre();
+          showModel('flight');
+          screen.el.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+        };
+        const roll = (): void => {
+          const last = before && canUndo(app.save, before) ? before : null;
+          const next = rollDart(app.save, Math.random, worn().id);
+          app.change((save) => {
+            // Der vorige Wurf verschwindet ganz, sonst bliebe auf jedem Set etwas davon hängen.
+            if (last) undoRoll(save, last);
+            before = wearRoll(save, next);
+          });
+          settle('.dice__roll');
+        };
+        const go = h('button', { type: 'button', class: 'offer dice__roll', onclick: () => {
+          if (host.classList.contains('is-rolling')) return;
+          app.sound('whoosh');
+          if (prefersReducedMotion(app.save.settings.reducedMotion)) return roll();
+          host.classList.add('is-rolling');
+          window.setTimeout(() => host.isConnected && roll(), ROLL_MS);
+        } }, picture('wuerfel'), h('strong', {}, isFresh ? t.more : t.go), h('small', {}, t.text));
+        const gearNow = gearFor(app.save, shown.id);
+        const parts = (['tip', 'shaft', 'flight'] as const).flatMap((kind) => (gearNow.parts[kind] ? [rpgText.bench.parts[gearNow.parts[kind]]] : []));
+        const host: HTMLElement = h('div', { class: 'dice' }, go,
+          isFresh && button(t.back, () => {
+            app.change((save) => void (before && undoRoll(save, before)));
+            before = null;
+            settle('.dice__roll');
+          }, 'ghost'),
+          isFresh && h('p', { role: 'status' }, [shown.name, ...parts, ...(gearNow.print ? [rpgText.print.motifs[gearNow.print.motif]] : [])].join(' · ')));
+        host.querySelector('.ghost')?.classList.add('dice__back');
+        return host;
+      };
       const details = (): Node[] => {
         const own = unlocked(shown);
         if (!own && (tab === 'parts' || tab === 'polish')) tab = 'set';
@@ -223,6 +272,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
               } }), h('span', {}, rpgText.tabs[id]))
             )
           ),
+          ...(tab === 'set' || tab === 'parts' ? [dice()] : []),
           ...content[tab]().filter((node) => node !== null)
         ];
       };
@@ -234,7 +284,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         const nameOf = (node: HTMLElement): string => node.getAttribute('aria-label') ?? node.innerText;
         const label = activeElement instanceof HTMLButtonElement && box.contains(activeElement) ? nameOf(activeElement) : null;
         box.replaceChildren(...details());
-        strip.hidden = tab === 'parts';
+        strip.hidden = sieve.hidden = tab === 'parts';
         showModel(fitted);
         if (input) box.querySelector<HTMLInputElement>(input)?.focus({ preventScroll: true });
         // Ein Knopf kann danach weg oder gesperrt sein. Dann geht es beim Reiter weiter.
@@ -249,8 +299,15 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
       const strip = h(
         'fieldset',
         { class: 'sets' },
-        h('legend', { class: 'sr-only' }, t.sets),
-        ...DART_SETS.map((set) =>
+        h('legend', { class: 'sr-only' }, t.sets)
+      );
+      const note = (set: DartSet): string => {
+        if (sift.by) return siftNote(app.save, set, sift.by);
+        return set === worn() ? t.worn : unlocked(set) ? t.grams(set.stats.weightG) : t.locked;
+      };
+      const fill = (): void => strip.replaceChildren(
+        strip.children[0],
+        ...siftBy(DART_SETS.filter((set) => !sift.mine || unlocked(set)), (set) => set, app.save, sift.by).map((set) =>
           h(
             'label',
             { class: 'sets__item' },
@@ -260,12 +317,20 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
               { class: unlocked(set) ? 'sets__card' : 'sets__card sets__card--locked' },
               h('img', { src: assetUrl(`dart/${set.id}-bild.webp`), alt: '', width: 120, height: 80, loading: 'lazy' }),
               h('strong', {}, set.name),
-              h('small', {}, set === worn() ? t.worn : unlocked(set) ? t.grams(set.stats.weightG) : t.locked)
+              h('small', { class: sift.by ? 'sets__value' : undefined }, note(set))
             )
           )
         )
       );
-      strip.hidden = tab === 'parts';
+      fill();
+      const sieve = siftBar(() => {
+        if (sift.mine && !unlocked(shown)) pick(worn());
+        fill();
+        // Das Beste liegt vorn. Ohne Wahl rückt wieder das gewählte Set in die Mitte.
+        if (sift.by) strip.scrollLeft = 0;
+        else centre();
+      }, DART_SETS.some((set) => !unlocked(set)));
+      strip.hidden = sieve.hidden = tab === 'parts';
       if (stage) {
         stage.onPick = (id) => {
           if (tab !== 'parts' || id === piece) return;
@@ -274,7 +339,7 @@ export const createWorkshop = (router: Router, app: AppPort): FramedScreen => {
         };
       }
       showModel();
-      return [tip(app, 'werkbank', refresh), strip, box];
+      return [tip(app, 'werkbank', refresh), sieve, strip, box];
     },
     {
       onEnter: () => {

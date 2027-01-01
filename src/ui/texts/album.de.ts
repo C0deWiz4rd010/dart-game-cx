@@ -6,7 +6,7 @@ export const albumDe = {
   title: 'Album',
   tile: (percent: number) => `${percent} % entdeckt`,
   tabs: { sets: 'Pfeile', rivals: 'Gegner', medals: 'Orden', coasters: 'Deckel', finds: 'Halle' },
-  progress: (n: number, all: number, percent: number) => `${n} von ${all} · ${percent} %`,
+  progress: (n: number, all: number, percent: number) => `${n} von ${all} · ${percent} % erforscht`,
   search: 'Suchen',
   filter: 'Anzeigen',
   filters: { all: 'Alle', got: 'Im Album', open: 'Fehlt noch' },

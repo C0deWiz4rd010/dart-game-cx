@@ -81,6 +81,8 @@ export const en: Text<typeof de> = {
     text: 'The game wouldn’t start. Your save is safe and sound. Give it another go.',
     close: 'Back'
   },
+  /** Zwischen zwei Namen, „Mara gegen Kalle“. */
+  against: ' v ',
   overwrite: {
     title: 'You’ve a game on the go',
     text: (who: string, what: string) => `${who}, ${what}. A new game will replace it.`,
@@ -160,8 +162,8 @@ export const en: Text<typeof de> = {
     rest: (n: number) => `${n} left`,
     visit: (points: number) => one(points, 'point', 'points'),
     finishChance: (rest: number) => `${rest} to win`,
-    legWon: (name: string) => `Leg to ${name === 'You' ? 'you' : name}`,
-    matchWon: (name: string) => (name === 'You' ? 'You win!' : `Victory for ${name}!`),
+    legWon: (name: string) => `Leg to ${name === 'You' ? 'you' : name === 'Your ghost' ? 'your ghost' : name}`,
+    matchWon: (name: string) => (name === 'You' ? 'You win!' : name === 'Your ghost' ? 'Your ghost wins!' : `Victory for ${name}!`),
     inDarts: (n: number) => `in ${one(n, 'dart', 'darts')}`,
     timeUp: 'Time’s up',
     targetHit: 'Target hit',

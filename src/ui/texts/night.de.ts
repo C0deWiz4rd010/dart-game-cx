@@ -11,7 +11,7 @@ export const nightDe = {
   bounce: 'Abgeprallt!',
   echo: { away: (n: number) => `${n} weg`, hot: 'Heiß!', warm: 'Warm', cold: 'Eiskalt', swarm: 'Ich höre was', caught: 'Gefangen!', left: (n: number) => (n === 1 ? 'Nur noch ein Versteck' : `${n} Verstecke`) },
   fuse: { out: (n: number) => `${n} ist aus`, shock: 'Bzzt!', shockSmall: 'War schon dunkel', wake: (n: number) => (n > 0 ? 'Es werde Licht' : 'Brennt noch alles'), last: 'Zappenduster!', lit: (n: number) => (n === 1 ? '1 Lampe' : `${n} Lampen`) },
-  bite: { bitten: 'Schlürf!', from: (name: string, n: number) => `${n} von ${name}`, dry: 'Blutleer', garlic: 'Knoblauch!', garlicSmall: 'Keiner beißt dich', dawn: 'Es dämmert', prey: (name: string) => `Beute: ${name}`, safe: 'Knoblauch' },
+  bite: { bitten: 'Schlürf!', from: (name: string, n: number) => `${n} von ${name === 'Du' ? 'dir' : name}`, dry: 'Blutleer', garlic: 'Knoblauch!', garlicSmall: 'Keiner beißt dich', dawn: 'Es dämmert', prey: (name: string) => `Beute: ${name}`, safe: 'Knoblauch' },
   spin: { spin: 'Festhalten!', top: (n: number) => `Oben: ${n}`, dizzy: 'Mir ist schlecht' },
   points: (n: number) => `+${n}`,
   win: (name: string) => (name === 'Du' ? 'Du gewinnst!' : `${name} gewinnt!`),

@@ -1,4 +1,4 @@
-import { isCupId } from '../career/career';
+import { isCupId, isStoryId } from '../career/career';
 import { isPractice } from '../ai/practice';
 import { isHouse } from '../career/house';
 import { isFeudId } from '../career/feud';
@@ -17,6 +17,7 @@ export const MATCH_KEY = 'dart-strike-match';
 export const CUP_KEY = 'dart-strike-turnier';
 export const SEASON_KEY = 'dart-strike-liga';
 export const FEUD_KEY = 'dart-strike-rivale';
+export const TALE_KEY = 'dart-strike-geschichte';
 
 const PHASES = ['intro', 'handover', 'aiming', 'botAiming', 'flight', 'landed', 'visitEnd', 'unitEnd'];
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
@@ -92,33 +93,36 @@ export class MatchSnapshot {
   }
 }
 
-/** Alle offenen Matches. Turnier, Duell und Liga haben je einen eigenen Platz, damit kein anderes Spiel sie verdrängt. */
+/** Alle offenen Matches. Turnier, Duell, Liga und Geschichte haben je einen eigenen Platz, damit kein anderes Spiel sie verdrängt. */
 export class OpenMatches {
   private readonly free: MatchSnapshot;
   private readonly cup: MatchSnapshot;
   private readonly season: MatchSnapshot;
   private readonly feud: MatchSnapshot;
+  private readonly tale: MatchSnapshot;
 
   constructor(storage: KeyValue | null) {
     this.free = new MatchSnapshot(storage);
     this.cup = new MatchSnapshot(storage, CUP_KEY);
     this.season = new MatchSnapshot(storage, SEASON_KEY);
     this.feud = new MatchSnapshot(storage, FEUD_KEY);
-    // Früher lag beides auf demselben Platz.
+    this.tale = new MatchSnapshot(storage, TALE_KEY);
+    // Früher lag alles auf demselben Platz.
     const old = this.free.load();
-    if (old && isCupId(old.matchId)) {
-      if (!this.cup.load()) this.cup.save(old);
+    const home = old && this.slot(old.matchId);
+    if (old && home && home !== this.free) {
+      if (!home.load()) home.save(old);
       this.free.save(null);
     }
   }
 
   private slot(matchId: string): MatchSnapshot {
-    return isCupId(matchId) ? this.cup : isSeasonId(matchId) ? this.season : isFeudId(matchId) ? this.feud : this.free;
+    return isCupId(matchId) ? this.cup : isSeasonId(matchId) ? this.season : isFeudId(matchId) ? this.feud : isStoryId(matchId) ? this.tale : this.free;
   }
 
-  /** Das Turnier steht vorn, dann das Duell und die Liga. */
+  /** Das Turnier steht vorn, dann Duell, Liga und Geschichte. */
   list(): MatchState[] {
-    return [this.cup.load(), this.feud.load(), this.season.load(), this.free.load()].filter((state) => state !== null);
+    return [this.cup.load(), this.feud.load(), this.season.load(), this.tale.load(), this.free.load()].filter((state) => state !== null);
   }
 
   find(matchId: string): MatchState | null {
@@ -150,5 +154,6 @@ export class OpenMatches {
     this.cup.save(null);
     this.season.save(null);
     this.feud.save(null);
+    this.tale.save(null);
   }
 }

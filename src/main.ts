@@ -31,6 +31,8 @@ import './styles/adwall.css';
 import './styles/signs.css';
 import './styles/voices.css';
 import './styles/touch.css';
+import './styles/sift.css';
+import './styles/quer.css';
 import './styles/debug.css';
 import { GameApp } from './game/GameApp';
 import { isMeasuring } from './game/save/SaveStore';

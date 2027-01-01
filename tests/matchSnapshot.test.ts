@@ -76,6 +76,17 @@ describe('Offene Matches', () => {
     }
   });
 
+  it('ein Match aus der Geschichte hat seinen eigenen Platz, auch wenn es früher beim freien Spiel lag', () => {
+    const tale = { ...midMatch(), matchId: 'tale:heinz' };
+    const storage = memory();
+    new MatchSnapshot(storage).save(tale);
+    const saved = new OpenMatches(storage);
+    expect(saved.find('tale:heinz')).toEqual(tale);
+    saved.save('frei', { ...midMatch(), matchId: 'frei' });
+    saved.save('tale:heinz', tale);
+    expect(saved.list().map(({ matchId }) => matchId)).toEqual(['tale:heinz', 'frei']);
+  });
+
   it('holt ein Turniermatch vom früheren gemeinsamen Platz', () => {
     const storage = memory();
     new MatchSnapshot(storage).save(cup());

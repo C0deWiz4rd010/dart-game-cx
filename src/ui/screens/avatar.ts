@@ -236,7 +236,9 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
         logo: () => [logos()],
         gesture: gestures
       };
+      const called = h('p', { class: 'called' });
       fill = () => {
+        called.replaceChildren(h('strong', {}, app.save[who].name), nameButton(app, who, refresh));
         box.replaceChildren(...parts[tab]());
         centreChecked(box.querySelector<HTMLElement>('.looks'));
       };
@@ -279,7 +281,6 @@ export const createAvatar = (router: Router, app: AppPort): FramedScreen => {
       surprise.classList.add('surprise');
       surprise.prepend(icon('dice'));
       fill();
-      const called = h('p', { class: 'called' }, h('strong', {}, app.save[who].name), nameButton(app, who, refresh));
       return [called, tabs, box, h('div', { class: 'surprise__box' }, surprise, rolled)];
     },
     {

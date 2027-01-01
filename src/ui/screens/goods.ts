@@ -1,3 +1,4 @@
+import type { SiteId } from '../../game/bar/sites';
 import { UNLOCKS } from '../../game/career/career';
 import { goodOf, type Good } from '../../game/career/shop';
 import { dartSetById } from '../../game/darts/catalogue';
@@ -7,11 +8,13 @@ import type { Parts } from '../../game/rpg/parts';
 import { STAT_IDS, type StatId } from '../../game/rpg/state';
 import type { SaveV2 } from '../../game/save/schema';
 import { assetUrl } from '../../game/three/assets';
-import { h } from '../dom';
+import { button, h } from '../dom';
 import { picture, pictureUrl } from '../picture';
 import type { AppPort } from '../port';
+import type { Router } from '../router';
 import { careerText } from '../texts/career';
 import { rpgText } from '../texts/rpg';
+import { shopText } from '../texts/shop';
 
 // Was Laden und Werkbank gemeinsam haben.
 
@@ -41,8 +44,26 @@ export const prizeView = (save: SaveV2, prize: { coins: number } | { good: strin
   return { art: h('img', { class: 'picture', src: imageOf(good), alt: '', width: 112, height: 112 }), name: titleOf(good) };
 };
 
+/** Die Karrierestufe ebenso. */
+export const softTier = (name: string): string => name.replace('meisterschaft', '\u00admeister\u00adschaft').replace('Championship', 'Champion\u00adship');
+
 /** Lange Wörter brechen dort um, wo sie zusammengesetzt sind, statt ins Nachbarfach zu ragen. */
-export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(flügel|spitze|schaft|muster|streifen|kasten|automat|herz|becken|fresser|kristall|watte|folger|läufer)(?=\s|$)/gu, '\u00ad$1');
+export const softly = (name: string): string => name.replace(/(?<=\p{L}{4})(hammer|weight|master|flügel|spitze|schaft|muster|streifen|kasten|automat|herz|becken|fresser|kristall|watte|folger|läufer)(?=\s|$)/gu, '\u00ad$1');
+
+/** Wo es das gibt, was man noch nicht hat. */
+export const wayTo = (router: Router, app: AppPort, { state, needs }: Good): HTMLElement => {
+  const visit = (site: SiteId) => () => {
+    router.go('bar');
+    if (app.bar.site !== site) app.bar.travel(site);
+  };
+  if (state !== 'short') {
+    if (needs === 'lose') return button(shopText.toHall, visit('spielhalle'));
+    if (needs === 'gast') return button(shopText.toPub, visit('kneipe'));
+    if (needs === 'tale') return button(shopText.toTale, () => router.go('tale'));
+    if (needs === 'liga') return button(shopText.toLeague, () => router.go('league'));
+  }
+  return button(state === 'short' ? shopText.earn : careerText.toCareer, () => router.go('career'));
+};
 
 /** Alle vier Werte, daneben was sich gegenüber vorher ändert. */
 export const statChips = (now: Record<StatId, number>, before: Record<StatId, number>): HTMLElement =>

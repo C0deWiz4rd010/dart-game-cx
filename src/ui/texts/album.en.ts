@@ -8,7 +8,7 @@ export const albumEn: Text<typeof albumDe> = {
   title: 'Album',
   tile: (percent: number) => `${percent}% found`,
   tabs: { sets: 'Darts', rivals: 'Rivals', medals: 'Medals', coasters: 'Mats', finds: 'Arcade' },
-  progress: (n: number, all: number, percent: number) => `${n} of ${all} · ${percent}%`,
+  progress: (n: number, all: number, percent: number) => `${n} of ${all} · ${percent}% explored`,
   search: 'Search',
   filter: 'Show',
   filters: { all: 'All', got: 'In album', open: 'Missing' },

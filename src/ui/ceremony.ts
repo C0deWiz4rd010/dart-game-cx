@@ -14,6 +14,7 @@ import { medalText } from './texts/medals';
 import { roadText } from './texts/road';
 import { seasonText } from './texts/season';
 import { FAME_RANKS } from '../game/rpg/fame';
+import { GLOW_COLOUR } from '../game/rpg/road';
 import { pennant } from './pennant';
 import { opponentAt } from '../game/career/ladder';
 import { boardLine } from './feudLines';
@@ -91,7 +92,7 @@ const pagesOf = (items: readonly Honoured[], player: string): Page[] => {
       }
       if (item.kind === 'fame') {
         const reward = FAME_RANKS[item.rank - 1];
-        return [{ kicker: seasonText.fame.kicker, title: seasonText.fame.name(item.rank), lines: [reward ? seasonText.fame.reward(reward, (id) => roadText.names.glow[id as keyof typeof roadText.names.glow][0]) : seasonText.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward?.rim ?? 'neon' }, '★'), medal: null }];
+        return [{ kicker: seasonText.fame.kicker, title: seasonText.fame.name(item.rank), lines: [reward ? seasonText.fame.reward(reward, (id) => roadText.names.glow[id as keyof typeof roadText.names.glow][0]) : seasonText.fame.star], picture: h('div', { class: 'ceremony__fame', 'data-rim': reward ? reward.rim : 'neon', style: reward?.glow && `--rim:${GLOW_COLOUR[reward.glow]}` }, '★'), medal: null }];
       }
       const { id, unlock, coins } = item.row;
       return [{ kicker: coasterText.row, title: coasterText.rows[id], lines: [coasterText.prize(unlock ? coasterText.prizes[unlock] : careerText.coins(coins))], picture: h('div', { class: 'ceremony__crowd' }, ...picturesOf(id)), medal: null }];

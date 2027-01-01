@@ -1,7 +1,6 @@
 import type { Hockey, HockeyFoe } from '../../game/arcade/hockey';
 import { HOCKEY_RIVALS } from '../../game/arcade/hockeyRivals';
 import { arcadeOf, bookHockey } from '../../game/arcade/purse';
-import { FIGURES } from '../../game/characters/figures';
 import { localDay } from '../../game/systems/day';
 import { HockeyView } from '../../game/three/arcade/HockeyView';
 import { prefersReducedMotion } from '../a11y/motion';
@@ -11,11 +10,12 @@ import { picture } from '../picture';
 import type { AppPort } from '../port';
 import { face as portrait } from '../screens/face';
 import { hockeyText as t } from '../texts/hockey';
+import { namesText } from '../texts/names';
 import type { Face } from './face';
 import { HockeyDots } from './hockeyDots';
 
 /** Hier duzt man sich. Nur bei Dr. Frost traut sich das niemand. */
-const nameOf = (foe: HockeyFoe): string => (foe === 'duo' ? t.duo : foe === 'selma' ? FIGURES.selma.name : FIGURES[foe].name.replace(/^(Opa|Old) /, '').split(' ')[0]);
+const nameOf = (foe: HockeyFoe): string => (foe === 'duo' ? t.duo : foe === 'selma' ? namesText.selma : namesText[foe].replace(/^(Opa|Old) /, '').split(' ')[0]);
 /** Auf die Anzeige passen neben dem Spielstand acht Zeichen. */
 const short = (name: string): string => name.replace(/^Dr\.? /, '').slice(0, 8).trim().toLocaleUpperCase('de');
 
@@ -38,7 +38,7 @@ export const foeMenu = (app: AppPort, onChange: () => void): HTMLElement => {
   const el = h(
     'div', { class: 'cab__foe', role: 'group', 'aria-label': t.against },
     arrow(-1, 'before'),
-    h('div', { class: 'cab__who' }, foe === 'duo' ? picture('duell') : portrait(foe, FIGURES[foe].name), h('p', {}, h('b', {}, nameOf(foe)), h('span', {}, t.foes[foe]))),
+    h('div', { class: 'cab__who' }, foe === 'duo' ? picture('duell') : portrait(foe, namesText[foe]), h('p', {}, h('b', {}, nameOf(foe)), h('span', {}, t.foes[foe]))),
     arrow(1, 'after'),
     h('small', {}, next ? t.locked(nameOf(next), nameOf(HOCKEY_RIVALS[state.beaten])) : state.beaten >= HOCKEY_RIVALS.length ? t.all : '')
   );

@@ -34,7 +34,13 @@ export const switchLang = (lang: Lang): void => {
   const url = new URL(window.location.href);
   url.searchParams.delete('lang');
   if (window.localStorage?.getItem(KEY) !== lang) url.searchParams.set('lang', lang);
-  window.location.replace(url);
+  const reload = (): void => window.location.replace(url);
+  // Erst zurück zum ersten Eintrag. Sonst läge der alte Startbildschirm noch unter dem neuen, und „Zurück“ lüde das Spiel noch einmal.
+  const depth = Number((window.history.state as { depth?: number } | null)?.depth ?? 0);
+  if (!(depth > 0)) return reload();
+  window.addEventListener('popstate', reload, { once: true });
+  window.setTimeout(reload, 600);
+  window.history.go(-depth);
 };
 
 /** Derselbe Aufbau mit beliebigem Wortlaut. Fehlt in der Übersetzung etwas, meldet es die Typprüfung. */

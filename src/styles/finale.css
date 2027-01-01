@@ -228,7 +228,9 @@
 
 /* Wegweiser: ein Holzbrett mit Spitze nach links, dorthin zurück geht es. */
 .goto--way {
-  padding-left: 1.35rem !important;
+  column-gap: 0.35rem;
+  padding-right: 0.85rem !important;
+  padding-left: 1.3rem !important;
   filter: drop-shadow(0 3px 2px rgba(40, 18, 0, 0.55));
 }
 
@@ -273,6 +275,7 @@
 /* Die frische Zeitung, zusammengefaltet: Kopf, Schlagzeile und Spalten sind angedeutet. */
 .card--slip .card__actions .goto.goto--news {
   min-height: 66px;
+  padding-block: 0.95rem 0.75rem;
   border-radius: 2px;
   background: linear-gradient(#1d1812 0 0) 50% 5px / calc(100% - 16px) 3px no-repeat, linear-gradient(#1d1812 0 0) 50% 10px / calc(100% - 16px) 1px no-repeat, linear-gradient(#1d1812 0 0) 50% calc(100% - 6px) / calc(100% - 16px) 1px no-repeat, var(--flaeche-papier, none) 50% / 240px, #efe5cd;
   box-shadow: 0 1px 0 #cdbf9c, 0 3px 0 #efe5cd, 0 4px 0 #b7a57c, 0 7px 10px rgba(20, 8, 0, 0.5);
@@ -384,7 +387,8 @@
 }
 
 .card .score--duel {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) auto minmax(0, auto);
+  justify-content: center;
 }
 
 .score--duel span:first-child {
@@ -700,6 +704,15 @@
     margin: -1.2rem 0 0 -1.2rem;
   }
 
+  /* In der schmalen Spalte stehen die Namen über und unter dem Ergebnis. */
+  .card .crest .score--duel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crest .score--duel span:nth-of-type(n) {
+    justify-self: center;
+  }
+
   .crest::before,
   .crest__rays {
     inset: 0;
@@ -729,8 +742,12 @@
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 2.1fr) repeat(var(--side, 1), minmax(0, 1fr));
     grid-column: 1 / -1;
+    /* Bis ganz an den Rand, darunter schaut sonst Text hervor. */
+    bottom: -1.2rem;
     margin-inline: -1.2rem;
+    margin-bottom: -1.2rem;
     padding: 0.6rem 1.2rem 1.1rem;
+    border-radius: 0 0 10px 10px;
     border-top: 3px solid #d79b38;
     background: #f1e3c2;
   }

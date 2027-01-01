@@ -8,7 +8,7 @@ import { careerText } from '../texts/career';
 import { rpgText } from '../texts/rpg';
 import { shopText } from '../texts/shop';
 import { change, type Bench } from './bench';
-import { printImage, setImage, softly } from './goods';
+import { printImage, setImage, softly, wayTo } from './goods';
 
 const t = rpgText.print;
 const NONE = 'ohne';
@@ -48,7 +48,7 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
           { class: 'good__card' },
           id ? h('span', { class: 'piece' }, h('img', { src: printImage(id), alt: '', width: 120, height: 80 })) : h('span', { class: 'piece piece--flight' }, h('img', { src: setImage(set.id), alt: '', width: 240, height: 160 })),
           h('strong', {}, id ? softly(t.motifs[id]) : t.stock),
-          h('span', { class: 'good__tag' }, !isOwned && good ? careerText.coins(good.price) : id === (fitted?.motif ?? null) ? rpgText.bench.isFitted : rpgText.bench.own)
+          h('span', { class: 'good__tag' }, !isOwned && good ? (good.isPrize ? shopText.prize : careerText.coins(good.price)) : id === (fitted?.motif ?? null) ? rpgText.bench.isFitted : rpgText.bench.own)
         )
       );
     })
@@ -89,7 +89,7 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
     { class: 'shop__foot', 'aria-live': 'polite' },
     h('h2', {}, name),
     h('p', { class: `shop__status shop__status--${good.state}` },
-      good.state === 'locked' ? `${careerText.shop.needs(good.needs)}. ${careerText.coins(good.price)}` : good.state === 'short' ? shopText.missing(careerText.coins(good.missing)) : t.tryOn(name)),
+      good.state === 'locked' ? `${careerText.shop.needs(good.needs)}.${good.isPrize ? '' : ` ${careerText.coins(good.price)}`}` : good.state === 'short' ? shopText.missing(careerText.coins(good.missing)) : t.tryOn(name)),
     h(
       'div',
       { class: 'shop__buttons' },
@@ -99,7 +99,7 @@ export const printSheet = (bench: Bench): (Node | null)[] => {
             app.tell(shopText.bought(name));
             put(shown);
           }, 'primary')
-        : button(good.state === 'short' ? shopText.earn : careerText.toCareer, () => router.go('career'))
+        : wayTo(router, app, good)
     )
   );
   return [cards, inks('ground'), inks('main'), letters, h('p', { class: 'note' }, t.text), foot || null];

@@ -102,7 +102,12 @@ img {
 
 .lens__cell {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+/* „Nachsicht“ und „Forgiveness“ sollen auch auf dem kleinsten Handy in eine Zeile passen. */
+.lens__cell strong {
+  font-size: clamp(0.74rem, 3.9vw, 1rem);
+  font-stretch: 85%;
 }
 
 @container (max-width: 360px) {
@@ -153,16 +158,20 @@ img {
 
 @media (max-width: 1099px) {
   .screen--avatar .tabs--end {
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
   }
 
+  /* Ein langer eigener Name gibt zuerst nach, die Ziffern der Gäste bleiben lesbar. */
   .screen--avatar .tabs--end label {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 2.4rem;
   }
 
   .screen--avatar .tabs--end span {
     min-width: 2.4rem;
-    max-width: 5rem;
+    max-width: 100%;
     padding: 0 0.55rem;
     font-size: 0.95rem;
     text-align: center;

@@ -1,4 +1,8 @@
 /* Zettelwand: Tagesziel und Aufträge als Klebezettel. Die Zettel kommen aus Blender (tools/blender/flaechen.py). */
+.goals + .notes {
+  margin-top: 1rem;
+}
+
 .notes h2 {
   margin: 0 0 0.6rem;
   font-size: 1.05rem;

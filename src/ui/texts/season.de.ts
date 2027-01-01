@@ -17,6 +17,8 @@ export const seasonDe = {
     fair: ['Gleiche Bedingungen', 'Training, Schliff, Teile und Talente ruhen.'],
     lang: ['Langer Abend', 'Drei Legs zum Sieg.']
   } as Record<Twist, readonly [name: string, text: string]>,
+  /** Kurz auf dem Wimpel. */
+  flag: (n: number) => `${n}.`,
   season: (no: number) => `Saison ${no + 1}`,
   day: (day: number) => `Spieltag ${day + 1}`,
   dayOf: (day: number, all: number) => `Spieltag ${day + 1} von ${all}`,

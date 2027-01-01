@@ -79,6 +79,8 @@ export const de = {
     text: 'Das Spiel ließ sich nicht starten. Dein Spielstand ist sicher. Versuch es noch einmal.',
     close: 'Zurück'
   },
+  /** Zwischen zwei Namen, „Mara gegen Kalle“. */
+  against: ' gegen ',
   overwrite: {
     title: 'Ein Spiel ist noch offen',
     text: (who: string, what: string) => `${who}, ${what}. Ein neues Spiel ersetzt es.`,
@@ -158,8 +160,8 @@ export const de = {
     rest: (n: number) => `Rest ${n}`,
     visit: (points: number) => one(points, 'Punkt', 'Punkte'),
     finishChance: (rest: number) => `${rest} zum Sieg`,
-    legWon: (name: string) => `Leg für ${name === 'Du' ? 'dich' : name}`,
-    matchWon: (name: string) => (name === 'Du' ? 'Du gewinnst!' : `Sieg für ${name}!`),
+    legWon: (name: string) => `Leg für ${name === 'Du' ? 'dich' : name === 'Dein Geist' ? 'deinen Geist' : name}`,
+    matchWon: (name: string) => (name === 'Du' ? 'Du gewinnst!' : name === 'Dein Geist' ? 'Dein Geist gewinnt!' : `Sieg für ${name}!`),
     inDarts: (n: number) => `mit ${one(n, 'Dart', 'Darts')}`,
     timeUp: 'Zeit abgelaufen',
     targetHit: 'Ziel getroffen',

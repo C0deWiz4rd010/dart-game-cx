@@ -8,24 +8,24 @@ export const feudDe = {
   intro: 'Drei Abende, wer zwei gewinnt, hat die Serie. Ablehnen kostet nichts.',
   /** So fordert jede Figur heraus. */
   challenge: {
-    heinz: 'Zweimal war das jetzt knapp. Ich will wissen, woran ich bin. Drei Abende, du und ich.',
+    heinz: 'Schon wieder so knapp. Ich will wissen, woran ich bin. Drei Abende, du und ich.',
     mia: 'Schon wieder so knapp! Ich halt das nicht aus! Drei Abende, ja? Bitte!',
     kalle: 'Im eigenen Laden lass ich so was nicht offen. Drei Abende. Der Verlierer wischt den Tresen.',
-    bruno: 'Zweimal gezittert. Drittes Mal ohne. Drei Abende, abgemacht?',
+    bruno: 'Immer dieses Zittern am Schluss. Ich will das ohne. Drei Abende, abgemacht?',
     selma: 'Die Datenlage ist unbefriedigend. Ich schlage eine Messreihe über drei Abende vor.',
-    rex: 'Zweimal bist du mir zu nah gekommen. Das klären wir vor Publikum. Drei Abende.',
-    paul: 'Du, das war beide Male Glück. Deins oder meins, das finden wir jetzt raus.',
-    jule: 'Zwei Krimis reichen mir nicht. Ich will die ganze Staffel.',
+    rex: 'Du kommst mir langsam zu nah. Das klären wir vor Publikum. Drei Abende.',
+    paul: 'Du, das war jedes Mal Glück. Deins oder meins, das finden wir jetzt raus.',
+    jule: 'Einzelne Krimis reichen mir nicht mehr. Ich will die ganze Staffel.',
     uwe: 'So kann ich nicht in den Feierabend. Drei Abende, dann ist Ruhe.',
     joerg: 'Ein Klavier trägt man auch nicht in einem Rutsch hoch. Drei Abende.',
     gerda: 'Knapp ist auch daneben, sagt man. Ich will es dreimal wissen.',
     ronny: 'Die Leute reden schon über uns. Geben wir ihnen drei Abende.',
     willi: 'In meinem Alter wartet man nicht auf die Revanche. Drei Abende, und zwar bald.',
     pia: 'Der Chat dreht durch! Das wird eine Serie. Drei Folgen, du und ich!',
-    enno: 'Zweimal Gleichstand auf See heißt: weiterfahren. Drei Abende.',
-    violetta: 'Zwei Vorstellungen, zweimal fast ausverkauft. Ich will die Trilogie.',
-    buchhalter: 'Zweimal blieb ein Rest. Reste mag ich nicht. Drei Abende, dann geht es auf.',
-    kron: 'Zweimal warst du nah dran. Das kommt sonst nicht vor. Drei Abende.'
+    enno: 'Kopf an Kopf auf See heißt: weiterfahren. Drei Abende.',
+    violetta: 'Jede Vorstellung fast ausverkauft. Ich will die Trilogie.',
+    buchhalter: 'Es bleibt jedes Mal ein Rest. Reste mag ich nicht. Drei Abende, dann geht es auf.',
+    kron: 'Du warst wieder nah dran. Das kommt sonst nicht vor. Drei Abende.'
   } as Record<string, string>,
   stake: 'Worum geht es?',
   stakes: {

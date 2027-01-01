@@ -16,6 +16,10 @@ export const shopEn: Text<typeof shopDe> = {
   buy: (price: string) => `Buy: ${price}`,
   bought: (name: string) => `${name}: now yours`,
   earn: 'Earn coins',
+  toHall: 'To the arcade',
+  toPub: 'To the pub',
+  toTale: 'To the pub book',
+  toLeague: 'Arcade League',
   test: 'Test throw',
   back: 'To the shop',
   /** Vergleich mit den eigenen Darts. */
