@@ -90,6 +90,7 @@ import { botBanks, planBotDart } from './ai/botPlanner';
 import { QuipPicker, occasionOf, quipMs, type Occasion } from './ai/quips';
 import { rivalById, tempoOf } from './ai/roster';
 import { Ambience } from './audio/Ambience';
+import { loadingDone } from '../ui/loading';
 import { Announcer } from './audio/Announcer';
 import { AudioBus } from './audio/AudioBus';
 import { impactSounds, isStrong } from './audio/impact';
@@ -1001,6 +1002,8 @@ export class GameApp {
     });
     // Musik gibt es schon im Menü. Welche Geste den Ton freigibt, ist je Browser verschieden.
     for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(type, () => this.audio.unlock(), { capture: true, passive: true });
+    // In der App und bei Stammgästen erlaubt der Browser Ton auch ohne Geste. Sonst wartet er hier nur auf die erste.
+    void loadingDone.then(() => document.hidden || this.audio.unlock());
     this.clock.onStep((dtMs, nowMs) => this.step(dtMs, nowMs));
     this.applySave();
     this.ui.router.start();

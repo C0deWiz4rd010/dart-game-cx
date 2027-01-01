@@ -34,7 +34,7 @@ export const mixOf = (venue: Venue, mood: Mood, music: boolean): Partial<Record<
 
 export interface AmbienceOptions {
   load?: (id: ClipId) => Promise<ArrayBuffer>;
-  decode?: (bytes: ArrayBuffer, rate: number, ctx: AudioContext) => Promise<AudioBuffer>;
+  decode?: (bytes: ArrayBuffer, rate: number, ctx: AudioContext | null) => Promise<AudioBuffer>;
   schedule?: (work: () => void, delayMs: number) => void;
 }
 
@@ -48,25 +48,28 @@ interface Deck {
   nodes: AudioNode[];
 }
 
-/** Das Spiel selbst lädt zuerst. */
-const LOAD_AFTER_MS = 1500;
+/** Jubel und Gläser braucht man erst später, sie warten auf einen ruhigen Moment. */
+const SHOTS_AFTER_MS = 1500;
 const RETRY_MS = 20000;
 /** Danach ist eine ausgeblendete Schleife unhörbar und gibt ihren Speicher frei. */
 const RELEASE_MS = 4000;
 /** Zeitkonstante der Blende in Sekunden. */
 const FADE_S = 0.7;
+/** Beim Start des Spiels soll die Musik gleich da sein. */
+const FIRST_FADE_S = 0.15;
 
 const fetchClip = async (id: ClipId): Promise<ArrayBuffer> => {
-  const response = await fetch(`./assets/klang/${id}.mp3`);
+  const response = await fetch(`./assets/klang/${id}.mp3`, { priority: 'low' });
   if (!response.ok) throw new Error(`${id}: ${response.status}`);
   return response.arrayBuffer();
 };
 
 /** In der Abtastrate der Datei bleibt der Klang halb so groß im Speicher wie in der des Geräts. */
-export const decodeClip = async (bytes: ArrayBuffer, rate: number, ctx: AudioContext): Promise<AudioBuffer> => {
+export const decodeClip = async (bytes: ArrayBuffer, rate: number, ctx: AudioContext | null): Promise<AudioBuffer> => {
   try {
     return await new OfflineAudioContext(1, 1, rate).decodeAudioData(bytes.slice(0));
-  } catch {
+  } catch (error) {
+    if (!ctx) throw error;
     return ctx.decodeAudioData(bytes);
   }
 };
@@ -78,10 +81,12 @@ export class Ambience {
   private readonly schedule: NonNullable<AmbienceOptions['schedule']>;
   private readonly decks = new Map<LoopId, Deck>();
   private readonly shots = new Map<ShotId, AudioBuffer>();
+  /** Schon vor der ersten Geste geladen, damit die Musik sofort einsetzt. */
+  private readonly stock = new Map<LoopId, AudioBuffer>();
   private readonly busy = new Set<ClipId>();
   private readonly ringing = new Set<AudioBufferSourceNode>();
   private out: Outlets | null = null;
-  private ready = false;
+  private shotsDue = false;
   private enabled = true;
   private wanted: Partial<Record<LoopId, number>> = {};
   /** Wie laut Stimmen und Musik dort sind, wo man in der Bar steht. 1 ist überall sonst. */
@@ -97,10 +102,11 @@ export class Ambience {
   start(out: Outlets): void {
     if (this.out) return;
     this.out = out;
+    this.sync();
     this.schedule(() => {
-      this.ready = true;
+      this.shotsDue = true;
       this.sync();
-    }, LOAD_AFTER_MS);
+    }, SHOTS_AFTER_MS);
   }
 
   /** Ohne Ton wird nichts geladen. */
@@ -149,7 +155,7 @@ export class Ambience {
 
   private sync(): void {
     const { out } = this;
-    if (!out || !this.ready) return;
+    if (!out) return this.stockUp();
     for (const id of LOOP_IDS) {
       const level = this.levelOf(id);
       const deck = this.decks.get(id);
@@ -162,19 +168,36 @@ export class Ambience {
           }, RELEASE_MS);
         }
         deck.on = level > 0;
-      } else if (level > 0) void this.fetch(id, (buffer) => this.begin(id, buffer, out));
+      } else if (level > 0) {
+        const buffer = this.stock.get(id);
+        if (buffer) this.begin(id, buffer, out, FIRST_FADE_S);
+        else void this.fetch(id, (fresh) => this.begin(id, fresh, out));
+      }
     }
-    for (const id of SHOT_IDS) if (!this.shots.has(id)) void this.fetch(id, (buffer) => this.shots.set(id, buffer));
+    this.stock.clear();
+    if (this.shotsDue) for (const id of SHOT_IDS) if (!this.shots.has(id)) void this.fetch(id, (buffer) => this.shots.set(id, buffer));
+  }
+
+  /** Solange der Browser noch keinen Ton erlaubt: schon laden, was gleich laufen soll. */
+  private stockUp(): void {
+    for (const id of LOOP_IDS) {
+      if (this.levelOf(id) === 0) this.stock.delete(id);
+      else if (!this.stock.has(id)) void this.fetch(id, (buffer) => (this.out ? this.begin(id, buffer, this.out, FIRST_FADE_S) : this.stock.set(id, buffer)));
+    }
   }
 
   private async fetch(id: ClipId, done: (buffer: AudioBuffer) => void): Promise<void> {
-    const { out } = this;
-    if (!out || !this.enabled || this.busy.has(id)) return;
+    if (!this.enabled || this.busy.has(id)) return;
     this.busy.add(id);
     try {
-      done(await this.decode(await this.load(id), clips[id].rate, out.ctx));
+      done(await this.decode(await this.load(id), clips[id].rate, this.out?.ctx ?? null));
       this.busy.delete(id);
     } catch {
+      // Vor der ersten Geste war es nur ein Versuch, danach wird ohnehin neu geladen.
+      if (!this.out) {
+        this.busy.delete(id);
+        return;
+      }
       // Ohne Netz später noch einmal, aber nicht bei jedem Bildschirmwechsel.
       this.schedule(() => {
         this.busy.delete(id);
@@ -183,7 +206,7 @@ export class Ambience {
     }
   }
 
-  private begin(id: LoopId, buffer: AudioBuffer, { ctx, bed }: Outlets): void {
+  private begin(id: LoopId, buffer: AudioBuffer, { ctx, bed }: Outlets, fade = FADE_S): void {
     const level = this.levelOf(id);
     // Inzwischen ist man vielleicht schon woanders.
     if (level === 0 || this.decks.has(id)) return;
@@ -212,7 +235,7 @@ export class Ambience {
       source.start(0, lead + (period * i) / sides.length);
     });
     this.decks.set(id, deck);
-    gain.gain.setTargetAtTime(level, ctx.currentTime, FADE_S);
+    gain.gain.setTargetAtTime(level, ctx.currentTime, fade);
   }
 
   private release(id: LoopId, deck: Deck): void {

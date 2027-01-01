@@ -78,19 +78,50 @@ const setup = () => {
 };
 
 describe('Ambience', () => {
-  it('lädt erst nach der ersten Geste und einer Pause, und jede Datei nur einmal', async () => {
+  it('hat die Musik schon vor der ersten Geste bereit und lädt jede Datei nur einmal', async () => {
     const { ambience, loads, run, playing, start } = setup();
     ambience.set('kneipe', 'menu', true);
-    await run();
-    expect(loads).toEqual([]);
-    start();
     await flush();
-    expect(loads).toEqual([]);
+    expect([...loads].sort()).toEqual(['kneipe', 'stimmen']);
+    expect(playing()).toEqual([]);
+    start();
+    // Ohne jede Wartezeit.
+    expect(playing()).toEqual(['kneipe', 'stimmen', 'stimmen']);
+    expect(loads).toHaveLength(2);
     await run();
     ambience.set('kneipe', 'play', true);
     await run();
     expect([...loads].sort()).toEqual(['glas', 'jubel', 'kneipe', 'stimmen']);
     expect(playing()).toEqual(['kneipe', 'stimmen', 'stimmen']);
+  });
+
+  it('wer schon während des Ladens tippt, hört die Musik, sobald sie da ist', async () => {
+    const { ambience, loads, playing, start } = setup();
+    ambience.set('kneipe', 'menu', true);
+    start();
+    expect(playing()).toEqual([]);
+    await flush();
+    expect(playing()).toEqual(['kneipe', 'stimmen', 'stimmen']);
+    expect(loads).toHaveLength(2);
+  });
+
+  it('ohne Netz vor der ersten Geste lädt es danach neu', async () => {
+    const { ambience, net, playing, start } = setup();
+    net.broken = true;
+    ambience.set('kneipe', 'menu', true);
+    await flush();
+    net.broken = false;
+    start();
+    await flush();
+    expect(playing()).toEqual(['kneipe', 'stimmen', 'stimmen']);
+  });
+
+  it('ohne Ton lädt es vorher nichts', async () => {
+    const { ambience, loads } = setup();
+    ambience.setEnabled(false);
+    ambience.set('kneipe', 'menu', true);
+    await flush();
+    expect(loads).toEqual([]);
   });
 
   it('springt genau eine Wiederholung zurück, die Stimmen laufen versetzt', async () => {

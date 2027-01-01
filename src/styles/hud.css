@@ -922,12 +922,11 @@
 .slip__points button {
   flex: 1 1 8rem;
   padding-inline: 0.4rem;
-  border: 2px solid #c98a2c;
-  background: #ffe9b8;
-  box-shadow: none;
-  color: #5a2f10;
-  font-size: 0.9rem;
+  --sign: var(--schild-gelb);
+  color: #331603;
+  font-size: 1rem;
   font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 240, 190, 0.55);
 }
 
 /* Vorn steht, wie es weitergeht, alles andere teilt sich die Zeile darunter. */
