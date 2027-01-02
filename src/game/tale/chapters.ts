@@ -1,13 +1,17 @@
 import type { SiteId, VenueId } from '../bar/sites';
 import type { FigureId } from '../characters/figures';
-import type { MatchFormat } from '../flow/modeEngine';
+import type { MatchFormat, ModeId } from '../flow/modeEngine';
 import type { RoundId } from '../flow/pressure';
 import type { TierId } from '../career/ladder';
+import type { ShowId } from './script';
 
 // Der Ablauf der Geschichte: Kapitel aus Szenen, Sondermatches und kleinen Aufgaben. Was gesagt wird, steht in `ui/texts/tale/`.
 
 /** Was an einem Match der Geschichte anders ist als sonst. */
-export interface TaleRules extends Pick<MatchFormat, 'start' | 'out' | 'legsToWin' | 'only' | 'rests' | 'borrowed' | 'dim' | 'board'> {}
+export interface TaleRules extends Pick<MatchFormat, 'start' | 'out' | 'legsToWin' | 'only' | 'rests' | 'borrowed' | 'dim' | 'board'> {
+  /** Ohne Angabe wird X01 gespielt. */
+  mode?: ModeId;
+}
 
 export interface MatchStep {
   kind: 'match';
@@ -19,6 +23,8 @@ export interface MatchStep {
   rules: TaleRules;
   /** Zusätzlicher Druck. */
   round?: RoundId;
+  /** Auch nach einer Niederlage geht es weiter, nur anders. Gemerkt wird `<id>Sieg` oder `<id>Patt`. */
+  outcome?: 'both';
 }
 export interface SceneStep {
   kind: 'scene';
@@ -33,7 +39,17 @@ export interface JarStep {
   id: string;
   coins: number;
 }
-export type Step = SceneStep | MatchStep | JarStep;
+/** Eine Spur: etwas, das in einem begehbaren Raum liegt und gefunden werden will. Danach kommt immer eine Szene. */
+export interface ClueStep {
+  kind: 'clue';
+  id: string;
+  site: SiteId;
+  at: { x: number; y: number; z: number };
+  /** Drehung in Grad. */
+  turn: number;
+  show: ShowId;
+}
+export type Step = SceneStep | MatchStep | JarStep | ClueStep;
 
 /** Ein Schritt kann von früheren Entscheidungen abhängen. */
 type Turn = Step | ((flags: ReadonlySet<string>) => Step);

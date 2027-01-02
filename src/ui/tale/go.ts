@@ -1,5 +1,5 @@
 import { LANG } from '../../i18n/lang';
-import type { ChapterId } from '../../game/tale/chapters';
+import type { ChapterId, ClueStep } from '../../game/tale/chapters';
 import { sceneIn, type Scene, type SceneBook } from '../../game/tale/script';
 import { flagsOf, taleMatch, taleNow, taleOf } from '../../game/tale/tale';
 import { sideMatch, sideNow, type SideId } from '../../game/tale/sides';
@@ -60,11 +60,24 @@ const open = async (app: AppPort, router: Router, book: Book | undefined, id: st
 export const showScene = (app: AppPort, router: Router, chapter: ChapterId, id: string): Promise<void> => open(app, router, BOOKS[chapter], id);
 export const showSide = (app: AppPort, router: Router, side: SideId, id: string): Promise<void> => open(app, router, () => (LANG === 'en' ? import('../texts/tale/stammgaeste.en') : import('../texts/tale/stammgaeste.de')), id, side);
 
+/** Eine Spur sucht man selbst: Es geht in den Raum, in dem sie liegt. */
+const search = (app: AppPort, router: Router, { site }: ClueStep): void => {
+  const set = (): void => {
+    showing = null;
+    app.bar.search(site);
+  };
+  if (router.current === 'bar' && curtain) return curtain(set);
+  set();
+  if (router.current === 'match') router.backTo('bar');
+  else router.go('bar');
+};
+
 /** Wie es bei einem Stammgast weitergeht. Welchen Gefallen er braucht, steht im Kneipenbuch. */
 export const goSide = async (app: AppPort, router: Router, side: SideId): Promise<void> => {
   const match = sideMatch(app.save.career, side);
   if (match) return app.playCareer(match.id);
   const step = sideNow(app.save, side);
+  if (step?.kind === 'clue') return search(app, router, step);
   if (step?.kind !== 'scene') return router.current === 'match' ? router.backTo('tale') : router.go('tale');
   return showSide(app, router, side, step.id);
 };
@@ -75,6 +88,7 @@ export const goTale = async (app: AppPort, router: Router): Promise<void> => {
   const now = taleNow(career);
   const match = taleMatch(career);
   if (match) return app.playCareer(match.id);
+  if (now && !now.needs && now.step.kind === 'clue') return search(app, router, now.step);
   if (!now || now.needs || now.step.kind !== 'scene') return router.current === 'match' ? router.backTo('tale') : router.go('tale');
   return showScene(app, router, now.chapter.id, now.step.id);
 };

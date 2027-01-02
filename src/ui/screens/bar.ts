@@ -18,6 +18,7 @@ import { coinChip, picture } from '../picture';
 import { stressed } from '../stress';
 import { noteBoard } from './errandCard';
 import { extrasText } from '../texts/extras';
+import { taleExtra as extra } from '../texts/taleExtra';
 import { barText } from '../texts/bar';
 import { careerText } from '../texts/career';
 import { callAt, marksOf } from './callMarks';
@@ -120,6 +121,9 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): St
     sign(picture('zahnrad'), strings.nav.settings, () => router.go('settings')),
     sign(picture('frage'), strings.nav.help, () => router.go('help'))
   );
+  /** Was hier für die Geschichte zu finden ist. Wer nichts findet, tippt darauf und wird hingeführt. */
+  const clue = h('button', { type: 'button', class: 'bar__clue', hidden: true, onclick: () => ready && !walking && app.bar.seekClue() });
+  let clueId = '';
   const el = h(
     'section',
     { class: 'screen screen--bar' },
@@ -127,6 +131,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): St
     signs,
     fade,
     top,
+    clue,
     hint,
     stick.el,
     use,
@@ -310,6 +315,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): St
     mat = false;
     use.hidden = true;
     arriveScene();
+    clueId = '';
     listen();
   };
   /** Nach dem Kauf steht man vor dem neuen Stück. */
@@ -523,7 +529,7 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): St
       near = now;
       mat = app.bar.mat;
       cat = app.bar.cat;
-      use.textContent = mat ? barText.pick : cat ? barText.pet : now ? nameOf(app, now) : '';
+      use.textContent = mat ? (app.bar.isAtClue ? extra.clue.pick : barText.pick) : cat ? barText.pet : now ? nameOf(app, now) : '';
       use.classList.toggle('bar__use--mat', mat);
       if (now && !saying) quiet();
     }
@@ -531,6 +537,12 @@ export const createBar = (router: Router, app: AppPort, choice: SetupChoice): St
     // Auch eine Ehrung hält an, die sich mitten im Gehen öffnet.
     const isAsking = document.querySelector('dialog[open]') !== null;
     if (isAsking) letGo();
+    const wanted = ready && shown === null && !walking ? app.bar.clues[0] : undefined;
+    clue.hidden = wanted === undefined;
+    if (wanted && wanted.id !== clueId) {
+      clueId = wanted.id;
+      clue.replaceChildren(picture('lupe'), h('span', {}, extra.clue.hints[wanted.id] ?? extra.clue.title, h('small', {}, extra.clue.lead)));
+    }
     const still = !ready || shown !== null || walking || isAsking;
     if (still) stick.release();
     stick.el.classList.toggle('is-off', still);

@@ -55,7 +55,7 @@ export const scenes: SceneBook = {
         { who: 'enno', text: 'Nicht schlecht. Für jemanden von an Land.', face: 'smile' },
         says(pal, { heinz: 'Fehlt nur noch Enno. Dann gehört der Topf uns.', mia: 'JA! Noch einer, dann gehört uns der ganze Topf!', kalle: 'Noch einer, dann ist der Topf unser. Ich trau mich kaum zu atmen.' }, { face: 'cheer' }),
         { who: 'enno', text: 'Wartet.', face: 'sad', shot: 'close' },
-        { who: null, text: 'Er legt einen Umschlag auf den Tresen. Silbernes Siegel. Das kennt ihr.', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
+        { who: null, text: 'Er legt einen Umschlag auf den Tresen. Silbernes Siegel. Das kennt ihr.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
         { who: 'enno', text: 'Kontor Silber und Partner. Fünfhundert Taler für mich, wenn ihr mit leeren Taschen nach Hause geht.', face: 'neutral' },
         says(pal, { heinz: { text: 'Und? Hast du sie genommen?', face: 'angry' }, mia: { text: 'Das ist ja … Das ist ja BESTECHUNG!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enno. Von Wirt zu Wirt: Sag, dass das nicht wahr ist.', face: 'sad' } }, { to: 'enno' }),
         { who: 'enno', text: 'Das Dach ist undicht. Das Geld liegt in der Schublade. Noch.', face: 'sad', clip: 'rub', shot: 'close' },

@@ -11,6 +11,7 @@ import { face } from '../screens/face';
 import { careerText } from '../texts/career';
 import { sidesText as t } from '../texts/sides';
 import { taleText } from '../texts/tale';
+import { taleExtra as extra } from '../texts/taleExtra';
 import { goSide, showSide } from './go';
 import { gift, ruleList } from './stepCard';
 
@@ -44,7 +45,7 @@ export const sideCard = (app: AppPort, router: Router, id: SideId, redraw: () =>
   const match = sideMatch(app.save.career, id);
   const offer = step.kind === 'errand' ? errandOffer(app, id, redraw) : {};
   const isFirst = sideAt(app.save, id) === 0;
-  const act = offer.action ? button(offer.action.label, offer.action.run, 'primary') : step.kind === 'errand' ? null : button(match ? taleText.play(match.opponent.name) : isFirst ? t.start(name) : t.goOn, () => void goSide(app, router, id), 'primary');
+  const act = offer.action ? button(offer.action.label, offer.action.run, 'primary') : step.kind === 'errand' ? null : button(match ? taleText.play(match.opponent.name) : step.kind === 'clue' ? extra.clue.find : isFirst ? t.start(name) : t.goOn, () => void goSide(app, router, id), 'primary');
   return h(
     'div',
     { class: 'tale__next' },
@@ -52,6 +53,7 @@ export const sideCard = (app: AppPort, router: Router, id: SideId, redraw: () =>
     step.kind === 'errand' ? h('p', {}, offer.text ?? offer.action?.text ?? '') : null,
     step.kind === 'errand' ? h('p', {}, t.favourText(name)) : null,
     match ? ruleList(match) : null,
+    step.kind === 'clue' ? h('p', {}, extra.clue.hints[step.id] ?? '') : null,
     h('div', { class: 'tale__do' }, act, wait)
   );
 };

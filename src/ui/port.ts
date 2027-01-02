@@ -1,3 +1,4 @@
+import type { Clue } from '../game/tale/clues';
 import type { AppInstall } from '../appInstall';
 import type { FullView } from '../fullscreen';
 import type { CallerId } from '../game/audio/caller';
@@ -116,6 +117,14 @@ export interface BarPort {
   stay(): void;
   /** Stellt eine Szene der Geschichte auf, sobald der Raum das nächste Mal aufgeht. Ist er offen, wechselt er gleich. `null` räumt sie wieder ab. */
   stage(scene: SceneSet | null): void;
+  /** Was in diesem Raum gerade für die Geschichte gesucht wird. */
+  readonly clues: readonly Clue[];
+  /** Vor einem liegt eine Spur, kein Bierdeckel. */
+  readonly isAtClue: boolean;
+  /** Führt zur Spur. */
+  seekClue(): void;
+  /** Räumt die Szene ab und öffnet den Raum, in dem eine Spur liegt. */
+  search(site: SiteId): void;
   /** Die Szene, die gerade steht. */
   readonly scene: SceneSet | null;
   /** Der nächste Satz: Kamera, Gesten und Mienen dazu. */

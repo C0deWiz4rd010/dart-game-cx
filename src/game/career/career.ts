@@ -23,7 +23,7 @@ import { TIER_IDS, cupOpponentOf, ladderFormat, ladderRivals, opponentAt, oppone
 import type { Practice } from '../ai/practice';
 import { feudMatch, isFeudId, nextEvening, passed, withClose, withEvening, type FeudResult } from './feud';
 import { SIDE_COINS, isSideId, sideMatch, sideMatchById, sidesDone, withSideMatch, withSideScene, type SideId } from '../tale/sides';
-import { isTaleId, isTaleTold, taleMatch, withScene, withTaleMatch, type SceneResult } from '../tale/tale';
+import { isTaleId, isTaleTold, onDay, taleMatch, withScene, withTaleMatch, type SceneResult } from '../tale/tale';
 import type { Chapter, MatchStep } from '../tale/chapters';
 import type { VenueId } from '../bar/sites';
 import { awayAt, isSeasonId, seasonMatch, withSeasonDay, type SeasonEnd } from './season';
@@ -405,10 +405,11 @@ const prizes = (career: CareerState, { unlocked }: SaveV2['wallet']): string[] =
   UNLOCKS.filter((entry) => entry.price === 0 && isAvailable(career, entry) && !unlocked.includes(entry.id)).map(({ id }) => id);
 
 /** Eine Szene ist zu Ende: weiter in der Geschichte, samt allem, was es dafür gibt. */
-export const bookScene = (save: SaveV2, id: string, result: SceneResult): SceneBooking | null => {
+export const bookScene = (save: SaveV2, id: string, result: SceneResult, day?: string): SceneBooking | null => {
   const next = withScene(save.career, id, result);
   if (!next) return null;
-  const { career, done } = next;
+  const career = day ? onDay(next.career, day) : next.career;
+  const { done } = next;
   const gifts = UNLOCKS.filter(({ needs }) => needs === 'tale').map(({ id }) => id);
   const unlocked = done ? prizes(career, save.wallet).filter((id) => gifts.includes(id)) : [];
   return { save: { ...save, career, wallet: { coins: save.wallet.coins + (done?.coins ?? 0), unlocked: [...save.wallet.unlocked, ...unlocked] } }, done, unlocked };

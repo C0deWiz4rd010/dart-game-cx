@@ -1,3 +1,4 @@
+import type { Clue } from '../tale/clues';
 import * as THREE from 'three';
 import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
@@ -119,6 +120,8 @@ export interface BarCall {
   medals: readonly string[];
   /** Bierdeckel, die hier noch versteckt liegen. */
   finds: readonly string[];
+  /** Was hier für die Geschichte gesucht wird. */
+  clues?: readonly Clue[];
   decor: readonly Decor[];
   /** Turnierplan an der Wand der Halle. */
   cup: CupNotice | null;
@@ -281,7 +284,7 @@ export class BarStage {
   }
 
   /** Öffnet die Bar. Wer schon da war, steht noch an derselben Stelle. Gäste kommen erst, wenn der alte Raum seinen Bildspeicher freigegeben hat. */
-  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, decor, cup, scores, scene, evening = null, press = null }: BarCall, room: Promise<void>): Promise<void> {
+  async enter(where: VenueId, spec: FigureSpec, tier: Tier, { guests, host: hostSpec, talks, remark, welcome, game, honours, medals, finds, clues, decor, cup, scores, scene, evening = null, press = null }: BarCall, room: Promise<void>): Promise<void> {
     const site = where === 'zelt' ? SCENE_SITES.zelt : SITES[where];
     const { host, seats, door } = scene ? { host: null, seats: scene.cast.map((mark) => placeOf(mark, scene)), door: { at: scene.self, heading: scene.self.heading } } : site;
     this.director = scene ? new SceneDirector(scene, SCENE_SITES[where].view, () => this.self, () => this.guests) : null;
@@ -297,7 +300,7 @@ export class BarStage {
     this.trophies.group.visible = honours !== null;
     if (honours) this.trophies.show(honours);
     this.medals.show(medals);
-    this.finds.show(finds);
+    this.finds.show(finds, clues);
     if (cup && (where === 'halle' || where === 'palast')) this.cupBoard.show(cup, where);
     else this.cupBoard.clear();
     if (scores) this.scoreBoard.show(scores);
@@ -445,6 +448,22 @@ export class BarStage {
   get mat(): Spot | null {
     if (this.walker.goal || this.duel || this.host !== null) return null;
     return this.finds.near(this.walker.at)?.at ?? null;
+  }
+
+  /** Was man jetzt aufheben könnte, ist eine Spur und kein Bierdeckel. */
+  get isAtClue(): boolean {
+    const { mat } = this;
+    return mat !== null && mat === this.finds.clue;
+  }
+
+  /** Führt zur Spur, wenn man sie nicht selbst findet. Steht man schon davor, hebt man sie auf. */
+  seekClue(): void {
+    const at = this.finds.clue;
+    if (!at || this.duel) return;
+    const { mat } = this;
+    if (mat && mat.x === at.x && mat.z === at.z) return void this.pick();
+    this.forget();
+    this.go(at, at, null);
   }
 
   /** Hebt den Bierdeckel auf, vor dem man steht. */

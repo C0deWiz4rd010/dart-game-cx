@@ -31,7 +31,7 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'Charlie? That glass is clean. It was clean the day before yesterday.', face: 'squint', to: 'kalle', shot: 'close' },
       { who: 'kalle', text: 'Hm? Oh. Sit down a minute, all of you. There’s been a letter.', face: 'sad', clip: 'lean' },
       { who: 'heinz', text: 'We are sitting down, son. Well, I am.', face: 'smile', to: 'kalle' },
-      { who: 'kalle', text: 'The building’s got a new owner. ‘Silver and Partners’. They’re turning the Arrow into a lounge.', face: 'sad' },
+      { who: 'kalle', text: 'The building’s got a new owner. ‘Silver and Partners’. They’re turning the Arrow into a lounge.', show: 'brief', face: 'sad' },
       { who: 'mia', text: 'A WHAT?', face: 'shocked', clip: 'bust', to: 'kalle', react: { heinz: 'shocked', self: 'shocked' } },
       { who: 'kalle', text: 'With lounge music. And pickle water. The dartboard’s going.', face: 'smug', react: { heinz: 'angry' } },
       { who: 'heinz', text: 'I met my wife at that dartboard. She won.', face: 'sad', to: 'kalle', shot: 'close' },

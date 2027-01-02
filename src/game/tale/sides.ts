@@ -2,7 +2,7 @@ import type { SiteId } from '../bar/sites';
 import { opponentAt, tierReached } from '../career/ladder';
 import { errandsOf } from '../extras/errands';
 import type { CareerState, SaveV2 } from '../save/schema';
-import type { MatchStep, SceneStep } from './chapters';
+import type { ClueStep, MatchStep, SceneStep } from './chapters';
 import type { TaleMatch } from './tale';
 
 // Die kleinen Geschichten der Stammgäste. Jede hat denselben Bau: Szene, ein Auftrag, Szene, Match, Szene.
@@ -16,7 +16,7 @@ export interface ErrandStep {
   kind: 'errand';
   id: string;
 }
-export type SideStep = SceneStep | ErrandStep | MatchStep;
+export type SideStep = SceneStep | ErrandStep | MatchStep | ClueStep;
 
 export interface SideState {
   /** Schritte, die hinter einem liegen. */
@@ -77,6 +77,12 @@ export const withSideScene = (save: Holder, id: SideId, scene: string): { career
   const step = sideAt(save, id) + 1;
   const from = SIDES[id][step]?.kind === 'errand' ? (errandsOf(save).done[id] ?? 0) : 0;
   return { career: withSide(save.career, id, { step, ...(from > 0 && { from }) }), done: step >= SIDES[id].length };
+};
+
+/** Die Spur ist gefunden. `null`, wenn gerade keine liegt. */
+export const withSideClue = (save: Holder, id: SideId, clue: string): CareerState | null => {
+  const now = sideNow(save, id);
+  return now?.kind === 'clue' && now.id === clue ? withSide(save.career, id, { step: sideAt(save, id) + 1 }) : null;
 };
 
 // --- Matches -------------------------------------------------------------------

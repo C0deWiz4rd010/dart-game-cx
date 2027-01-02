@@ -12,9 +12,11 @@ import { botSeat, engineFor, humanSeat, matchConfig } from '../src/game/flow/mat
 import type { X01State } from '../src/game/flow/modes/x01Mode';
 import { defaultSave, parseSave, type SaveV2 } from '../src/game/save/schema';
 import { closeOn, twoShot, wideView, type Head, type View } from '../src/game/tale/cameraWork';
+import { SIDES } from '../src/game/tale/sides';
 import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
 import { isAsk, sceneIn, type Scene, type SceneBook, type Say, type Who } from '../src/game/tale/script';
-import { jarOf, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { isBackAfterBreak, jarOf, onDay, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { taleExtraDe } from '../src/ui/texts/taleExtra.de';
 import { scenes as heim } from '../src/ui/texts/tale/heim.de';
 import { scenes as krone } from '../src/ui/texts/tale/krone.de';
 import { scenes as palast } from '../src/ui/texts/tale/palast.de';
@@ -29,6 +31,8 @@ const BOOKS: Partial<Record<ChapterId, SceneBook>> = { runde, wasser, zelt, heim
 const CORNERS: (FigureId | undefined)[] = [undefined, 'heinz', 'mia', 'kalle', 'enno', 'violetta', 'rex', 'selma'];
 const scenesOf = (book: SceneBook, flags: ReadonlySet<string> = new Set()): [string, Scene][] => Object.keys(book).flatMap((id) => CORNERS.map((corner): [string, Scene] => [`${id} mit ${corner}`, sceneIn(book, id, { flags, corner }) as Scene]));
 const LONGEST = 150;
+/** Hier erzählt auch eine Niederlage weiter, darum gibt es keinen Trost. */
+const OPEN_ENDS = Object.values(CHAPTERS).flatMap(({ steps }) => steps).flatMap((turn) => (typeof turn !== 'function' && turn.kind === 'match' && turn.outcome === 'both' ? [turn.id] : []));
 
 /** Alle Kombinationen von Entscheidungen, die in den Drehbüchern vorkommen, je eine auf einmal. */
 const flagSets = (): ReadonlySet<string>[] => {
@@ -65,6 +69,27 @@ describe('Drehbuch', () => {
       }
     });
   }
+
+  it('wer an einem anderen Tag wiederkommt, erfährt in höchstens zwei Sätzen, was war', () => {
+    const scenes = CHAPTERS.flatMap(({ id }) => stepsOf(id)).filter(({ kind, id }) => kind === 'scene' && id !== 'brief').map(({ id }) => id);
+    expect(Object.keys(taleExtraDe.recaps).sort()).toEqual([...scenes].sort());
+    for (const [id, text] of Object.entries(taleExtraDe.recaps)) expect(text.length, id).toBeLessThanOrEqual(200);
+  });
+
+  it('nach einer Niederlage hat jeder Gegner etwas zu sagen', () => {
+    const matches = [...CHAPTERS.flatMap(({ id }) => stepsOf(id)), ...Object.values(SIDES).flat()].filter(({ kind }) => kind === 'match').map(({ id }) => id);
+    expect(Object.keys(taleExtraDe.lost.rival).sort()).toEqual([...matches].filter((id) => !OPEN_ENDS.includes(id)).sort());
+  });
+
+  it('zu jeder Spur gibt es einen Hinweis, und danach kommt eine Szene', () => {
+    const lists = [...CHAPTERS.map(({ id }) => stepsOf(id)), ...Object.values(SIDES)];
+    const ids = lists.flatMap((steps) => steps.flatMap((step, i) => {
+      if (step.kind !== 'clue') return [];
+      expect(steps[i + 1]?.kind, step.id).toBe('scene');
+      return [step.id];
+    }));
+    expect(Object.keys(taleExtraDe.clue.hints).sort()).toEqual([...ids].sort());
+  });
 
   it('geliehene Darts gibt es wirklich', () => {
     for (const { id } of CHAPTERS) for (const step of stepsOf(id)) if (step.kind === 'match' && step.rules.borrowed) expect(dartSetById(step.rules.borrowed).id).toBe(step.rules.borrowed);
@@ -215,6 +240,18 @@ describe('Ablauf', () => {
     expect(taleOf(save.career).step).toBe(1);
     expect(later?.opponent.strength).toBeLessThan(first?.opponent.strength ?? 0);
     expect(later?.opponent.strength).toBeGreaterThanOrEqual(8);
+  });
+
+  it('merkt sich den Tag und weiß, wann ein Rückblick hilft', () => {
+    const save = defaultSave();
+    expect(isBackAfterBreak(save.career, '2027-01-02')).toBe(false);
+    const next = bookScene(save, 'brief', { flags: [] }, '2027-01-02');
+    expect(next?.save.career.tale?.day).toBe('2027-01-02');
+    expect(next && isBackAfterBreak(next.save.career, '2027-01-02')).toBe(false);
+    expect(next && isBackAfterBreak(next.save.career, '2027-01-03')).toBe(true);
+    // Alte Stände kennen noch keinen Tag.
+    expect(isBackAfterBreak({ tale: { chapter: 'zelt', step: 2, flags: [], done: ['runde', 'wasser'] } }, '2027-01-03')).toBe(true);
+    expect(onDay(save.career, '2027-01-03')).toBe(save.career);
   });
 
   it('Unsinn im Spielstand schadet nicht', () => {

@@ -44,7 +44,7 @@ export const sideStep = (save: Pick<SaveV2, 'career' | 'errands'>, site: SiteId,
   if (!isSide(id)) return null;
   const [first] = SIDES[id];
   const step = sideNow(save, id);
-  return step && step.kind !== 'errand' && first.kind === 'scene' && first.at === site ? step.id : null;
+  return step && step.kind !== 'errand' && step.kind !== 'clue' && first.kind === 'scene' && first.at === site ? step.id : null;
 };
 /** Alle auf einmal winken lassen hieße, dass keiner auffällt: Neues meldet sich erst, wenn keine andere kleine Geschichte läuft. */
 const isBusy = ({ career }: Pick<SaveV2, 'career'>, but: SideId): boolean => SIDE_IDS.some((id) => id !== but && hasSideBegun(career, id) && !isSideDone(career, id));
@@ -59,7 +59,7 @@ export const callOf = (save: Known, site: SiteId, id: TargetId): Call | null => 
   const waits = id === 'kalle' && isNewcomer(save);
   const errand = offer && (offer.n !== null || (!isFull(save) && !waits)) ? { id: offer.errand.id, n: offer.n, target: offer.errand.target } : null;
   const now = waits ? null : taleNow(save.career);
-  const isTeller = now !== null && !now.needs && (now.step.kind === 'scene' ? now.step.at === site && now.step.caller === id : site === 'kneipe' && (now.step.kind === 'jar' ? id === 'kalle' : now.step.site === site && now.step.rival === id));
+  const isTeller = now !== null && !now.needs && (now.step.kind === 'clue' ? false : now.step.kind === 'scene' ? now.step.at === site && now.step.caller === id : site === 'kneipe' && (now.step.kind === 'jar' ? id === 'kalle' : now.step.site === site && now.step.rival === id));
   const own = isTeller || waits ? null : sideStep(save, site, id);
   const side = own && isSide(id) && (hasSideBegun(save.career, id) || !isBusy(save, id)) ? own : null;
   return match || league || errand || isTeller || side ? { match, league, errand, ...(isTeller && { tale: now.step.id }), ...(side && { side }) } : null;

@@ -55,7 +55,7 @@ export const scenes: SceneBook = {
         { who: 'enno', text: 'Not bad. For a landlubber.', face: 'smile' },
         says(pal, { heinz: 'Only Enoch left. Then the pot’s ours.', mia: 'YES! One more and the whole pot’s ours!', kalle: 'One more and the pot’s ours. I hardly dare breathe.' }, { face: 'cheer' }),
         { who: 'enno', text: 'Hold on.', face: 'sad', shot: 'close' },
-        { who: null, text: 'He lays an envelope on the bar. A silver seal. You’ve seen that before.', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
+        { who: null, text: 'He lays an envelope on the bar. A silver seal. You’ve seen that before.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
         { who: 'enno', text: 'Silver and Partners. Five hundred coins for me, if you lot go home with empty pockets.', face: 'neutral' },
         says(pal, { heinz: { text: 'And? Did you take it?', face: 'angry' }, mia: { text: 'But that’s… That’s BRIBERY!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enoch. One landlord to another: tell me it’s not true.', face: 'sad' } }, { to: 'enno' }),
         { who: 'enno', text: 'Roof leaks. Money’s in the drawer. For now.', face: 'sad', clip: 'rub', shot: 'close' },

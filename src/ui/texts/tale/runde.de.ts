@@ -31,7 +31,7 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'Kalle? Das Glas ist sauber. Das war es schon vorgestern.', face: 'squint', to: 'kalle', shot: 'close' },
       { who: 'kalle', text: 'Hm? Ach so. Setzt euch mal alle. Es ist Post gekommen.', face: 'sad', clip: 'lean' },
       { who: 'heinz', text: 'Wir sitzen doch schon, Junge. Also, ich jedenfalls.', face: 'smile', to: 'kalle' },
-      { who: 'kalle', text: 'Das Haus hat einen neuen Eigentümer. „Kontor Silber und Partner“. Die machen aus dem Pfeil eine Lounge.', face: 'sad' },
+      { who: 'kalle', text: 'Das Haus hat einen neuen Eigentümer. „Kontor Silber und Partner“. Die machen aus dem Pfeil eine Lounge.', show: 'brief', face: 'sad' },
       { who: 'mia', text: 'Eine WAS?', face: 'shocked', clip: 'bust', to: 'kalle', react: { heinz: 'shocked', self: 'shocked' } },
       { who: 'kalle', text: 'Mit Loungemusik. Und Gurkenwasser. Die Scheibe kommt weg.', face: 'smug', react: { heinz: 'angry' } },
       { who: 'heinz', text: 'An dieser Scheibe hab ich meine Frau kennengelernt. Sie hat gewonnen.', face: 'sad', to: 'kalle', shot: 'close' },

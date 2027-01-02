@@ -37,7 +37,7 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'And? Was it true?', face: 'shocked', to: 'heinz' },
       { who: 'heinz', text: 'I laughed. ‘Fibbers belong in bed,’ I said. Then I put him out the door.', face: 'sad', to: 'mia', shot: 'two' },
       { who: 'kalle', text: 'Little Victor. That was VICTOR CROWN?', face: 'shocked', to: 'heinz' },
-      { who: 'heinz', text: 'Next morning I saw the holes. Nine of them. Right where they ought to be.', face: 'sad', clip: 'rub', shot: 'close' },
+      { who: 'heinz', text: 'Next morning I saw the holes. Nine of them. Right where they ought to be.', show: 'loecher', face: 'sad', clip: 'rub', shot: 'close' },
       { who: 'kalle', text: 'That’s why I was never allowed to change the board.', face: 'sad', to: 'heinz' },
       {
         ask: [

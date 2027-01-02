@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { COASTERS } from '../album/coasters';
 import { FINDS, GLINT_M, PICK_M, type Find } from '../bar/finds';
 import type { Spot } from '../bar/floor';
+import { clueKey, type Clue } from '../tale/clues';
 import { loadTexture, shrink } from './assets';
 
 /** Etwas größer als in echt, sonst fände sie auf dem Handy niemand. */
 const SIZE_M = 0.14;
 const COLUMNS = 8;
 const LIFT_M = 0.006;
+/** Eine Spur der Geschichte ist größer und blitzt schon von weitem. */
+const CLUE = { size: 0.27, glint: 6 } as const;
 /** So lange wandert er in die Hand. */
 const TAKE_MS = 420;
 const HAND_M = 1.15;
@@ -27,11 +30,14 @@ export class BarFinds {
   private left: { find: Find; mesh: THREE.Mesh }[] = [];
   private readonly material = new THREE.MeshBasicMaterial({ color: '#d9c49a', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   private ms = 0;
+  /** Farben der Spuren, jede mit eigenem Bild. */
+  private readonly clueInks = new Set<THREE.MeshBasicMaterial>();
   /** Der gerade aufgehobene. */
   private taking: { find: Find; mesh: THREE.Mesh; to: Spot; ms: number } | null = null;
 
-  show(ids: readonly string[]): void {
+  show(ids: readonly string[], clues: readonly Clue[] = []): void {
     this.clear();
+    this.left = clues.map((clue) => this.layClue(clue));
     if (ids.length === 0) return;
     if (!this.material.map) {
       // Sie liegen klein auf den Tischen, da reicht das halbe Bild.
@@ -43,7 +49,7 @@ export class BarFinds {
       });
     }
     const rows = Math.ceil(COASTERS.length / COLUMNS);
-    this.left = FINDS.filter(({ id }) => ids.includes(id)).map((find) => {
+    this.left.push(...FINDS.filter(({ id }) => ids.includes(id)).map((find) => {
       const geometry = new THREE.PlaneGeometry(SIZE_M, SIZE_M);
       cutUv(geometry, COASTERS.findIndex(({ id }) => id === find.id), COLUMNS, rows);
       const mesh = new THREE.Mesh(geometry, this.material);
@@ -51,7 +57,29 @@ export class BarFinds {
       mesh.position.set(find.at.x, find.at.y + LIFT_M, find.at.z);
       this.group.add(mesh);
       return { find, mesh };
+    }));
+  }
+
+  /** Liegt flach wie ein Bierdeckel, hat aber ein eigenes Bild. */
+  private layClue(clue: Clue): { find: Find; mesh: THREE.Mesh } {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+    void loadTexture(`ui/${clue.show}.webp`, { srgb: true }).then((map) => {
+      if (!map) return;
+      // Inzwischen kann man gegangen sein.
+      if (!this.clueInks.has(material)) return map.dispose();
+      Object.assign(material, { map, opacity: 1, needsUpdate: true });
     });
+    this.clueInks.add(material);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(CLUE.size, CLUE.size), material);
+    mesh.rotation.set(-Math.PI / 2, 0, THREE.MathUtils.degToRad(clue.turn));
+    mesh.position.set(clue.at.x, clue.at.y + LIFT_M, clue.at.z);
+    this.group.add(mesh);
+    return { find: { id: clueKey(clue), site: clue.site, at: clue.at, turn: clue.turn }, mesh };
+  }
+
+  /** Wo die Spur liegt, um hingeführt zu werden. */
+  get clue(): Spot | null {
+    return this.left.find(({ mesh }) => mesh.material !== this.material)?.find.at ?? null;
   }
 
   /** Wo sie noch liegen, zum Antippen. */
@@ -64,9 +92,10 @@ export class BarFinds {
     if (this.left.length === 0) return;
     this.ms += dtMs;
     // Aufleuchten alle paar Sekunden, aber nur für den, der in der Nähe sucht.
-    const isClose = this.left.some(({ find: { at } }) => Math.hypot(at.x - player.x, at.z - player.z) <= GLINT_M);
-    const wave = !isClose ? 0 : calm ? 0.35 : Math.max(Math.sin(this.ms / 520), 0) ** 3;
-    this.material.color.setScalar(0.85 + 0.75 * wave);
+    const shine = (isClose: boolean): number => 0.85 + 0.75 * (!isClose ? 0 : calm ? 0.35 : Math.max(Math.sin(this.ms / 520), 0) ** 3);
+    const far = ({ find: { at } }: { find: Find }): number => Math.hypot(at.x - player.x, at.z - player.z);
+    this.material.color.setScalar(shine(this.left.some((entry) => entry.mesh.material === this.material && far(entry) <= GLINT_M)));
+    for (const entry of this.left) if (entry.mesh.material !== this.material) (entry.mesh.material as THREE.MeshBasicMaterial).color.setScalar(shine(far(entry) <= CLUE.glint));
   }
 
   /** Der Bierdeckel, vor dem man steht. */
@@ -113,5 +142,10 @@ export class BarFinds {
       mesh.geometry.dispose();
     }
     this.left = [];
+    for (const ink of this.clueInks) {
+      ink.map?.dispose();
+      ink.dispose();
+    }
+    this.clueInks.clear();
   }
 }

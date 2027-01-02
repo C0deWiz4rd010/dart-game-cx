@@ -1,14 +1,17 @@
 import { CHAPTERS } from '../../game/tale/chapters';
-import { isAsk, type Ask, type Beat, type Say } from '../../game/tale/script';
+import { isAsk, type Ask, type Beat, type Say, type ShowId } from '../../game/tale/script';
 import { bookScene, bookSide, type SceneBooking, type SideBooking } from '../../game/career/career';
 import { sideNow } from '../../game/tale/sides';
-import { flagsOf, taleNow } from '../../game/tale/tale';
+import { flagsOf, isBackAfterBreak, taleNow } from '../../game/tale/tale';
+import { localDay } from '../../game/systems/day';
 import { rivalById } from '../../game/ai/roster';
 import type { FigureId } from '../../game/characters/figures';
 import { h } from '../dom';
 import type { AppPort } from '../port';
 import type { Router } from '../router';
+import { picture } from '../picture';
 import { taleText as t } from '../texts/tale';
+import { taleExtra as extra } from '../texts/taleExtra';
 import { endScene, type Showing } from './go';
 import { sideCard, sideDone } from './sideCard';
 import { chapterDone, stepCard } from './stepCard';
@@ -18,6 +21,8 @@ import { namesText } from '../texts/names';
 
 /** Buchstaben je Sekunde. */
 const SPEED = 46;
+/** So lange steht der Titel eines Kapitels. */
+const PLATE_MS = 3200;
 /** So lange zählt ein zweiter Tipp noch zum ersten. */
 const ECHO_MS = 160;
 /** Die Spitze der Blase bleibt so weit von den Ecken weg. */
@@ -59,7 +64,9 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   const answers = h('div', { class: 'tale__answers', role: 'group', 'aria-label': t.choose, hidden: true });
   const skip = h('button', { type: 'button', class: 'tale__skip', onclick: () => hurry() }, t.skip);
   const foot = h('div', { class: 'tale__foot' }, box, answers);
-  const el = h('div', { class: 'tale', tabindex: '-1' }, h('i', { class: 'tale__bars', 'aria-hidden': 'true' }), spoken, foot, skip);
+  const show = h('div', { class: 'tale__show', 'aria-hidden': 'true', hidden: true });
+  const plate = h('div', { class: 'tale__plate', role: 'status', hidden: true });
+  const el = h('div', { class: 'tale', tabindex: '-1' }, h('i', { class: 'tale__bars', 'aria-hidden': 'true' }), spoken, show, foot, plate, skip);
   foot.hidden = true;
 
   let line: Say | null = null;
@@ -69,13 +76,25 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   let frame = 0;
   let over = false;
 
-  const cover = (): void => app.bar.cover(0, foot.offsetHeight);
+  const cover = (): void => {
+    app.bar.cover(0, foot.offsetHeight);
+    el.style.setProperty('--foot', `${foot.offsetHeight}px`);
+  };
+  /** Legt einen Gegenstand groß ins Bild oder räumt ihn weg. */
+  let shownThing: ShowId | undefined;
+  const lay = (thing?: ShowId): void => {
+    if (thing === shownThing) return;
+    shownThing = thing;
+    show.hidden = thing === undefined;
+    show.replaceChildren(...(thing ? [picture(thing)] : []));
+  };
   const sizes = new ResizeObserver(cover);
 
   const say = (raw: Say): void => {
     const next = { ...raw, text: raw.text.replace('{name}', app.save.owner.name) };
     line = next;
     const { who } = next;
+    lay(next.show);
     foot.hidden = false;
     answers.hidden = true;
     box.hidden = false;
@@ -112,6 +131,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
 
   const ask = ({ ask: options, name: isNaming }: Ask): void => {
     line = null;
+    lay();
     box.hidden = true;
     answers.hidden = false;
     foot.hidden = false;
@@ -136,6 +156,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
   const finish = (): void => {
     over = true;
     line = null;
+    lay();
     skip.hidden = true;
     box.hidden = true;
     answers.hidden = true;
@@ -150,7 +171,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
           end = booked?.end ?? null;
           return;
         }
-        result = bookScene(save, id, { flags: [...flags], corner });
+        result = bookScene(save, id, { flags: [...flags], corner }, localDay());
         if (result) Object.assign(save, result.save);
       });
     }
@@ -178,6 +199,8 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
 
   /** Bis zur nächsten Antwort oder ans Ende. Licht aus und an gilt trotzdem. */
   const hurry = (): void => {
+    window.clearTimeout(plateTimer);
+    plate.hidden = true;
     while (queue.length > 0) {
       const next = queue[0];
       if (isAsk(next)) break;
@@ -188,7 +211,32 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
     if (!over) el.focus({ preventScroll: true });
   };
 
+  /** Tafel vor der ersten Szene eines Kapitels, und was bisher geschah, wenn man an einem anderen Tag wiederkommt. */
+  let plateTimer = 0;
+  const openPlate = (): boolean => {
+    if (side) return false;
+    const chapter = CHAPTERS.find(({ steps }) => steps.some((turn) => typeof turn !== 'function' && turn.id === id));
+    const isFirst = chapter?.steps[0] !== undefined && typeof chapter.steps[0] !== 'function' && chapter.steps[0].id === id;
+    const recap = isLive && isBackAfterBreak(career, localDay()) ? extra.recaps[id] : undefined;
+    if (!chapter || (!isFirst && !recap)) return false;
+    const no = CHAPTERS.indexOf(chapter);
+    plate.replaceChildren(
+      h('div', {}, h('small', {}, t.no(no)), h('strong', {}, t.chapters[chapter.id][0]), isFirst && !recap && h('p', {}, t.chapters[chapter.id][1]), recap !== undefined && h('p', { class: 'tale__recap' }, h('b', {}, extra.recap), recap))
+    );
+    plate.hidden = false;
+    // Einen Titel liest man nebenbei. Der Rückblick wartet, bis man tippt.
+    if (!recap) plateTimer = window.setTimeout(closePlate, PLATE_MS);
+    return true;
+  };
+  const closePlate = (): void => {
+    if (plate.hidden) return;
+    window.clearTimeout(plateTimer);
+    plate.hidden = true;
+    step();
+  };
+
   const tap = (): void => {
+    if (!plate.hidden) return closePlate();
     if (over || !line) return;
     const at = performance.now();
     if (at - tappedAt < ECHO_MS) return;
@@ -226,7 +274,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
     start: () => {
       if (frame) return;
       sizes.observe(foot);
-      step();
+      if (!openPlate()) step();
       frame = requestAnimationFrame(draw);
       el.focus({ preventScroll: true });
     },
@@ -239,6 +287,7 @@ export const createPlayer = (app: AppPort, router: Router, { id, scene, side }: 
     },
     close: () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(plateTimer);
       sizes.disconnect();
       app.bar.cover(0, 0);
       el.remove();

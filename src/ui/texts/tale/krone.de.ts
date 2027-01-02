@@ -37,7 +37,7 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'Und? Hat es gestimmt?', face: 'shocked', to: 'heinz' },
       { who: 'heinz', text: 'Ich hab gelacht. „Wer flunkert, gehört ins Bett.“ Dann hab ich ihn vor die Tür gesetzt.', face: 'sad', to: 'mia', shot: 'two' },
       { who: 'kalle', text: 'Der kleine Viktor. Das war VIKTOR KRON?', face: 'shocked', to: 'heinz' },
-      { who: 'heinz', text: 'Am nächsten Morgen hab ich die Löcher gesehen. Neun Stück. Genau da, wo sie hingehören.', face: 'sad', clip: 'rub', shot: 'close' },
+      { who: 'heinz', text: 'Am nächsten Morgen hab ich die Löcher gesehen. Neun Stück. Genau da, wo sie hingehören.', show: 'loecher', face: 'sad', clip: 'rub', shot: 'close' },
       { who: 'kalle', text: 'Deshalb durfte ich die Scheibe nie austauschen.', face: 'sad', to: 'heinz' },
       {
         ask: [

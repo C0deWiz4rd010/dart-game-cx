@@ -145,6 +145,8 @@ import { askCaller } from '../ui/callerAsk';
 import type { CallerId } from './audio/caller';
 import { goSide, goTale } from '../ui/tale/go';
 import { taleIntro } from '../ui/tale/stepCard';
+import { lossLines } from '../ui/tale/loss';
+import { cluesAt, foundClue, isClueKey, type Clue } from './tale/clues';
 import { taleText } from '../ui/texts/tale';
 import { localDay } from './systems/day';
 import { browserFull } from '../fullscreen';
@@ -474,6 +476,17 @@ export class GameApp {
         },
         call: (ids) => void (this.scene.bar.callers = ids),
         stage: (scene) => this.stageScene(scene),
+        get clues() {
+          return app.scenery ? [] : cluesAt(app.save, app.site);
+        },
+        seekClue: () => this.scene.bar.seekClue(),
+        get isAtClue() {
+          return app.scene.bar.isAtClue;
+        },
+        search: (site) => {
+          this.scenery = null;
+          this.travel(site);
+        },
         get scene() {
           return app.scenery;
         },
@@ -1270,7 +1283,7 @@ export class GameApp {
     const call = this.barCall();
     // Zum Schluss hängt die Urkunde schon, auch wenn sie erst danach gebucht wird.
     const decor = scene.isSaved ? [...(call.decor ?? []).filter(({ id }) => !TALE_GIFTS.includes(id)), ...withKeepsake(DECOR.filter(({ id }) => TALE_GIFTS.includes(id)), flagsOf(this.save.career))] : call.decor;
-    return { ...call, guests, ...none, finds: [], decor, scene };
+    return { ...call, guests, ...none, finds: [], clues: [], decor, scene };
   }
 
   /** Mit `isWelcome` begrüßt das Publikum, wer auf die Bühne kommt. */
@@ -1382,7 +1395,7 @@ export class GameApp {
     this.seated.spielhalle = guests;
     const { scores: title, game } = arcadeText;
     return {
-      guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), decor: this.decorAt('spielhalle'), cup: null,
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), talks: arcadeTalks, ...this.greeters(guests), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'spielhalle'), clues: cluesAt(this.save, 'spielhalle'), decor: this.decorAt('spielhalle'), cup: null,
       scores: { title, game: game.toLocaleUpperCase('de'), rows: highScores(owner.name, countUpBest(bests)) }
     };
   }
@@ -1392,7 +1405,7 @@ export class GameApp {
     const guests = this.seat('hafen', harbourGuests(this.save));
     this.seated.hafen = guests;
     return {
-      guests: guests.map((id) => ({ id, spec: this.look(id) })), host: this.look('enno'), talks: harbourTalks, ...this.greeters(['enno', ...guests]), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'hafen'), decor: [], cup: null, scores: null
+      guests: guests.map((id) => ({ id, spec: this.look(id) })), host: this.look('enno'), talks: harbourTalks, ...this.greeters(['enno', ...guests]), game: null, honours: null, medals: [], finds: hiddenAt(this.save, 'hafen'), clues: cluesAt(this.save, 'hafen'), decor: [], cup: null, scores: null
     };
   }
 
@@ -1435,6 +1448,7 @@ export class GameApp {
       press: hasPressWall(this.save) ? { key: wallKey(this.save, this.newsroom), ...WALL, paint: (ink) => paintWall(ink, this.newsroom, this.save) } : null,
       medals: this.ownMedals(),
       finds: hiddenAt(this.save, 'kneipe'),
+      clues: cluesAt(this.save, 'kneipe'),
       decor: this.decorAt('kneipe'),
       cup: null,
       scores: null
@@ -1458,7 +1472,7 @@ export class GameApp {
     });
     const kind = cupAt(site);
     const { title, rounds } = careerText.cups[kind];
-    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerText.cup.you, kind), empty: kind === 'krone' ? barText.palace.noCup : barText.hall.noCup }, scores: null };
+    return { guests, talks: hallTalks(guests.map(({ id }) => id)), ...this.greeters(guests.map(({ id }) => id)), game: null, honours: null, medals: [], finds: hiddenAt(this.save, site), clues: cluesAt(this.save, site), decor: [], cup: { title, rounds, plan: cupPlan(career, careerText.cup.you, kind), empty: kind === 'krone' ? barText.palace.noCup : barText.hall.noCup }, scores: null };
   }
 
   /** Die Sicherung ist wieder drin, oder jemand dreht sie zum Spaß noch einmal heraus. */
@@ -1904,9 +1918,25 @@ export class GameApp {
     this.scene.setRanks(this.save.settings.stars === false ? [] : ranksOf(allFields(this.save.fields)));
   }
 
+  /** Eine Spur ist gefunden. Die Szene dazu beginnt sofort. */
+  private followClue(key: string): void {
+    let clue = null as Clue | null;
+    this.store.update((save) => {
+      const found = foundClue(save, key);
+      if (!found) return;
+      save.career = found.career;
+      clue = found.clue;
+    });
+    if (!clue) return;
+    const { side } = clue;
+    this.audio.play('good', { gain: 0.8 });
+    void (side ? goSide(this.port, this.ui.router, side) : goTale(this.port, this.ui.router));
+  }
+
   /** Ein versteckter Bierdeckel ist gefunden. */
   private pocket(id: string): void {
     this.scene.bar.halt();
+    if (isClueKey(id)) return this.followClue(id);
     this.store.update((save) => void Object.assign(save, withCoaster(save, id, localDay())));
     this.honours.push({ kind: 'coaster', id });
     this.settleAwards();
@@ -2671,7 +2701,7 @@ export class GameApp {
       lines: [
         ...(format.mode === 'challenge' ? [strings.card.streak((state.mode as ChallengeState).streak)] : []),
         ...(this.lead ? [this.lead] : []),
-        ...defeatLine(this.booking)
+        ...(this.career?.kind === 'tale' ? lossLines(this.booking, this.career) : defeatLine(this.booking))
       ],
       news: [
         ...newsOf('krone', best ? [strings.card.best] : []),

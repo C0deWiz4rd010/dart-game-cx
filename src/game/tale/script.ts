@@ -22,6 +22,9 @@ export interface Mark {
   up?: number;
 }
 
+/** Gegenstände, die groß ins Bild kommen. Gebaut von tools/blender/requisiten.py. */
+export type ShowId = 'brief' | 'siegel' | 'vertrag' | 'quittung' | 'scheck' | 'tasse' | 'lutscher' | 'jugendfoto' | 'loecher' | 'anonym' | 'uhrzettel' | 'steckdosen' | 'ehrentafel' | 'klaviertaste' | 'lebkuchenherz' | 'formular' | 'pfennig' | 'lupe';
+
 /** `wide` zeigt alle, `two` Sprecher und Gegenüber von der Seite, `close` nur das Gesicht. */
 export type ShotId = 'wide' | 'two' | 'close';
 
@@ -38,6 +41,8 @@ export interface Say {
   /** Wie die anderen dabei schauen. */
   react?: Partial<Record<Who, Expression>>;
   sound?: SoundId;
+  /** Liegt während dieses Satzes groß vor einem. */
+  show?: ShowId;
   /** Ab hier ist es dunkel oder wieder hell. */
   dark?: boolean;
 }

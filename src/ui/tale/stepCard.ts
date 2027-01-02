@@ -12,6 +12,7 @@ import { setImage } from '../screens/goods';
 import { strings } from '../strings';
 import { careerText } from '../texts/career';
 import { taleText as t } from '../texts/tale';
+import { taleExtra as extra } from '../texts/taleExtra';
 import { goTale } from './go';
 
 /** Was an diesem Match anders ist, für Karte und Ansage. */
@@ -36,7 +37,7 @@ export const ruleList = (match: CareerMatch): HTMLElement =>
 export const taleIntro = (match: CareerMatch): HTMLElement =>
   h('div', { class: 'duel duel--series' }, h('p', { class: 'duel__head' }, t.goals[match.step?.id ?? ''] ?? t.title), ...rulesOf(match).map((text) => h('p', { class: 'duel__stake' }, text)));
 
-const PICTURE: Record<Step['kind'], PictureId> = { scene: 'buch', match: 'duell', jar: 'glas' };
+const PICTURE: Record<Step['kind'], PictureId> = { scene: 'buch', match: 'duell', jar: 'glas', clue: 'lupe' };
 
 /** Dart-Sets und Einrichtung, die es zum Kapitel dazugibt. */
 export const gift = (id: string): HTMLElement => {
@@ -46,7 +47,7 @@ export const gift = (id: string): HTMLElement => {
 };
 
 export const chapterDone = (chapter: Chapter, no: number, gifts: readonly string[] = []): HTMLElement =>
-  h('div', { class: 'tale__done' }, h('strong', {}, t.done(no)), h('span', {}, picture('glas'), t.raised(chapter.jar)), h('span', {}, picture('muenze'), t.reward(chapter.coins)), gifts.length > 0 && h('div', { class: 'tale__gifts' }, ...gifts.map(gift)));
+  h('div', { class: 'tale__done' }, h('strong', {}, t.done(no)), chapter.jar > 0 && h('span', {}, picture('glas'), t.raised(chapter.jar)), h('span', {}, picture('muenze'), t.reward(chapter.coins)), gifts.length > 0 && h('div', { class: 'tale__gifts' }, ...gifts.map(gift)));
 
 /** Wie es weitergeht: Szene, Match, Münzen ins Glas oder warten. `redraw` nach einer Münze. */
 export const stepCard = (app: AppPort, router: Router, redraw: () => void, later?: { text: string; run: () => void }): HTMLElement => {
@@ -79,6 +80,7 @@ export const stepCard = (app: AppPort, router: Router, redraw: () => void, later
     { class: 'tale__next' },
     head,
     match && ruleList(match),
-    h('div', { class: 'tale__do' }, button(match ? t.play(match.opponent.name) : isFirst && no === 0 ? t.start : t.scene, () => void goTale(app, router), 'primary'), wait)
+    step.kind === 'clue' && h('p', {}, extra.clue.hints[step.id] ?? ''),
+    h('div', { class: 'tale__do' }, button(match ? t.play(match.opponent.name) : step.kind === 'clue' ? extra.clue.find : isFirst && no === 0 ? t.start : t.scene, () => void goTale(app, router), 'primary'), wait)
   );
 };

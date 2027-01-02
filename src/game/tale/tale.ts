@@ -20,6 +20,8 @@ export interface TaleState {
   given?: number;
   /** Fertige Kapitel, der Reihe nach. */
   done: ChapterId[];
+  /** Tag, an dem zuletzt eine Szene lief. Wer später wiederkommt, liest erst, was bisher geschah. */
+  day?: string;
 }
 
 type Holder = Pick<CareerState, 'tale'>;
@@ -99,6 +101,20 @@ export const withGift = (career: CareerState, coins: number): { career: CareerSt
   return { career: advance({ ...career, tale: { ...tale, given: (tale.given ?? 0) + now.step.coins } }).career, coins: coins - now.step.coins };
 };
 
+/** Die Spur ist gefunden. `null`, wenn gerade keine liegt. */
+export const withClue = (career: CareerState, id: string): CareerState | null => {
+  const now = taleNow(career);
+  return now?.step.kind === 'clue' && now.step.id === id && !now.needs ? advance(career).career : null;
+};
+
+/** Merkt sich den Tag. */
+export const onDay = (career: CareerState, day: string): CareerState => (career.tale ? { ...career, tale: { ...career.tale, day } } : career);
+/** War man an diesem Tag noch nicht dabei und ist schon mittendrin? */
+export const isBackAfterBreak = (career: Holder, day: string): boolean => {
+  const { done, step, day: last } = taleOf(career);
+  return (done.length > 0 || step > 0) && last !== day;
+};
+
 // --- Matches -------------------------------------------------------------------
 
 const PREFIX = 'tale:';
@@ -114,6 +130,8 @@ export interface TaleMatch {
 
 /** Nach jeder Niederlage kommt der Gegner dir ein Stück entgegen, damit die Geschichte nicht stecken bleibt. */
 const MERCY = { perLoss: 5, most: 20 } as const;
+/** So oft macht eine Niederlage den Gegner noch schwächer. */
+export const MERCY_LOSSES = MERCY.most / MERCY.perLoss;
 
 /** Das Match, das gerade dran ist. */
 export const taleMatch = (career: CareerState): TaleMatch | null => {
@@ -128,14 +146,16 @@ export const taleMatch = (career: CareerState): TaleMatch | null => {
 
 /** Nach einem Match der Geschichte. Verloren geht nichts, man versucht es noch einmal. */
 export const withTaleMatch = (career: CareerState, won: boolean): { career: CareerState; done: Chapter | null } => {
-  if (won) return advance(career);
   const tale = taleOf(career);
+  const step = taleNow(career)?.step;
+  if (step?.kind === 'match' && step.outcome === 'both') return advance({ ...career, tale: { ...tale, flags: [...new Set([...tale.flags, `${step.id}${won ? 'Sieg' : 'Patt'}`])] } });
+  if (won) return advance(career);
   return { career: { ...career, tale: { ...tale, lost: (tale.lost ?? 0) + 1 } }, done: null };
 };
 
 // --- Lesen ---------------------------------------------------------------------
 
-const MOST_FLAGS = 40;
+const MOST_FLAGS = 80;
 export const parseTale = (value: unknown, count: (value: unknown) => number, isFigure: (id: string) => boolean): TaleState | undefined => {
   if (typeof value !== 'object' || value === null) return undefined;
   const raw = value as Record<string, unknown>;
@@ -149,6 +169,7 @@ export const parseTale = (value: unknown, count: (value: unknown) => number, isF
     done: words(raw.done).filter((id): id is ChapterId => chapterOf(id) !== undefined),
     ...(typeof raw.corner === 'string' && isFigure(raw.corner) && { corner: raw.corner as FigureId }),
     ...(lost > 0 && { lost }),
-    ...(given > 0 && { given })
+    ...(given > 0 && { given }),
+    ...(typeof raw.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(raw.day) && { day: raw.day })
   };
 };

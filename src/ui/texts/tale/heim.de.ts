@@ -34,7 +34,7 @@ export const scenes: SceneBook = {
             { text: 'Was ist mit Rex los?', flag: 'sorge', then: [{ who: 'rex', text: 'Nichts. Alles bestens. Glänzend.', face: 'sad', shot: 'close' }] }
           ]
         },
-        { who: null, text: 'Du klappst deinen Dartkoffer auf. Er ist leer. Nur eine Quittung liegt darin.', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
+        { who: null, text: 'Du klappst deinen Dartkoffer auf. Er ist leer. Nur eine Quittung liegt darin.', show: 'quittung', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
         says(pal, {
           heinz: '„Zur Prüfung einbehalten. Kontor Silber.“ Die schämen sich für gar nichts.',
           mia: '„Zur Prüfung einbehalten“? Die haben deine Darts GEKLAUT! Mit QUITTUNG!',
@@ -95,7 +95,7 @@ export const scenes: SceneBook = {
           ? { who: 'rex', text: 'Verdient. Und das vorhin … da war was dran. Den Vertrag hab ich in den Müll geworfen.', face: 'sad', shot: 'two' }
           : { who: 'rex', text: 'Geschlagen! In MEINER Halle! Vor MEINEN Fans! Das war großartig!', face: 'cheer', clip: 'clap', shot: 'two' },
         { who: 'ronny', text: 'Ich bin jetzt Fan von euch beiden. Ich brauch eine größere Tasse.', face: 'relief' },
-        { who: null, text: 'Eintausendfünfhundert Taler Preisgeld, überreicht auf einem viel zu großen Scheck.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
+        { who: null, text: 'Eintausendfünfhundert Taler Preisgeld, überreicht auf einem viel zu großen Scheck.', show: 'scheck', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
         says(pal, { heinz: 'Passt der denn ins Gurkenglas? Wir müssen ihn falten.', mia: 'Darf ich den Scheck TRAGEN? Darf ich darauf SURFEN?', kalle: 'Den häng ich ins Fenster. Als Vorhang.', enno: 'Gutes Segel.', violetta: 'Endlich ein Requisit in meiner Größe.' }, { face: 'smile' }),
         { who: 'rex', text: 'Mein Platz im Palast ist jetzt frei. Die Qualifikation ist am Freitag. Du gehst da hin.', face: 'focus', shot: 'close' },
         { who: 'rex', text: 'Und vorher gehst du zu Dr. Frost. Im Palast hat schon mancher seinen eigenen Namen vergessen.', face: 'neutral' },

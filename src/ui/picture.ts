@@ -1,3 +1,4 @@
+import type { ShowId } from '../game/tale/script';
 import { assetUrl } from '../i18n/assetUrl';
 import { h } from './dom';
 import { careerText } from './texts/career';
@@ -12,6 +13,7 @@ export type PictureId =
   | 'faeustling' | 'wuerfel' | 'doppelherz' | 'ziffern' | 'abakus' | 'roboter'
   | 'bierfilz' | 'medaille' | 'muenzstapel' | 'schwamm' | 'haengeschild'
   | 'werbepost' | 'werbepudding' | 'werbebett' | 'werbechips' | 'werbeschirm'
+  | ShowId
   | 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kleeglas' | 'jaeckchen' | 'silbermarke';
 
 export const pictureUrl = (name: string): string => assetUrl(`ui/${name}.webp`);

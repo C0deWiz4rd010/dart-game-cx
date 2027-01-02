@@ -61,7 +61,7 @@ export const scenes: SceneBook = {
               flag: 'gelesen',
               then: [
                 { who: 'buchhalter', text: 'Nobody has done that in eleven years.', face: 'shocked' },
-                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
+                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
               ]
             },
             {
@@ -69,7 +69,7 @@ export const scenes: SceneBook = {
               flag: 'standhaft',
               then: [
                 { who: 'buchhalter', text: 'A deviation. I shall note: no. And Clause 14 was so beautifully worded.', face: 'nervous' },
-                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
+                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
               ]
             },
             {
@@ -77,7 +77,7 @@ export const scenes: SceneBook = {
               flag: 'schwach',
               then: [
                 says(pal, { heinz: 'Whoa. Read first, sign after. Pass us my glasses.', mia: 'STOP! There’s more at the bottom! Teeny tiny!', kalle: 'Hang on! I know all about small print these days.', enno: 'Stop. Reef ahead.' }, { face: 'shocked' }),
-                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'shocked' } },
+                { who: null, text: 'Clause 14, very small: ‘The undersigned shall never again throw for a pub.’', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'shocked' } },
                 { who: 'self', text: 'That was close.', face: 'relief' }
               ]
             }

@@ -34,7 +34,7 @@ export const scenes: SceneBook = {
             { text: 'What’s up with Rex?', flag: 'sorge', then: [{ who: 'rex', text: 'Nothing. All fine. Sparkling.', face: 'sad', shot: 'close' }] }
           ]
         },
-        { who: null, text: 'You open your dart case. It’s empty. There’s nothing in it but a receipt.', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
+        { who: null, text: 'You open your dart case. It’s empty. There’s nothing in it but a receipt.', show: 'quittung', shot: 'wide', react: { self: 'shocked', [pal]: 'shocked', ronny: 'shocked', rex: 'nervous' } },
         says(pal, {
           heinz: '‘Held for inspection. Silver and Partners.’ Have they no shame at all?',
           mia: '‘Held for inspection’? They’ve NICKED your darts! And left a RECEIPT!',
@@ -95,7 +95,7 @@ export const scenes: SceneBook = {
           ? { who: 'rex', text: 'Fair result. And what you said before… you had a point. I’ve binned the contract.', face: 'sad', shot: 'two' }
           : { who: 'rex', text: 'Beaten! In MY hall! In front of MY fans! That was brilliant!', face: 'cheer', clip: 'clap', shot: 'two' },
         { who: 'ronny', text: 'I’m a fan of both of you now. I’m going to need a bigger mug.', face: 'relief' },
-        { who: null, text: 'Fifteen hundred coins in prize money, handed over on a cheque that’s far too big.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
+        { who: null, text: 'Fifteen hundred coins in prize money, handed over on a cheque that’s far too big.', show: 'scheck', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
         says(pal, { heinz: 'Will that go in the egg jar? We’ll have to fold it.', mia: 'Can I CARRY the cheque? Can I SURF on it?', kalle: 'I’ll hang that in the window. As a curtain.', enno: 'Good sail, that.', violetta: 'At last, a prop my size.' }, { face: 'smile' }),
         { who: 'rex', text: 'My place at the Palace is going spare. The qualifier’s on Friday. You’re going.', face: 'focus', shot: 'close' },
         { who: 'rex', text: 'And first you’re going to see Dr Frost. People have forgotten their own names at that Palace.', face: 'neutral' },

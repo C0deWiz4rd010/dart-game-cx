@@ -61,7 +61,7 @@ export const scenes: SceneBook = {
               flag: 'gelesen',
               then: [
                 { who: 'buchhalter', text: 'Das hat in elf Jahren noch niemand getan.', face: 'shocked' },
-                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
+                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
               ]
             },
             {
@@ -69,7 +69,7 @@ export const scenes: SceneBook = {
               flag: 'standhaft',
               then: [
                 { who: 'buchhalter', text: 'Eine Abweichung. Ich notiere: Nein. Obwohl Punkt 14 so schön formuliert war.', face: 'nervous' },
-                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
+                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'angry' } }
               ]
             },
             {
@@ -77,7 +77,7 @@ export const scenes: SceneBook = {
               flag: 'schwach',
               then: [
                 says(pal, { heinz: 'Halt. Erst lesen, dann schreiben. Gib mal meine Brille.', mia: 'STOPP! Da unten steht noch was! Ganz winzig!', kalle: 'Moment! Kleingedrucktes kenn ich inzwischen.', enno: 'Stopp. Riff voraus.' }, { face: 'shocked' }),
-                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'shocked' } },
+                { who: null, text: 'Punkt 14, sehr klein: „Der Unterzeichner wirft nie wieder für eine Kneipe.“', show: 'vertrag', shot: 'two', react: { [pal]: 'angry', violetta: 'shocked', self: 'shocked' } },
                 { who: 'self', text: 'Das war knapp.', face: 'relief' }
               ]
             }
