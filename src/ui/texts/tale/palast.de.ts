@@ -1,6 +1,6 @@
 import { STOOL_Y } from '../../../game/bar/guests';
 import type { Mark, SceneBook } from '../../../game/tale/script';
-import { NAMES, palOf, says } from './pals';
+import { NAMES, echo, palOf, says } from './pals';
 
 // Kapitel 5: Der Palast ruft. Dr. Frost baut Nerven, der Buchhalter findet einen Fehler, und der Partner stellt sich vor.
 
@@ -34,14 +34,19 @@ export const scenes: SceneBook = {
     ]
   },
 
-  drahtseil: ({ corner }) => {
+  drahtseil: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'kneipe',
       ...PUB,
       cast: [KALLE, HEINZ, { who: 'selma', x: 1.45, z: 4.1 }],
       beats: () => [
-        { who: 'selma', text: 'Zweiundachtzig. Und das, während ich über Mittelwerte sprach. Kalles Hund hat neunzig.', face: 'smile', shot: 'two' },
+        { who: 'selma', text: 'Zweiundachtzig. Und das, während ich über Mittelwerte sprach. Der Kater hat hundertvierzig, und der hat geschlafen.', face: 'smile', shot: 'two' },
+        ...echo(flags, {
+          ruhig: { who: 'selma', text: 'Auch Ihr linkes Augenlid hat am Ende aufgegeben. Ich nehme meinen Widerspruch zurück.', face: 'smug' },
+          angst: { who: 'selma', text: 'Sie hatten Angst und haben trotzdem geworfen. Dafür gibt es ein Fachwort: Mut.', face: 'smile', shot: 'close' },
+          lutscher: { who: 'selma', text: 'Der Lutscher muss warten. Die Behandlung ist erst nach dem Finale abgeschlossen.', face: 'smug' }
+        }),
         { who: 'selma', text: 'Ich habe noch etwas ausgewertet. Das Kontor kauft seit zwei Jahren Kneipen. Aber nur solche mit alten Dartscheiben.', face: 'focus', clip: 'glasses' },
         { who: 'kalle', text: 'Alte Scheiben? Wozu das denn? Unsere hängt schief und hat Löcher.', face: 'shocked', to: 'selma' },
         { who: 'heinz', text: 'Hm.', face: 'sad', to: 'kalle', shot: 'close' },
@@ -68,6 +73,7 @@ export const scenes: SceneBook = {
       wide: { eye: { x: -1.05, y: 1.72, z: 0.42 }, target: { x: 0.15, y: 1.3, z: 3.2 } },
       beats: () => [
         { who: null, text: 'Der Kronenpalast. Du hast dich qualifiziert. Tausendfünfhundert Taler Antrittsgeld, und unter der Glaskuppel rufen sie deinen Namen.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', self: 'cheer', buchhalter: 'sad', kron: 'neutral' } },
+        ...echo(flags, { gruss: { who: 'buchhalter', text: 'Ihren Gruß habe ich ausgerichtet. Man hat zurückgegrüßt. Paragraf drei ist jetzt gestrichen.', face: 'neutral', shot: 'two' } }),
         flags.has('rechner')
           ? { who: 'buchhalter', text: 'Ihre Frage aus dem Festzelt ließ mir keine Ruhe. Also habe ich für Sie gerechnet.', face: 'nervous', shot: 'close' }
           : { who: 'buchhalter', text: 'Ich konnte nicht schlafen. Also habe ich gerechnet. Das mache ich immer.', face: 'nervous', shot: 'close' },
@@ -78,6 +84,10 @@ export const scenes: SceneBook = {
         { who: 'kron', text: 'Drei.', face: 'neutral', shot: 'close', to: 'buchhalter', react: { [pal]: 'shocked', self: 'shocked' } },
         says(pal, { heinz: 'Viktor Kron.', mia: 'Viktor KRON? Der VIKTOR KRON?', kalle: 'Viktor Kron will meine Kneipe?', enno: 'Der große Fisch.', violetta: 'Viktor Kron! Und niemand hat mir die Haare gemacht!', rex: 'Viktor Kron. Mein Poster. In echt.', selma: 'Viktor Kron. Interessant. Und plausibel.' }, { face: 'shocked', to: 'kron' }),
         { who: 'kron', text: 'Fünfmal Kronenmeister. Und bald um eine Dartscheibe reicher.', face: 'smug', to: 'self', shot: 'two' },
+        ...echo(flags, {
+          kampf: { who: 'kron', text: 'Ihr spielt um jeden Taler, hört man. Ich spiele nur um eine Scheibe.', face: 'neutral', shot: 'close' },
+          rechnen: { who: 'kron', text: 'Ihr rechnet in Bier, hört man. Sympathisch. Hilft euch nur nichts.', face: 'neutral', shot: 'close' }
+        }),
         {
           ask: [
             { text: 'Was wollen Sie mit unserer Scheibe?', flag: 'warum', then: [{ who: 'kron', text: 'Fragt euren Rentner. Den mit der Mütze.', face: 'neutral' }] },

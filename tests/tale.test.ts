@@ -91,6 +91,26 @@ describe('Drehbuch', () => {
     expect(Object.keys(taleExtraDe.clue.hints).sort()).toEqual([...ids].sort());
   });
 
+  it('jede Antwort hallt später nach', () => {
+    // Was eine Antwort ändert, sieht man an einer Szene danach oder an einem Schritt.
+    const order = CHAPTERS.flatMap(({ id }) => Object.entries(BOOKS[id] ?? {}));
+    const given = new Map<string, number>();
+    order.forEach(([, entry], at) => {
+      for (const corner of CORNERS) {
+        const scene = typeof entry === 'function' ? entry({ flags: new Set(), corner }) : entry;
+        for (const beat of scene.beats(new Set())) if (isAsk(beat)) for (const { flag } of beat.ask) if (flag && !given.has(flag)) given.set(flag, at);
+      }
+    });
+    const spoken = (at: number, flags: ReadonlySet<string>): string => {
+      const entry = order[at][1];
+      const scene = typeof entry === 'function' ? entry({ flags, corner: undefined }) : entry;
+      return JSON.stringify([scene.cast, scene.beats(flags)]);
+    };
+    const silent = [...given].filter(([flag, at]) => !order.some((_, later) => later > at && spoken(later, new Set([flag])) !== spoken(later, new Set()))).map(([flag]) => flag);
+    // Diese drei fallen im letzten Kapitel, ihr Nachhall kommt erst mit „Die Nacht von 1994“.
+    expect(silent).toEqual(['abschied', 'rede', 'toast']);
+  });
+
   it('geliehene Darts gibt es wirklich', () => {
     for (const { id } of CHAPTERS) for (const step of stepsOf(id)) if (step.kind === 'match' && step.rules.borrowed) expect(dartSetById(step.rules.borrowed).id).toBe(step.rules.borrowed);
   });

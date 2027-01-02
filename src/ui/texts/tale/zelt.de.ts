@@ -110,6 +110,9 @@ export const scenes: SceneBook = {
             { text: 'Grüßen Sie das Kontor von uns.', flag: 'gruss', then: [{ who: 'buchhalter', text: 'Das Kontor grüßt nicht zurück. Hausordnung, Paragraf drei.', face: 'neutral' }] }
           ]
         },
+        { who: 'buchhalter', text: 'Eine letzte Frage fürs Formular: Hängt bei Ihnen noch die alte Scheibe? Die von vor 1995?', face: 'focus', shot: 'close' },
+        { who: 'self', text: 'Ja. Warum?', face: 'squint', to: 'buchhalter', shot: 'two' },
+        { who: 'buchhalter', text: 'Das Feld muss ausgefüllt werden. Mehr weiß das Feld auch nicht.', face: 'neutral' },
         { who: 'buchhalter', text: 'Ein Hinweis, völlig unverbindlich: Das Kontor bezahlt neuerdings die Stadthalle. Und einen gewissen Rex.', face: 'smug' },
         says(pal, { heinz: 'Rex? Dem hab ich das Schuhebinden beigebracht.', mia: 'REX? Unser Rex? Mit den HAAREN?', kalle: 'Rex? Der hat bei mir noch einen Deckel offen.', enno: 'Rex. Hm. Glitzert zu viel.' }, { face: 'shocked', to: 'buchhalter' }),
         { who: 'violetta', text: 'Und falls dir in der Halle die Knie zittern: Lampenfieber ist mein Fachgebiet. Soll ich in deine Ecke?', face: 'wink' },

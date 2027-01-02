@@ -1,5 +1,5 @@
 import type { Say, SceneBook } from '../../../game/tale/script';
-import { NAMES, only, palOf, says } from './pals';
+import { NAMES, echo, only, palOf, says } from './pals';
 
 // Kapitel 4: Heimspiel. Das Kontor bezahlt die Stadthalle, und Rex muss sich entscheiden.
 
@@ -9,7 +9,7 @@ const WIDE = { eye: { x: -1.15, y: 1.75, z: 0.42 }, target: { x: 0.1, y: 1.28, z
 const TORN: Say = { who: null, text: 'Rex zerreißt den Vertrag. Es glitzert ein bisschen.', shot: 'wide', react: { rex: 'relief', ronny: 'shocked', self: 'cheer' } };
 
 export const scenes: SceneBook = {
-  banner: ({ corner }) => {
+  banner: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'halle',
@@ -24,6 +24,11 @@ export const scenes: SceneBook = {
           kalle: { text: 'So viele Stühle. Wer wischt denn hier abends durch?', face: 'nervous' },
           enno: { text: 'Großer Hafen. Kein Wasser.', face: 'squint' },
           violetta: { text: 'Riechst du das? Bühnenstaub. Mein Lieblingsparfum.', face: 'smile' }
+        }),
+        ...echo(flags, {
+          niemals: { who: null, text: 'In Reihe drei hält jemand ein Schild hoch: „GURKENWASSER? NIEMALS!“ Das ging schnell.', shot: 'wide', react: { self: 'grin' } },
+          slogan: { who: null, text: 'Am Eingang verkauft Pia Tassen: „Rettet den Pfeil“. Die erste Kiste ist schon leer.', show: 'tasse', react: { self: 'grin' } },
+          senf: { who: null, text: 'An der Kasse hängt ein Plakat mit deinem Gesicht. Und mit Senf am Kinn.', shot: 'wide', react: { self: 'shocked' } }
         }),
         { who: 'ronny', text: 'Rex redet heute mit keinem. Nicht mal mit mir. Nicht mal mit dem Spiegel!', face: 'nervous', shot: 'two' },
         { who: 'ronny', text: 'Aber ich gebe Autogramme! Ronny, der nächste Rex. Wo soll ich unterschreiben?', face: 'grin', clip: 'flex' },
@@ -50,7 +55,7 @@ export const scenes: SceneBook = {
     };
   },
 
-  vertrag: ({ corner }) => {
+  vertrag: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'halle',
@@ -61,6 +66,11 @@ export const scenes: SceneBook = {
         { who: 'rex', text: 'Sauber geworfen. An den Darts liegt es also nicht, wenn ich mal verliere.', face: 'smile', shot: 'two' },
         { who: 'rex', text: 'Das Kontor hat mir den Kronenpalast versprochen. Startplatz, Scheinwerfer, alles.', face: 'sad', shot: 'close' },
         { who: 'rex', text: 'Dafür muss ich dich heute schlagen. Und darf nie wieder in den Pfeil. Steht in Punkt 14.', face: 'sad', react: { [pal]: 'shocked', ronny: 'shocked' } },
+        ...echo(flags, {
+          gelesen: { who: 'rex', text: 'Du hast das Kleingedruckte gelesen, hab ich gehört. Ich hab nur meinen Namen gelesen.', face: 'nervous' },
+          standhaft: { who: 'rex', text: 'Du hast einfach Nein gesagt, hab ich gehört. So was kann ich nur vor dem Spiegel.', face: 'nervous' },
+          schwach: { who: 'rex', text: 'Du hättest fast selbst unterschrieben, hab ich gehört. Dann weißt du ja, wie so was geht.', face: 'nervous' }
+        }),
         says(pal, {
           heinz: { text: 'Junge, du hast bei uns laufen gelernt. Zwischen den Barhockern.', face: 'sad' },
           mia: { text: 'Aber du hast doch bei uns ANGEFANGEN!', face: 'sad' },
@@ -94,7 +104,12 @@ export const scenes: SceneBook = {
         isFoe
           ? { who: 'rex', text: 'Verdient. Und das vorhin … da war was dran. Den Vertrag hab ich in den Müll geworfen.', face: 'sad', shot: 'two' }
           : { who: 'rex', text: 'Geschlagen! In MEINER Halle! Vor MEINEN Fans! Das war großartig!', face: 'cheer', clip: 'clap', shot: 'two' },
-        { who: 'ronny', text: 'Ich bin jetzt Fan von euch beiden. Ich brauch eine größere Tasse.', face: 'relief' },
+        ...(flags.has('hemd')
+          ? [{ who: 'ronny' as const, text: 'Ich hab jetzt einen Stift! Drei sogar! Wo war noch mal dein Hemd?', face: 'cheer' as const, clip: 'wave' as const }]
+          : flags.has('wer')
+            ? [{ who: 'ronny' as const, text: 'Vergiss den nächsten Rex. Ich bin jetzt der erste Ronny! Die Tasse ist schon bestellt.', face: 'cheer' as const }]
+            : [{ who: 'ronny' as const, text: 'Ich bin jetzt Fan von euch beiden. Ich brauch eine größere Tasse.', face: 'relief' as const }]),
+        ...echo(flags, { sorge: { who: 'rex', text: 'Außer dir hat heute keiner gefragt, was mit mir los ist. Das vergess ich nicht.', face: 'smile', shot: 'close' } }),
         { who: null, text: 'Eintausendfünfhundert Taler Preisgeld, überreicht auf einem viel zu großen Scheck.', show: 'scheck', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
         says(pal, { heinz: 'Passt der denn ins Gurkenglas? Wir müssen ihn falten.', mia: 'Darf ich den Scheck TRAGEN? Darf ich darauf SURFEN?', kalle: 'Den häng ich ins Fenster. Als Vorhang.', enno: 'Gutes Segel.', violetta: 'Endlich ein Requisit in meiner Größe.' }, { face: 'smile' }),
         { who: 'rex', text: 'Mein Platz im Palast ist jetzt frei. Die Qualifikation ist am Freitag. Du gehst da hin.', face: 'focus', shot: 'close' },

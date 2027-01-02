@@ -1,5 +1,5 @@
 import type { Mark, SceneBook } from '../../../game/tale/script';
-import { NAMES, only, palOf, says } from './pals';
+import { NAMES, echo, only, palOf, says } from './pals';
 
 // Kapitel 2: Fremdes Wasser. Im Klabauter geht es um den Topf, und Enno hat Post vom Kontor.
 
@@ -55,7 +55,7 @@ export const scenes: SceneBook = {
         { who: 'enno', text: 'Not bad. For a landlubber.', face: 'smile' },
         says(pal, { heinz: 'Only Enoch left. Then the pot’s ours.', mia: 'YES! One more and the whole pot’s ours!', kalle: 'One more and the pot’s ours. I hardly dare breathe.' }, { face: 'cheer' }),
         { who: 'enno', text: 'Hold on.', face: 'sad', shot: 'close' },
-        { who: null, text: 'He lays an envelope on the bar. A silver seal. You’ve seen that before.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
+        { who: null, text: 'He lays an envelope on the bar. You know that silver seal. Only now do you spot the little crown on it.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
         { who: 'enno', text: 'Silver and Partners. Five hundred coins for me, if you lot go home with empty pockets.', face: 'neutral' },
         says(pal, { heinz: { text: 'And? Did you take it?', face: 'angry' }, mia: { text: 'But that’s… That’s BRIBERY!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enoch. One landlord to another: tell me it’s not true.', face: 'sad' } }, { to: 'enno' }),
         { who: 'enno', text: 'Roof leaks. Money’s in the drawer. For now.', face: 'sad', clip: 'rub', shot: 'close' },
@@ -92,6 +92,11 @@ export const scenes: SceneBook = {
         ),
         { who: null, text: 'Two thousand one hundred and sixty coins. Plus notes, buttons and half a fish butty.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', joerg: 'grin', self: 'cheer' } },
         says(pal, { heinz: 'That fish butty counts as extra.', mia: 'TWO THOUSAND! I’ll carry it! No, you carry it. I’ll lose it!', kalle: 'I didn’t take that much in the whole of October.' }, { face: 'cheer' }),
+        ...echo(flags, {
+          offen: { who: 'enno', text: 'You said straight off what you were after. That’s why I showed you that letter.', face: 'neutral', shot: 'close' },
+          forsch: { who: 'enno', text: 'You came to win, and you won. Most folk only manage the first bit.', face: 'squint', shot: 'close' },
+          moin: { who: 'enno', text: 'And take some tea with you. Anyone who can say ‘Now then’ pays nowt for it here.', face: 'smile', shot: 'close', react: { joerg: 'shocked' } }
+        }),
         { who: 'enno', text: 'Summat else on that envelope. ‘Beer tent, table nine.’ One of the firm’s sat there.', face: 'focus', shot: 'close' },
         { who: 'joerg', text: 'The beer tent? Violet Velvet’s on there. She smiled at me once. Well, in my direction.', face: 'smile' },
         ...only(isFoe, { who: 'enno', text: 'One more thing. You wouldn’t be bought, and you took nowt on trust. I’ll remember that.', face: 'neutral' }),

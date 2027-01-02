@@ -57,7 +57,7 @@ Dateien: `src/game/tale/{script,chapters,tale}.ts`, `src/ui/tale/{player,stepCar
 5. **Verlieren erzählt etwas:** Auf der Ergebniskarte sagt deine Ecke oder der Gegner einen Satz, beim zweiten Mal einen anderen. Dazu steht dort, dass der Gegner dir etwas entgegenkommt.
 6. Platz für mehr gemerkte Antworten (`MOST_FLAGS` von 40 auf 80).
 
-## B. Kapitel 1 bis 6 überarbeiten
+## B. Kapitel 1 bis 6 überarbeiten (fertig, 02.01.2027)
 
 1. **Jede Antwort kommt zurück.** Beispiele:
    - „Lutscher“ bei Dr. Frost: Vor dem Finale liegt einer im Dartkoffer.

@@ -16,3 +16,9 @@ export const says = <T extends FigureId>(who: T, lines: Record<T, Line>, rest: O
   const line = lines[who];
   return { ...rest, ...(typeof line === 'string' ? { text: line } : line), who };
 };
+
+/** Nachhall einer früheren Antwort. Von mehreren zählt die erste, die zutrifft. */
+export const echo = (flags: ReadonlySet<string>, lines: Record<string, Say | readonly Say[]>): Say[] => {
+  const found = Object.entries(lines).find(([flag]) => flags.has(flag))?.[1];
+  return found === undefined ? [] : Array.isArray(found) ? [...(found as readonly Say[])] : [found as Say];
+};

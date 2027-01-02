@@ -64,7 +64,7 @@ const lines: Record<string, Record<Memory, readonly string[]>> = {
     won: ['Old girl’s still got it. Next time I’ll show you how.', 'You were close. Your shoulder was too stiff.'],
     slump: ['Lost {v} times? Practice corner, now. Come on, I’ll show you.', 'We’ll sort it. One drill at a time.'],
     big: ['I knew your {n} from the way the lights rattled.', '{n}! That’s exactly why I opened this place.'],
-    cup: ['Town champion! I stood up there in 1994. Grand, isn’t it?', 'I knew it. From your very first throw in here.'],
+    cup: ['Town champion! I’ve stood up there myself. Grand, isn’t it?', 'I knew it. From your very first throw in here.'],
     crown: ['I never won the crown. You did. I’m so proud.', 'The whole place flashed when your last dart went in!']
   }
 };

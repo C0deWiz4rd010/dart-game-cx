@@ -62,11 +62,14 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'Kalle verliert den Pfeil. Wir brauchen zehntausend Taler.', face: 'sad', to: 'bruno' },
       { who: 'bruno', text: 'Zehn… tausend. Gut. Ich hab zwölf dabei.', face: 'nervous', to: 'mia', react: { kalle: 'smile' } },
       { who: 'kalle', text: 'Leute, das geht nicht. Ich kann von euch kein Geld nehmen.', face: 'sad' },
-      { who: 'heinz', text: 'Du nimmst seit vierzig Jahren Geld von uns. Stell das Gurkenglas auf den Tresen.', face: 'smug', to: 'kalle', shot: 'close' },
+      { who: 'heinz', text: 'Du nimmst seit achtundzwanzig Jahren Geld von uns. Stell das Gurkenglas auf den Tresen.', face: 'smug', to: 'kalle', shot: 'close' },
       ...(flags.has('gurke') ? [{ who: 'kalle' as const, text: 'Ein Gurkenglas gegen Gurkenwasser. Das hat Stil.', face: 'grin' as const }] : []),
       { who: null, text: 'Es klimpert. Heinz leert sein Portemonnaie. Bruno seine Hosentaschen, samt einer Schraube.', shot: 'wide', sound: 'coin', react: { kalle: 'relief', mia: 'cheer', bruno: 'grin', heinz: 'smile' } },
       { who: 'mia', text: 'Mein Trinkgeld vom ganzen Monat. Ich wollte eh keine neuen Schuhe. Fast nicht.', face: 'wink', to: 'kalle' },
       { who: 'kalle', text: 'Ihr seid ja verrückt. Alle miteinander.', face: 'relief', clip: 'rub' },
+      { who: 'bruno', text: 'Und ich häng euch gleich die Scheibe gerade! Die ist ja krumm wie ein Hufeisen!', face: 'grin', clip: 'flex', to: 'kalle', shot: 'two' },
+      { who: 'heinz', text: 'Finger weg von der Scheibe!', face: 'angry', to: 'bruno', shot: 'close', react: { bruno: 'shocked', mia: 'shocked', kalle: 'nervous' } },
+      { who: 'kalle', text: 'Frag nicht. So ist er, seit ich den Laden hab. Die Scheibe hängt schief, und dabei bleibt es.', face: 'squint', to: 'bruno' },
       { who: 'bruno', text: 'Und unser Pfeil? Legst du auch was rein? Bringt Glück! Sagt meine Mutter!', face: 'smile' }
     ]
   },
@@ -102,11 +105,11 @@ export const scenes: SceneBook = {
     cast: [KALLE, HEINZ, { who: 'mia', x: 1.5, z: 4.15 }],
     wide: WIDE,
     dark: true,
-    beats: () => [
+    beats: (flags) => [
       { who: 'mia', text: 'Verloren im Kerzenschein. Das erzähl ich so nicht weiter. Ich sag, es war ein Drache.', face: 'smug', shot: 'two' },
       { who: null, text: 'Das Licht springt an. Der ganze Laden klatscht, keiner weiß genau, wofür.', shot: 'wide', dark: false, sound: 'applause', react: { kalle: 'cheer', mia: 'cheer', heinz: 'smile' } },
       { who: 'kalle', text: 'Sechshundertvierzig Taler! An einem Abend! Bei Stromausfall!', face: 'cheer', clip: 'clap' },
-      { who: 'heinz', text: 'Fehlen noch neuntausend und ein paar Zerquetschte.', face: 'neutral', to: 'kalle' },
+      { who: 'heinz', text: flags.has('rechnen') ? 'Fehlen noch dreitausendsiebenhundertvierundvierzig Bier. Hier wird ja jetzt gerechnet.' : 'Fehlen noch neuntausend und ein paar Zerquetschte.', face: 'neutral', to: 'kalle' },
       { who: 'kalle', text: 'Danke, Heinz.', face: 'squint', to: 'heinz', shot: 'two' },
       { who: 'heinz', text: 'Im Klabauter unten am Hafen spielen sie um richtiges Geld. Enno Tide schmeißt den Laden. Ein harter Hund.', face: 'focus' },
       { who: 'mia', text: 'Hafen! Ich war noch nie auswärts! Darf ich mit? Bitte, bitte, bitte?', face: 'cheer' },

@@ -1,7 +1,7 @@
 import type { FigureId } from '../../../game/characters/figures';
 import { STOOL_Y } from '../../../game/bar/guests';
 import type { Answer, Mark, SceneBook } from '../../../game/tale/script';
-import { NAMES, only, palOf, says } from './pals';
+import { NAMES, echo, only, palOf, says } from './pals';
 
 // Kapitel 6: Krone. Heinz erzählt, was damals war, und am Ende gibt es zwei Wege nach Hause.
 
@@ -32,8 +32,13 @@ export const scenes: SceneBook = {
     cast: [KALLE, HEINZ, MIA],
     beats: () => [
       { who: null, text: 'The night before the final. Everyone’s here, and nobody’s ordering. That’s a first.', shot: 'wide', react: { heinz: 'sad', mia: 'neutral', kalle: 'nervous' } },
+      ...echo(flags, {
+        dach: { who: 'kalle', text: 'A card from the harbour. ‘Roof’s sound. Not a drop. Good luck. Enoch.’ He’s not half gushing.', face: 'smile' },
+        spiess: { who: 'kalle', text: 'A card from the harbour. ‘Firm’s given up betting. Good luck. Enoch.’ He’s not half gushing.', face: 'smile' },
+        feind: { who: 'kalle', text: 'A card from the harbour. ‘Patched roof myself. Thumb’s blue. Good luck. Enoch.’ That’s him saying sorry.', face: 'smile' }
+      }),
       { who: 'heinz', text: '1994. There was a lad at that board. Twelve years old, every night, always on his own.', face: 'sad', shot: 'close' },
-      { who: 'heinz', text: 'One day he came running. ‘A nine-darter!’ he shouted. The perfect leg! Only nobody had seen it.', face: 'sad' },
+      { who: 'heinz', text: 'One day he came running. ‘A nine-darter!’ he shouted. The perfect leg! Only nobody had seen it.', face: 'sad', show: 'jugendfoto' },
       { who: 'mia', text: 'And? Was it true?', face: 'shocked', to: 'heinz' },
       { who: 'heinz', text: 'I laughed. ‘Fibbers belong in bed,’ I said. Then I put him out the door.', face: 'sad', to: 'mia', shot: 'two' },
       { who: 'kalle', text: 'Little Victor. That was VICTOR CROWN?', face: 'shocked', to: 'heinz' },
@@ -47,12 +52,18 @@ export const scenes: SceneBook = {
       },
       { who: 'kalle', text: 'Tomorrow, then. Who’s standing in your corner?', face: 'focus', shot: 'two' },
       { ask: choices(corner, flags) },
+      ...echo(flags, {
+        kerzen: { who: 'mia', text: 'And if it all goes wrong, we’ll just do candlelit darts EVERY night!', face: 'cheer', clip: 'good' },
+        romantik: { who: 'mia', text: 'And after, you get your romantic dinner! With pork pies! And with EVERYONE!', face: 'grin' },
+        blind: { who: 'mia', text: 'You hit it in the DARK! The Palace has got LIGHTS! It’ll be a doddle!', face: 'cheer' }
+      }),
+      ...echo(flags, { lutscher: { who: null, text: 'There’s a lolly wedged in your dart case. Cherry. A note on the stick: ‘Not until after. Dr F.’', show: 'lutscher' } }),
       { who: 'kalle', text: 'To the Arrow. However it turns out.', face: 'smile', clip: 'toast', shot: 'wide', react: { heinz: 'smile', mia: 'smile', self: 'smile' } },
       { who: 'mia', text: 'I care VERY much how it turns out!', face: 'squint', to: 'kalle', shot: 'close' }
     ]
   }),
 
-  neundarter: ({ corner }) => {
+  neundarter: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     const cast: Mark[] = [{ who: pal, x: -0.95, z: 2.75 }, { who: 'buchhalter', x: 0.98, z: 2.6 }, { who: 'kron', x: 0.3, z: 3.35 }];
     // Heinz ist auf jeden Fall dabei, er hat noch etwas zu sagen.
@@ -66,10 +77,22 @@ export const scenes: SceneBook = {
         { who: null, text: 'The last dart lands. For one second there’s silence. Then the whole Palace shakes.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', heinz: 'cheer', self: 'cheer', buchhalter: 'relief', kron: 'shocked' } },
         { who: 'kron', text: 'Interesting.', face: 'neutral', shot: 'close' },
         { who: 'kron', text: 'I was afraid of losing. For the first time in years. I’d forgotten how good that feels.', face: 'relief' },
+        ...echo(flags, {
+          warum: { who: 'kron', text: 'You asked me what I wanted with your board. Nobody else ever asks me anything.', face: 'sad' },
+          trotz: { who: 'kron', text: '‘You’re not getting the Arrow.’ Nobody’s spoken to me like that in a long while. I wrote it down.', face: 'smile' },
+          marketing: { who: 'kron', text: 'I’ve sacked the marketing department, by the way. I’m back on tap water.', face: 'smug' }
+        }),
         { who: 'buchhalter', text: 'Shortfall: settled. The building is yours. I checked it three times, because it was so beautiful.', face: 'smile', shot: 'two' },
         { who: 'heinz', text: 'Victor.', face: 'sad', to: 'kron', shot: 'close', react: { kron: 'squint' } },
         { who: 'heinz', text: 'I saw the holes. All nine. I should have believed you.', face: 'sad', to: 'kron', shot: 'two' },
         { who: 'kron', text: 'I’ve waited thirty-two years to hear that.', face: 'sad', to: 'heinz', shot: 'close' },
+        ...echo(flags, {
+          mitgefuehl: { who: 'heinz', text: '‘He told the truth and no one believed him.’ Someone said that to me yesterday. So I knew I had to be here.', face: 'relief', to: 'kron' },
+          hart: [
+            { who: 'heinz', text: 'I’m sorry, Victor. But the board still stays with us.', face: 'focus', to: 'kron' },
+            { who: 'kron', text: 'I wouldn’t have believed anything else from you.', face: 'smile', to: 'heinz' }
+          ]
+        }),
         {
           ask: [
             {

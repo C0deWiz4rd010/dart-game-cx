@@ -1,5 +1,5 @@
 import type { Mark, SceneBook } from '../../../game/tale/script';
-import { NAMES, only, palOf, says } from './pals';
+import { NAMES, echo, only, palOf, says } from './pals';
 
 // Kapitel 2: Fremdes Wasser. Im Klabauter geht es um den Topf, und Enno hat Post vom Kontor.
 
@@ -55,7 +55,7 @@ export const scenes: SceneBook = {
         { who: 'enno', text: 'Nicht schlecht. Für jemanden von an Land.', face: 'smile' },
         says(pal, { heinz: 'Fehlt nur noch Enno. Dann gehört der Topf uns.', mia: 'JA! Noch einer, dann gehört uns der ganze Topf!', kalle: 'Noch einer, dann ist der Topf unser. Ich trau mich kaum zu atmen.' }, { face: 'cheer' }),
         { who: 'enno', text: 'Wartet.', face: 'sad', shot: 'close' },
-        { who: null, text: 'Er legt einen Umschlag auf den Tresen. Silbernes Siegel. Das kennt ihr.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
+        { who: null, text: 'Er legt einen Umschlag auf den Tresen. Das silberne Siegel kennt ihr. Nur die kleine Krone darauf fällt euch erst jetzt auf.', show: 'siegel', shot: 'wide', react: { [pal]: 'shocked', self: 'shocked', joerg: 'nervous' } },
         { who: 'enno', text: 'Kontor Silber und Partner. Fünfhundert Taler für mich, wenn ihr mit leeren Taschen nach Hause geht.', face: 'neutral' },
         says(pal, { heinz: { text: 'Und? Hast du sie genommen?', face: 'angry' }, mia: { text: 'Das ist ja … Das ist ja BESTECHUNG!', face: 'angry', clip: 'bust' }, kalle: { text: 'Enno. Von Wirt zu Wirt: Sag, dass das nicht wahr ist.', face: 'sad' } }, { to: 'enno' }),
         { who: 'enno', text: 'Das Dach ist undicht. Das Geld liegt in der Schublade. Noch.', face: 'sad', clip: 'rub', shot: 'close' },
@@ -92,6 +92,11 @@ export const scenes: SceneBook = {
         ),
         { who: null, text: 'Zweitausendeinhundertsechzig Taler. In Scheinen, Münzen und einem halben Fischbrötchen.', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', joerg: 'grin', self: 'cheer' } },
         says(pal, { heinz: 'Das Fischbrötchen zählt aber extra.', mia: 'ZWEITAUSEND! Ich trag das! Nein, trag du. Ich verlier das!', kalle: 'So viel hab ich im ganzen Oktober nicht eingenommen.' }, { face: 'cheer' }),
+        ...echo(flags, {
+          offen: { who: 'enno', text: 'Ihr habt gleich gesagt, worum es geht. Darum hab ich euch den Brief gezeigt.', face: 'neutral', shot: 'close' },
+          forsch: { who: 'enno', text: 'Ihr wolltet gewinnen, und ihr habt gewonnen. Sonst sagen das immer nur alle.', face: 'squint', shot: 'close' },
+          moin: { who: 'enno', text: 'Und nehmt Tee mit. Wer Moin sagen kann, zahlt hier keinen.', face: 'smile', shot: 'close', react: { joerg: 'shocked' } }
+        }),
         { who: 'enno', text: 'Auf dem Umschlag stand noch was. „Festzelt, Tisch neun“. Da sitzt einer vom Kontor.', face: 'focus', shot: 'close' },
         { who: 'joerg', text: 'Im Festzelt? Da tritt doch Violetta Samt auf. Die hat mich mal angelächelt. Also, in meine Richtung.', face: 'smile' },
         ...only(isFoe, { who: 'enno', text: 'Eins noch. Du hast dich nicht kaufen lassen und nichts geglaubt. Das merk ich mir.', face: 'neutral' }),

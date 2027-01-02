@@ -62,11 +62,14 @@ export const scenes: SceneBook = {
       { who: 'mia', text: 'Charlie’s losing the Arrow. We need ten thousand coins.', face: 'sad', to: 'bruno' },
       { who: 'bruno', text: 'Ten… thousand. Right. I’ve got twelve on me.', face: 'nervous', to: 'mia', react: { kalle: 'smile' } },
       { who: 'kalle', text: 'No, you lot. I can’t take money off you.', face: 'sad' },
-      { who: 'heinz', text: 'You’ve been taking money off us for forty years. Put the egg jar on the bar.', face: 'smug', to: 'kalle', shot: 'close' },
+      { who: 'heinz', text: 'You’ve been taking money off us for twenty-eight years. Put the egg jar on the bar.', face: 'smug', to: 'kalle', shot: 'close' },
       ...(flags.has('gurke') ? [{ who: 'kalle' as const, text: 'Pickled eggs against pickle water. Now that’s got class.', face: 'grin' as const }] : []),
       { who: null, text: 'Clink. Harry empties his wallet. Barney empties his pockets, one screw included.', shot: 'wide', sound: 'coin', react: { kalle: 'relief', mia: 'cheer', bruno: 'grin', heinz: 'smile' } },
       { who: 'mia', text: 'A whole month of my tips. I didn’t want new shoes anyway. Hardly.', face: 'wink', to: 'kalle' },
       { who: 'kalle', text: 'You’re barmy. The whole lot of you.', face: 'relief', clip: 'rub' },
+      { who: 'bruno', text: 'And I’ll hang that board straight for you! It’s as bent as a HORSESHOE!', face: 'grin', clip: 'flex', to: 'kalle', shot: 'two' },
+      { who: 'heinz', text: 'Hands off that board!', face: 'angry', to: 'bruno', shot: 'close', react: { bruno: 'shocked', mia: 'shocked', kalle: 'nervous' } },
+      { who: 'kalle', text: 'Don’t ask. He’s been like this since I took the place on. The board hangs crooked, and crooked it stays.', face: 'squint', to: 'bruno' },
       { who: 'bruno', text: 'What about our Arrow? Putting something in? It’s lucky! My mum says!', face: 'smile' }
     ]
   },
@@ -102,11 +105,11 @@ export const scenes: SceneBook = {
     cast: [KALLE, HEINZ, { who: 'mia', x: 1.5, z: 4.15 }],
     wide: WIDE,
     dark: true,
-    beats: () => [
+    beats: (flags) => [
       { who: 'mia', text: 'Beaten by candlelight. I’m not telling people that. I’ll say it was a dragon.', face: 'smug', shot: 'two' },
       { who: null, text: 'The lights come back on. The whole pub claps, though nobody’s quite sure what for.', shot: 'wide', dark: false, sound: 'applause', react: { kalle: 'cheer', mia: 'cheer', heinz: 'smile' } },
       { who: 'kalle', text: 'Six hundred and forty coins! In one night! In a power cut!', face: 'cheer', clip: 'clap' },
-      { who: 'heinz', text: 'Only nine thousand and a bit to go.', face: 'neutral', to: 'kalle' },
+      { who: 'heinz', text: flags.has('rechnen') ? 'Only three thousand seven hundred and forty-four pints to go. We do sums in here now.' : 'Only nine thousand and a bit to go.', face: 'neutral', to: 'kalle' },
       { who: 'kalle', text: 'Thanks, Harry.', face: 'squint', to: 'heinz', shot: 'two' },
       { who: 'heinz', text: 'Down at the Salty Ghost by the harbour they play for real money. Enoch Tide runs it. Hard as old rope.', face: 'focus' },
       { who: 'mia', text: 'The harbour! I’ve never played away! Can I come? Please, please, please?', face: 'cheer' },

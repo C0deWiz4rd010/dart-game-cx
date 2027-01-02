@@ -1,6 +1,6 @@
 import { STOOL_Y } from '../../../game/bar/guests';
 import type { Mark, SceneBook } from '../../../game/tale/script';
-import { NAMES, palOf, says } from './pals';
+import { NAMES, echo, palOf, says } from './pals';
 
 // Kapitel 5: Der Palast ruft. Dr. Frost baut Nerven, der Buchhalter findet einen Fehler, und der Partner stellt sich vor.
 
@@ -34,14 +34,19 @@ export const scenes: SceneBook = {
     ]
   },
 
-  drahtseil: ({ corner }) => {
+  drahtseil: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'kneipe',
       ...PUB,
       cast: [KALLE, HEINZ, { who: 'selma', x: 1.45, z: 4.1 }],
       beats: () => [
-        { who: 'selma', text: 'Eighty-two. And that while I was discussing averages. Charlie’s dog is at ninety.', face: 'smile', shot: 'two' },
+        { who: 'selma', text: 'Eighty-two. And that while I was discussing averages. The cat is on a hundred and forty, and he was asleep.', face: 'smile', shot: 'two' },
+        ...echo(flags, {
+          ruhig: { who: 'selma', text: 'Even your left eyelid gave up in the end. I withdraw my objection.', face: 'smug' },
+          angst: { who: 'selma', text: 'You were scared and you threw anyway. There is a technical term for that: courage.', face: 'smile', shot: 'close' },
+          lutscher: { who: 'selma', text: 'The lolly will have to wait. The treatment is not complete until after the final.', face: 'smug' }
+        }),
         { who: 'selma', text: 'I analysed something else. The firm has been buying pubs for two years. But only pubs with old dartboards.', face: 'focus', clip: 'glasses' },
         { who: 'kalle', text: 'Old boards? What for? Ours hangs crooked and it’s full of holes.', face: 'shocked', to: 'selma' },
         { who: 'heinz', text: 'Hm.', face: 'sad', to: 'kalle', shot: 'close' },
@@ -68,6 +73,7 @@ export const scenes: SceneBook = {
       wide: { eye: { x: -1.05, y: 1.72, z: 0.42 }, target: { x: 0.15, y: 1.3, z: 3.2 } },
       beats: () => [
         { who: null, text: 'Crown Palace. You’ve qualified. Fifteen hundred coins just for turning up, and under the glass dome they’re calling your name.', shot: 'wide', sound: 'applause', react: { [pal]: 'cheer', self: 'cheer', buchhalter: 'sad', kron: 'neutral' } },
+        ...echo(flags, { gruss: { who: 'buchhalter', text: 'I passed on your hello. The firm said hello back. Section three has now been deleted.', face: 'neutral', shot: 'two' } }),
         flags.has('rechner')
           ? { who: 'buchhalter', text: 'Your question in the beer tent gave me no peace. So I have done some sums for you.', face: 'nervous', shot: 'close' }
           : { who: 'buchhalter', text: 'I couldn’t sleep. So I did some sums. I always do.', face: 'nervous', shot: 'close' },
@@ -78,6 +84,10 @@ export const scenes: SceneBook = {
         { who: 'kron', text: 'Three.', face: 'neutral', shot: 'close', to: 'buchhalter', react: { [pal]: 'shocked', self: 'shocked' } },
         says(pal, { heinz: 'Victor Crown.', mia: 'Victor CROWN? THE VICTOR CROWN?', kalle: 'Victor Crown wants my pub?', enno: 'The big fish.', violetta: 'Victor Crown! And nobody’s done my hair!', rex: 'Victor Crown. My poster. In the flesh.', selma: 'Victor Crown. Interesting. And plausible.' }, { face: 'shocked', to: 'kron' }),
         { who: 'kron', text: 'Five-time Crown champion. And soon one dartboard richer.', face: 'smug', to: 'self', shot: 'two' },
+        ...echo(flags, {
+          kampf: { who: 'kron', text: 'You’re playing for every last coin, I hear. I’m only playing for one board.', face: 'neutral', shot: 'close' },
+          rechnen: { who: 'kron', text: 'You do your sums in pints, I hear. Charming. It just won’t help you.', face: 'neutral', shot: 'close' }
+        }),
         {
           ask: [
             { text: 'What do you want with our board?', flag: 'warum', then: [{ who: 'kron', text: 'Ask your pensioner. The one in the flat cap.', face: 'neutral' }] },

@@ -110,6 +110,9 @@ export const scenes: SceneBook = {
             { text: 'Say hello to the firm from us.', flag: 'gruss', then: [{ who: 'buchhalter', text: 'The firm doesn’t say hello back. Office rules, section three.', face: 'neutral' }] }
           ]
         },
+        { who: 'buchhalter', text: 'One last question for the form: is your old board still up? The one from before 1995?', face: 'focus', shot: 'close' },
+        { who: 'self', text: 'Yes. Why?', face: 'squint', to: 'buchhalter', shot: 'two' },
+        { who: 'buchhalter', text: 'The box must be filled in. That is all the box knows either.', face: 'neutral' },
         { who: 'buchhalter', text: 'A tip, entirely off the record: the firm now pays for the Town Hall. And for a certain Rex.', face: 'smug' },
         says(pal, { heinz: 'Rex? I taught that lad to tie his shoes.', mia: 'REX? Our Rex? With the HAIR?', kalle: 'Rex? He’s still got a tab open at mine.', enno: 'Rex. Hm. Too sparkly.' }, { face: 'shocked', to: 'buchhalter' }),
         { who: 'violetta', text: 'And should your knees knock in that hall: stage fright is my speciality. Shall I take your corner?', face: 'wink' },

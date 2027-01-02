@@ -1,5 +1,5 @@
 import type { Say, SceneBook } from '../../../game/tale/script';
-import { NAMES, only, palOf, says } from './pals';
+import { NAMES, echo, only, palOf, says } from './pals';
 
 // Kapitel 4: Heimspiel. Das Kontor bezahlt die Stadthalle, und Rex muss sich entscheiden.
 
@@ -9,7 +9,7 @@ const WIDE = { eye: { x: -1.15, y: 1.75, z: 0.42 }, target: { x: 0.1, y: 1.28, z
 const TORN: Say = { who: null, text: 'Rex rips the contract in two. It sparkles a bit.', shot: 'wide', react: { rex: 'relief', ronny: 'shocked', self: 'cheer' } };
 
 export const scenes: SceneBook = {
-  banner: ({ corner }) => {
+  banner: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'halle',
@@ -24,6 +24,11 @@ export const scenes: SceneBook = {
           kalle: { text: 'All them chairs. Who mops up in here of a night?', face: 'nervous' },
           enno: { text: 'Big harbour. No water.', face: 'squint' },
           violetta: { text: 'Can you smell that? Stage dust. My favourite perfume.', face: 'smile' }
+        }),
+        ...echo(flags, {
+          niemals: { who: null, text: 'In row three, someone is holding up a sign: ‘PICKLE WATER? NEVER!’ That was quick.', shot: 'wide', react: { self: 'grin' } },
+          slogan: { who: null, text: 'Pip is selling ‘Save the Arrow’ mugs at the door. The first crate has already gone.', show: 'tasse', react: { self: 'grin' } },
+          senf: { who: null, text: 'There’s a poster of your face by the ticket desk. With the mustard still on your chin.', shot: 'wide', react: { self: 'shocked' } }
         }),
         { who: 'ronny', text: 'Rex isn’t talking to anyone today. Not even me. Not even the mirror!', face: 'nervous', shot: 'two' },
         { who: 'ronny', text: 'But I’m doing autographs! Ronnie, the next Rex. Where do you want it?', face: 'grin', clip: 'flex' },
@@ -50,7 +55,7 @@ export const scenes: SceneBook = {
     };
   },
 
-  vertrag: ({ corner }) => {
+  vertrag: ({ corner, flags }) => {
     const pal = palOf(corner, PALS);
     return {
       site: 'halle',
@@ -61,6 +66,11 @@ export const scenes: SceneBook = {
         { who: 'rex', text: 'Nicely thrown. So it’s not the darts’ fault when I lose.', face: 'smile', shot: 'two' },
         { who: 'rex', text: 'The firm’s promised me Crown Palace. A place in the draw, spotlights, the lot.', face: 'sad', shot: 'close' },
         { who: 'rex', text: 'But I have to beat you today. And never set foot in the Arrow again. It’s in Clause 14.', face: 'sad', react: { [pal]: 'shocked', ronny: 'shocked' } },
+        ...echo(flags, {
+          gelesen: { who: 'rex', text: 'I hear you read the small print. I only read as far as my own name.', face: 'nervous' },
+          standhaft: { who: 'rex', text: 'I hear you just said no. I can only manage that in front of the mirror.', face: 'nervous' },
+          schwach: { who: 'rex', text: 'I hear you nearly signed one yourself. So you know how these things happen.', face: 'nervous' }
+        }),
         says(pal, {
           heinz: { text: 'Lad, you learnt to walk in our pub. In between the stools.', face: 'sad' },
           mia: { text: 'But you STARTED at ours!', face: 'sad' },
@@ -94,7 +104,12 @@ export const scenes: SceneBook = {
         isFoe
           ? { who: 'rex', text: 'Fair result. And what you said before… you had a point. I’ve binned the contract.', face: 'sad', shot: 'two' }
           : { who: 'rex', text: 'Beaten! In MY hall! In front of MY fans! That was brilliant!', face: 'cheer', clip: 'clap', shot: 'two' },
-        { who: 'ronny', text: 'I’m a fan of both of you now. I’m going to need a bigger mug.', face: 'relief' },
+        ...(flags.has('hemd')
+          ? [{ who: 'ronny' as const, text: 'I’ve got a pen now! Three, even! Where’s that shirt of yours got to?', face: 'cheer' as const, clip: 'wave' as const }]
+          : flags.has('wer')
+            ? [{ who: 'ronny' as const, text: 'Forget the next Rex. I’m the first Ronnie now! The mug’s already on order.', face: 'cheer' as const }]
+            : [{ who: 'ronny' as const, text: 'I’m a fan of both of you now. I’m going to need a bigger mug.', face: 'relief' as const }]),
+        ...echo(flags, { sorge: { who: 'rex', text: 'You were the only one who asked what was up with me today. I won’t forget that.', face: 'smile', shot: 'close' } }),
         { who: null, text: 'Fifteen hundred coins in prize money, handed over on a cheque that’s far too big.', show: 'scheck', shot: 'wide', sound: 'coin', react: { [pal]: 'cheer', ronny: 'grin', rex: 'smile' } },
         says(pal, { heinz: 'Will that go in the egg jar? We’ll have to fold it.', mia: 'Can I CARRY the cheque? Can I SURF on it?', kalle: 'I’ll hang that in the window. As a curtain.', enno: 'Good sail, that.', violetta: 'At last, a prop my size.' }, { face: 'smile' }),
         { who: 'rex', text: 'My place at the Palace is going spare. The qualifier’s on Friday. You’re going.', face: 'focus', shot: 'close' },
