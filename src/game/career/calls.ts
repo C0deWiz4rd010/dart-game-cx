@@ -6,7 +6,8 @@ import { isFull, offerOf } from '../extras/errands';
 import { recordOf } from '../album/rivals';
 import type { SaveV2 } from '../save/schema';
 import { hasSideBegun, isSide, isSideDone, SIDE_IDS, SIDES, sideNow, type SideId } from '../tale/sides';
-import { flagsOf, taleNow } from '../tale/tale';
+import type { ChapterId } from '../tale/chapters';
+import { flagsOf, taleNow, taleOf } from '../tale/tale';
 import { cupAt, isStage } from './venues';
 import { nextUp, openMatches, venueOf, type CareerMatch } from './career';
 import { MACHINE, nextStep, type LeagueStep } from './league';
@@ -83,9 +84,14 @@ const VISITORS: readonly FigureId[] = ['paul', 'ronny', 'gerda', 'uwe', 'jule', 
 /** So oft schaut einer herein, in gespielten Partien. */
 const VISIT_EVERY = 3;
 
+/** Wer in der Geschichte gerade wichtig ist, schaut öfter vorbei. */
+const TELLERS: Partial<Record<ChapterId, FigureId>> = { heim: 'ronny' };
+
 /** Alle paar Partien schaut jemand vorbei, den man vom Turnier kennt. Kron kommt nur, wenn man sich versöhnt hat. */
 export const visitorOf = ({ album, career }: Pick<SaveV2, 'album' | 'career'>, day: number): FigureId | null => {
   if (day % VISIT_EVERY !== VISIT_EVERY - 1) return null;
+  const teller = TELLERS[taleOf(career).chapter ?? 'runde'];
+  if (teller) return teller;
   const known = VISITORS.filter((id) => (id === 'kron' ? flagsOf(career).has('versoehnt') : recordOf({ album, career }, id).met > 0));
   return known[Math.floor(day / VISIT_EVERY) % Math.max(known.length, 1)] ?? null;
 };

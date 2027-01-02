@@ -81,7 +81,8 @@ import { remark } from '../ui/texts/memory';
 import { quips } from '../ui/texts/quips';
 import { recordTalk } from '../ui/texts/records';
 import { rumours } from '../ui/texts/rumours';
-import { arcadeTalks, hallTalks, harbourTalks, pubGameText, talks } from '../ui/texts/talks';
+import { pubTalks } from '../ui/texts/taleTalks';
+import { arcadeTalks, hallTalks, harbourTalks, pubGameText } from '../ui/texts/talks';
 import { tutorialText } from '../ui/texts/tutorial';
 import type { AppPort } from '../ui/port';
 import type { ScreenId } from '../ui/router';
@@ -107,7 +108,7 @@ import { cupAt } from './career/venues';
 import { opponentAt } from './career/ladder';
 import { isStage, siteOpen, stageGuest, stageGuests } from './career/venues';
 import { PLUSH } from './arcade/plush';
-import { DECOR, TALE_GIFTS, decorKey, ownedDecor, withKeepsake, withPins, type Decor } from './bar/decor';
+import { TALE_GIFTS, decorKey, ownedDecor, taleProps, withKeepsake, withPins, type Prop } from './bar/decor';
 import { countUpBest, highScores } from './bar/arcadeScores';
 import { guestsOf, keepSeat } from './bar/guests';
 import type { SiteId, VenueId } from './bar/sites';
@@ -1282,7 +1283,7 @@ export class GameApp {
     if (scene.site === 'zelt') return { guests, ...none, honours: null, medals: [], finds: [], decor: [], cup: null, scores: null, scene };
     const call = this.barCall();
     // Zum Schluss hängt die Urkunde schon, auch wenn sie erst danach gebucht wird.
-    const decor = scene.isSaved ? [...(call.decor ?? []).filter(({ id }) => !TALE_GIFTS.includes(id)), ...withKeepsake(DECOR.filter(({ id }) => TALE_GIFTS.includes(id)), flagsOf(this.save.career))] : call.decor;
+    const decor = scene.isSaved ? this.decorAt('kneipe', true) : call.decor;
     return { ...call, guests, ...none, finds: [], clues: [], decor, scene };
   }
 
@@ -1440,7 +1441,7 @@ export class GameApp {
     return {
       guests: guests.map((id) => ({ id, spec: this.look(id) })),
       host: this.look('kalle'),
-      talks: [...rumours(this.save, ['kalle', ...guests], (id) => rivalById(id)?.name ?? id), ...(this.evening ? eveningTalks(this.evening.id, ['kalle', ...guests.slice(0, this.visible)]) : []), ...talks],
+      talks: [...rumours(this.save, ['kalle', ...guests], (id) => rivalById(id)?.name ?? id), ...(this.evening ? eveningTalks(this.evening.id, ['kalle', ...guests.slice(0, this.visible)]) : []), ...pubTalks(this.save.career)],
       evening: this.evening,
       ...this.greeters(['kalle', ...guests]),
       game: pubGameText,
@@ -1455,8 +1456,11 @@ export class GameApp {
     };
   }
 
-  private decorAt(site: string): Decor[] {
-    return withPins(withKeepsake(ownedDecor(this.save.wallet.unlocked, site), flagsOf(this.save.career)), sidesDone(this.save.career));
+  /** Mit `isSaved` sieht der Pfeil schon aus wie nach dem Ende. */
+  private decorAt(site: string, isSaved?: boolean): Prop[] {
+    const { career, wallet } = this.save;
+    const unlocked = isSaved ? [...wallet.unlocked, ...TALE_GIFTS.map(decorKey)] : wallet.unlocked;
+    return [...withPins(withKeepsake(ownedDecor(unlocked, site), flagsOf(career)), sidesDone(career)), ...(site === 'kneipe' ? taleProps(career, isSaved) : [])];
   }
 
   private ownMedals(): string[] {

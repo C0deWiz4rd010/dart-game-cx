@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planBotDart } from '../src/game/ai/botPlanner';
 import { SCENE_SITES } from '../src/game/bar/sites';
-import { ownedDecor, withKeepsake } from '../src/game/bar/decor';
+import { PINS, ownedDecor, taleProps, withKeepsake } from '../src/game/bar/decor';
 import { bookById, bookScene, careerConfig, matchById, venueOf } from '../src/game/career/career';
 import { callOf } from '../src/game/career/calls';
-import type { FigureId } from '../src/game/characters/figures';
+import { FIGURES, type FigureId } from '../src/game/characters/figures';
 import { dartSetById } from '../src/game/darts/catalogue';
 import { createMatch, reduce, type FlowDeps, type MatchState } from '../src/game/flow/matchFlow';
 import { botSeat, engineFor, humanSeat, matchConfig } from '../src/game/flow/matchSetup';
@@ -16,6 +16,7 @@ import { SIDES } from '../src/game/tale/sides';
 import { CHAPTERS, RANSOM, type ChapterId, type Step } from '../src/game/tale/chapters';
 import { isAsk, sceneIn, type Scene, type SceneBook, type Say, type Who } from '../src/game/tale/script';
 import { isBackAfterBreak, jarOf, onDay, taleMatch, taleNow, taleOf, withGift } from '../src/game/tale/tale';
+import { pubTalks, talesNow, taleTalks } from '../src/ui/texts/taleTalks';
 import { taleExtraDe } from '../src/ui/texts/taleExtra.de';
 import { scenes as heim } from '../src/ui/texts/tale/heim.de';
 import { scenes as krone } from '../src/ui/texts/tale/krone.de';
@@ -272,6 +273,39 @@ describe('Ablauf', () => {
     // Alte Stände kennen noch keinen Tag.
     expect(isBackAfterBreak({ tale: { chapter: 'zelt', step: 2, flags: [], done: ['runde', 'wasser'] } }, '2027-01-03')).toBe(true);
     expect(onDay(save.career, '2027-01-03')).toBe(save.career);
+  });
+
+  it('der Pfeil zeigt, wie weit die Geschichte ist', () => {
+    const seen = (career: Parameters<typeof taleProps>[0]): string => taleProps(career).flatMap(({ parts }) => parts).join(' ');
+    const at = (chapter: ChapterId | null, step: number, flags: string[] = []) => ({ tale: { chapter, step, flags, done: CHAPTERS.slice(0, chapter ? CHAPTERS.findIndex(({ id }) => id === chapter) : CHAPTERS.length).map(({ id }) => id) } });
+    expect(seen({})).toBe('');
+    expect(seen(at('runde', 1))).toBe('brief');
+    expect(seen(at('runde', 3))).toBe('brief glas-1');
+    expect(seen(at('zelt', 0))).toBe('brief glas-2');
+    expect(seen(at('heim', 0, ['slogan']))).toBe('brief glas-2 tasse');
+    expect(seen(at('palast', 0))).toBe('brief glas-3 scheck');
+    expect(seen(at('krone', 2))).toContain('glas-3');
+    // Danach übernehmen Urkunde und volles Glas.
+    expect(seen({ tale: { chapter: null, step: 0, flags: [], done: ['runde', 'wasser', 'zelt', 'heim', 'palast', 'krone'] } })).toContain('scheck');
+    expect(seen({ tale: { chapter: null, step: 0, flags: [], done: ['runde', 'wasser', 'zelt', 'heim', 'palast', 'krone'] } })).not.toMatch(/brief|glas/);
+  });
+
+  it('jedes Stück der Geschichte gibt es auch als Modell', () => {
+    const glb = readFileSync('public/assets/room/einrichtung.glb');
+    const names = new Set((JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as { nodes: { name: string }[] }).nodes.map(({ name }) => name));
+    for (const part of ['brief', 'glas-1', 'glas-2', 'glas-3', 'tasse', 'scheck', 'ehrentafel', 'plakat94', ...Object.values(PINS).map((id) => `pin-${id}`)]) expect(names, part).toContain(part);
+  });
+
+  it('die Gäste reden über das, was gerade passiert', () => {
+    const flags = new Set(CHAPTERS.flatMap(({ id }) => Object.values(BOOKS[id] ?? {})).flatMap((entry) => CORNERS.flatMap((corner) => (typeof entry === 'function' ? entry({ flags: new Set(), corner }) : entry).beats(new Set()).flatMap((beat) => (isAsk(beat) ? beat.ask.flatMap(({ flag }) => flag ?? []) : [])))));
+    for (const { who, lines, flag } of taleTalks) {
+      expect(who.every((id) => id in FIGURES)).toBe(true);
+      if (flag) expect(flags, flag).toContain(flag);
+      for (const [, text] of lines) expect(text.length, text).toBeLessThanOrEqual(48);
+    }
+    for (const { id } of CHAPTERS) expect(talesNow({ ...defaultSave().career, tale: { chapter: id, step: 3, flags: [], done: [] } }).length, id).toBeGreaterThanOrEqual(2);
+    expect(talesNow(defaultSave().career)).toEqual([]);
+    expect(pubTalks(defaultSave().career).length).toBeGreaterThan(20);
   });
 
   it('Unsinn im Spielstand schadet nicht', () => {

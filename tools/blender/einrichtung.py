@@ -32,6 +32,7 @@ M.update({
     "fish_a": glow("fisch-orange", "#ff8a2a", 0.8),
     "fish_b": glow("fisch-gelb", "#ffd84a", 0.8),
     "fish_c": glow("fisch-rosa", "#ff6f9a", 0.7),
+    "green_field": paint("feld-gruen", "#1d7a44", 0.7),
     "bubble": glow("blase", "#c8f2ff", 0.8),
 })
 A = "extra"
@@ -312,21 +313,21 @@ def hund():
 JAR = (0.3, 1.121, 5.04)
 
 
-def gurkenglas():
-    """Das Spendenglas auf dem Tresen, halb voll mit Münzen."""
+def jar(fill, coins):
+    """Das Spendenglas auf dem Tresen, bis `fill` Meter voll mit Münzen."""
     x, y, z = JAR
     M.update({"jar": paint("gurkenglas", "#a9cfa4", 0.12), "jar_deep": paint("gurkenglas-tief", "#6f9c62", 0.2), "coin": paint("taler", "#f3c14a", 0.3, 0.35), "coin_dark": paint("taler-dunkel", "#c08a26", 0.45, 0.35), "lid": paint("deckel", "#b8281f", 0.35), "tag_paper": paint("etikett", "#f6ead0", 0.8)})
-    lathe(x, y, z, [(0.0, 0.0), (0.082, 0.0), (0.09, 0.012), (0.09, 0.115)], "coin_dark", 20, A, 1.6)
+    lathe(x, y, z, [(0.0, 0.0), (0.082, 0.0), (0.09, 0.012), (0.09, max(fill, 0.014))], "coin_dark", 20, A, 1.6)
     # Münzen, die von innen am Glas lehnen. Vorn sitzt das Etikett.
     rng2 = np.random.default_rng(7)
-    for k in range(20):
-        a, h = -math.pi / 2 + 0.95 + (math.tau - 1.9) * (k + 0.5) / 20, rng2.uniform(0.024, 0.098)
+    for k in range(coins):
+        a, h = -math.pi / 2 + 0.95 + (math.tau - 1.9) * (k + 0.5) / coins, rng2.uniform(min(0.02, fill), max(fill - 0.017, 0.021))
         out, along = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
         rim2 = [(0.018 * math.cos(t), 0.018 * math.sin(t)) for t in np.linspace(0, math.tau, 9, endpoint=False)]
         vs = [g(x + 0.0935 * out[0] + u * along[0], y + h + v, z + 0.0935 * out[1] + u * along[1]) for u, v in rim2]
         mesh(vs, [tuple(range(9))], "coin", A, 1.6)
-    lathe(x, y, z, [(0.09, 0.115), (0.09, 0.165), (0.082, 0.19), (0.068, 0.205), (0.068, 0.218)], "jar", 20, A, 1.6)
-    lathe(x, y + 0.112, z, [(0.0, 0.006), (0.0895, 0.004)], "coin", 20, A, 1.2)
+    lathe(x, y, z, [(0.09, max(fill, 0.014)), (0.09, 0.165), (0.082, 0.19), (0.068, 0.205), (0.068, 0.218)], "jar", 20, A, 1.6)
+    lathe(x, y + fill - 0.003, z, [(0.0, 0.006), (0.0895, 0.004)], "coin", 20, A, 1.2)
     lathe(x, y + 0.214, z, [(0.074, 0.0), (0.077, 0.004), (0.077, 0.024), (0.07, 0.03), (0.0, 0.03)], "lid", 20, A, 1.6)
     # Schlitz im Deckel, daneben eine Münze, die nicht mehr hineinpasst
     box(x, y + 0.2455, z, 0.05, 0.002, 0.009, "ink", A, 2.0)
@@ -335,10 +336,123 @@ def gurkenglas():
     # Etikett rund ums Glas, zur Scheibe hin
     span = [(-0.72 + 1.44 * i / 8) for i in range(9)]
     for a, b in zip(span, span[1:]):
-        pa, pb = ((x + 0.0935 * math.sin(t), z - 0.0935 * math.cos(t)) for t in (a, b))
+        # Mit etwas Luft vor den Münzen, sonst wird es beim Backen schwarz.
+        pa, pb = ((x + 0.099 * math.sin(t), z - 0.099 * math.cos(t)) for t in (a, b))
         mesh([g(pa[0], y + 0.045, pa[1]), g(pb[0], y + 0.045, pb[1]), g(pb[0], y + 0.128, pb[1]), g(pa[0], y + 0.128, pa[1])], [(0, 1, 2, 3)], "tag_paper", A, 2.6)
-    text("Für den", x, y + 0.094, z - 0.0955, 0.028, "ink", detail=3.0, atlas=A)
-    text("Pfeil", x, y + 0.062, z - 0.0955, 0.034, "lid", detail=3.0, atlas=A)
+    text("Für den", x, y + 0.094, z - 0.102, 0.028, "ink", detail=3.0, atlas=A)
+    text("Pfeil", x, y + 0.062, z - 0.102, 0.034, "lid", detail=3.0, atlas=A)
+
+
+def gurkenglas():
+    jar(0.115, 20)
+
+
+def filling(step):
+    """Das Glas, solange die Geschichte noch läuft: ein paar Münzen, ein Drittel, zwei Drittel."""
+    def build():
+        jar(*((0.016, 8), (0.045, 14), (0.082, 18))[step - 1])
+
+    build.__name__ = f"glas-{step}"
+    return build
+
+
+def brief():
+    """Das Schreiben vom Kontor, mit einem Dart an die Wand geheftet. Später hängt dort die Urkunde."""
+    x, y, z = 0.0, 2.66, 6.4
+    M.update({"letter": paint("kontorbrief", "#f4f0e6", 0.85), "letter_ink": paint("kontor-tinte", "#39404a", 0.8), "wax_silver": paint("silberwachs", "#b9bfc7", 0.3, 0.8)})
+    box(x, y, z - 0.004, 0.37, 0.48, 0.006, "letter", A, 2.0)
+    # Die kleine Krone im Briefkopf
+    flat("hinten", x, y + 0.165, [(-0.035, 0.0), (0.035, 0.0), (0.043, 0.045), (0.018, 0.022), (0.0, 0.052), (-0.018, 0.022), (-0.043, 0.045)], "letter_ink", 0.0085, A, 2.4)
+    for k, (dy, w) in enumerate(((0.125, 0.29), (0.085, 0.27), (0.06, 0.29), (0.035, 0.24), (-0.09, 0.28), (-0.115, 0.25), (-0.14, 0.2))):
+        rect("hinten", x + (0.145 - w / 2 if k else 0), y + dy, w, 0.009, "letter_ink", 0.0085, A, 2.0)
+    text("10.000", x, y - 0.055, z - 0.0095, 0.088, "red", detail=2.6, atlas=A)
+    lathe(x - 0.11, y - 0.185, z - 0.007, [(0.0, -0.01), (0.024, -0.01), (0.028, -0.006), (0.038, -0.006), (0.041, 0.0)], "wax_silver", 18, A, 2.2, axis="z")
+    dart(x + 0.02, y + 0.215, z - 0.007)
+
+
+def dart(x, y, z):
+    lathe(x, y, z, [(0.001, 0.0), (0.0025, -0.023), (0.0075, -0.028), (0.0085, -0.073), (0.004, -0.088), (0.0035, -0.148), (0.0, -0.153)], "brass", 9, A, 2.0, axis="z")
+    box(x, y, z - 0.173, 0.056, 0.002, 0.055, "red", A, 2.0)
+    box(x, y, z - 0.173, 0.002, 0.056, 0.055, "cream", A, 2.0)
+
+
+#: Über den beiden Schiefertafeln neben der Scheibe, gleich hoch wie der Hirsch
+OVER_X, OVER_Y = 0.86, 2.46
+
+
+def scheck():
+    """Der viel zu große Scheck aus der Stadthalle."""
+    M.update({"cheque": paint("scheck", "#d3e8d6", 0.8), "cheque_edge": paint("scheck-rand", "#2e7d4f", 0.7), "cheque_ink": paint("scheck-tinte", "#1d2b24", 0.8), "cheque_pen": paint("scheck-stift", "#2f6fb5", 0.7)})
+    u, v = -OVER_X, OVER_Y
+    box(u, v, 0.014 + WALL_Z, 0.78, 0.36, 0.014, "cheque_edge", A, 1.4)
+    rect("front", u, v, 0.73, 0.31, "cheque", 0.0225, A, 1.8)
+    word("1500", "front", u + 0.1, v + 0.0, 0.15, "cheque_ink", 0.0235, A, 2.4)
+    dartboard(u - 0.27, v + 0.06, 0.062, 0.0235)
+    for du, dv, w in ((-0.1, -0.1, 0.38), (0.24, -0.1, 0.18)):
+        rect("front", u + du, v + dv, w, 0.006, "cheque_ink", 0.0235, A, 2.0)
+    p = [(u + 0.16 + 0.16 * i / 9, v - 0.085 + 0.014 * math.sin(i * 2.1), WALL_Z + 0.025) for i in range(10)]
+    pipe(p, [0.003] * 10, "cheque_pen", 4, 2.2)
+    for s in (-1, 1):
+        ball(u + 0.36 * s, v + 0.15, WALL_Z + 0.026, 0.011, 0.011, 0.01, "px_red", (8, 5), 1.5)
+
+
+def dartboard(u, v, r, lift):
+    """Kleine Scheibe aus flachen Feldern."""
+    flat("front", u, v, circle(r, 40), "ink", lift, A, 1.8)
+    up = lift + 0.0012
+    for k in range(20):
+        a0, a1 = (math.radians(90 + 18 * (k + d)) for d in (-0.5, 0.5))
+        for r0, r1, mat in ((0.09, 0.46, "ink" if k % 2 == 0 else "cream"), (0.46, 0.53, "red" if k % 2 == 0 else "green_field"), (0.53, 0.75, "ink" if k % 2 == 0 else "cream"), (0.75, 0.82, "red" if k % 2 == 0 else "green_field")):
+            if mat != "ink":
+                flat("front", u, v, [(r * q * math.cos(t), r * q * math.sin(t)) for q, t in ((r0, a0), (r1, a0), (r1, a1), (r0, a1))], mat, up, A, 1.8)
+    flat("front", u, v, circle(r * 0.08, 12), "green_field", up, A, 1.8)
+    flat("front", u, v, circle(r * 0.04, 10), "red", up + 0.0008, A, 1.8)
+
+
+def ehrentafel():
+    """Der Eintrag: neun goldene Nadeln auf altem Scheibenholz."""
+    M.update({"gilt": paint("goldrahmen", "#d9a441", 0.28, 0.8), "pin_gold": paint("goldnadel", "#ffc53d", 0.2, 0.75), "plaque": wood("tafelholz", "#4a2410", "#6b3616", "#8a4a20", along="z", rough=0.4)})
+    u, v = OVER_X, OVER_Y
+    shape = [(-0.25, 0.19), (-0.14, 0.25), (0, 0.28), (0.14, 0.25), (0.25, 0.19), (0.24, -0.13), (0.13, -0.25), (0, -0.29), (-0.13, -0.25), (-0.24, -0.13)]
+    shape = shape[::-1]
+    slab("front", u, v, shape, 0.0, 0.03, "rail", A, 1.4)
+    slab("front", u, v, [(0.9 * x, 0.9 * y) for x, y in shape], 0.03, 0.042, "plaque", A, 1.6)
+    dartboard(u, v + 0.055, 0.15, 0.0435)
+    at_ = lambda turn, q: (u + 0.15 * q * math.cos(math.radians(turn)), v + 0.055 + 0.15 * q * math.sin(math.radians(turn)))
+    spots = [at_(90 + (k - 3) * 6, 0.495 + 0.05 * (k % 2)) for k in range(7)] + [at_(-108, 0.495), at_(36, 0.785)]
+    for px, py in spots:
+        ball(px, py, WALL_Z + 0.051, 0.0085, 0.0085, 0.009, "pin_gold", (8, 6), 1.8)
+    box(u, v - 0.16, WALL_Z + 0.046, 0.25, 0.075, 0.01, "gilt", A, 1.8, 0.004)
+    word("1994", "front", u, v - 0.182, 0.06, "ink", 0.0525, A, 2.6)
+
+
+def plakat94():
+    """Hing am Abend des großen Finales über der Tafel."""
+    M.update({"bill": paint("plakat", "#e9c98a", 0.9), "bill_red": paint("plakat-rot", "#a8281c", 0.8)})
+    u, v = -OVER_X, OVER_Y
+    tilt(rect("front", u, v, 0.6, 0.4, "bill", 0.006, A, 1.6), u, v, -2)
+    rect("front", u, v + 0.13, 0.5, 0.008, "bill_red", 0.0075, A, 1.6)
+    word("FINALE", "front", u, v + 0.03, 0.1, "bill_red", 0.0075, A, 2.4)
+    word("1994", "front", u, v - 0.09, 0.13, "ink", 0.0075, A, 2.4)
+    rect("front", u, v - 0.14, 0.5, 0.008, "bill_red", 0.0075, A, 1.6)
+
+
+def tasse():
+    """Pias Tassen mit Herz und Dart."""
+    M.update({"mug": paint("tasse", "#f2e6cc", 0.35), "mug_band": paint("tasse-rot", "#c7362a", 0.35), "coffee": paint("kaffee", "#4a2a16", 0.3)})
+    for x, z, turn in ((0.02, 4.98, 0.35), (-0.1, 5.09, -0.5)):
+        y = JAR[1]
+        lathe(x, y, z, [(0.0, 0.002), (0.036, 0.0), (0.041, 0.006), (0.041, 0.085)], "mug", 18, A, 1.8)
+        lathe(x, y, z, [(0.0415, 0.085), (0.042, 0.1), (0.037, 0.1), (0.036, 0.084)], "mug_band", 18, A, 1.8)
+        lathe(x, y + 0.08, z, [(0.0, 0.003), (0.0365, 0.003)], "coffee", 18, A, 1.6)
+        loop = [(x + (0.04 + 0.026 * math.sin(t)) * math.cos(turn), y + 0.05 + 0.028 * math.cos(t), z + (0.04 + 0.026 * math.sin(t)) * math.sin(turn)) for t in np.linspace(0, math.pi, 9)]
+        pipe(loop, [0.0065] * 9, "mug_band", 7, 1.8)
+        heart = [(0.016 * math.sin(t) ** 3, 0.0012 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in np.linspace(0, math.tau, 24, endpoint=False)]
+        vs = []
+        for px, py in heart:
+            a = px * 1.25 / 0.0425
+            vs.append(g(x - 0.0428 * math.sin(a), y + 0.048 + py, z - 0.0428 * math.cos(a)))
+        mesh(vs, [tuple(range(24))], "mug_band", A, 2.4)
 
 
 def urkunde():
@@ -407,7 +521,7 @@ def siegel():
 
 
 #: Mitte und Größe der Pinnwand über dem Spielautomaten, neben den Bildern der Stammgäste
-PIN_X, PIN_Y, PIN_W, PIN_H = -2.0, 2.21, 0.76, 0.62
+PIN_X, PIN_Y, PIN_W, PIN_H = -2.0, 2.33, 0.76, 0.86
 
 
 def pinnwand():
@@ -415,10 +529,10 @@ def pinnwand():
     M.update({"cork": plaster("kork", "#9a6a3c", "#c79a63", 0.95), "note": paint("notizzettel", "#f7ecd0", 0.85), "note_ink": paint("notiz-tinte", "#a3221b", 0.7)})
     border("front", PIN_X, PIN_Y, PIN_W, PIN_H, "rail", 0.034, A, 1.4)
     rect("front", PIN_X, PIN_Y, PIN_W - 0.06, PIN_H - 0.06, "cork", 0.0352, A, 1.6)
-    tilt(rect("front", PIN_X, PIN_Y + 0.23, 0.3, 0.075, "note", 0.0366, A, 2.0), PIN_X, PIN_Y + 0.23, 2)
-    word("Danke!", "front", PIN_X, PIN_Y + 0.212, 0.062, "note_ink", 0.0376, A, 2.4)
+    tilt(rect("front", PIN_X, PIN_Y + 0.35, 0.3, 0.075, "note", 0.0366, A, 2.0), PIN_X, PIN_Y + 0.35, 2)
+    word("Danke!", "front", PIN_X, PIN_Y + 0.332, 0.062, "note_ink", 0.0376, A, 2.4)
     for dx, mat in ((-0.13, "px_red"), (0.13, "px_mint")):
-        ball(PIN_X + dx, PIN_Y + 0.23, WALL_Z + 0.042, 0.009, 0.009, 0.008, mat, (6, 4), 1.5)
+        ball(PIN_X + dx, PIN_Y + 0.35, WALL_Z + 0.042, 0.009, 0.009, 0.008, mat, (6, 4), 1.5)
 
 
 def tilt(ob, u, v, degrees):
@@ -432,13 +546,17 @@ def tilt(ob, u, v, degrees):
 
 #: Andenken der Stammgäste, in der Reihenfolge von SIDE_IDS in src/game/tale/sides.ts: Bild, Lage auf der Wand, Breite, Neigung, Grund, Nadel
 PINS = {
-    "foto": (-0.265, 0.07, 0.16, 3, "#23382c", "px_red"),
-    "zettel": (-0.09, 0.075, 0.15, -4, "#f3c9d6", "px_mint"),
-    "rezept": (0.09, 0.07, 0.155, 2, "#bcd6e8", "px_gold"),
-    "gedicht": (0.27, 0.075, 0.15, -3, "#c9b48a", "px_red"),
-    "kleeglas": (-0.215, -0.15, 0.185, -3, "#e6efe2", "px_gold"),
-    "jaeckchen": (0.0, -0.155, 0.195, 3, "#2b2440", "px_mint"),
-    "silbermarke": (0.215, -0.15, 0.185, -2, "#1f3f6a", "px_red"),
+    "foto": (-0.265, 0.19, 0.16, 3, "#23382c", "px_red"),
+    "zettel": (-0.09, 0.195, 0.15, -4, "#f3c9d6", "px_mint"),
+    "rezept": (0.09, 0.19, 0.155, 2, "#bcd6e8", "px_gold"),
+    "gedicht": (0.27, 0.195, 0.15, -3, "#c9b48a", "px_red"),
+    "kleeglas": (-0.265, -0.03, 0.16, -3, "#e6efe2", "px_gold"),
+    "jaeckchen": (-0.088, -0.035, 0.16, 3, "#2b2440", "px_mint"),
+    "silbermarke": (0.09, -0.03, 0.16, -2, "#1f3f6a", "px_red"),
+    "klaviertaste": (0.267, -0.035, 0.16, 4, "#3d5f74", "px_mint"),
+    "lebkuchenherz": (-0.2, -0.27, 0.175, -4, "#f3dfe6", "px_gold"),
+    "formular": (0.0, -0.275, 0.17, 2, "#5a4a6e", "px_red"),
+    "pfennig": (0.2, -0.27, 0.17, -2, "#2f5a46", "px_mint"),
 }
 
 
@@ -454,7 +572,7 @@ def pinned(name):
     return build
 
 
-ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund, gurkenglas, urkunde, kroenchen, siegel, pinnwand, *map(pinned, PINS))}
+ITEMS = {f.__name__: f for f in (lichterkette, teppich, hirsch, automat, aquarium, korb, hund, gurkenglas, urkunde, kroenchen, siegel, pinnwand, *map(pinned, PINS), *map(filling, (1, 2, 3)), brief, scheck, ehrentafel, plakat94, tasse)}
 VIEWS = {
     "lichterkette": ((0.6, 1.5, 0.7), (-0.3, 2.45, 3.4), 46),
     "teppich": ((0.7, 1.75, 1.75), (0, 0, 3.45), 46),
@@ -463,7 +581,7 @@ VIEWS = {
     "aquarium": ((2.95, 1.25, 1.95), (4.2, 0.82, 2.3), 42),
     "gurkenglas": ((0.16, 1.36, 4.4), (0.32, 1.235, 5.04), 26),
     "urkunde": ((0.12, 2.52, 4.9), (0.0, 2.62, 6.4), 32),
-    "pinnwand": ((-1.86, 2.16, 1.75), (-2.0, 2.2, 0.0), 30),
+    "pinnwand": ((-1.86, 2.26, 1.9), (-2.0, 2.33, 0.0), 32),
     "hund": ((1.12, 0.62, 1.0), (1.37, 0.12, 0.38), 34),
 }
 
@@ -483,6 +601,10 @@ def place():
         c.say(list(ITEMS)[k - 1], sum(len(p.vertices) - 2 for ob in parts[A][before:] for p in ob.data.polygons), "Dreiecke")
 
 
+def shift(name):
+    return Vector(g(*ASIDE.get(name, (0, 0, 0)))) - Vector(g(0, 0, 0))
+
+
 def split(whole):
     out = []
     for k, name in enumerate(ITEMS, 1):
@@ -494,6 +616,7 @@ def split(whole):
         bm.from_mesh(part.data)
         layer = bm.faces.layers.int["gruppe"]
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
+        bmesh.ops.translate(bm, verts=bm.verts, vec=-shift(name))
         bm.to_mesh(part.data)
         bm.free()
         out.append(part)
@@ -502,7 +625,10 @@ def split(whole):
 
 
 #: Andenken an das Ende der Geschichte und an die Stammgäste. Welche es werden, verrät der Laden nicht.
-SECRET = ("kroenchen", "siegel", *(f"pin-{name}" for name in PINS))
+SECRET = ("kroenchen", "siegel", *(f"pin-{name}" for name in PINS), "glas-1", "glas-2", "glas-3", "brief", "scheck", "ehrentafel", "plakat94", "tasse")
+
+#: Was sich im Raum denselben Platz teilt oder etwas verdeckt, rückt zum Backen beiseite. Sonst bleibt dahinter ein schwarzer Fleck.
+ASIDE = {**{f"pin-{name}": (0, 0, 0.35) for name in PINS}, "glas-1": (0.0, 0.0, -0.62), "glas-2": (0.27, 0.0, -0.5), "glas-3": (-0.27, 0.0, -0.5), "brief": (-0.64, 0, 0), "plakat94": (0, 0, 0.45)}
 
 
 def finish_items(exposure, world_colour, eyes):
@@ -529,6 +655,10 @@ def finish_items(exposure, world_colour, eyes):
     if opt.only:
         return
     scene.view_settings.exposure = 0
+    for name in ASIDE:
+        for ob in groups[name]:
+            for p in ob.data.vertices:
+                p.co += shift(name)
     whole = join(A, parts[A], [g(*eye) for eye in eyes])
     bake("einrichtung", whole, opt.size // 2, None, exposure)
     whole.data.materials.clear()

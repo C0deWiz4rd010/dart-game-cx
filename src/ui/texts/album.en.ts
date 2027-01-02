@@ -75,7 +75,7 @@ export const albumEn: Text<typeof albumDe> = {
     bruno: 'Barney forges garden gates and cast his own darts, which is why they weigh so much. His hand shook before his master’s exam, it shook before his wedding, and it still shakes before every winning double. The marriage is holding up.',
     selma: 'Dr Frost wrote her doctorate on the flight of hailstones and came to the pub to test her formulas. She logs every single throw. On page 214 there’s just one word: ‘Luck?’ She’s underlined it three times.',
     rex: 'Before he was Rex he was Reginald, putting the skittles back up at his parents’ alley. His nan sewed the costume. She sits in the third row at every final, and that’s exactly when he throws his best.',
-    paul: 'Paul never got to play as a kid, because Harry always said ‘in a minute’. So he practised alone for forty years, out in the shed. Harry still has no idea how good his brother is, and Paul isn’t telling.',
+    paul: 'Paul never got to play as a kid, because Harry always said ‘in a bit’. So he practised alone for forty years, out in the shed. Harry still has no idea how good his brother is, and Paul isn’t telling.',
     jule: 'Jules won the bike race where Mia came second, and taught her darts to cheer her up. The two of them have been betting the washing-up ever since. Mia has very clean hands.',
     uwe: 'Hugh says the pork pies are the only reason he comes. He does, however, have a key to the pub, his own coat hook and, in a glass by the till, three darts with ‘Hugh’ written on them.',
     joerg: 'George carries pianos up to the fourth floor and can’t play a single one. He once stopped for a breather on the stairs, hit a key and dropped the stool in fright. That’s why he likes to be loud when he throws.',

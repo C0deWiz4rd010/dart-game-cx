@@ -1,4 +1,7 @@
+import type { CareerState } from '../save/schema';
+import { RANSOM } from '../tale/chapters';
 import type { SideId } from '../tale/sides';
+import { flagsOf, jarOf, taleOf } from '../tale/tale';
 import type { Block, FloorPlan, Spot } from './floor';
 
 export type DecorId = 'teppich' | 'lichterkette' | 'hirsch' | 'hund' | 'automat' | 'aquarium' | 'gurkenglas' | 'urkunde' | 'pinnwand' | 'pluesch' | 'schild' | 'leuchtboden' | 'discokugel';
@@ -79,5 +82,27 @@ export const PINS: Record<SideId, 'foto' | 'zettel' | 'rezept' | 'gedicht' | 'kl
 export const withPins = (decor: readonly Decor[], done: readonly SideId[]): Decor[] =>
   decor.map((entry) => (entry.id === 'pinnwand' ? { ...entry, parts: [...entry.parts, ...done.map((id) => `pin-${PINS[id]}`)] } : entry));
 
+/** Was im Raum steht, aber nicht im Laden. */
+export type Prop = Omit<Decor, 'id'> & Partial<Pick<Decor, 'id'>>;
+const COUNTER = { at: { x: 0.3, z: 5.04 }, stand: { x: 0.35, z: 3.9 } };
+const SHELF = { at: { x: 0, z: 6.4 }, stand: { x: 0.2, z: 3.6 } };
+const BOARD_WALL = { at: { x: 0, z: 0 }, stand: { x: 0, z: 2.6 } };
+/** Ab diesem Anteil steht das Glas in der zweiten und dritten Füllung da. Voll ist es erst am Schluss. */
+const FILLINGS = [0.2, 0.55] as const;
+
+/** Die Geschichte hinterlässt Spuren im Pfeil: Brief, Gurkenglas, Tassen, Scheck und am Ende die Ehrentafel. */
+export const taleProps = (career: Pick<CareerState, 'tale'>, isSaved = taleOf(career).done.includes('krone')): Prop[] => {
+  const { chapter, step, done } = taleOf(career);
+  const isPast = (at: number): boolean => chapter !== 'runde' || step >= at;
+  const filling = 1 + FILLINGS.filter((share) => jarOf(career) >= share * RANSOM).length;
+  return [
+    ...(!isSaved && isPast(1) ? [{ parts: ['brief'], ...SHELF }] : []),
+    ...(!isSaved && isPast(3) ? [{ parts: [`glas-${filling}`], ...COUNTER }] : []),
+    ...(done.includes('zelt') && flagsOf(career).has('slogan') ? [{ parts: ['tasse'], ...COUNTER }] : []),
+    ...(done.includes('heim') ? [{ parts: ['scheck'], ...BOARD_WALL }] : []),
+    ...((done as readonly string[]).includes('eintrag') ? [{ parts: ['ehrentafel'], ...BOARD_WALL }] : [])
+  ];
+};
+
 /** Grundriss mit allem, was dazugekauft ist. */
-export const withDecor = (plan: FloorPlan, decor: readonly Decor[]): FloorPlan => ({ ...plan, blocks: [...plan.blocks, ...decor.flatMap(({ block }) => (block ? [block] : []))] });
+export const withDecor = (plan: FloorPlan, decor: readonly Prop[]): FloorPlan => ({ ...plan, blocks: [...plan.blocks, ...decor.flatMap(({ block }) => (block ? [block] : []))] });

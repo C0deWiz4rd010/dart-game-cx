@@ -69,7 +69,7 @@ Dateien: `src/game/tale/{script,chapters,tale}.ts`, `src/ui/tale/{player,stepCar
 4. Zähe Stellen kürzen, mehr Gesten und Blicke aus den vorhandenen Bewegungen.
 5. Die Reihenfolge der Schritte bleibt gleich, damit laufende Spielstände passen.
 
-## C. Der Pfeil erzählt mit
+## C. Der Pfeil erzählt mit (fertig, 02.01.2027, englisches Modell fehlt noch)
 
 1. **Sichtbar von Anfang an:** Das Gurkenglas steht ab Kapitel 1 auf dem Tresen und füllt sich in vier Stufen. Der Brief hängt an der Wand, später kommen Tasse und Scheck dazu (`bar/decor.ts`, `einrichtung.py`).
 2. **Gäste reden darüber:** je Kapitel drei bis vier kurze Gespräche, passend zu deinen Antworten (`talks.de.ts`, `bar/Chatter.ts`).

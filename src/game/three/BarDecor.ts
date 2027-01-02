@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Decor } from '../bar/decor';
+import type { Prop } from '../bar/decor';
 import { loadGltf, loadTexture } from './assets';
 
 const TIMEOUT_MS = 10000;
@@ -16,7 +16,7 @@ export class BarDecor {
   private parts: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   private dog: THREE.Mesh | null = null;
   private ms = 0;
-  private wanted: readonly Decor[] = [];
+  private wanted: readonly Prop[] = [];
   /** Lädt nur einmal je Besuch und nur, wenn es etwas zu zeigen gibt. */
   private loading: Promise<void> | null = null;
   private visit = 0;
@@ -25,7 +25,7 @@ export class BarDecor {
     this.group.add(this.shadows);
   }
 
-  show(decor: readonly Decor[]): Promise<void> {
+  show(decor: readonly Prop[]): Promise<void> {
     this.wanted = decor;
     if (decor.length > 0) this.loading ??= this.load();
     this.apply();

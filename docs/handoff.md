@@ -8,6 +8,11 @@ Der Plan steht in [plan.md](plan.md). Diese Datei enthält den Startprompt für 
 
 **Stand 30.12.2026:** [Teil 5](plan-teil5.md): Feinschliff, Englisch, Android-App ([android.md](android.md)) und die Unterlagen für den Play Store ([anleitung.pdf](playstore/anleitung.pdf)). Neue Texte immer in beiden Sprachen schreiben, `tests/english.test.ts` prüft sie.
 
+**Stand 02.01.2027:** [Teil 6](plan-teil6.md), die Geschichte. A, B und C sind auf `develop`. D, E und F liegen angefangen auf dem Zweig `feature/nacht-von-1994` (lokal): Kapitel 7 bis 10 und die Rückblende sind in beiden Sprachen geschrieben und gegengelesen. Dort geht es weiter, in dieser Reihenfolge:
+1. Nacheinander bauen und ansehen: `npm run characters -- viktor`, `node tools/blender/build.mjs orden`, `node tools/blender/build.mjs dart --sets=kerzenlicht`, `node tools/blender/build.mjs einrichtung --en` (bis dahin fehlen Gurkenglas, Brief, Tassen und Scheck in der englischen Fassung).
+2. Alle Tests, danach jede neue Szene, beide Spuren, die Rückblende mit Fehlwürfen und Kapitel 10 gewonnen und verloren im Browser. Zu prüfen: In der Rückblende dürfen Bild und Hand nicht die des Spielers sein, am Ende darf keine Siegesfeier kommen, und das Plakat von 1994 gehört nur in den Pfeil.
+3. Danach G und H aus dem Plan.
+
 Nach Teil 3 dazu: Zeichen an den Schildern, Startknopf zum nächsten Karrieregegner, Ergebnis als Kneipenzettel, Gäste mit Gedächtnis und der Umzug des Spielstands. Gründe und offene Prüfungen stehen am Ende von [entscheidungen.md](entscheidungen.md).
 
 **Worauf eine neue Session achten sollte**

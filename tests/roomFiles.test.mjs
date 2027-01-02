@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { KEEPSAKES, PINS, decorAt } from '../src/game/bar/decor';
 import { readGlb } from '../tools/glb.mjs';
 
+/** Was die Geschichte im Pfeil hinterlässt. */
+const TOLD = ['brief', 'glas-1', 'glas-2', 'glas-3', 'tasse', 'scheck', 'ehrentafel'];
+/** Schon gebaut, gebraucht erst in Teil 6 D und G: das Plakat von 1994 und vier Andenken. */
+const LATER = ['plakat94', 'pin-klaviertaste', 'pin-lebkuchenherz', 'pin-formular', 'pin-pfennig'];
 const at = (path) => fileURLToPath(new URL(`../public/assets/room/${path}`, import.meta.url));
 
 /** Dreiecke eines Netzes in Weltkoordinaten. */
@@ -86,9 +90,10 @@ describe('Gebaute Räume', () => {
 
   it('die Einrichtung hat je Stück ein Netz und steht dort, wo das Spiel ihren Platz freihält', () => {
     const meshes = load('einrichtung');
-    expect(meshes.map(({ name }) => name).sort()).toEqual([...decorAt('kneipe').flatMap(({ parts }) => parts), ...KEEPSAKES, ...Object.values(PINS).map((id) => `pin-${id}`)].sort());
-    // Krönchen und Siegel hängen nie zugleich.
-    expect(meshes.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(21000);
+    expect(meshes.map(({ name }) => name).sort()).toEqual([...decorAt('kneipe').flatMap(({ parts }) => parts), ...KEEPSAKES, ...Object.values(PINS).map((id) => `pin-${id}`), ...TOLD, ...LATER].sort());
+    // Höchstens so viel ist zugleich zu sehen: Nie hängen Krönchen und Siegel zusammen, und Brief und halb volle Gläser weichen der Urkunde und dem vollen Glas.
+    const atOnce = meshes.filter(({ name }) => !['siegel', 'brief', 'glas-1', 'glas-2', 'glas-3', 'plakat94'].includes(name));
+    expect(atOnce.reduce((sum, { index }) => sum + index.length / 3, 0)).toBeLessThan(21000);
     expect(statSync(at('einrichtung-extra.webp')).size).toBeLessThan(400 * 1024);
     for (const { id, parts, at: spot, block, counter } of decorAt('kneipe')) {
       const points = meshes.filter(({ name }) => parts.includes(name)).flatMap(({ index, point }) => index.map(point));

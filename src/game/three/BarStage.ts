@@ -4,7 +4,7 @@ import { releaseMaps } from './programs';
 import { fovOf } from '../bar/camera';
 import { WindowGaze, windowDistance } from '../bar/gaze';
 import { PUB, untilWall, type FloorPlan, type Pillar, type Spot } from '../bar/floor';
-import { withDecor, type Decor, type Solid } from '../bar/decor';
+import { withDecor, type Prop, type Solid } from '../bar/decor';
 import { Chatter, type Talk } from '../bar/Chatter';
 import { Footfall } from '../bar/Footfall';
 import { Momentum, UPRIGHT } from '../characters/posture';
@@ -122,7 +122,7 @@ export interface BarCall {
   finds: readonly string[];
   /** Was hier für die Geschichte gesucht wird. */
   clues?: readonly Clue[];
-  decor: readonly Decor[];
+  decor: readonly Prop[];
   /** Turnierplan an der Wand der Halle. */
   cup: CupNotice | null;
   /** Bestenliste an der Wand der Spielhalle. */
@@ -198,7 +198,7 @@ export class BarStage {
   private spots: readonly BarPlace[] = SITES.kneipe.places;
   /** Wo gerade Gäste im Weg stehen. Nur bei einer Änderung rechnet die Wegsuche neu. */
   private crowd = '';
-  private owned: readonly Decor[] = [];
+  private owned: readonly Prop[] = [];
   /** Grundriss samt Einrichtung, noch ohne Gäste. */
   private floor: FloorPlan = this.site.plan;
   private readonly mark: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -515,7 +515,7 @@ export class BarStage {
     return null;
   }
 
-  private setDecor(decor: readonly Decor[]): void {
+  private setDecor(decor: readonly Prop[]): void {
     this.owned = decor;
     this.floor = withDecor(this.site.plan, decor);
     this.look.furnish(this.site.view, solidsOf(decor));
@@ -523,13 +523,13 @@ export class BarStage {
   }
 
   private showDecor(): Promise<void> {
-    this.neon.show(this.owned.flatMap(({ id, site }) => (site === 'spielhalle' ? [id] : [])), this.ownName);
+    this.neon.show(this.owned.flatMap(({ id, site }) => (id && site === 'spielhalle' ? [id] : [])), this.ownName);
     void this.plush.show(this.owned.some(({ id }) => id === 'pluesch') ? this.toys : []);
     return this.decor.show(this.owned.filter(({ site, parts }) => site === undefined && parts.length > 0));
   }
 
   /** Etwas Neues steht in der Bar, und man schaut es sich gleich an. */
-  furnish(decor: readonly Decor[], fresh: Decor): void {
+  furnish(decor: readonly Prop[], fresh: Prop): void {
     this.setDecor(decor);
     void this.showDecor();
     this.forget();
@@ -538,9 +538,11 @@ export class BarStage {
   }
 
   /** Während des Besuchs kam etwas dazu, etwa als Lohn. Man bleibt stehen, wo man ist. */
-  redecorate(decor: readonly Decor[], medals: readonly string[]): void {
+  redecorate(decor: readonly Prop[], medals: readonly string[]): void {
     this.medals.show(medals);
-    if (decor.length === this.owned.length) return;
+    // Auch gleich viele Stücke können andere sein: Das Gurkenglas wird voller.
+    const names = (all: readonly Prop[]): string => all.flatMap(({ parts }) => parts).join();
+    if (decor.length === this.owned.length && names(decor) === names(this.owned)) return;
     this.setDecor(decor);
     void this.showDecor();
   }
@@ -1201,7 +1203,7 @@ const toLine = (guest: Spot, eye: Spot, self: Spot): number => {
 /** Ohne eigene Richtung wendet sich jeder dem Spieler zu. */
 const placeOf = ({ x, z, heading, pose = 'stand', seat, up }: SceneSet['cast'][number], { self }: SceneSet): Place => ({ x, z, heading: heading ?? headingTo({ x, z }, self), pose, meet: self, ...(seat !== undefined && { seat }), ...(up !== undefined && { up }) });
 
-const solidsOf = (decor: readonly Decor[]): Solid[] => decor.flatMap(({ solid }) => (solid ? [solid] : []));
+const solidsOf = (decor: readonly Prop[]): Solid[] => decor.flatMap(({ solid }) => (solid ? [solid] : []));
 
 const matrix = new THREE.Matrix4();
 const point = new THREE.Vector3();
